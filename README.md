@@ -83,7 +83,6 @@ Use golang-cobra to add a --verbose persistent flag to this Cobra CLI.
 - [Contributing](CONTRIBUTING.md) — workflow, conventions, and verification
 - [Security policy](SECURITY.md) — trust model and private reporting
 - [AGENTS.md](AGENTS.md) — skill contract and repository rules
-- Design records: [`golang`](docs/design/golang-skill-v2.md), [`golang-echo`](docs/design/echo-skill-v2.md), [`golang-cobra`](docs/design/cobra-skill-v2.md)
 
 ## Status
 
