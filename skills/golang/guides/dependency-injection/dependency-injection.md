@@ -117,7 +117,7 @@ func (f fakeUserStore) User(context.Context, string) (*User, error) {
 - The fake implements only the consumer interface. Construct the service under
   test directly with the fake; no container, registry, or mocking framework.
 - Keep fakes in `_test.go`; move a shared one to a small `internal/testutil`
-  package. General test-double policy is in `../testing/testing.md#golden-files-and-test-doubles`.
+  package. General test-double policy is in `../testing/golden-and-running.md#golden-files-and-test-doubles`.
 - A clock, filesystem, or random source is a dependency: accept a narrow
   interface or function so a test can control it.
 - A wiring test calls the real constructors with test doubles for the leaves
