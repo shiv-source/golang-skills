@@ -29,7 +29,7 @@ tree.
 ```go
 module example.com/app
 
-go 1.27.0
+go 1.27
 ```
 
 - `go` is the language version and minimum toolchain. It must be `1.27.x` for
@@ -151,7 +151,7 @@ go doc -ex example.com/pkg      # executable examples
 go list ./... | xargs -n1 go doc
 ```
 
-- Doc comment rules and examples are in `style-and-design.md#comments`.
+- Doc comment rules and examples are in `style-and-design.md#comments-and-documentation`.
 - Examples (`ExampleX`) are runnable tests; use them for public APIs.
 - `go doc` is the fast local view; pkg.go.dev is the published view.
 - `go doc ExampleX` prints example source along with comments.

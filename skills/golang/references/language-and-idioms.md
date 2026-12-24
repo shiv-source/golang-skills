@@ -58,8 +58,8 @@ produce a usable value. Do not make callers remember a hidden `Init`.
 - Use `nil` when the distinction matters for JSON (`null` versus `[]`) and
   document it. Note: `encoding/json/v2` marshals nil slices as `[]`; v1 keeps
   `null`.
-- Preallocate when the size is known: `make([]T, 0, n)`. Go 1.25/1.26 also
-  introduced small speculative stack backing stores; measure instead of
+- Preallocate when the size is known: `make([]T, 0, n)`. Go 1.25/1.26 improved
+  compiler stack allocation for small slices and `append`; measure instead of
   assuming every slice needs manual preallocation.
 - `append` may share a backing array. Clone at an API boundary when the caller
   might mutate the result: `slices.Clone(s)`.
@@ -107,27 +107,12 @@ if !ok {
 
 ## Generics
 
-Use a type parameter when the algorithm is the same for several types and the
-constraint is meaningful.
-
-```go
-func Map[T, R any](in []T, f func(T) R) []R {
-	out := make([]R, len(in))
-	for i, v := range in {
-		out[i] = f(v)
-	}
-	return out
-}
-```
-
-- Prefer a concrete type or a small interface when it is clearer.
-- Constrain with the smallest interface that supports the operations:
-  `cmp.Ordered`, `~int`, or a method set.
-- Do not use generics to avoid writing two short functions.
-- Do not use reflection where a type parameter works.
-- The zero value of a type parameter is `var zero T`; do not assume it is
-  `nil` or comparable. Use `comparable` or a narrower constraint when the
-  algorithm needs `==` or `<`.
+Use a type parameter when the algorithm is the same across types and the
+constraint is meaningful; prefer a concrete type or small interface when clear.
+- Constrain with the smallest interface (`cmp.Ordered`, `~int`, method set);
+  don't use generics for two short functions or reflection over a type parameter.
+- Zero value is `var zero T`; use `comparable` or a narrower constraint when
+  `==` or `<` is needed.
 - Use a type set (`~int | ~string`) when the operation is valid for several
   underlying types; do not use `any` and assert inside.
 
@@ -153,7 +138,9 @@ type Gopher struct {
 	Habitat
 }
 
-g := Gopher{Name: "Gopher", Burrow: "Burrow #42"}
+func newGopher() Gopher {
+	return Gopher{Name: "Gopher", Burrow: "Burrow #42"}
+}
 ```
 
 Limits: interface methods cannot declare type parameters, and a generic method
@@ -214,24 +201,35 @@ use the restricted delete/add behavior deliberately. Use `slices.All`,
 ## Bad to good
 
 ```go
-// Bad: manual copies, unsafe retention, and unchecked assertions.
-for _, item := range items {
-	item := item
-	go func() { use(item) }()
+// Bad: obsolete loop copy, unsafe retention, and unchecked assertion.
+func processItems(items []string, use func(string)) {
+	for _, item := range items {
+		item := item
+		go use(item)
+	}
 }
+
 func head(b []byte) []byte { return b[:10] }
-s := value.(string)
+
+func asString(value any) string { return value.(string) }
 ```
 
 ```go
 // Good: Go 1.27 idioms and explicit boundaries.
-for _, item := range items {
-	go func() { use(item) }() // Go 1.22+ per-iteration variable
+func processItems(items []string, use func(string)) {
+	for _, item := range items {
+		go use(item) // Go 1.22+ per-iteration variable
+	}
 }
+
 func head(b []byte) []byte { return bytes.Clone(b[:10]) }
-s, ok := value.(string)
-if !ok {
-	return fmt.Errorf("want string, got %T", value)
+
+func asString(value any) (string, error) {
+	s, ok := value.(string)
+	if !ok {
+		return "", fmt.Errorf("want string, got %T", value)
+	}
+	return s, nil
 }
 ```
 

@@ -10,7 +10,7 @@ Any function that accepts, passes, cancels, or times out a context.
 ## Hard rules
 
 - `context.Context` is the first parameter, named `ctx`:
-  `func (s *Service) Get(ctx context.Context, id string) (*User, error)`.
+  `func (s *Service) User(ctx context.Context, id string) (*User, error)`.
 - Do not store a context in a struct or a global. Pass it through the call chain;
   store the request's data, not the context. The only struct exception is a type
   whose method signature must match an existing interface.
@@ -123,16 +123,17 @@ func RequestID(ctx context.Context) (string, bool) {
 ## Bad to good
 
 ```go
+// Partial: s.load is another method.
 // Bad: stores a context in a struct and severs request cancellation.
 type Store struct {
 	ctx context.Context
 	db  *sql.DB
 }
 
-func (s *Store) Get(id string) (*User, error) {
+func (s *Store) User(id string) (*User, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
-	return s.get(ctx, id)
+	return s.load(ctx, id)
 }
 ```
 
@@ -142,13 +143,13 @@ type Store struct {
 	db *sql.DB
 }
 
-func (s *Store) Get(ctx context.Context, id string) (*User, error) {
+func (s *Store) User(ctx context.Context, id string) (*User, error) {
 	ctx, cancel := context.WithTimeout(ctx, time.Second)
 	defer cancel()
-	return s.get(ctx, id)
+	return s.load(ctx, id)
 }
 
-func (s *Store) get(ctx context.Context, id string) (*User, error) {
+func (s *Store) load(ctx context.Context, id string) (*User, error) {
 	var u User
 	err := s.db.QueryRowContext(ctx, "SELECT id, name FROM users WHERE id = $1", id).Scan(&u.ID, &u.Name)
 	if err != nil {

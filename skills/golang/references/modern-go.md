@@ -67,7 +67,9 @@ type Gopher struct {
 	Habitat
 }
 
-g := Gopher{Name: "Gopher", Burrow: "Burrow #42"}
+func newGopher() Gopher {
+	return Gopher{Name: "Gopher", Burrow: "Burrow #42"}
+}
 ```
 
 - **Generalized function type inference.** A generic function can be assigned,
@@ -88,19 +90,18 @@ g := Gopher{Name: "Gopher", Burrow: "Burrow #42"}
 | `net/http` | `Server.MaxHeaderValueCount` (default 500), HTTP/1 auto-drain on body close, HTTP/2 priority; `DisableClientPriority` restores old round-robin behavior. |
 | `strings.CutLast`, `bytes.CutLast` | Split around the last separator. |
 
+Also: `go test -json` adds `OutputType`; tools accept `@file` response files;
+`go tool trace -http=:port` binds loopback; tracebacks include pprof labels
+(`GODEBUG=tracebacklabels=0`); `vet` warns on `%w` with `*E`; `simd`/`archsimd`
+are experimental (`GOEXPERIMENT=simd`).
+
 ## Go 1.27.x PQC and security baseline
 
-- Current 1.27.x patches verify Ed25519 and ML-DSA-44 signatures on the
-  checksum database; update toolchains and CI that resolve new modules.
-- TLS 1.3 clients send only `X25519MLKEM768` and P-384 key shares; clients
-  and TLS 1.3 servers prefer P-384/P-521 over X25519/P-256.
-- Do not set `tls.Config.CurvePreferences` by habit: it can disable post-quantum
-  key exchange. A `go.mod` below `go 1.24` may also disable PQ defaults.
-- Policy GODEBUGs: `tlskex=pq`, `tlskex=no256ecc`, `tlsdemote256ecc=0`,
-  `tlsauth=no256ecc`, `tlsauth=pq`.
-- FIPS: current 1.27.x patches ship Go Cryptographic Module v1.26.0; `GOFIPS140=v1.26.0`
-  enables ML-DSA. `GOFIPS140=certified` still selects v1.0.0 until Go 1.28.
-- `tls.Config.Rand` is deprecated; tests use `testing/cryptotest.SetGlobalRandom`.
+Current 1.27.x patches verify Ed25519 + ML-DSA-44 checksum signatures, prefer
+PQ TLS key shares (`X25519MLKEM768`/P-384), ship FIPS module v1.26.0
+(`GOFIPS140=v1.26.0`), and deprecate `tls.Config.Rand` (tests use
+`cryptotest`). Do not set `CurvePreferences` by habit; it can disable PQ, as
+can `go.mod < 1.24`. See `security.md`.
 
 ## Write this, not that
 
@@ -166,17 +167,26 @@ the tree reaches a fixed point and tests pass.
 
 ```go
 // Bad: pre-1.27 helpers and legacy idioms.
-func MapBox(b Box, f func(any) any) Box { /* package-scope helper */ }
-var target *NotFoundError
-found := errors.As(err, &target)
-var wg sync.WaitGroup
-wg.Add(1)
-go func() { defer wg.Done(); work() }()
-for i := 0; i < b.N; i++ { work() }
+func legacy(err error, work func()) {
+	var target *NotFoundError
+	if errors.As(err, &target) {
+		_ = target
+	}
+	var wg sync.WaitGroup
+	wg.Add(1)
+	go func() { defer wg.Done(); work() }()
+	wg.Wait()
+}
+
+func benchmarkLegacy(b *testing.B, work func()) {
+	for i := 0; i < b.N; i++ { work() }
+}
 ```
 
 ```go
 // Good: Go 1.27 language and standard-library idioms.
+type List[E any] struct{ items []E }
+
 func (l List[E]) Map[R any](f func(E) R) List[R] {
 	out := make([]R, len(l.items))
 	for i, v := range l.items {
@@ -185,10 +195,18 @@ func (l List[E]) Map[R any](f func(E) R) List[R] {
 	return List[R]{items: out}
 }
 
-nf, ok := errors.AsType[*NotFoundError](err)
-var wg sync.WaitGroup
-wg.Go(func() { work() })
-for b.Loop() { work() }
+func modern(err error, work func()) {
+	if nf, ok := errors.AsType[*NotFoundError](err); ok {
+		_ = nf
+	}
+	var wg sync.WaitGroup
+	wg.Go(work)
+	wg.Wait()
+}
+
+func benchmarkModern(b *testing.B, work func()) {
+	for b.Loop() { work() }
+}
 ```
 
 ## Verify

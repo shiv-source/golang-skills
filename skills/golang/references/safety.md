@@ -181,11 +181,11 @@ func head(b []byte) []byte {
 ## Bad to good
 
 ```go
-// Bad: unchecked assertion, reflection panic, unchecked cast, and unbounded read.
+// Bad: unchecked assertion, reflection panic, unchecked cast, unbounded read.
 func decode(v any, n int64, b []byte) ([]byte, int32) {
-	s := v.(string)
+	_ = v.(string)
 	rv := reflect.ValueOf(v)
-	name := rv.Interface().(string)
+	_ = rv.Interface().(string)
 	data, _ := io.ReadAll(bytes.NewReader(b))
 	return data, int32(n)
 }

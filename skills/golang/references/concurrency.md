@@ -176,37 +176,44 @@ func TestRefreshTimeout(t *testing.T) {
 
 ```go
 // Bad: unbounded fan-out and an early return that strands senders forever.
-func processAll(ctx context.Context, items []Item) ([]Result, error) {
+type Result struct {
+	Value int
+	Err   error
+}
+
+func processAll(ctx context.Context, items []int) ([]int, error) {
 	ch := make(chan Result)
 	for _, item := range items {
 		go func() {
-			r, err := process(ctx, item)
-			ch <- Result{r, err}
+			v, err := process(ctx, item)
+			ch <- Result{Value: v, Err: err}
 		}()
 	}
+	results := make([]int, 0, len(items))
 	for range items {
 		r := <-ch
-		if r.err != nil {
-			return nil, r.err // remaining senders block on unbuffered ch
+		if r.Err != nil {
+			return nil, r.Err // remaining senders block on unbuffered ch
 		}
+		results = append(results, r.Value)
 	}
-	return nil, nil
+	return results, nil
 }
 ```
 
 ```go
-// Good: bounded workers, cancellation, one wait, and a buffered result path.
-func processAll(ctx context.Context, items []Item) ([]Result, error) {
+// Good: bounded workers, cancellation, one wait, and one result per index.
+func processAll(ctx context.Context, items []int) ([]int, error) {
 	g, ctx := errgroup.WithContext(ctx)
 	g.SetLimit(8)
-	results := make([]Result, len(items))
+	results := make([]int, len(items))
 	for i, item := range items {
 		g.Go(func() error {
-			r, err := process(ctx, item)
+			v, err := process(ctx, item)
 			if err != nil {
 				return fmt.Errorf("process item %d: %w", i, err)
 			}
-			results[i] = r
+			results[i] = v
 			return nil
 		})
 	}

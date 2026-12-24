@@ -19,9 +19,10 @@ Before handing off code or a review.
 
 ## Order
 
-1. **Version gate.** The module's `go` line is 1.27.x. If older, stop and
-   recommend an upgrade. Run `go vet`/`go test` so `stdversion` checks symbols;
-   use a current 1.27.x patch for security/PQC/FIPS updates.
+1. **Version gate.** The module's `go` line is 1.27.x. If older, recommend an
+   upgrade; in review-only mode label it an upgrade prerequisite and review
+   changed code against 1.27 without mass-rewriting untouched code. Run
+   `go vet`/`go test` so `stdversion` checks symbols; use a current 1.27.x patch.
 2. **Scope and layout.** Apply generated/vendor boundaries; `cmd/`, `internal/`,
    and `pkg/` are used by audience; no `pkg/util` or `internal/common`; existing
    deliberate layout wins.
@@ -102,8 +103,8 @@ Before handing off code or a review.
 
 ## Deep dives
 
-Load the checklist plus at most one deep dive from this table. Load a second
-only when a finding requires it. Each check has exactly one owning reference.
+Load the checklist plus at most one deep dive; a second only when needed. Two
+links mark boundary checks.
 
 | Check | Reference |
 | --- | --- |

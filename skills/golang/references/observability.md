@@ -149,15 +149,21 @@ span.SetAttributes(attribute.Int("order.items", o.items))
 ## Bad to good
 
 ```go
+// Partial: logger, requests, r, email, token, userID, err are service values.
 // Bad: logs PII/secrets and uses unbounded metric labels.
-logger.Info("login", "email", email, "token", token)
-requests.WithLabelValues(r.URL.Path, userID, err.Error()).Inc()
+func observeBad() {
+	logger.Info("login", "email", email, "token", token)
+	requests.WithLabelValues(r.URL.Path, userID, err.Error()).Inc()
+}
 ```
 
 ```go
+// Partial: logger, requests, r, userRedacted, status are service values.
 // Good: redacted structured logs, bounded labels, and route template.
-logger.Info("login failed", "user_ref", userRedacted, "reason", "invalid_credentials")
-requests.WithLabelValues(routePattern(r), r.Method, statusClass(status)).Inc()
+func observeGood() {
+	logger.Info("login failed", "user_ref", userRedacted, "reason", "invalid_credentials")
+	requests.WithLabelValues(routePattern(r), r.Method, statusClass(status)).Inc()
+}
 ```
 
 ## Checklist

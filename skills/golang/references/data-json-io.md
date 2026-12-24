@@ -142,15 +142,14 @@ if err != nil {
 defer f.Close()
 ```
 
-`os.Root` prevents `..` and escaping symlink traversal. `os.OpenInRoot(dir,
-name)` is equivalent to opening a root for one file. `filepath.IsLocal` and
-`filepath.Localize` are lexical validation only: useful when local filesystem
-attackers are out of scope, never a substitute for `Root` against symlink
-races. `Root` is not a complete sandbox: it does not block mount points, device
-files, `/proc` special files, or platform limits (`GOOS=js` symlink TOCTOU,
-Plan 9 lexical semantics). Combine with an allowlist, file-type check, and size
-limit. Do not use `Root` for a user-specified CLI output path intended to reach
-anywhere on the filesystem.
+`os.Root` blocks `..` and escaping symlink traversal. `os.OpenInRoot(dir,
+name)` opens one file in a root. `filepath.IsLocal`/`Localize` are lexical
+validation only: useful when local filesystem attackers are out of scope, never
+a substitute for `Root` against symlink races. `Root` is not a complete sandbox:
+it does not block mount points, device files, `/proc` special files, or platform
+limits (`GOOS=js` symlink TOCTOU, Plan 9 lexical semantics). Combine with an
+allowlist, file-type check, and size limit. Do not use `Root` for a CLI output
+path intended to reach anywhere on the filesystem.
 
 - Use `fs.WalkDir` and `io/fs` for tree traversal.
 - Use `embed` for build-time assets, not runtime file reads.
@@ -174,8 +173,8 @@ parsed, err := uuid.Parse("018f2b3c-...")
 ```
 
 Use `NewV7()` for time-ordered IDs, `NewV4()` for random, and `MustParse` only
-for constants/tests. Remove `github.com/google/uuid` during the 1.27 upgrade; do
-not add it to a new module.
+for constants/tests. Prefer standard `uuid` for new/changed 1.27 code; remove
+`github.com/google/uuid` only in a deliberate tested migration, not untouched code.
 
 ## Bad to good
 

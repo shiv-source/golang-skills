@@ -14,8 +14,8 @@ description: Use when writing, reviewing, refactoring, testing, benchmarking, or
 - Never downgrade the `go` line, add version build-tag shims, or keep dual
   implementations for old and new Go.
 - Use the current 1.27.x patch for security, checksum-database ML-DSA, TLS
-  PQC, and FIPS module v1.26.0 updates. Do not pin a specific patch in
-guidance; target Go 1.27.x.
+  PQC, and FIPS module v1.26.0 updates. Do not pin a specific patch version;
+  target Go 1.27.x.
 - For review-only tasks, review against 1.27 idioms and label each version-gated
   finding as an upgrade prerequisite. Do not rewrite working old code solely to
   adopt a newer idiom. Existing naming, layout, and style win for untouched
@@ -104,7 +104,7 @@ skill instead; this skill covers ordinary Go and standard-library HTTP.
 - JSON: keep existing v1 code until a tested migration; for new 1.27 code prefer
   `encoding/json/v2` when stricter defaults fit. Test invalid UTF-8/duplicate
   names/nil slice-map/case/`omitempty` behavior. See `data-json-io.md`.
-- Security: latest 1.27 patch, `govulncheck`, parameterized SQL, bounded input,
+- Security: current 1.27.x patch, `govulncheck`, parameterized SQL, bounded input,
   `os.Root`/`os.OpenInRoot` paths, crypto/rand, TLS verification on; do not set
   `CurvePreferences` by habit in 1.27.x (can disable PQC); use `GOFIPS140=v1.26.0`
   when regulated FIPS/ML-DSA is required. See `security.md`.

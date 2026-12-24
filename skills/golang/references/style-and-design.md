@@ -31,7 +31,8 @@ issue there and name the generator or upstream source as the place to fix it.
 
 Name a literal when its meaning is not evident from the expression, or when it
 is repeated. `0`, `1`, and `len(x) == 0` are fine; a timeout, limit, status
-code, header name, queue name, or domain value is not.
+code, header name, queue name, or domain value is not. Snippets use illustrative
+literals; production code names them.
 
 Before: `if time.Since(created) > 86400*time.Second` and `if status == "active"`.
 
@@ -64,11 +65,10 @@ group of related settings into a validated configuration struct.
 A function does one thing. Split by responsibility, not by line count.
 
 - One function parses, one validates, one persists, one formats a response.
-- About one screen (roughly 40–50 lines) is a warning sign, not a mechanical
-  cap; a longer function is acceptable only when it is one indivisible operation.
-- Prefer early returns; do not add a boolean flag that switches behavior—write
-  two named functions. More than three or four related parameters become an
-  input struct.
+- About one screen (40–50 lines) is a warning sign, not a cap; a longer function
+  is acceptable only when indivisible. Prefer early returns; avoid boolean
+  behavior flags—write two named functions. More than three or four related
+  parameters become an input struct.
 - Keep pure logic separate from I/O so both are testable. Name a function for
   what it does: `ValidateOrder`, `StoreOrder`, not vague `Process` or `Do`.
 

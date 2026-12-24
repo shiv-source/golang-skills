@@ -153,8 +153,8 @@ go version -m ./bin/service
 - For a hang, `goroutines`, `goroutine <id>`, and `bt` show the wait state, but
   a dump is cheaper and does not pause the process; attaching trips liveness
   probes.
-- Delve v1.27.x supports Go 1.27; `--check-go-version` rejects a mismatch by
-  default.
+- Delve v1.28.0 (verified 2026-12-25) supports Go 1.27; `--check-go-version`
+  rejects a mismatch by default.
 
 ## Bad to good
 
@@ -168,7 +168,7 @@ func safelyDo(work func()) {
 
 ```go
 // Good: recovers at the boundary, records the stack, and returns evidence.
-func safelyDo(logger *slog.Logger, work func()) (err error) {
+func safelyDo(logger *slog.Logger, work func() error) (err error) {
 	defer func() {
 		if v := recover(); v != nil {
 			err = fmt.Errorf("panic: %v\n%s", v, debug.Stack())

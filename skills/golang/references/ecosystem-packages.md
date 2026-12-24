@@ -140,28 +140,37 @@ Load only one category file after this policy reference; do not read all six.
 
 ```go
 // Bad: adds old dependencies for standard-library capabilities.
+package sample
+
 import (
 	"github.com/google/uuid"
 	"github.com/pkg/errors"
 )
 
-id := uuid.New()
-if err != nil {
-	return errors.Wrap(err, "load user")
+func newID(err error) (string, error) {
+	id := uuid.New()
+	if err != nil {
+		return "", errors.Wrap(err, "load user")
+	}
+	return id.String(), nil
 }
 ```
 
 ```go
 // Good: Go 1.27 standard packages cover IDs and error wrapping.
+package sample
+
 import (
-	"errors"
 	"fmt"
 	"uuid"
 )
 
-id := uuid.New()
-if err != nil {
-	return fmt.Errorf("load user: %w", err)
+func newID(err error) (string, error) {
+	id := uuid.New()
+	if err != nil {
+		return "", fmt.Errorf("load user: %w", err)
+	}
+	return id.String(), nil
 }
 ```
 

@@ -170,11 +170,15 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
 ## Testing and evidence
 
 - Research dossier: `.superpowers/research/golang/`.
-- Ignored fixture: `.plans/fixtures/golang-v3/` with `go.mod` at `go 1.27.0`;
+- Ignored fixture: `.plans/fixtures/golang-v3/` with `go.mod` at `go 1.27`;
   verified on Go 1.27.x. Tests cover language, errors, context,
   concurrency, synctest, JSON v1/v2 options/streaming, UUID, `os.Root`/
   `OpenInRoot`, HTTP server/client, security/PQC/TLS symbols, and representative
   reference examples.
+- Fixture verification commands and observed results on Go 1.27.x:
+  `gofmt -l .` → no output (clean); `go vet ./...` → pass; `go test -count=1
+  -race ./...` → pass (`ok example.com/golangv3`). Environment/toolchain
+  details are recorded in the ignored `.plans/evidence-golang-v3.md`.
 - Manual checks: SKILL budget 7,000–9,500; refs 3,500–9,000; catalogs
   1,500–3,500; canonical order; required headings; 1–2 Related refs; paired
   `// Bad`/`// Good` Go fences; relative links/anchors; no Go 1.26 compat

@@ -69,9 +69,9 @@ srv := &http.Server{
 ```
 
 - `ReadHeaderTimeout` protects against slow headers; `ReadTimeout`/`WriteTimeout`
-  bound the whole request; `IdleTimeout` bounds keep-alive.
+  bound requests; `IdleTimeout` bounds keep-alive.
 - `MaxHeaderBytes` (default 1 MiB) and `MaxHeaderValueCount` (1.27, default 500)
-  cap headers; choose with `security.md`.
+  cap headers (`security.md`).
 - HTTP/2 honors RFC 9218 client priority by default; set `DisableClientPriority`
   only for a measured old round-robin requirement.
 - For streaming, flushing, hijacking, or response deadlines, use
@@ -145,12 +145,10 @@ func withRequestID(next http.Handler) http.Handler {
 }
 ```
 
-- Keep middleware small and composable.
-- Order matters: recovery outermost, then request ID, logging, cross-origin
-  protection/auth, body limit, handler.
-- Do not log a request body or an authorization header; secret handling and
-  redaction are in `security.md`.
-- Use `slog` with the request context.
+- Keep middleware small and composable. Order: recovery outermost, then request
+  ID, logging, cross-origin protection/auth, body limit, handler.
+- Do not log request bodies or authorization headers; secret handling and
+  redaction are in `security.md`. Use `slog` with the request context.
 
 ## Requests and responses
 
@@ -196,6 +194,8 @@ func createOrder(w http.ResponseWriter, r *http.Request) {
   `Content-Type` before writing. Use `http.NewResponseController(w).Flush()` for
   streaming and check its error instead of asserting `http.Flusher`. The server
   closes the request body; clients close response bodies.
+- Example uses v1; new code prefers `encoding/json/v2` with strict options
+  where fitting (`data-json-io.md`).
 
 ## Testing
 
@@ -273,4 +273,3 @@ server starts, binds, or shuts down.
 - [`net/http/httptest`](https://pkg.go.dev/net/http/httptest)
 - [Go 1.27 release notes](https://go.dev/doc/go1.27)
 - [Go 1.25 release notes: `CrossOriginProtection`](https://go.dev/doc/go1.25)
-- [Go 1.27 release notes: `httptest.NewTestServer`](https://go.dev/doc/go1.27)

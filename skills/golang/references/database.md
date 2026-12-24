@@ -137,16 +137,19 @@ if err := tx.Commit(); err != nil {
 
 ```go
 // Bad: context-free query, ignored rows.Err, and an unclosed transaction.
-rows, _ := db.Query("SELECT id, name FROM users")
-var us []User
-for rows.Next() {
-	var u User
-	_ = rows.Scan(&u.ID, &u.Name)
-	us = append(us, u)
+func legacy(ctx context.Context, db *sql.DB, from int64) ([]User, error) {
+	rows, _ := db.Query("SELECT id, name FROM users")
+	var us []User
+	for rows.Next() {
+		var u User
+		_ = rows.Scan(&u.ID, &u.Name)
+		us = append(us, u)
+	}
+	tx, _ := db.Begin()
+	_, _ = tx.Exec("UPDATE accounts SET balance = balance - 10 WHERE id = $1", from)
+	_ = tx.Commit()
+	return us, nil
 }
-tx, _ := db.Begin()
-tx.Exec("UPDATE accounts SET balance = balance - 10 WHERE id = $1", from)
-tx.Commit()
 ```
 
 ```go

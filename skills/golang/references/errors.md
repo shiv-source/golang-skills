@@ -100,8 +100,8 @@ if errors.As(err, &c) && c.Timeout() { ... }
 ### Custom errors
 
 - Use a sentinel for one condition and a struct for structured details.
-- Put `Error()` on the pointer receiver and use `*E` everywhere, or keep both on
-  the value. Never mix `E` and `*E` in one API.
+- Put `Error()` on the pointer receiver and use `*E` everywhere, or keep
+  `Error()` on the value and use `E` everywhere. Never mix `E` and `*E` in one API.
 - Implement `Unwrap() error` only when the error wraps one error, and
   `Unwrap() []error` when it wraps several. Add `Is` or `As` only for a
   documented equivalence, and keep it shallow.
@@ -133,7 +133,7 @@ if errors.As(err, &c) && c.Timeout() { ... }
 ```go
 // Bad: loses the cause, leaks internal detail, and uses a bare type assertion.
 func (s *Service) Load(ctx context.Context, id string) (*User, error) {
-	u, err := s.store.Get(ctx, id)
+	u, err := s.store.User(ctx, id)
 	if err != nil {
 		return nil, errors.New("failed: " + err.Error())
 	}
@@ -150,7 +150,7 @@ func handle(err error) {
 ```go
 // Good: wraps the cause with operation context and inspects with AsType.
 func (s *Service) Load(ctx context.Context, id string) (*User, error) {
-	u, err := s.store.Get(ctx, id)
+	u, err := s.store.User(ctx, id)
 	if err != nil {
 		return nil, fmt.Errorf("load user %q: %w", id, err)
 	}

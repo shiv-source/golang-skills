@@ -248,7 +248,7 @@ func NewHandler(store userGetter, log *slog.Logger) *Handler {
 	return &Handler{store: store, log: log}
 }
 
-func (h *Handler) Get(ctx context.Context, id string) (*User, error) {
+func (h *Handler) User(ctx context.Context, id string) (*User, error) {
 	u, err := h.store.User(ctx, id)
 	if err != nil {
 		return nil, fmt.Errorf("get user %q: %w", id, err)

@@ -30,8 +30,6 @@ on Linux amd64/arm64 (Go 1.26+); `tls.Config.Rand` is deprecated in Go 1.27.
 - Load secrets from environment or a secret manager; never log/return tokens,
   passwords, cookies, auth headers, or personal data. Set timeouts, header caps,
   body limits, and security headers centrally.
-- Keep dependencies and Go 1.27 patch current; `govulncheck` clean, parser fuzz,
-  `-race`/`go vet`, and review every dependency addition.
 
 ## Trust boundaries and input
 
@@ -80,8 +78,8 @@ uses lexical checks). Use `os.OpenInRoot` for one file; `filepath.IsLocal` and
 - `crypto/rand.Text` gives a 128-bit-entropy token; `crypto/subtle` compares
   secrets safely. Never use `math/rand`; never invent crypto or reuse a nonce.
 - `crypto/mlkem` covers PQ key establishment; `crypto/mldsa` (Go 1.27) covers
-  FIPS 204 signatures. Docs say most applications should use `MLDSA44`; TLS 1.3
-  also accepts `MLDSA65`/`MLDSA87`. Do not mix parameter sets.
+  FIPS 204 signatures (docs recommend `MLDSA44`; TLS 1.3 accepts
+  `MLDSA65`/`MLDSA87`). Do not mix parameter sets.
 - Current 1.27.x TLS 1.3 clients send only `X25519MLKEM768` and P-384 key shares;
   clients/TLS 1.3 servers prefer P-384/P-521 over X25519/P-256. GODEBUG policy:
   `tlskex=pq`, `tlskex=no256ecc`, `tlsauth=no256ecc`, `tlsauth=pq`;
@@ -100,10 +98,11 @@ uses lexical checks). Use `os.OpenInRoot` for one file; `filepath.IsLocal` and
 ## FIPS 140-3
 
 - Native module: `GODEBUG=fips140=on` enables approved algorithms, self-tests,
-  and FIPS TLS negotiation; `fips140=only` is experimental strict mode.
-- Current 1.27.x patches ship v1.26.0 (ML-DSA included); build with `GOFIPS140=v1.26.0`.
-  `GOFIPS140=certified` still selects v1.0.0 until Go 1.28 (no ML-DSA). Verify
-  with `go version -m`. FIPS is compliance, not threat modeling.
+  and FIPS TLS; `fips140=only` is experimental strict mode.
+- Current 1.27.x patches ship v1.26.0 (ML-DSA included); build with
+  `GOFIPS140=v1.26.0`. `GOFIPS140=certified` still selects v1.0.0 until Go 1.28
+  (no ML-DSA). Verify with `go version -m`; FIPS is compliance, not threat
+  modeling.
 
 ## Transport, headers, and limits
 
@@ -115,16 +114,22 @@ allows exact origins, never `*` with credentials; it is not CSRF protection
 `http-services.md`. Use `http.MaxBytesReader` before decoding and
 `io.LimitReader` for streams; bound decompressed size for gzip/zip/tar.
 
+Go 1.27 TLS adds `ConnectionState.LocalCertificate`,
+`QUICConfig.ClientHelloInfoConn`, and ALPN on custom `net/http` connections
+implementing `ConnectionState() tls.ConnectionState`; x509 `SystemCertPool`
+respects `SSL_CERT_FILE`/`SSL_CERT_DIR` on Windows/Darwin
+(`x509sslcertoverrideplatform=0` disables).
+
 ## Supply chain and verification
 
 - `govulncheck ./...` reports reachable vulnerabilities; update Go patch and
-  dependency—transitive is not a waiver. Current 1.27.x patches verify Ed25519 and
-  ML-DSA-44 checksum-database signatures; update local/CI toolchains promptly.
+  dependencies (transitive is not a waiver). Current 1.27.x patches verify
+  Ed25519 and ML-DSA-44 checksum signatures; update local/CI toolchains.
 - `go list -m -u all` shows updates to review, not apply blindly (policy:
   `ecosystem-packages.md`). Fuzz every parser
-  (`go test -fuzz=FuzzX -fuzztime=30s ./pkg`) and keep failing inputs as seeds.
-  `-race` sees only executed paths; `go vet` catches suspicious constructs; Go
-  1.27 `go test` runs `stdversion`.
+  (`go test -fuzz=FuzzX -fuzztime=30s ./pkg`) and keep seed inputs small.
+  `-race` sees only executed paths; `go vet` catches suspicious constructs;
+  `go test` runs `stdversion`.
 
 ```bash
 go vet ./...
@@ -163,14 +168,13 @@ var goodTLS = &tls.Config{MinVersion: tls.VersionTLS13}
 
 ## Checklist
 
-- [ ] Trust boundary named; inputs typed, validated, bounded; SQL parameterized.
-- [ ] Paths use `os.Root`/`os.OpenInRoot`; lexical checks are not symlink safety.
-- [ ] Crypto uses `crypto/rand`/`subtle`; no hand-rolled crypto; passwords use
-      `argon2id`/`bcrypt`; TLS verification is on and PQC defaults preserved.
-- [ ] Current 1.27.x and dependencies patched; FIPS choice recorded when regulated;
-      secrets stay out of logs, traces, and errors.
-- [ ] Timeouts, header caps, body/decompression limits, security headers set.
-- [ ] `govulncheck` clean, parsers fuzzed, `-race` and `go vet` pass.
+- [ ] Trust boundary named; inputs validated/bounded; SQL parameterized; paths
+      use `os.Root`/`OpenInRoot` (lexical checks are not symlink safety).
+- [ ] Crypto uses `rand`/`subtle`; no hand-rolled crypto; passwords use
+      `argon2id`/`bcrypt`; TLS verification on and PQC defaults preserved.
+- [ ] Current 1.27.x/dependencies patched; FIPS choice recorded if regulated;
+      secrets stay out of logs/errors; timeouts/headers/body limits set;
+      `govulncheck` clean, parsers fuzzed, `-race`/vet pass.
 
 ## Related references
 
