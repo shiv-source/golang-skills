@@ -29,27 +29,27 @@ npx skills add shiv-source/golang-skills --list
 # Core Go skill
 npx skills add shiv-source/golang-skills \
   --skill golang \
-  -a opencode
+  -a claude-code
 
 # Echo v5 with its required golang companion
 npx skills add shiv-source/golang-skills \
   --skill golang \
   --skill golang-echo \
-  -a opencode
+  -a claude-code
 
 # Cobra with its required golang companion
 npx skills add shiv-source/golang-skills \
   --skill golang \
   --skill golang-cobra \
-  -a opencode
+  -a claude-code
 ```
 
-Replace `opencode` with your agent ID (`claude-code`, `codex`, `cursor`, ...); see the [supported agents](https://github.com/vercel-labs/skills/blob/main/docs/agents.md). Omit `--skill` to pick skills interactively, or omit `-a` to pick agents interactively. Add `-g` for a global install, `-y` for non-interactive installs, or `--copy` when symlinks are unavailable.
+The examples use `claude-code` as the default agent. Pass `-a <agent>` with any agent name supported by `npx skills` — for example `opencode`, `codex`, or `cursor`; see the [supported agents](https://github.com/vercel-labs/skills/blob/main/docs/agents.md). Omit `--skill` to pick skills interactively, or omit `-a` to pick agents interactively. Add `-g` for a global install, `-y` for non-interactive installs, or `--copy` when symlinks are unavailable.
 
 ### Try a skill without installing
 
 ```bash
-npx skills use shiv-source/golang-skills@golang --agent opencode
+npx skills use shiv-source/golang-skills@golang --agent claude-code
 ```
 
 ### Manage installed skills
