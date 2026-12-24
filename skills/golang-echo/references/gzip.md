@@ -103,12 +103,14 @@ e.Use(middleware.DecompressWithConfig(middleware.DecompressConfig{
 ## Bad to good
 
 ```go
+// Partial: e is *echo.Echo.
 // Bad: global decompression with default 100 MB cap; malformed bodies leak as 500.
 e.Use(middleware.Decompress())
 e.GET("/items", listItems)
 ```
 
 ```go
+// Partial: e is *echo.Echo.
 // Good: bounded per-route decompression; central handler maps malformed gzip.
 e.HTTPErrorHandler = func(c *echo.Context, err error) {
 	if errors.Is(err, gzip.ErrHeader) || errors.Is(err, gzip.ErrChecksum) ||

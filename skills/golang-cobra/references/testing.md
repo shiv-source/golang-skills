@@ -6,7 +6,7 @@ Writing or reviewing tests for a Cobra command tree, flags/args validation,
 config precedence, output, cancellation, exit codes, generated docs, or
 completion without spawning the compiled binary.
 
-**Version:** Go 1.27.x only. Cobra v1.10.x (verified 2026-12-25). Follow
+**Version:** Go 1.27.x only. Cobra v1.10.2 (verified 2026-12-25). Follow
 existing repository test style; generic Go testing rules live in the `golang`
 skill's `testing.md`.
 
@@ -104,7 +104,7 @@ func TestPushRejectsExtraArgs(t *testing.T) {
   whitespace; assert substrings for human text. No network/database access in
   unit tests.
 
-## Bad to good
+## Common mistakes
 
 | Do not write | Write |
 | --- | --- |
@@ -126,6 +126,11 @@ func TestPushRejectsExtraArgs(t *testing.T) {
   covered.
 - [ ] Completion and doc generators smoke-tested with buffers; no `os.Exit` in
   tests/code under test.
+
+## Related references
+
+- Read `commands.md` for factories and the `run` boundary.
+- Read `flags-and-config.md` for config, environment, and flag test isolation.
 
 ## Sources
 

@@ -106,11 +106,13 @@ e.Pre(middleware.HTTPSRedirect())
 ## Bad to good
 
 ```go
+// Partial: e is *echo.Echo.
 // Bad: post-routing redirect with no trusted proxy scheme configured.
 e.Use(middleware.HTTPSRedirect())
 ```
 
 ```go
+// Partial: e is *echo.Echo.
 // Good: pre-routing redirect and an explicit trusted proxy scheme extractor.
 e.SchemeExtractor = echo.ExtractSchemeFromHeaders(echo.TrustIPRange(proxyNet))
 e.Pre(middleware.HTTPSRedirect())

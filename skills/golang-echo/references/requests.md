@@ -177,7 +177,7 @@ src, err := fh.Open()
 if err != nil {
 	return err
 }
-defer src.Close() // stream from src; do not ReadAll
+defer func() { _ = src.Close() }() // stream from src; do not ReadAll
 ```
 
 - Return 413 for per-file overage; validate content type separately; never trust

@@ -6,7 +6,7 @@ Adding or reviewing help text, command/flag completion, shell installation
 instructions, generated CLI documentation for humans or LLMs, or a capability
 introspection command for a Cobra CLI.
 
-**Version:** Go 1.27.x only. Cobra v1.10.x (verified 2026-12-25). Completion
+**Version:** Go 1.27.x only. Cobra v1.10.2 (verified 2026-12-25). Completion
 behavior differs across versions: since v1.9 a single-command root handles
 `completion` when invoked/completed but lists it only with subcommands;
 per-command default directives and SetHelpFunc context arrived in v1.10.
@@ -20,7 +20,8 @@ per-command default directives and SetHelpFunc context arrived in v1.10.
 - Completion callbacks are read-only and fast. No writes, prompts, logging, or
   heavy network calls in completion paths.
 - Bare invocation with no `Run` prints help and succeeds; requested help exits
-  zero; unknown flags/args are usage errors (exit 2 by default).
+  zero; unknown flags/args are usage errors, mapped to exit 2 by the documented
+  `run` wrapper.
 - Generate docs deterministically (`DisableAutoGenTag = true`) in CI, not by
   hand-editing generated pages.
 
@@ -65,14 +66,14 @@ subcommands. Users install scripts; never edit shell profiles.
 
 ```go
 cmd.ValidArgsFunction = func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
-    if len(args) > 0 {
-        return nil, cobra.ShellCompDirectiveNoFileComp
-    }
-    names, err := client.Names(cmd.Context())
-    if err != nil {
-        return nil, cobra.ShellCompDirectiveError
-    }
-    return names, cobra.ShellCompDirectiveNoFileComp
+	if len(args) > 0 {
+		return nil, cobra.ShellCompDirectiveNoFileComp
+	}
+	names, err := client.Names(cmd.Context())
+	if err != nil {
+		return nil, cobra.ShellCompDirectiveError
+	}
+	return names, cobra.ShellCompDirectiveNoFileComp
 }
 ```
 
@@ -106,7 +107,7 @@ Use `github.com/spf13/cobra/doc` in a small docs generator program (often
 ```go
 root.DisableAutoGenTag = true // stable files: no timestamp footer
 if err := doc.GenMarkdownTree(root, "docs/cli"); err != nil {
-    return err
+	return err
 }
 ```
 
@@ -134,7 +135,7 @@ and error/exit codes. Keep a declarations table (effects, cardinality, output
 kind) and test every visible runnable command is declared; use only with a
 machine consumer.
 
-## Bad to good
+## Common mistakes
 
 | Do not write | Write |
 | --- | --- |
@@ -149,13 +150,18 @@ machine consumer.
 - [ ] Every command has `Use`, `Short`, `Long` where needed, and real `Example`
   invocations (common, preview/modifier, scripted).
 - [ ] Help groups/help topics configured when command count warrants them;
-  bare app/help exits 0, usage errors exit 2.
+  bare app/help exits 0, usage errors map to exit 2 via the `run` wrapper.
 - [ ] Completion command/config options deliberate; completion funcs are fast,
   read-only, and no-file directives set where appropriate.
 - [ ] `cobra/doc` generator uses `DisableAutoGenTag = true`, stable slugs, and
   CI drift checking; generated output matches command definitions.
 - [ ] No hand-edited generated docs, no dotfile rewrites, no network calls in
   completion.
+
+## Related references
+
+- Read `commands.md` for command-tree metadata that drives help and docs.
+- Read `testing.md` for completion and generated-doc smoke tests.
 
 ## Sources
 

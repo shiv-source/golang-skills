@@ -145,6 +145,7 @@ handler commits the response, so later middleware cannot change status/body.
 ## Bad to good
 
 ```go
+// Partial: e is *echo.Echo.
 // Bad: CORS in Pre, auth first, Recover last.
 e.Pre(middleware.CORS("https://app.example.com"))
 e.Use(middleware.KeyAuth(validateKey))
@@ -152,6 +153,7 @@ e.Use(middleware.Recover())
 ```
 
 ```go
+// Partial: e is *echo.Echo.
 // Good: Recover first, cheap guards before auth, origins via Use.
 e.Use(middleware.Recover())
 e.Use(middleware.RequestID())

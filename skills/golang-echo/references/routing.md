@@ -149,6 +149,7 @@ e.StaticFS("/static", echo.MustSubFS(embedded, "dist"))
 ## Bad to good
 
 ```go
+// Partial: e is *echo.Echo.
 // Bad: static middleware runs in Use before route guards.
 e.Use(middleware.Static("assets"))
 guard := e.Group("/admin", requireAuth)
@@ -156,6 +157,7 @@ guard.GET("/files/*", serveFiles)
 ```
 
 ```go
+// Partial: e is *echo.Echo.
 // Good: guarded static routes on the group that owns access.
 guard := e.Group("/admin", requireAuth)
 guard.Static("/files", "assets")

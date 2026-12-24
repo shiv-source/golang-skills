@@ -22,9 +22,11 @@ module declares `go 1.25.0`).
   ACME ALPN protocol. Set server timeouts and handle `http.ErrServerClosed`.
 - Keep `MinVersion` explicit on any supplied `tls.Config`; prefer TLS 1.3 where
   clients allow. Never commit certificates, ACME account keys, or private keys.
-- `StartTLS(ctx, h, certFile, keyFile)` is for static certificate files; it
-  clones non-nil `TLSConfig` and adds the certificate. Do not use it as the
-  autocert path.
+- `StartTLS(ctx, h, certFile, keyFile)` is for static certificate files; string
+  paths are `fs.FS`-relative to `CertFilesystem` (default `os.DirFS(".")`) and
+  leading `/` is rejected (use relative paths, `[]byte`, or `os.DirFS("/")`
+  without the slash). It clones non-nil `TLSConfig` and adds the certificate.
+  Do not use it as the autocert path.
 - Redirect HTTP to HTTPS deliberately with `HTTPSRedirect` in `Pre` and correct
   scheme/proxy trust; do not expose plaintext HTTP unintentionally.
 
@@ -133,12 +135,14 @@ err := s.ListenAndServeTLS("", "")
 ## Bad to good
 
 ```go
+// Partial: e is *echo.Echo.
 // Bad: open manager, no cache or MinVersion, and no server timeouts.
 m := &autocert.Manager{Prompt: autocert.AcceptTOS}
 s := &http.Server{Addr: ":443", Handler: e, TLSConfig: m.TLSConfig()}
 ```
 
 ```go
+// Partial: e is *echo.Echo.
 // Good: host allowlist, persistent cache, explicit TLS floor and timeouts.
 m := &autocert.Manager{
 	Prompt:     autocert.AcceptTOS,

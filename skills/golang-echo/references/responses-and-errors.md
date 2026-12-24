@@ -47,9 +47,10 @@ module declares `go 1.25.0`).
   after each `Write`; `NoContent` writes no bytes so `After` may never run.
 - Since v5.5.0, `Flush` from a `Before` callback no longer reruns `Before`
   callbacks; the flush runs once after the header write. Since v5.4.7, `Flush`
-  commits an uncommitted response and passes informational 1xx (except 101)
-  through without committing. `Before` is for headers; central error handling
-  owns status/accounting. Hooks clear on `Reset`; never use package globals.
+  commits an uncommitted response, and `WriteHeader` passes informational 1xx
+  (except 101) through without committing. `Before` is for headers; central
+  error handling owns status/accounting. Hooks clear on `Reset`; never use
+  package globals.
 
 ## Streaming and JSONP
 
@@ -135,7 +136,7 @@ func newSimpleErrorHandler(logger *slog.Logger) echo.HTTPErrorHandler {
 ```go
 // Partial: e is the router.
 e.Use(middleware.ContextTimeoutWithConfig(middleware.ContextTimeoutConfig{
-	Timeout: 5 * time.Second,
+	Timeout:      5 * time.Second,
 	ErrorHandler: func(c *echo.Context, err error) error { return err },
 }))
 ```

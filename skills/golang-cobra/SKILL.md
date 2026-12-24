@@ -11,8 +11,8 @@ description: Use when building, modifying, or reviewing a Cobra CLI in Go 1.27.x
 
 - A module below 1.27 gets an upgrade recommendation, not a compatibility
   layer. Never downgrade the `go` line or add build-tag shims.
-- **Cobra v1.10.x.** Verified against the latest v1.10 patch, `pkg.go.dev`, and
-  cobra.dev on 2026-12-25. Cobra alone pins pflag v1.0.9; adding Viper v1.21.0
+- **Cobra v1.10.x.** Verified against Cobra v1.10.2 (latest v1.10 patch),
+  `pkg.go.dev`, and cobra.dev on 2026-12-25. Cobra alone pins pflag v1.0.9; adding Viper v1.21.0
   resolves pflag v1.0.10 via MVS; pflag v1.1.0 latest must be tested.
 - Version-gated facts: since v1.9 a single-command root handles `completion`
   only when invoked/completed (listed with subcommands); v1.10 adds
@@ -62,10 +62,11 @@ sections only.
 - **Constructors, not globals.** Build commands with `NewRootCmd()` and
   `NewXxxCmd()` constructors; declare no package-level `*cobra.Command`, flags,
   or `*viper.Viper`. Domain packages must not import Cobra or Viper.
-- **One exit path.** `main` calls `os.Exit(run(ctx, args, stdout, stderr, deps))`;
-  testable `run` owns signal context, defers, `ExecuteContext`, writers, exit
-  code. Never call `os.Exit` in a command/library. `RunE` returns wrapped errors
-  inspected with `errors.Is`/Go 1.27 `errors.AsType`.
+- **One exit path.** `main` creates the signal context, calls
+  `run(ctx, args, stdout, stderr, deps)`, calls `stop()`, then `os.Exit(code)`;
+  testable `run` owns defers, `ExecuteContext`, writers, and exit code. Never
+  call `os.Exit` in a command/library. `RunE` returns wrapped errors inspected
+  with `errors.Is`/Go 1.27 `errors.AsType`.
 - **Deliberate error output.** Set `SilenceUsage`/`SilenceErrors` on root when
   `run` prints once. Map usage/flag errors to `2`; map cancellation (including
   `ctx.Err()` after Execute) to the documented code; define error-kind→exit-code.
@@ -90,9 +91,9 @@ sections only.
 - **Secrets never in argv.** Accept secrets via file, stdin, env, or OS
   keychain; hidden flags are not secure; redact logs/errors; do not edit shell
   profiles automatically for completion.
-- **Deprecate with a migration path.** `MarkDeprecated("old", "use --new")` and
-  `Command.Deprecated` name the replacement; keep old flags/aliases working at
-  least one minor release before removal in the next major.
+- **Deprecate with a migration path.** `cmd.Flags().MarkDeprecated("old", "use --new")`
+  and `Command.Deprecated` name the replacement; keep old flags/aliases working
+  at least one minor release before removal in the next major.
 - **Test in memory.** Build a fresh factory tree per test, drive root with
   `SetArgs`/`SetOut`/`SetErr`/`ExecuteContext(t.Context())`, and inject fakes;
   do not spawn binaries for unit tests or use package globals.

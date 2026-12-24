@@ -6,7 +6,7 @@ Designing, building, refactoring, or reviewing a Cobra command tree: package
 layout, command factories, subcommands, groups, aliases, hooks, context
 propagation, version output, errors, exit codes, or deprecation lifecycle.
 
-**Version:** Go 1.27.x only. Cobra v1.10.x (verified 2026-12-25). Repository
+**Version:** Go 1.27.x only. Cobra v1.10.2 (verified 2026-12-25). Repository
 conventions win; rules are defaults for new code.
 
 ## Hard rules
@@ -15,13 +15,13 @@ conventions win; rules are defaults for new code.
   `*cobra.Command`, flags, or `*viper.Viper`.
 - Domain packages must not import Cobra or Viper; pass typed configuration and
   `context.Context` across the boundary.
-- `main` only calls `os.Exit(run())`; `run() int` owns signal context, defers,
-  `ExecuteContext`, error output, and exit code. Never call `os.Exit` in a
-  command or library.
+- `main` wires the signal context, runs `run()`, calls `stop()`, then
+  `os.Exit(code)`; `run() int` owns defers, `ExecuteContext`, error output, and
+  exit code. Never call `os.Exit` in a command or library.
 - Use `RunE`; return errors. One `ExecuteContext(ctx)` path; tests call a fresh
   `NewRootCmd`.
-- Subcommands, not mode flags. Keep tree depth shallow; group when a CLI has
-  many commands. Follow existing repo conventions for exit codes.
+- Subcommands, not mode flags. Keep tree depth shallow; follow repo exit-code
+  conventions.
 
 ## Command-first architecture
 
@@ -32,8 +32,9 @@ minimal shim:
 // main.go
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-	os.Exit(run(ctx, os.Args[1:], os.Stdout, os.Stderr, cmd.Deps{}))
+	code := run(ctx, os.Args[1:], os.Stdout, os.Stderr, cmd.Deps{})
+	stop()
+	os.Exit(code)
 }
 
 // Testable boundary: inject context, args, writers, and dependencies.
@@ -93,20 +94,14 @@ func NewServeCmd(deps Deps) (*cobra.Command, error) {
 
 ## Command tree
 
-- One command per action; reuse verbs across nouns (`project list`,
-  `project create`); few verbs, many nouns.
-- Target is positional; options are named flags. Never make positional meaning
-  depend on an earlier positional; honor `--` so data starting with `-` is not
-  parsed as a flag.
-- Use subcommands instead of mode flags (`app deploy rollback 3`, not
-  `app deploy --rollback --to-version 3`); split mutually exclusive actions
-  into separate commands.
-- Use `AddGroup(&cobra.Group{ID, Title})` and `GroupID` at ~8–10+ commands or
-  natural categories so help stays scannable without changing routing.
-- `Aliases []string` is for familiar shorthand or backwards-compatible renames
-  only; hidden commands are for internal/debug helpers; deprecated commands
-  announce a replacement and stay out of help/completion. Check name collisions
-  before adding dynamic commands with `root.Find([]string{name})`, as `gh` does.
+- CLI grammar (subcommands over mode flags, positional targets, `--`, few
+  verbs) is owned by `cli-ux.md`; align Cobra command definitions with it.
+- Use `AddGroup`/`GroupID` at ~8–10+ commands or natural categories for
+  scannable help.
+- `Aliases []string` is for familiar shorthand or compatible renames only;
+  hidden commands are internal/debug helpers; deprecated commands announce a
+  replacement and stay out of help/completion. Check name collisions with
+  `root.Find([]string{name})`.
 
 ## Hooks and context
 
@@ -117,11 +112,11 @@ func NewServeCmd(deps Deps) (*cobra.Command, error) {
   persistent hook. Required-flag/group validation runs after these hooks.
 - `--help` and flag/arg errors skip `RunE`; hooks and required-flag validation
   are not guaranteed for `--help`. Do not rely on hooks for help-time validation.
-- Context carries cancellation/deadlines/tracing: call `ExecuteContext(ctx)` with
-  `signal.NotifyContext` in `run`; pass `cmd.Context()` into work; never store a
-  context in a struct. Use `ExecuteContextC` in tests needing failed cmd+context.
-- For tracing, start spans from `cmd.Context()` in `RunE`/wrapper, pass context
-  downstream, record errors/status, and return the original error.
+- Propagate cancellation/deadlines/tracing: call `ExecuteContext(ctx)` with
+  `signal.NotifyContext` in `run`; pass `cmd.Context()` downstream; never store
+  context in a struct. Use `ExecuteContextC` for failed cmd+context tests.
+- Tracing: start spans from `cmd.Context()` in `RunE`, pass context downstream,
+  record errors/status, and return the original error.
 
 ## Version
 
@@ -147,17 +142,17 @@ func NewRootCmd() *cobra.Command {
   with `errors.Is` or Go 1.27 `errors.AsType[T]`, never string matching.
 - Set `SilenceUsage: true` and `SilenceErrors: true` on root when `run` prints.
   Print usage for malformed commands if desired, but keep runtime errors short.
-- Document one error-kind → exit-code table: `0` success, `1` runtime, `2` usage/
-  flag, `3` auth/permission, `4` not found, `5` conflict/precondition. Use `130`
-  for SIGINT/cancelled contexts and `143` for SIGTERM when distinguished;
-  `signal.NotifyContext` collapses both, so map `context.Canceled` to `130` and
-  document it (or use explicit signal channels for `128+N`). Check `ctx.Err()`
-  after `ExecuteContext`.
+- Follow the exit-code contract in `cli-ux.md` (`0` success, `1` runtime, `2`
+  usage/flag, `3` auth, `4` not found, `5` conflict/precondition; signals
+  `130`/`143`). `signal.NotifyContext` collapses signals, so map
+  `context.Canceled` to `130` (or use explicit channels for `128+N`); check
+  `ctx.Err()` after `ExecuteContext`.
 - Classify Cobra flag errors as usage errors via `SetFlagErrorFunc`; wrap `Args`
   errors or typed error kinds so unknown flags do not fall through to exit `1`.
   Customize `SetHelpFunc`/`SetUsageFunc` only when repository style requires.
-- Cancellation exits promptly with cleanup; `os.Exit` in `main` after `run`
-  returned ensures signal-stop/flush defers ran.
+- Cancellation exits promptly with cleanup; call `stop()` before `os.Exit` in
+  `main` and let `run` complete its own cleanup. Never rely on `defer` in
+  `main` across `os.Exit`.
 - Machine mode (`--json`) writes a stable error envelope to stderr; stdout stays
   empty. See `cli-ux.md`.
 
@@ -166,12 +161,12 @@ func NewRootCmd() *cobra.Command {
 - Renaming a flag/command breaks scripts, CI, completions, and agent habits.
   Add aliases/old flags, announce a dated migration, and keep old surface for at
   least one minor release before removal in the next major.
-- `MarkDeprecated("old", "use --new")` must name the replacement; a bare
-  “deprecated” message is a bug. Same for `Command.Deprecated`. Never remove in
-  the same release that introduced the deprecation. Use
-  `MarkShorthandDeprecated` when only a shorthand changes.
+- `cmd.Flags().MarkDeprecated("old", "use --new")` must name the replacement; a
+  bare “deprecated” message is a bug. Same for `Command.Deprecated`. Never
+  remove in the same release that introduced the deprecation. Use
+  `cmd.Flags().MarkShorthandDeprecated(...)` when only a shorthand changes.
 
-## Bad to good
+## Common mistakes
 
 | Do not write | Write |
 | --- | --- |
@@ -184,13 +179,19 @@ func NewRootCmd() *cobra.Command {
 
 - [ ] No package-level commands/flags/Viper; constructors build every command.
 - [ ] Domain packages do not import Cobra or Viper.
-- [ ] `main` calls `os.Exit(run())`; `run` handles signal context, defers,
-  `ExecuteContext`, error output, and exit code.
+- [ ] `main` runs, calls `stop()`, then `os.Exit(code)`; `run` handles signal
+  context, defers, `ExecuteContext`, error output, and exit code.
 - [ ] `RunE` used; `SilenceUsage`/`SilenceErrors` set deliberately; error
   classification maps to documented exit codes.
 - [ ] Context passes into work and spans; child hook replacement handled.
 - [ ] Groups/aliases/hidden/deprecated commands are deliberate and tested.
 - [ ] Version is injected at build time and queryable; no stale literal.
+
+## Related references
+
+- Read `flags-and-config.md` for flag binding, validation, and error
+  classification.
+- Read `testing.md` for constructor-based tests and the `run` boundary.
 
 ## Sources
 

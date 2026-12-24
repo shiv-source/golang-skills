@@ -198,8 +198,8 @@ var errorCodeByStatus = map[int]string{
 	http.StatusForbidden: "forbidden", http.StatusNotFound: "not_found",
 	http.StatusMethodNotAllowed: "method_not_allowed", http.StatusConflict: "conflict",
 	http.StatusRequestEntityTooLarge: "payload_too_large",
-	http.StatusUnprocessableEntity: "validation_failed",
-	http.StatusTooManyRequests: "rate_limited",
+	http.StatusUnprocessableEntity:   "validation_failed",
+	http.StatusTooManyRequests:       "rate_limited",
 }
 
 func errorCode(status int) string {

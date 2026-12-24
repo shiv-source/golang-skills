@@ -95,10 +95,11 @@ cfg := echo.StartConfig{
 err := cfg.StartTLS(ctx, e, "cert.pem", "key.pem")
 ```
 
-- `StartTLS(ctx, h, certFile, keyFile)` takes path strings or `[]byte`;
-  `CertFilesystem` resolves paths from `fs.FS` (including embedded files). Nil
-  `TLSConfig` becomes TLS 1.2 with h2; supplied configs keep `MinVersion` and
-  are cloned in v5.5.0.
+- `StartTLS(ctx, h, certFile, keyFile)` takes `fs.FS`-relative paths or
+  `[]byte`; `CertFilesystem` defaults to `os.DirFS(".")` and rejects leading
+  `/`. Use a relative path, `[]byte` (`os.ReadFile`/`embed`), or
+  `os.DirFS("/")` without the slash. Nil `TLSConfig` uses TLS 1.2 + h2; supplied
+  configs keep `MinVersion` and are cloned in v5.5.0.
 - v5.5.0 clones non-nil `TLSConfig` and sets a fresh `Certificates` slice
   instead of mutating caller config. Setups sharing one config with
   `tls.NewListener`/`GetConfigForClient` no longer get Echo's certificate

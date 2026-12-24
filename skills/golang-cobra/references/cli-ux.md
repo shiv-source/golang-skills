@@ -6,7 +6,7 @@ Designing/reviewing user-facing CLI behavior: grammar, help/version/errors,
 stdout/stderr modes, TTY/color/progress, prompts, exit codes, idempotence,
 secrets/telemetry, or CLI evolution.
 
-**Version:** Go 1.27.x, Cobra v1.10.x (verified 2026-12-25). Adapted from
+**Version:** Go 1.27.x, Cobra v1.10.2 (verified 2026-12-25). Adapted from
 `cli.style` 56 principles (2026), CLI Spec Go, and Unix conventions. Defaults
 only where the repository has no convention.
 
@@ -129,7 +129,7 @@ only where the repository has no convention.
 - Distribution briefly: prefer a single self-contained binary; document written
   paths so removal is as easy as installation.
 
-## Bad to good
+## Common mistakes
 
 | Do not write | Write |
 | --- | --- |
@@ -138,7 +138,7 @@ only where the repository has no convention.
 | `Successfully completed operation` | Print produced result or nothing |
 | Prompt only, hangs in CI | Flag equivalent; no TTY fails fast exit 2 |
 | `Error: unauthorized` | Actionable error + `run: app auth login --cluster prod-2` |
-| `--token sk_live...` | `--token-file`, `--token-stdin`, env, or keychain |
+| `--token <redacted>` | `--token-file`, `--token-stdin`, env, or keychain |
 | Auto-editing `~/.zshrc` | Print completion script/instructions |
 | Arbitrary timestamped JSON fields | Stable names/types; add fields, version breaks |
 
@@ -153,6 +153,11 @@ only where the repository has no convention.
 - [ ] Atomic writes, idempotence/preview/confirmation matching consequences,
   dated deprecation, stable machine format, secrets outside argv/redacted,
   telemetry opt-out, writes only requested paths.
+
+## Related references
+
+- Read `commands.md` for help, error, and exit-code implementation.
+- Read `completion-and-docs.md` for generated help, completion, and docs.
 
 ## Sources
 
