@@ -4,7 +4,7 @@
 
 Before handing off code or a review.
 
-**Version:** Go 1.27.x only; latest patch researched go1.27.5 (2026-12-08).
+**Version:** Go 1.27.x only.
 
 ## Hard rules
 
@@ -21,7 +21,7 @@ Before handing off code or a review.
 
 1. **Version gate.** The module's `go` line is 1.27.x. If older, stop and
    recommend an upgrade. Run `go vet`/`go test` so `stdversion` checks symbols;
-   use a current 1.27 patch (1.27.5 has security/PQC/FIPS updates).
+   use a current 1.27.x patch for security/PQC/FIPS updates.
 2. **Scope and layout.** Apply generated/vendor boundaries; `cmd/`, `internal/`,
    and `pkg/` are used by audience; no `pkg/util` or `internal/common`; existing
    deliberate layout wins.
@@ -90,7 +90,7 @@ Before handing off code or a review.
     leak, input limits on every boundary.
 20. **Dependencies and security.** Standard library first; latest stable
     compatible release; maintenance/license/security checked; one framework per
-    job; PQC 1.27.5 TLS defaults not disabled, FIPS choice recorded, secrets
+    job; PQC 1.27.x TLS defaults not disabled, FIPS choice recorded, secrets
     redacted, `govulncheck` clean, parsers fuzzed.
 21. **Configuration.** One typed config struct, fixed documented precedence,
     validation after decode, optional missing file allowed, malformed file

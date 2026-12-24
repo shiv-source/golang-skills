@@ -5,14 +5,12 @@
 Creating a module, choosing a layout, changing dependencies, or modernizing a
 tree.
 
-**Version:** Go 1.27.x only. Latest 1.27 patch researched: go1.27.5
-(2026-12-08).
+**Version:** Go 1.27.x only.
 
 ## Hard rules
 
 - The `go` line is `1.27.x`; a `toolchain` line may be newer but grants no newer
-  language features. Use the latest 1.27 patch (1.27.5 today) for security/PQC
-  fixes.
+  language features. Use the current 1.27.x patch for security/PQC fixes.
 - Place packages by audience: `cmd/` for binaries, `internal/` for private code,
   `pkg/` only for genuinely reusable packages; no `pkg/util` or
   `internal/common`.
@@ -32,21 +30,20 @@ tree.
 module example.com/app
 
 go 1.27.0
-toolchain go1.27.5
 ```
 
 - `go` is the language version and minimum toolchain. It must be `1.27.x` for
   this skill.
-- `toolchain` suggests a specific toolchain. It may be newer than the `go` line;
-  it does not grant newer language features.
+- `toolchain` is optional; it may be newer than the `go` line and grants no newer
+  language features.
 - `GOTOOLCHAIN=auto` (default) downloads a needed toolchain. Pin
   `GOTOOLCHAIN=local` in CI when downloads are not allowed.
 - `go mod init` writes the running toolchain's version. Inspect it and set the
   `go` line to `1.27.x` deliberately.
 - In a workspace, each module keeps its own `go` line. `go.work` does not raise
   a module's floor.
-- Go 1.27.5 verifies Ed25519 and ML-DSA-44 checksum-database signatures; update
-  local/CI toolchains that resolve new modules.
+- Current 1.27.x patches verify Ed25519 and ML-DSA-44 checksum-database
+  signatures; update local/CI toolchains that resolve new modules.
 
 ## Layout
 

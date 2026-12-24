@@ -98,8 +98,8 @@ be committed.
 
 ### Go
 
-`skills/golang` targets **Go 1.27.x only**; latest patch researched is
-**go1.27.5** (2026-12-08), and no Go 1.26 compatibility is supported.
+`skills/golang` targets **Go 1.27.x only**, and no Go 1.26 compatibility is
+supported.
 
 - A module below 1.27 gets an upgrade recommendation, not a compatibility layer.
   Never add older-version fallbacks or silently bump the `go` line.

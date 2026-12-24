@@ -21,7 +21,7 @@ pagination, or reverse-proxy behavior. Production telemetry is in
 - Check the status code before decoding, and cap the response body size.
 - Pass the caller's context, and validate a user-supplied URL at dial time
   (SSRF), including after each redirect.
-- Keep TLS verification on, use Go 1.27.5+ defaults, and do not set
+- Keep TLS verification on, use current 1.27.x defaults, and do not set
   `CurvePreferences` by habit; TLS/PQC policy is in `security.md`.
 
 ## Client
@@ -76,7 +76,7 @@ defer resp.Body.Close()
 - TLS 1.2 is the floor; prefer TLS 1.3 where clients support it. Keep
   verification on and do not lower `MinVersion` or enable 3DES/RSA-only
   exchange.
-- Go 1.27.5 TLS 1.3 clients send only `X25519MLKEM768` and P-384 key shares;
+- Current 1.27.x TLS 1.3 clients send only `X25519MLKEM768` and P-384 key shares;
   custom `CurvePreferences` can disable PQ key exchange. See `security.md` for
   PQC/FIPS GODEBUGs and ML-DSA certificates.
 - Set security headers at the edge or in server middleware; limit upload size
@@ -208,4 +208,4 @@ context and assert `errors.Is(err, context.Canceled)`.
 - [`net/http/httputil`](https://pkg.go.dev/net/http/httputil)
 - [Better HTTP/1 connection reuse](https://go.dev/blog/http-connection-reuse)
 - [Go 1.27 release notes](https://go.dev/doc/go1.27)
-- [Go 1.27.5 PQC guidance](https://go.dev/blog/go-256ecc-pqc)
+- [Go PQC guidance](https://go.dev/blog/go-256ecc-pqc)

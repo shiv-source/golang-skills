@@ -13,9 +13,9 @@ description: Use when writing, reviewing, refactoring, testing, benchmarking, or
   layer. Go 1.26 is not supported.
 - Never downgrade the `go` line, add version build-tag shims, or keep dual
   implementations for old and new Go.
-- Use the latest 1.27 patch; researched baseline: **go1.27.5** (2026-12-08).
-  It includes security, checksum-database ML-DSA, TLS PQC, and FIPS module
-  v1.26.0 updates. Do not recommend an older 1.27 patch for new work.
+- Use the current 1.27.x patch for security, checksum-database ML-DSA, TLS
+  PQC, and FIPS module v1.26.0 updates. Do not pin a specific patch in
+guidance; target Go 1.27.x.
 - For review-only tasks, review against 1.27 idioms and label each version-gated
   finding as an upgrade prerequisite. Do not rewrite working old code solely to
   adopt a newer idiom. Existing naming, layout, and style win for untouched
@@ -106,7 +106,7 @@ skill instead; this skill covers ordinary Go and standard-library HTTP.
   names/nil slice-map/case/`omitempty` behavior. See `data-json-io.md`.
 - Security: latest 1.27 patch, `govulncheck`, parameterized SQL, bounded input,
   `os.Root`/`os.OpenInRoot` paths, crypto/rand, TLS verification on; do not set
-  `CurvePreferences` by habit in 1.27.5 (can disable PQC); use `GOFIPS140=v1.26.0`
+  `CurvePreferences` by habit in 1.27.x (can disable PQC); use `GOFIPS140=v1.26.0`
   when regulated FIPS/ML-DSA is required. See `security.md`.
 - `go fix` is a review tool: run on a clean branch, use `-diff`/`go tool fix
   help`, keep only test-passing changes, and rerun to a fixed point. See

@@ -31,8 +31,8 @@ depends_on:
   generic `// Bad` and `// Good` Go code blocks, `Checklist` or `Verify`,
   `Related references` (1–2 essential links), and `Sources`.
 - Fix Go 1.27.x drift found against official sources:
-  - target the latest 1.27 patch (researched **go1.27.5**, 2026-12-08);
-  - Go 1.27.5 TLS PQC defaults, checksum-database ML-DSA, FIPS module v1.26.0,
+  - target the current 1.27.x patch without pinning an exact patch version;
+  - current 1.27.x TLS PQC defaults, checksum-database ML-DSA, FIPS module v1.26.0,
     and security fixes;
   - `encoding/json/v2` behavior and deliberate v1/v2 policy;
   - Go 1.27 automatic HTTP/1 response-body draining (remove manual drain law);
@@ -54,8 +54,8 @@ The v2 skill had the right architecture but needed a full content verification
 and contract pass. Research against the Go 1.27 release notes, point releases,
 package docs, Go blog articles, and Go Code Review Comments found:
 
-- PQC/FIPS/TLS changes shipped in Go 1.27.5 were absent; old 1.27.4 references
-  were stale.
+- PQC/FIPS/TLS changes shipped in current 1.27.x patches were absent; older
+  patch-specific references were stale.
 - `http-operations.md` still told agents to drain response bodies for HTTP/1
   connection reuse; Go 1.27 does this automatically up to 50 ms or 256 KB.
 - JSON v2 defaults, options, migration behavior, and `jsontext` depth were
@@ -115,9 +115,9 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
 5. **JSON:** existing v1 code stays v1 until tested migration; for new Go 1.27
    code, prefer v2 when stricter defaults/options/`jsontext` fit. Document v2
    differences and compatibility options.
-6. **Latest patch:** recommend latest Go 1.27.x patch; researched baseline
-   go1.27.5 (2026-12-08). No older patch recommendation for new work.
-7. **Security:** include Go 1.27.5 TLS PQC defaults, `CurvePreferences` warning,
+6. **Patch policy:** target Go 1.27.x without pinning an exact patch version;
+   recommend the current 1.27.x patch for security/PQC/FIPS updates.
+7. **Security:** include current 1.27.x TLS PQC defaults, `CurvePreferences` warning,
    GODEBUG policy knobs, checksum ML-DSA, FIPS v1.26.0, `tls.Config.Rand`
    deprecation/`cryptotest`, runtime/secret, MLDSA44 docs guidance.
 8. **HTTP:** remove manual HTTP/1 drain advice; close body only. Server/client
@@ -131,7 +131,7 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
 
 | Reference | Owns | Key 1.27 changes |
 | --- | --- | --- |
-| `modern-go.md` | Version gate, Go 1.27 language/tool/runtime/stdlib changes, outdated-to-current table, `go fix` | 1.27.5 PQC/FIPS/checksum summary, generic methods, promoted keys, inference, json/v2, uuid, mldsa, goroutineleak, HTTP/1 drain, simd experiment |
+| `modern-go.md` | Version gate, Go 1.27 language/tool/runtime/stdlib changes, outdated-to-current table, `go fix` | current 1.27.x PQC/FIPS/checksum summary, generic methods, promoted keys, inference, json/v2, uuid, mldsa, goroutineleak, HTTP/1 drain, simd experiment |
 | `style-and-design.md` | Naming, functions, packages, constructors, comments, dependencies | gofmt alignment note, 1.27 examples |
 | `language-and-idioms.md` | Types, pointers, slices, maps, strings, generics, assertions, embedding, range | generic methods, promoted literal keys, generalized function inference, pointer-to-local clarity |
 | `design-patterns.md` | Interfaces, composition, options, middleware, strategy, worker pool | consumer-side interfaces, panic contract, generic-method boundary |
@@ -142,7 +142,7 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
 | `testing.md` | Table tests, helpers, fuzzing, time/concurrency, HTTP, golden, doubles | exact synctest.Test rules, SetGlobalRandom, NewTestServer, synctest.Sleep |
 | `benchmarking.md` | B.Loop, benchstat, profiles, trace, PGO, GC | Go 1.27 allocation optimization context, benchstat discipline |
 | `troubleshooting.md` | Diagnosis, triage, profiles, trace, leaks, GODEBUG, version, Delve | goroutineleak limitations, flight recorder, traceback labels, go tool trace loopback |
-| `security.md` | Trust boundaries, input, paths, secrets, crypto, TLS, supply chain | PQC 1.27.5, FIPS v1.26.0, checksum ML-DSA, cryptotest, runtime/secret, JSON stricter defaults, Root/IsLocal |
+| `security.md` | Trust boundaries, input, paths, secrets, crypto, TLS, supply chain | PQC 1.27.x, FIPS v1.26.0, checksum ML-DSA, cryptotest, runtime/secret, JSON stricter defaults, Root/IsLocal |
 | `safety.md` | any/reflection/unsafe/cgo, bounds, aliasing, races, input limits | 1.27 awareness, pointer/local clarity |
 | `data-json-io.md` | Bounded I/O, JSON v1/v2, files, Root, time/money, UUID | v2 behavior/options/migration, MarshalJSONTo/From, OpenInRoot/IsLocal/Localize, uuid |
 | `database.md` | Pool, queries, transactions, sql.Conn, drivers, migrations | keep, refresh fixture/examples |
@@ -150,7 +150,7 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
 | `http-services.md` | ServeMux, server limits, middleware, CrossOriginProtection, shutdown, tests | MaxHeaderValueCount, ResponseController, CrossOriginProtection, HTTP/2 priority, NewTestServer, 499/504 |
 | `http-operations.md` | Client/transport, auth, retries, pagination, proxy, TLS | remove drain law, auto-drain, TLS PQC, URL.Clone, SSRF |
 | `observability.md` | slog, correlation, metrics, traces, health, alerts, pprof | verify versions, logger/redaction, Go 1.27 details |
-| `modules-and-tooling.md` | go/toolchain, layout, go fix/vet/fmt/build/doc/deps/CI/generate | 1.27.5 patch, go fix workflow, go doc -ex, gofmt, require merge |
+| `modules-and-tooling.md` | go/toolchain, layout, go fix/vet/fmt/build/doc/deps/CI/generate | current 1.27.x patch, go fix workflow, go doc -ex, gofmt, require merge |
 | `ecosystem-packages.md` | Dependency policy, selection, defaults, catalog map | refresh reviewed date, v2 JSON/uuid/mldsa notes |
 | `review-checklist.md` | Ordered review, deep dives, evidence, false positives | include 1.27 checks and new owners |
 | `catalog/*.md` | Six package selection lists | refresh reviewed date and version caveats |
@@ -171,8 +171,7 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
 
 - Research dossier: `.superpowers/research/golang/`.
 - Ignored fixture: `.plans/fixtures/golang-v3/` with `go.mod` at `go 1.27.0`;
-  verified with `GOTOOLCHAIN=go1.27.5 go test -count=1 -race ./...` plus
-  `go1.27.4` local toolchain. Tests cover language, errors, context,
+  verified on Go 1.27.x. Tests cover language, errors, context,
   concurrency, synctest, JSON v1/v2 options/streaming, UUID, `os.Root`/
   `OpenInRoot`, HTTP server/client, security/PQC/TLS symbols, and representative
   reference examples.
@@ -191,6 +190,6 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
 | Budget overflow after adding code examples | Tighten duplicate prose; split only if a real sub-concern; never pad |
 | Overlapping ownership | File map one owner per rule; Related refs link instead of copy |
 | JSON v1/v2 confusion | Explicit decision and migration rule; examples of both behavior differences |
-| PQC/FIPS facts age quickly | Cite 1.27.5 patch + official blog; version line and sources |
+| PQC/FIPS facts age quickly | Cite current 1.27.x patch guidance + official blog; version line and sources |
 | Catalog versions rot | Refresh reviewed date; verify third-party versions; caveat always verify |
 | Agents load all references | Route table + one primary rule; no eager-load instructions |

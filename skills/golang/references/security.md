@@ -6,7 +6,7 @@ Reviewing a change for security, or touching a trust boundary, untrusted input,
 SQL, filesystem paths, secrets, crypto, TLS, headers, body limits, or
 dependencies. Measurement is in `benchmarking.md`.
 
-**Version:** Go 1.27.x; latest patch researched **go1.27.5**. `os.Root` and
+**Version:** Go 1.27.x. `os.Root` and
 `crypto/mlkem` are Go 1.24+; `crypto/mldsa` and
 `http.Server.MaxHeaderValueCount` are Go 1.27; `runtime/secret` is experimental
 on Linux amd64/arm64 (Go 1.26+); `tls.Config.Rand` is deprecated in Go 1.27.
@@ -25,7 +25,7 @@ on Linux amd64/arm64 (Go 1.26+); `tls.Config.Rand` is deprecated in Go 1.27.
   `argon2id` or `bcrypt`.
 - Keep verification on; TLS floor is 1.2 (or 1.3 where supported). Never set
   `InsecureSkipVerify: true` or lower `MinVersion`. Do not set
-  `tls.Config.CurvePreferences` by habit: in 1.27.5 it can disable PQC
+  `tls.Config.CurvePreferences` by habit: in 1.27.x it can disable PQC
   `X25519MLKEM768`; ensure `go.mod` is at least `go 1.24` for PQ defaults.
 - Load secrets from environment or a secret manager; never log/return tokens,
   passwords, cookies, auth headers, or personal data. Set timeouts, header caps,
@@ -82,7 +82,7 @@ uses lexical checks). Use `os.OpenInRoot` for one file; `filepath.IsLocal` and
 - `crypto/mlkem` covers PQ key establishment; `crypto/mldsa` (Go 1.27) covers
   FIPS 204 signatures. Docs say most applications should use `MLDSA44`; TLS 1.3
   also accepts `MLDSA65`/`MLDSA87`. Do not mix parameter sets.
-- Go 1.27.5 TLS 1.3 clients send only `X25519MLKEM768` and P-384 key shares;
+- Current 1.27.x TLS 1.3 clients send only `X25519MLKEM768` and P-384 key shares;
   clients/TLS 1.3 servers prefer P-384/P-521 over X25519/P-256. GODEBUG policy:
   `tlskex=pq`, `tlskex=no256ecc`, `tlsauth=no256ecc`, `tlsauth=pq`;
   `tlsdemote256ecc=0` restores old order. `CurvePreferences` can disable PQ.
@@ -101,7 +101,7 @@ uses lexical checks). Use `os.OpenInRoot` for one file; `filepath.IsLocal` and
 
 - Native module: `GODEBUG=fips140=on` enables approved algorithms, self-tests,
   and FIPS TLS negotiation; `fips140=only` is experimental strict mode.
-- Go 1.27.5 ships v1.26.0 (ML-DSA included); build with `GOFIPS140=v1.26.0`.
+- Current 1.27.x patches ship v1.26.0 (ML-DSA included); build with `GOFIPS140=v1.26.0`.
   `GOFIPS140=certified` still selects v1.0.0 until Go 1.28 (no ML-DSA). Verify
   with `go version -m`. FIPS is compliance, not threat modeling.
 
@@ -118,7 +118,7 @@ allows exact origins, never `*` with credentials; it is not CSRF protection
 ## Supply chain and verification
 
 - `govulncheck ./...` reports reachable vulnerabilities; update Go patch and
-  dependency—transitive is not a waiver. Go 1.27.5 verifies Ed25519 and
+  dependency—transitive is not a waiver. Current 1.27.x patches verify Ed25519 and
   ML-DSA-44 checksum-database signatures; update local/CI toolchains promptly.
 - `go list -m -u all` shows updates to review, not apply blindly (policy:
   `ecosystem-packages.md`). Fuzz every parser
@@ -167,7 +167,7 @@ var goodTLS = &tls.Config{MinVersion: tls.VersionTLS13}
 - [ ] Paths use `os.Root`/`os.OpenInRoot`; lexical checks are not symlink safety.
 - [ ] Crypto uses `crypto/rand`/`subtle`; no hand-rolled crypto; passwords use
       `argon2id`/`bcrypt`; TLS verification is on and PQC defaults preserved.
-- [ ] Go 1.27.5+ and dependencies patched; FIPS choice recorded when regulated;
+- [ ] Current 1.27.x and dependencies patched; FIPS choice recorded when regulated;
       secrets stay out of logs, traces, and errors.
 - [ ] Timeouts, header caps, body/decompression limits, security headers set.
 - [ ] `govulncheck` clean, parsers fuzzed, `-race` and `go vet` pass.

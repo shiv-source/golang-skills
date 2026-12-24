@@ -16,7 +16,7 @@ depends_on:
 # golang skill v2: dedicated reference architecture
 
 > Superseded by [golang skill v3](golang-skill-v3.md). The architecture and
-> research below describe v2; v3 modernizes content and contract for Go 1.27.5.
+> research below describe v2; v3 modernizes content and contract for Go 1.27.x.
 
 - **Owner:** repo maintainer
 - **Reviewers:** implementation review
