@@ -44,8 +44,8 @@ references that an agent loads only for the task at hand:
 
 The repository contains three skills. `golang` ships 22 top-level references and
 a six-file package catalog. `golang-echo` ships the six-file Echo v5 tree and a
-self-contained Go baseline. `golang-cobra` ships the Cobra reference and its own
-Go baseline copy.
+self-contained Go baseline. `golang-cobra` ships five flat topic references and
+its own Go baseline copy, routed directly from its `SKILL.md`.
 
 ## Skill catalog
 
@@ -53,7 +53,7 @@ Go baseline copy.
 | --- | --- | --- | --- |
 | [`golang`](skills/golang/SKILL.md) | Ordinary Go code, review, refactoring, tests, benchmarks, standard-library HTTP, configuration, layout, package selection | Go 1.27.x | 22 references and a six-file package catalog |
 | [`golang-echo`](skills/golang-echo/SKILL.md) | Echo v5 services: routing, binding, validation, responses, middleware, shutdown, TLS, proxies, tests | Go 1.27.x, Echo v5.4.7 | Echo index + five topics and a Go baseline |
-| [`golang-cobra`](skills/golang-cobra/SKILL.md) | Cobra CLIs: commands, subcommands, flags, args, completion, version, exit codes, tests | Go 1.27.x, Cobra v1.10.2 | Cobra reference and a Go baseline |
+| [`golang-cobra`](skills/golang-cobra/SKILL.md) | Cobra CLIs: command architecture, flags/Viper config, completion/docs, CLI UX, exit codes, tests | Go 1.27.x, Cobra v1.10.2 | Five flat references and a Go baseline |
 
 ### Capability highlights
 
@@ -67,9 +67,10 @@ validation, responses and errors, SSE, middleware, CORS/CSRF, graceful
 shutdown, TLS, proxy trust, and Echo tests. Loads the Echo index plus one topic,
 with a self-contained Go baseline.
 
-**Cobra.** Dedicated Cobra guidance for thin `main`, `RunE` commands, local and
-persistent flags, argument validation, injected writers, exit codes, generated
-help and completion, and command tests, with a self-contained Go baseline.
+**Cobra.** Dedicated Cobra guidance for factory/command architecture, local and
+persistent flags, Viper configuration precedence, completion and generated docs,
+CLI UX/output and exit codes, and in-memory command tests, with a self-contained
+Go baseline. Each topic is lazy-loaded directly from `SKILL.md`.
 
 ## Getting started
 
@@ -162,7 +163,11 @@ skills/golang-echo/SKILL.md                   # Echo v5 judgment layer
 skills/golang-echo/references/echo/           # index + five Echo v5 topics
 skills/golang-echo/references/go-baseline.md  # self-contained Go floor
 skills/golang-cobra/SKILL.md                  # Cobra judgment layer
-skills/golang-cobra/references/cobra/         # Cobra reference
+skills/golang-cobra/references/commands.md    # architecture, tree, groups, exit codes
+skills/golang-cobra/references/flags-and-config.md # pflag, deprecation, Viper, secrets
+skills/golang-cobra/references/completion-and-docs.md # help, completion, cobra/doc
+skills/golang-cobra/references/testing.md     # factory-based in-memory tests
+skills/golang-cobra/references/cli-ux.md      # CLI grammar, output, streams, trust
 skills/golang-cobra/references/go-baseline.md # self-contained Go floor
 docs/index.md                                 # documentation index
 docs/design/                                  # design records
@@ -191,9 +196,10 @@ and character budgets, relative links, standalone installation, Echo v5 API
 rules, anchors, and Git hygiene. Go examples should compile with Go 1.27.
 Reference files stay within their character budgets: 3,500–9,000 characters per
 reference, 1,500–3,500 for a library tree's router `index.md` or catalog entry,
-3,500–7,500 for Echo tree topics, and 7,000–9,500 for `SKILL.md`. A tree subfile
-is reachable from `SKILL.md` through its tree index. Each split skill keeps its
-own copy of `references/go-baseline.md`; update both when the Go floor changes.
+3,500–7,500 for Echo tree topics, and 7,000–9,500 for `SKILL.md`. Each flat
+Cobra reference is named directly in `SKILL.md`; Echo tree subfiles are reachable
+through the Echo tree index. Each split skill keeps its own copy of
+`references/go-baseline.md`; update both when the Go floor changes.
 
 `.plans/`, `.superpowers/`, and `.playwright-mcp/` are local scratch and are
 never published.
@@ -222,7 +228,7 @@ entry point:
 
 - [`golang`](skills/golang/SKILL.md) — [design record](docs/design/golang-skill-v2.md)
 - [`golang-echo`](skills/golang-echo/SKILL.md) — [design record](docs/design/split-library-skills.md)
-- [`golang-cobra`](skills/golang-cobra/SKILL.md) — [design record](docs/design/split-library-skills.md)
+- [`golang-cobra`](skills/golang-cobra/SKILL.md) — [design record](docs/design/cobra-skill-v2.md)
 
 The implementation plans and test evidence are kept locally and are not
 published.

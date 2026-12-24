@@ -19,7 +19,7 @@ depends_on:
 - **Owner:** repo maintainer
 - **Reviewers:** design discussion, repository gate, and agent evaluation
 - **Approved:** 2026-12-24
-- **Last verified:** 2026-12-24 (verification details updated in the final task)
+- **Last verified:** 2026-12-24 (`bash scripts/verify-skills.sh` passes; agent eval/compile results recorded below)
 
 ## Summary
 
@@ -176,11 +176,17 @@ primary guidance.
 - Baseline and after fresh-agent evaluations (10 prompts, no-skill control)
   recorded locally under `.superpowers/research/cobra/`; failures and
   loophole closures documented.
-- `bash scripts/verify-skills.sh` checks routing, budgets, reference
-  contracts, anchors, links, standalone installs, and the baseline copy.
+- `bash scripts/verify-skills.sh` passes with flat Cobra references, routing,
+  budgets, reference contracts, anchors, links, standalone installs, and the
+  baseline copy (`go-baseline.md` still byte-identical to Echo's copy).
+- Repository docs (`README.md`, `AGENTS.md`) and gate structure checks reflect
+  the flat layout; no nested Cobra directory or index remains.
 - Representative Go snippets compile and test against Go 1.27, Cobra v1.10.2,
-  and Viper v1.21.0 in a temporary module.
-- Repository docs and gate reflect the flat layout.
+  and Viper v1.21.0 in a temporary module (final evidence recorded in the
+  implementation workspace).
+- Baseline and after fresh-agent evaluations are compared to verify that
+  trigger routing, factories, flags/Viper, completion/docs, testing, and CLI UX
+  gaps are addressed.
 
 ## Consequences
 
