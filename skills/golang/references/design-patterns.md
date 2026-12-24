@@ -48,8 +48,11 @@ func NewService(store userStore) *Service {
 - A producer-side `UserService` with four methods assumes every caller needs all
   four. Add a method when a caller needs it.
 - Small interfaces compose: `io.ReadCloser` is `io.Reader` plus `io.Closer`.
-  No interface only for a mock; a hand-written fake is smaller
+  Do not define an interface only for a mock; a hand-written fake is smaller
   (`dependency-injection.md#test-fakes`).
+- Two implementations that differ only in data do not prove an interface is
+  needed. Do not add an interface for a single implementation without a real
+  seam or second implementation.
 
 ## Composition
 
@@ -126,9 +129,8 @@ func withLogging(log *slog.Logger, next Handler) Handler {
   response body.
 - Derive the context and pass it down; never use `context.Background()` in the
   middle of a request.
-- HTTP registration, order, and request IDs are in
-  `http-services.md#middleware`. A non-HTTP decorator keeps the wrapped
-  signature.
+- HTTP registration, order, and request IDs are in `http-services.md#middleware`.
+  A non-HTTP decorator keeps the wrapped signature.
 
 ## Strategy
 
@@ -173,11 +175,11 @@ func Process(ctx context.Context, jobs <-chan Job, limit int) error {
 	g, ctx := errgroup.WithContext(ctx)
 	g.SetLimit(limit)
 	for {
-		if ctx.Err() != nil {
-			if err := g.Wait(); err != nil {
-				return err
+		if err := ctx.Err(); err != nil {
+			if waitErr := g.Wait(); waitErr != nil {
+				return waitErr
 			}
-			return ctx.Err()
+			return err
 		}
 		select {
 		case <-ctx.Done():
@@ -195,34 +197,65 @@ func Process(ctx context.Context, jobs <-chan Job, limit int) error {
 }
 ```
 
-- Bound the pool by a configured limit, not by input length. `Go` blocks at the
-  limit, which gives the producer backpressure.
-- The producer closes the channel and stops feeding on cancellation; a worker
-  never closes a receive-only channel. `Process` selects on `ctx.Done()`, so it
-  stops consuming after the first error or a caller cancellation.
+- Bound the pool by a configured limit, not input length. `Go` blocks at the
+  limit, giving the producer backpressure. The producer closes the channel and
+  stops feeding on cancellation; a worker never closes a receive-only channel.
 - Cancel on the first fatal error, wait for every worker, and return nil on a
   clean close.
-- A goroutine per item is acceptable only when the count is already bounded and
-  the work is short.
+- `errgroup.Go` and `sync.WaitGroup.Go` do not recover panics; recover inside a
+  worker only when a panic must not crash the process. `WaitGroup.Go` requires
+  `f` not to panic.
+- A goroutine per item is acceptable only when the count is bounded and work is
+  short. A generic method (`type List[E]` with `Map[R]`) can keep a generic
+  operation type-scoped in Go 1.27; generic methods cannot implement interfaces.
 
 ## Anti-patterns
 
-- Interface per concrete type: nothing substitutes, and every change edits two
-  declarations. Stay concrete until a consumer needs a seam.
-- `AbstractFactory`, `Builder`, or `Singleton` from another language: ceremony
-  with no Go benefit. Use a constructor, config struct, or package value.
-- Options for required fields: invalid states become representable. Use
-  parameters.
-- Middleware that calls `next` twice, or an unbounded `go func()` per item:
-  duplicate side effects, memory growth, and downstream overload.
+- Interface per concrete type: stay concrete until a consumer needs a seam.
+- `AbstractFactory`, `Builder`, or `Singleton` from another language: use a
+  constructor, config struct, or package value.
+- Options for required fields, middleware calling `next` twice, or an unbounded
+  `go func()` per item: invalid states, duplicate side effects, and overload.
 
 ## Bad to good
 
-| Bad | Good |
-| --- | --- |
-| Producer-side `UserService` with four methods | Consumer-side `userStore` with the one method called |
-| `type Server struct { *slog.Logger }` | `logger *slog.Logger` field |
-| `NewServer(cfg Config, opts ...Option)` with required options | Required values in `Config`, options for optional settings |
+```go
+// Bad: producer-side interface for a single implementation and a package global.
+type UserService interface {
+	GetUser(ctx context.Context, id string) (*User, error)
+	DeleteUser(ctx context.Context, id string) error
+}
+
+var DB *sql.DB
+
+func (s *Service) Handle(ctx context.Context, id string) (*User, error) {
+	return DB.QueryRowContext(ctx, "SELECT ...").Scan(&id)
+}
+```
+
+```go
+// Good: consumer-owned narrow interface, explicit dependency, composition.
+type userGetter interface {
+	User(ctx context.Context, id string) (*User, error)
+}
+
+type Handler struct {
+	store userGetter
+	log   *slog.Logger
+}
+
+func NewHandler(store userGetter, log *slog.Logger) *Handler {
+	return &Handler{store: store, log: log}
+}
+
+func (h *Handler) Get(ctx context.Context, id string) (*User, error) {
+	u, err := h.store.User(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("get user %q: %w", id, err)
+	}
+	return u, nil
+}
+```
 
 ## Checklist
 
@@ -230,8 +263,14 @@ func Process(ctx context.Context, jobs <-chan Job, limit int) error {
       and backed by a real seam or second implementation.
 - [ ] Options are optional, side-effect free, and validated once.
 - [ ] Middleware calls the next handler once; the strategy is chosen once.
-- [ ] The worker pool is bounded, canceled, and waited on.
+- [ ] The worker pool is bounded, canceled, and waited on; panic handling is
+      explicit.
 - [ ] `go vet ./...` and `go test -race ./...` pass.
+
+## Related references
+
+- Read `style-and-design.md` for naming, constructors, and package boundaries.
+- Read `concurrency.md` for goroutine ownership, pools, and cancellation.
 
 ## Sources
 
@@ -240,4 +279,4 @@ func Process(ctx context.Context, jobs <-chan Job, limit int) error {
 - [Go Proverbs](https://go-proverbs.github.io/)
 - [`net/http` Handler](https://pkg.go.dev/net/http#Handler)
 - [`errgroup` package](https://pkg.go.dev/golang.org/x/sync/errgroup)
-- [Functional options for friendly APIs](https://dave.cheney.net/2014/10/17/functional-options-for-friendly-apis)
+- [Generic Methods](https://go.dev/blog/generic-methods)

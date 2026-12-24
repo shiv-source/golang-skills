@@ -6,8 +6,8 @@ Wiring a service's dependencies, replacing a package global with a constructor
 parameter, building the composition root, or deciding between hand-written
 wiring, Fx, and Wire.
 
-**Version:** Go 1.27.x. Fx v1.24.0. Wire v0.7.0 is archived and unmaintained
-(checked 2026-11-25).
+**Version:** Go 1.27.x. Fx v1.24.0 (2025-05-13). Wire v0.7.0 is archived and
+unmaintained (verified 2026-12-25).
 
 ## Hard rules
 
@@ -24,9 +24,9 @@ wiring, Fx, and Wire.
 - No DI framework by default: hand-written wiring keeps a missing dependency a
   compile error. Fx is opt-in for a large graph with lifecycle hooks and shared
   singletons, never a reason to keep a bad design.
-- **Wire is unmaintained.** The repository is archived, its README says the
-  project is no longer maintained, and the last release was v0.7.0 on
-  2025-08-22. Do not add it to a new project. Keep existing generated code if
+- **Wire is unmaintained.** The GitHub repository is archived, its README says
+  "This project is no longer maintained", and the newest release is v0.7.0
+  (2025-08-22). Do not add it to a new project. Keep existing generated code if
   it works, and write new wiring with constructors or Fx.
 - Test with small hand-written fakes at the consumer seam, not by booting the
   production container.
@@ -126,10 +126,9 @@ func (f fakeUserStore) User(context.Context, string) (*User, error) {
 
 ## Fx for a large graph
 
-Fx v1.24.0 (2025-05-13) is the latest release. The repository is not archived,
-its last push was 2025-12-27, and it documents a v1 SemVer guarantee. It is
-opt-in when hand wiring becomes a maintenance burden: many modules, lifecycle
-hooks, shared singletons, and startup ordering.
+Fx v1.24.0 is the latest release. The repository is not archived, documents a
+v1 SemVer guarantee, and is opt-in when hand wiring becomes a maintenance
+burden: many modules, lifecycle hooks, shared singletons, and startup ordering.
 
 ```go
 // Partial: providers come from the program.
@@ -159,10 +158,9 @@ return nil
 
 ## Wire status
 
-Wire is unmaintained. On 2026-11-25 the GitHub repository
-`github.com/google/wire` reported `archived: true`, its README carried the
-warning "This project is no longer maintained", and the newest tag was v0.7.0,
-released 2025-08-22.
+Wire is unmaintained. Verified 2026-12-25: `github.com/google/wire` is archived,
+its README says the project is no longer maintained, and the newest tag is
+v0.7.0 (2025-08-22).
 
 - Do not add Wire to a new project; use hand-written constructors, or Fx when
   the graph justifies it.
@@ -173,13 +171,39 @@ released 2025-08-22.
 
 ## Bad to good
 
-| Bad | Good |
-| --- | --- |
-| `var db *sql.DB` package global | `newApp` opens `db` and passes it to constructors |
-| `NewService()` reads env and creates its own logger | `NewService(store, log)`; `main` reads config once |
-| `fx.New` for three constructors | Hand-written `main` wiring |
-| Generated mock with five methods | Small fake with the one consumer method |
-| A new project adopts Wire | Constructors, or Fx only for a large graph |
+```go
+// Bad: global state, hidden construction, and a container for three objects.
+var db *sql.DB
+var log = slog.Default()
+
+func NewService() *Service {
+	db, _ = sql.Open("postgres", os.Getenv("DATABASE_URL"))
+	return &Service{db: db, log: log}
+}
+
+app := fx.New(fx.Provide(NewService))
+```
+
+```go
+// Good: explicit constructor injection, one composition root, narrow fakes.
+func NewService(store userStore, log *slog.Logger) *Service {
+	return &Service{store: store, log: log}
+}
+
+func newApp(cfg Config, log *slog.Logger) (*App, error) {
+	db, err := sql.Open("postgres", cfg.DatabaseURL)
+	if err != nil {
+		return nil, fmt.Errorf("open database: %w", err)
+	}
+	return &App{
+		server: NewHTTPServer(cfg.Addr, NewService(newPostgresStore(db), log)),
+		db:     db,
+	}, nil
+}
+
+type fakeStore struct{ user *User }
+func (f fakeStore) User(context.Context, string) (*User, error) { return f.user, nil }
+```
 
 ## Checklist
 
@@ -191,6 +215,11 @@ released 2025-08-22.
       constructors with test doubles for leaves.
 - [ ] A framework is justified; no new Wire dependency.
 - [ ] `go vet ./...` and `go test -race ./...` pass.
+
+## Related references
+
+- Read `design-patterns.md` for interfaces, options, and composition.
+- Read `testing.md` for fakes, test doubles, and test organization.
 
 ## Sources
 

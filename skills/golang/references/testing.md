@@ -5,10 +5,10 @@
 Writing, fixing, or reviewing tests: table tests, subtests, fuzzing, race or
 coverage runs, time-dependent tests, HTTP tests, test doubles.
 
-**Version:** Go 1.27.x. `testing/synctest` is stable since Go 1.25
-(experimental in 1.24); `b.Loop`, `t.Context`, and `t.Chdir` are Go 1.24+;
-`t.ArtifactDir` and `testing/cryptotest` are Go 1.26+;
-`httptest.NewTestServer` and `synctest.Sleep` are Go 1.27+.
+**Version:** Go 1.27.x. `testing/synctest` is stable since Go 1.25 (experimental
+in 1.24); `b.Loop`, `t.Context`, and `t.Chdir` are Go 1.24+; `t.ArtifactDir`
+and `testing/cryptotest` are Go 1.26+; `httptest.NewTestServer` and
+`synctest.Sleep` are Go 1.27+.
 
 ## Hard rules
 
@@ -68,6 +68,7 @@ func TestParse(t *testing.T) {
 - Subtest names read as behavior: `"empty"`, `"duplicate id"`, not `"case 3"`.
 - `t.Parallel` at both levels is safe in Go 1.22+; each iteration has its own
   loop variable. Do not write the pre-1.22 `tt := tt` copy.
+- Failure messages state actual then expected and include the input.
 
 ## Helpers and fixtures
 
@@ -79,12 +80,12 @@ func TestParse(t *testing.T) {
   working directory and restores it.
 - `t.Context()` is canceled just before cleanup functions run, so a cleanup can
   wait for work that watches `ctx.Done()`.
-- `t.ArtifactDir()` is where a test keeps output worth reading; with
+- `t.ArtifactDir()` (1.26) returns a directory for test output; with
   `go test -artifacts -outputdir=out` it lives under `out`.
 - `t.Setenv` and `t.Chdir` panic when the test or an ancestor called
   `t.Parallel`. Keep them in a non-parallel test or a subprocess.
-- Fix the seed for random input, or use `testing/cryptotest`; never depend on a
-  live network or the wall clock.
+- Fix the seed for random input, or use `testing/cryptotest.SetGlobalRandom`;
+  never depend on a live network or the wall clock.
 
 ## Fuzzing
 
@@ -138,35 +139,34 @@ func TestWorkerTimeout(t *testing.T) {
 - `synctest.Test` runs the body in a bubble with a fake clock and waits for all
   its goroutines before returning.
 - `synctest.Wait()` blocks until every other goroutine in the bubble is durably
-  blocked; `synctest.Sleep` (1.27) is `time.Sleep` plus that wait.
+  blocked; `synctest.Sleep(d)` (1.27) is `time.Sleep(d)` plus that wait.
 - Inside a bubble, do not call `t.Run`, `t.Parallel`, or `t.Deadline`; cleanup
-  functions run inside the bubble.
+  functions run inside the bubble. Do not call `Wait` concurrently.
 - Avoid real network and external processes inside a bubble; use
-  `httptest.NewTestServer` for an in-memory network.
+  `httptest.NewTestServer` for an in-memory network. Mutexes and ordinary I/O
+  are not durably blocking.
+- `testing/cryptotest.SetGlobalRandom(t, seed)` makes deterministic crypto
+  randomness for tests; prefer it over deprecated `tls.Config.Rand`.
 
 ## HTTP tests
 
-- `httptest.NewServer` for a real local listener; `defer srv.Close()`.
 - `httptest.NewTestServer(t, handler)` (1.27) for an in-memory fake network
-  inside a `synctest` bubble; `httptest.NewRecorder` for a handler unit test.
+  suitable for `synctest`; `server.Client().Get("http://www.example.com/")`.
+- `httptest.NewServer` for a real local listener; `defer srv.Close()`.
+- `httptest.NewRecorder` for a handler unit test.
 - Build requests with `httptest.NewRequest(method, target, body)`.
 - Close the response body, assert the status and JSON shape, and bound the read
   with `io.LimitReader`.
 
-## Golden files
+## Golden files and test doubles
 
-- Keep them in `testdata/`.
-- Add an `-update` flag to rewrite them deliberately.
-- Review the golden diff in code review; never update it only to make the test
+- Keep golden files in `testdata/`; add an `-update` flag to rewrite them
+  deliberately. Review the golden diff; never update it only to make the test
   pass.
-
-## Test doubles
-
-- Define the interface at the consumer, small and justified by a real need
-  (see `design-patterns.md#interfaces`).
+- Define interfaces at the consumer, small and justified by a real need
+  (`design-patterns.md#interfaces`).
 - Prefer a small fake over a generated mock. A fake returns the behavior the
-  test needs; a mock records calls.
-- Do not mock a type you own; use the real value or a fake. Assert on call
+  test needs; a mock records calls. Do not mock a type you own; assert on call
   counts or order only when the interaction is the behavior under test.
 - A shared fake lives in `_test.go` or a small `internal/testutil` package; never
   ship test-only code in a public API.
@@ -186,17 +186,37 @@ go test -fuzz=FuzzParse -fuzztime=30s .
 - `-shuffle=on` prints the seed; reproduce a failure with `-shuffle=<seed>`.
 - Coverage maps untested paths; do not set a percentage target or write tests
   only to raise the number. `-count=1` disables the test cache.
+- `go test` runs `stdversion` vet by default in Go 1.27.
 
 ## Bad to good
 
-| Bad | Good |
-| --- | --- |
-| `tt := tt` inside the loop (pre-1.22 copy) | Use `tt` directly; Go 1.22+ gives each iteration its own variable |
-| `time.Sleep(100 * time.Millisecond)` before reading a channel | `synctest.Test` and `synctest.Wait()` |
-| `os.Setenv("MODE", "test")` restored by hand | `t.Setenv("MODE", "test")` |
-| `t.Fatal(err)` inside `go func() {}` | Send the error to the test goroutine, then `t.Fatal` there |
-| `reflect.DeepEqual(got, want)` | `slices.Equal`, `maps.Equal`, or `cmp.Diff` |
-| A mock asserted by call order | A fake that returns the behavior the test needs |
+```go
+// Bad: wall-clock sleep, shared loop variable, and t.Fatal from a goroutine.
+func TestWorker(t *testing.T) {
+	for _, tc := range cases {
+		go func() { t.Fatal(tc.err) }()
+	}
+	time.Sleep(100 * time.Millisecond)
+}
+```
+
+```go
+// Good: named subtests, t.Context, synctest, and failures on the test goroutine.
+func TestWorker(t *testing.T) {
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				done := make(chan error, 1)
+				go func() { done <- run(t.Context(), tc.in) }()
+				synctest.Wait()
+				if err := <-done; !errors.Is(err, tc.wantErr) {
+					t.Fatalf("run(%q) error = %v, want %v", tc.in, err, tc.wantErr)
+				}
+			})
+		})
+	}
+}
+```
 
 ## Checklist
 
@@ -208,12 +228,18 @@ go test -fuzz=FuzzParse -fuzztime=30s .
 - [ ] HTTP tests close bodies and assert status and body.
 - [ ] Test output is clean and no goroutine is left running.
 
+## Related references
+
+- Read `concurrency.md` for goroutine ownership, leaks, and race detection.
+- Read `http-services.md` for server handlers and `httptest` request tests.
+
 ## Sources
 
 - [`testing` package](https://pkg.go.dev/testing)
 - [`testing/synctest`](https://pkg.go.dev/testing/synctest)
 - [`net/http/httptest`](https://pkg.go.dev/net/http/httptest)
 - [`testing/cryptotest`](https://pkg.go.dev/testing/cryptotest)
+- [Testing concurrent code with testing/synctest](https://go.dev/blog/synctest)
 - [Go 1.24 release notes: `B.Loop`, `T.Context`, `T.Chdir`](https://go.dev/doc/go1.24)
 - [Go 1.25 release notes: stable `testing/synctest`](https://go.dev/doc/go1.25)
 - [Go 1.26 release notes: `ArtifactDir`, `cryptotest`](https://go.dev/doc/go1.26)

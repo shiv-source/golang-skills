@@ -5,7 +5,8 @@
 Writing ordinary Go code: types, receivers, slices, maps, strings, generics,
 assertions, embedding, or range loops.
 
-**Version:** Go 1.27.x only.
+**Version:** Go 1.27.x only. Generic methods, promoted fields in struct
+literals, and generalized function type inference require Go 1.27.
 
 ## Hard rules
 
@@ -28,11 +29,11 @@ assertions, embedding, or range loops.
 - Do not mix pointer and value receivers for the same type without a reason.
 - A method on a value receiver gets a copy. That is fine for small values and
   wrong for a struct with a mutex.
-- Return values, not pointers to locals, unless the pointer is part of the
-  API's meaning.
-- A `nil` pointer is not an empty value. Return `(nil, ErrNotFound)` rather
-  than `(nil, nil)` when absence is an error, and document when `nil, nil` is
-  valid.
+- Returning a pointer to a local (`&local`) is safe in Go: escape analysis moves
+  it to the heap when it outlives the function. Do not return a pointer into a
+  reused or shared buffer.
+- A `nil` pointer is not an empty value. Return `(nil, ErrNotFound)` when
+  absence is an error, and document when `nil, nil` is valid.
 
 ## Zero values
 
@@ -55,23 +56,18 @@ produce a usable value. Do not make callers remember a hidden `Init`.
 - Test emptiness with `len(s) == 0`, not `s == nil`. A nil slice and an empty
   slice behave the same for `len`, `cap`, `range`, and `append`.
 - Use `nil` when the distinction matters for JSON (`null` versus `[]`) and
-  document it.
-- Preallocate when the size is known: `make([]T, 0, n)`.
+  document it. Note: `encoding/json/v2` marshals nil slices as `[]`; v1 keeps
+  `null`.
+- Preallocate when the size is known: `make([]T, 0, n)`. Go 1.25/1.26 also
+  introduced small speculative stack backing stores; measure instead of
+  assuming every slice needs manual preallocation.
 - `append` may share a backing array. Clone at an API boundary when the caller
   might mutate the result: `slices.Clone(s)`.
 - Use `slices.Contains`, `slices.Index`, `slices.Delete`, `slices.Concat`, and
   `slices.SortFunc` instead of hand-written loops.
-- `s[:n]` keeps the whole backing array alive. Copy the small piece before
-  returning it from a long-lived function.
-
-```go
-func firstTen(b []byte) []byte {
-	return bytes.Clone(b[:10])
-}
-```
-
-- Do not compare slices with `==`; compare element by element or use
-  `slices.Equal`.
+- `s[:n]` keeps the whole backing array alive. Copy a small piece with
+  `bytes.Clone(b[:10])` before returning it from a long-lived function. Do not
+  compare slices with `==`; use `slices.Equal`.
 
 ## Maps
 
@@ -86,8 +82,10 @@ if !ok {
 }
 ```
 
-- Use `clear(m)` to remove all entries, and `maps.Clone` to copy.
-- Do not rely on map iteration order.
+- Use `clear(m)` to remove all entries and `maps.Clone` to copy.
+- Map iteration order is unspecified. Deleting an entry not yet reached prevents
+  it from being produced; entries added during iteration may or may not be
+  produced. Do not rely on insertion/removal order for correctness.
 - A map is not safe for concurrent writes. Guard it or use a channel that owns
   it.
 - Use `maps.Collect` and `maps.All` when working with iterators.
@@ -104,6 +102,8 @@ if !ok {
   instead of slicing by hand.
 - Converting `[]byte` to `string` copies. Do it at the boundary, not in a hot
   loop.
+- A substring keeps the whole string alive; `strings.Clone` a small piece of a
+  large string when retention matters.
 
 ## Generics
 
@@ -118,13 +118,6 @@ func Map[T, R any](in []T, f func(T) R) []R {
 	}
 	return out
 }
-
-func Max[T cmp.Ordered](a, b T) T {
-	if a > b {
-		return a
-	}
-	return b
-}
 ```
 
 - Prefer a concrete type or a small interface when it is clearer.
@@ -138,7 +131,7 @@ func Max[T cmp.Ordered](a, b T) T {
 - Use a type set (`~int | ~string`) when the operation is valid for several
   underlying types; do not use `any` and assert inside.
 
-Go 1.27 adds generic methods:
+Go 1.27 adds generic methods and promoted fields in struct literals:
 
 ```go
 type List[E any] struct {
@@ -152,11 +145,30 @@ func (l List[E]) Map[R any](f func(E) R) List[R] {
 	}
 	return List[R]{items: out}
 }
+
+type Habitat struct{ Burrow string }
+
+type Gopher struct {
+	Name string
+	Habitat
+}
+
+g := Gopher{Name: "Gopher", Burrow: "Burrow #42"}
 ```
 
 Limits: interface methods cannot declare type parameters, and a generic method
 cannot implement an interface method. A method expression can turn a generic
-method into a function when a function value is needed.
+method into a function when a function value is needed. Go 1.27 also infers
+type arguments when a generic function is assigned, converted, or sent to a
+matching function type:
+
+```go
+func Format[T any](v T) string { return fmt.Sprint(v) }
+
+type IntFormatter func(int) string
+
+var f IntFormatter = Format
+```
 
 ## Defer and closures
 
@@ -166,11 +178,7 @@ method into a function when a function value is needed.
   the loop body into a function when each iteration must release a resource.
 - A closure captures the variable, not its value. With per-iteration loop
   variables, capturing the loop variable is safe; a shared variable outside the
-  loop is still shared.
-- Do not return a pointer to a local that the caller will outlive unless escape
-  analysis makes that intentional. Returning `&local` is safe; returning a
-  pointer into a reused buffer is not.
-- Use `defer func() { ... }()` when the cleanup needs to read a named return or
+  loop is still shared. Use `defer func() { ... }()` to read a named return or
   a variable that changes later.
 
 ## Type assertions and switches
@@ -184,49 +192,48 @@ if !ok {
 }
 ```
 
-- Prefer a type switch when there are several cases.
-- For errors, use `errors.AsType[T]`; do not assert an error to a concrete type
-  by hand.
+- Prefer a type switch when there are several cases. For errors, use
+  `errors.AsType[T]`; do not assert an error to a concrete type by hand.
 - `any` is an alias for `interface{}`. Use `any` at a boundary and convert to a
-  concrete type immediately.
-- Do not build an internal data model out of `map[string]any`.
+  concrete type immediately; do not build an internal model out of `map[string]any`.
 
 ## Embedding
 
-- Embed to promote behavior, not to inherit data.
-- Keep embedding shallow; a field named `Inner.Inner.Inner` is a design smell.
-- An embedded type's methods become methods of the outer type. Make sure that
-  is what the API means.
-- Prefer a named field when the outer type does not want the full method set.
+Embed to promote behavior, not to inherit data. Keep embedding shallow; an
+embedded type's methods become methods of the outer type, so prefer a named
+field when the outer type does not want the full method set.
 
 ## Range
 
-```go
-for i := range 10 {
-	_ = i
-}
-
-for v := range seq {
-	_ = v
-}
-```
-
-- Go creates a new loop variable per iteration. Do not copy the variable into a
-  new one for a closure; that workaround is obsolete.
-- Range over a nil channel blocks forever. Range over a closed channel drains
-  the remaining values, then exits.
-- Do not modify a map's keys while ranging over it.
-- Use `slices.All`, `slices.Values`, `slices.Backward`, and `slices.Collect`
-  when working with iterators.
+Go creates a new loop variable per iteration; do not copy the variable (`x :=
+x`) for a closure. Range over a nil channel blocks forever; a closed channel
+drains remaining values then exits. Do not modify a map's keys while ranging;
+use the restricted delete/add behavior deliberately. Use `slices.All`,
+`slices.Values`, `slices.Backward`, and `slices.Collect` with iterators.
 
 ## Bad to good
 
-| Bad | Good |
-| --- | --- |
-| Returning `b[:10]` from a long-lived function | Return `bytes.Clone(b[:10])` |
-| `var m map[string]int; m["k"] = 1` | `m := make(map[string]int)` before writing |
-| `func F[T any](v T) bool { return v == zero }` | Constrain with `comparable` or a narrower interface |
-| `s := v.(string)` on external input | `s, ok := v.(string)` and return an error when `!ok` |
+```go
+// Bad: manual copies, unsafe retention, and unchecked assertions.
+for _, item := range items {
+	item := item
+	go func() { use(item) }()
+}
+func head(b []byte) []byte { return b[:10] }
+s := value.(string)
+```
+
+```go
+// Good: Go 1.27 idioms and explicit boundaries.
+for _, item := range items {
+	go func() { use(item) }() // Go 1.22+ per-iteration variable
+}
+func head(b []byte) []byte { return bytes.Clone(b[:10]) }
+s, ok := value.(string)
+if !ok {
+	return fmt.Errorf("want string, got %T", value)
+}
+```
 
 ## Verify
 
@@ -237,11 +244,20 @@ go build ./...
 go test ./...
 ```
 
-Build with `go 1.27.x`. Generic methods require the 1.27 language version.
+Build with `go 1.27.x`. Generic methods and promoted literal keys need the
+1.27 language version.
+
+## Related references
+
+- Read `modern-go.md` for the full Go 1.27 change list and old-to-new table.
+- Read `style-and-design.md` for naming, functions, and package boundaries.
 
 ## Sources
 
 - [The Go language specification](https://go.dev/ref/spec)
 - [Effective Go](https://go.dev/doc/effective_go)
+- [Go Code Review Comments](https://go.dev/wiki/CodeReviewComments)
 - [Go 1.27 release notes](https://go.dev/doc/go1.27)
 - [Generic Methods](https://go.dev/blog/generic-methods)
+- [A new Go API for JSON](https://go.dev/blog/jsonv2)
+- [Go Memory Model](https://go.dev/ref/mem)

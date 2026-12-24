@@ -4,7 +4,8 @@
 
 Writing or reviewing any package.
 
-**Version:** Go 1.27.x only.
+**Version:** Go 1.27.x only. Run `gofmt` from Go 1.27; its column-alignment
+rules can change a small number of files on upgrade.
 
 ## Hard rules
 
@@ -17,6 +18,8 @@ Writing or reviewing any package.
 - `NewX` validates its invariants and returns a usable value or an error.
 - Dependencies point inward; no mutable package global, no service locator, no
   logic in `init`.
+- Dependencies are parameters; no package-level route, logger, validator, or
+  database handle mutable state.
 
 ## Scope
 
@@ -28,10 +31,9 @@ issue there and name the generator or upstream source as the place to fix it.
 
 Name a literal when its meaning is not evident from the expression, or when it
 is repeated. `0`, `1`, and `len(x) == 0` are fine; a timeout, limit, status
-code, header name, or domain value is not.
+code, header name, queue name, or domain value is not.
 
-Before: `if time.Since(created) > 86400*time.Second` and
-`if status == "active"`.
+Before: `if time.Since(created) > 86400*time.Second` and `if status == "active"`.
 
 After:
 
@@ -53,16 +55,9 @@ if status == StatusActive {
 }
 ```
 
-Rules:
-
-- Name timeouts, limits, retry counts, status codes, header names, queue names,
-  and domain values.
-- Give a constant a unit in its name when the type does not: `secondsPerDay`,
-  `maxUploadBytes`, `defaultTimeout`.
-- Use a typed string or integer for a closed set of values. Do not pass raw
-  strings through the program.
-- A group of related settings becomes a typed configuration struct, not a long
-  parameter list.
+Give a constant a unit when the type does not (`secondsPerDay`,
+`maxUploadBytes`), use a typed string or integer for closed sets, and turn a
+group of related settings into a validated configuration struct.
 
 ## Functions and modularity
 
@@ -70,39 +65,34 @@ A function does one thing. Split by responsibility, not by line count.
 
 - One function parses, one validates, one persists, one formats a response.
 - About one screen (roughly 40–50 lines) is a warning sign, not a mechanical
-  cap. A longer function is acceptable only when it is one indivisible
-  operation.
-- Prefer early returns to deep nesting.
-- Do not add a boolean flag that switches behavior. Write two functions with
-  names that say what they do.
-- More than three or four related parameters become an input struct.
-- Keep pure logic separate from I/O so both can be tested without a server,
-  database, or clock.
-- Name a function for what it does: `ValidateOrder`, `StoreOrder`,
-  `WriteOrderResponse`; not a vague `Process`, `Handle`, or `Do` when a domain
-  verb is available.
+  cap; a longer function is acceptable only when it is one indivisible operation.
+- Prefer early returns; do not add a boolean flag that switches behavior—write
+  two named functions. More than three or four related parameters become an
+  input struct.
+- Keep pure logic separate from I/O so both are testable. Name a function for
+  what it does: `ValidateOrder`, `StoreOrder`, not vague `Process` or `Do`.
 
 A handler that decodes, validates, stores, and writes in one 120-line block
 becomes:
 
 ```go
-func (s *Service) ProcessOrder(w http.ResponseWriter, r *http.Request) {
-	order, err := decodeOrder(w, r)
+func (s *Service) CreateResource(w http.ResponseWriter, r *http.Request) {
+	req, err := decodeRequest(w, r)
 	if err != nil {
-		writeError(w, http.StatusBadRequest, err)
+		writeError(w, http.StatusBadRequest, "invalid request")
 		return
 	}
-	if err := validateOrder(order); err != nil {
-		writeError(w, http.StatusBadRequest, err)
+	if err := validateRequest(req); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	created, err := s.store.Create(r.Context(), order)
+	resource, err := s.store.Create(r.Context(), req)
 	if err != nil {
-		slog.Error("create order", "err", err)
+		slog.Error("create resource", "err", err)
 		writeError(w, http.StatusInternalServerError, "internal error")
 		return
 	}
-	writeJSON(w, http.StatusCreated, created)
+	writeJSON(w, http.StatusCreated, resource)
 }
 ```
 
@@ -132,7 +122,7 @@ Other rules:
 - Error strings are lowercase and have no trailing punctuation.
 - Do not repeat the package name in an exported name: `order.New`, not
   `order.NewOrder`.
-- A name that needs a comment to explain it is a name that needs changing.
+- A name that needs a comment to explain it needs changing.
 - Keep the existing repository style when it is deliberate and consistent.
 
 ## Constructors
@@ -191,19 +181,16 @@ Rules:
 - Constructor injection, the composition root, and framework choice live in
   `dependency-injection.md`.
 - Package selection, default choices, reputation, and the latest-compatible
-  version rule live in `ecosystem-packages.md`. Do not duplicate them here.
+  version rule live in `ecosystem-packages.md`.
 
-## Comments
+## Comments and documentation
 
-- Every package has a package comment in one file.
-- Every exported identifier has a doc comment that starts with the identifier's
-  name and describes behavior, not implementation.
-- Document concurrency safety: "Safe for concurrent use", "Not safe for
-  concurrent use", or the lock that protects it.
-- Document units and ownership: who closes a channel, who frees a buffer, who
-  cancels a context.
-- Keep comments about the current code. Delete a comment that describes an old
-  implementation.
+- Put one package comment immediately before the `package` clause in one file.
+- Every exported identifier gets a doc comment starting with its name, ending
+  with a period, and describing behavior, not implementation.
+- Document concurrency safety, units, and ownership (who closes a channel, frees
+  a buffer, or cancels a context). Keep comments about the current code; delete
+  stale implementation notes. Doc comment syntax: <https://go.dev/doc/comment>.
 
 ## Package boundaries
 
@@ -214,12 +201,40 @@ and module-boundary rules live in `modules-and-tooling.md#layout`.
 
 ## Bad to good
 
-| Bad | Good |
-| --- | --- |
-| `if status == "active"` | `if status == StatusActive` on a typed constant |
-| `func (service *Service) GetUser(ctx context.Context, id string)` | `func (s *Service) User(ctx context.Context, id string)` |
-| `func NewServer(addr string, timeout, retries int) (*Server, error)` | `func NewServer(cfg Config) (*Server, error)` with validation |
-| A domain package importing `database/sql` | The adapter imports the domain; dependencies point inward |
+```go
+// Bad: unexplained literals, a flag parameter, vague names, and mixed concerns.
+func (service *Service) processRequest(req Request, dryRun bool) error {
+	if time.Since(req.Created) > 86400*time.Second {
+		return errors.New("Expired.")
+	}
+	if dryRun {
+		return nil
+	}
+	return service.db.Save(&req)
+}
+```
+
+```go
+// Good: named values, focused functions, clear names, and wrapped errors.
+const requestTTL = 24 * time.Hour
+
+func (s *Service) ValidateRequest(req Request) error {
+	if time.Since(req.Created) > requestTTL {
+		return errors.New("request expired")
+	}
+	if req.Status == "" {
+		return errors.New("status is required")
+	}
+	return nil
+}
+
+func (s *Service) SaveRequest(ctx context.Context, req Request) error {
+	if err := s.ValidateRequest(req); err != nil {
+		return fmt.Errorf("save request: %w", err)
+	}
+	return s.store.Save(ctx, req)
+}
+```
 
 ## Verify
 
@@ -230,6 +245,11 @@ go test ./...
 go test -race ./...
 ```
 
+## Related references
+
+- Read `design-patterns.md` for interfaces, options, and composition.
+- Read `modules-and-tooling.md` for package layout and module tooling.
+
 ## Sources
 
 - [Effective Go](https://go.dev/doc/effective_go)
@@ -238,3 +258,4 @@ go test -race ./...
 - [Google Go Style Decisions](https://google.github.io/styleguide/go/decisions)
 - [Google Go Style Best Practices](https://google.github.io/styleguide/go/best-practices)
 - [Organizing a Go Module](https://go.dev/doc/modules/layout)
+- [Go 1.27 release notes: gofmt](https://go.dev/doc/go1.27#gofmt)

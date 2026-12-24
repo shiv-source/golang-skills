@@ -11,8 +11,9 @@ Any function that accepts, passes, cancels, or times out a context.
 
 - `context.Context` is the first parameter, named `ctx`:
   `func (s *Service) Get(ctx context.Context, id string) (*User, error)`.
-- Never store a context in a struct or a global. Pass it through the call chain;
-  store the request's data, not the context.
+- Do not store a context in a struct or a global. Pass it through the call chain;
+  store the request's data, not the context. The only struct exception is a type
+  whose method signature must match an existing interface.
 - Never pass `nil`. Use `context.Background()` at the top of a call chain.
   `context.TODO()` is a temporary marker while you thread a context through code
   you have not fixed yet, not production code.
@@ -22,7 +23,7 @@ Any function that accepts, passes, cancels, or times out a context.
 - Every derived context is canceled: `defer cancel()` on every path. `go vet`'s
   `lostcancel` check enforces this.
 
-### Derivation and cancellation
+## Derivation and cancellation
 
 ```go
 func (s *Service) Create(ctx context.Context, req CreateRequest) (*Order, error) {
@@ -36,15 +37,15 @@ func (s *Service) Create(ctx context.Context, req CreateRequest) (*Order, error)
 - `WithCancel` derives a child canceled when `cancel` is called or the parent is
   canceled, whichever happens first.
 - `WithTimeout` is `WithDeadline(parent, time.Now().Add(timeout))`.
-  `WithDeadline` never extends a parent deadline that is already earlier.
+  `WithDeadline` never extends a parent deadline already earlier.
 - Call `cancel` as soon as the operation completes, not only on the error path.
   A `CancelFunc` is idempotent and safe to call concurrently; later calls do
   nothing, and it does not wait for work to stop.
 - `ctx.Err()` is `nil` until cancellation, then `context.Canceled` or
   `context.DeadlineExceeded`. Return it unchanged, or wrap it at a boundary
-  (see `errors.md`); do not construct those sentinels yourself.
+  (`errors.md`); do not construct those sentinels yourself.
 
-### Causes
+## Causes
 
 ```go
 ctx, cancel := context.WithCancelCause(parent)
@@ -64,7 +65,7 @@ context.Cause(ctx) // ErrShutdown
 - Use a cause only to distinguish shutdown, supersession, or a domain reason;
   keep checking `ctx.Err()` for `Canceled` and `DeadlineExceeded`.
 
-### Outliving the parent
+## Outliving the parent
 
 - `WithoutCancel` keeps the parent's values but returns no deadline, no `Err`, a
   nil `Done`, and a nil `Cause`. Use it only for work that must finish after the
@@ -79,7 +80,7 @@ stop := context.AfterFunc(ctx, func() { conn.Close() })
 defer stop()
 ```
 
-### Values
+## Values
 
 ```go
 type requestIDKey struct{}
@@ -104,7 +105,7 @@ func RequestID(ctx context.Context) (string, bool) {
   assertion. Never assume presence.
 - Do not put secrets in a context; they leak into logs, traces, and errors.
 
-### Propagation
+## Propagation
 
 - HTTP: `r.Context()` is canceled when the client disconnects or the handler
   returns. Pass it to every database, HTTP, and queue call.
@@ -116,14 +117,46 @@ func RequestID(ctx context.Context) (string, bool) {
   it must, use `context.WithoutCancel` plus its own bounded timeout.
 - Do not call `context.Background()` deep in a call chain; it severs
   cancellation silently.
+- Contexts are immutable and safe to pass to multiple calls that share the same
+  deadline, cancellation, credentials, and trace.
 
 ## Bad to good
 
-| Bad | Good |
-| --- | --- |
-| `func (s *Store) Get(id string) (*User, error)` | `func (s *Store) Get(ctx context.Context, id string) (*User, error)` |
-| `type Server struct { ctx context.Context }` | Pass `ctx` to each method; store request data, not the context |
-| `context.WithTimeout(context.Background(), d)` inside a request | `context.WithTimeout(r.Context(), d)` |
+```go
+// Bad: stores a context in a struct and severs request cancellation.
+type Store struct {
+	ctx context.Context
+	db  *sql.DB
+}
+
+func (s *Store) Get(id string) (*User, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	return s.get(ctx, id)
+}
+```
+
+```go
+// Good: first parameter, caller-owned chain, bounded child context.
+type Store struct {
+	db *sql.DB
+}
+
+func (s *Store) Get(ctx context.Context, id string) (*User, error) {
+	ctx, cancel := context.WithTimeout(ctx, time.Second)
+	defer cancel()
+	return s.get(ctx, id)
+}
+
+func (s *Store) get(ctx context.Context, id string) (*User, error) {
+	var u User
+	err := s.db.QueryRowContext(ctx, "SELECT id, name FROM users WHERE id = $1", id).Scan(&u.ID, &u.Name)
+	if err != nil {
+		return nil, fmt.Errorf("get user %q: %w", id, err)
+	}
+	return &u, nil
+}
+```
 
 ## Verify
 
@@ -137,7 +170,12 @@ go test -race ./...
   `context.Cause`, and see `errors.md` for the matching rules.
 - Assert the function returns instead of hanging after `Done` closes. A blocking
   fake store or a stalled `httptest` server is enough; use `testing/synctest`
-  for time control when available.
+  for time control in Go 1.27 (`testing.md`).
+
+## Related references
+
+- Read `errors.md` for wrapping cancellation and mapping errors at boundaries.
+- Read `concurrency.md` for goroutine lifetimes, cancellation, and waits.
 
 ## Sources
 
@@ -146,3 +184,4 @@ go test -race ./...
 - [Contexts and structs](https://go.dev/blog/context-and-structs)
 - [Go 1.21 release notes](https://go.dev/doc/go1.21)
 - [Go Code Review Comments: Contexts](https://go.dev/wiki/CodeReviewComments#contexts)
+- [Go 1.27 release notes](https://go.dev/doc/go1.27)
