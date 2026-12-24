@@ -23,21 +23,21 @@ standard-library docs/source.
 - Keep one source of truth: `unsafe`/reflection/header rules in `../safety.md`,
   HTTP proxy rules in `../http-operations.md`, JSON v1/v2 policy in
   `../data-json-io.md`, UUID migration in `../data-json-io.md`.
-- Use `go mod why -m <module>` and `go mod tidy` before removing a dependency;
-  check for APIs the replacement does not cover.
+- Use `go mod why -m <module>` before removing a dependency; replace imports,
+  then run `go mod tidy` and `go mod verify`. Check APIs the replacement lacks.
 
 ## Replacement table
 
 | Deprecated/replaced | Use in Go 1.27.x | Caveat |
 | --- | --- | --- |
-| `math/rand.Seed`, top-level `math/rand.Read` | `math/rand/v2` (`IntN`, `Int64N`, `N[T]`; auto-seeded, no `Read`) | Package `math/rand` is not deprecated; use `crypto/rand` for secrets |
+| `math/rand.Seed`, top-level `math/rand.Read` | `math/rand/v2` (`IntN`, `Int64N`, `N[T]`; auto-seeded, no package-level `Read`; `(*ChaCha8).Read` exists) | Package `math/rand` is not deprecated; use `crypto/rand` for secrets |
 | `crypto/elliptic` for ECDH/key exchange | `crypto/ecdh` | Keep `elliptic.P224/P256/P384/P521` values for `crypto/ecdsa` |
 | `reflect.SliceHeader` / `reflect.StringHeader` | `unsafe.Slice`, `unsafe.String`, `unsafe.SliceData`, `unsafe.StringData` | See `../safety.md`; do not construct headers manually |
 | `reflect.PtrTo` | `reflect.PointerTo` | Same behavior; `PtrTo` is the old spelling |
 | `runtime.GOROOT()` | `go env GOROOT` / locate the `go` binary | Binary may run on a different machine |
 | `runtime.SetFinalizer` | `runtime.AddCleanup` | See `../safety.md`; cleanup lifetime differs |
 | `cipher.NewOFB`, `cipher.NewCFBEncrypter`/`Decrypter` | AEAD (`AES-GCM`, ChaCha20-Poly1305) or `NewCTR` where appropriate | CFB/OFB are unauthenticated and deprecated |
-| `golang.org/x/crypto/{sha3,hkdf,pbkdf2}` | `crypto/sha3`, `crypto/hkdf`, `crypto/pbkdf2` | Remove the x/crypto dependency only after `go mod tidy` |
+| `golang.org/x/crypto/{sha3,hkdf,pbkdf2}` | `crypto/sha3`, `crypto/hkdf`, `crypto/pbkdf2` | After replacing imports, run `go mod tidy` and `go mod verify`; ensure no other x/crypto packages remain |
 | `testing/synctest.Run` | `testing/synctest.Test` / `Wait` / `Sleep` | `Run` is not in Go 1.27 synctest |
 | `rsa.EncryptPKCS1v15` for new encryption | `rsa.EncryptOAEP` / `crypto/hpke` | Keep PKCS#1 v1.5 only for legacy interoperability |
 | `httputil.ReverseProxy.Director` | `ReverseProxy{Rewrite: ...}` | See `../http-operations.md` |
@@ -59,31 +59,6 @@ standard-library docs/source.
 `encoding/json` v1 is still supported in Go 1.27 (implemented over v2); it is
 not a deprecated-package removal. Keep the deliberate v1/v2 policy in
 `../data-json-io.md`.
-
-## Bad to good
-
-```go
-// Bad: old reflect spelling and legacy rand seeding.
-func pointerType(t reflect.Type) reflect.Type {
-	rand.Seed(1)
-	return reflect.PtrTo(t)
-}
-
-func randomIndex(n int) int {
-	return rand.Intn(n)
-}
-```
-
-```go
-// Good: PointerTo and math/rand/v2 (auto-seeded, IntN).
-func pointerType(t reflect.Type) reflect.Type {
-	return reflect.PointerTo(t)
-}
-
-func randomIndex(n int) int {
-	return rand.IntN(n)
-}
-```
 
 ## Verify
 

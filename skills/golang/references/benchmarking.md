@@ -114,30 +114,6 @@ go tool pprof -diff_base=old.out new.out
 - Keep correctness tests and `-race` green; performance work must not trade away
   bounds checks, cancellation, or limits.
 
-## Bad to good
-
-```go
-// Bad: setup inside the timed loop, stale b.N loop, no allocation report.
-func BenchmarkParse(b *testing.B) {
-	for i := 0; i < b.N; i++ {
-		input := strings.Repeat("a,", 1000)
-		_, _ = Parse(input)
-	}
-}
-```
-
-```go
-// Good: setup outside b.Loop, allocations and throughput recorded.
-func BenchmarkParse(b *testing.B) {
-	input := strings.Repeat("a,", 1000)
-	b.ReportAllocs()
-	b.SetBytes(int64(len(input)))
-	for b.Loop() {
-		_, _ = Parse(input)
-	}
-}
-```
-
 ## Checklist
 
 - [ ] The benchmark uses `b.Loop`, with setup outside the loop.

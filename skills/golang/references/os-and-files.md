@@ -150,8 +150,10 @@ func convert(ctx context.Context, dir, name string) error {
 	defer f.Close()
 
 	cmd := exec.CommandContext(ctx, "convert", f.Name(), "out.png")
-	if out, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("convert %s: %w: %s", name, err, out)
+	cmd.Stdout = io.Discard
+	cmd.Stderr = io.Discard
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("convert %s: %w", name, err)
 	}
 	return nil
 }

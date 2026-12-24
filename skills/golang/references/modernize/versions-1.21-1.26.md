@@ -21,6 +21,14 @@ packages are in `deprecated-apis.md`.
 - Use the owning reference for depth instead of duplicating rules: context,
   testing, concurrency, HTTP, JSON, safety, database, and modules refs.
 
+## Pre-1.21 baseline (often missed)
+
+- Go 1.19: use `fmt.Appendf`/`fmt.Appendln` instead of `append(buf, fmt.Sprintf(...)...)`.
+- Go 1.20: use `strings.CutPrefix` and `strings.CutSuffix` instead of `HasPrefix` +
+  `TrimPrefix` / `HasSuffix` + `TrimSuffix`.
+- Go 1.20: `context.WithCancelCause` and `context.Cause`; Go 1.21 adds the
+  timeout/deadline cause variants and `WithoutCancel`/`AfterFunc`.
+
 ## Go 1.21
 
 - Use built-ins `min`, `max`, clear; remove hand-written helpers and map-clear
@@ -30,11 +38,10 @@ packages are in `deprecated-apis.md`.
   `../language-and-idioms.md`.
 - Use `sync.OnceFunc`, `sync.OnceValue`, and `sync.OnceValues` instead of a
   `sync.Once` plus wrapper variable.
-- Use `context.WithTimeoutCause`, `WithDeadlineCause`, `WithCancelCause`,
-  `WithoutCancel`, and `AfterFunc`; see `../context.md`.
+- Use `context.WithTimeoutCause`, `WithDeadlineCause`, `WithoutCancel`, and
+  `AfterFunc`; see `../context.md`.
 - Prefer `log/slog` for new structured logging; read `../observability.md` for
-  handler/level/redaction rules. Use `fmt.Appendf`/`fmt.Appendln` instead of
-  `append(buf, fmt.Sprintf(...)...)` where it fits.
+  handler/level/redaction rules.
 
 ## Go 1.22
 
@@ -42,12 +49,11 @@ packages are in `deprecated-apis.md`.
 - Loop variables are per-iteration with `go 1.22+`; remove `v := v` shadow
   copies. Do not add them for compatibility.
 - Prefer `math/rand/v2` for new/changed non-security randomness: auto-seeded,
-  `IntN`, `Int64N`, generic `N[T]`, no `Read`; use `crypto/rand` for secrets.
-  See `deprecated-apis.md` for the full replacement table.
+  `IntN`, `Int64N`, generic `N[T]`, no package-level `Read` (`(*ChaCha8).Read`
+  exists for deterministic byte streams); use `crypto/rand` for secrets. See
+  `deprecated-apis.md` for the full replacement table.
 - Use enhanced `net/http` routing methods/patterns (`GET /items/{id}`,
   `r.PathValue`) before adding a router dependency; see `../http-services.md`.
-- Use `strings.CutPrefix` and `CutSuffix` instead of `HasPrefix` +
-  `TrimPrefix` / `HasSuffix` + `TrimSuffix`.
 - Use `reflect.TypeFor[T]()` instead of `reflect.TypeOf((*T)(nil)).Elem()`.
 - Use `database/sql.Null[T]` instead of `NullString`/`NullInt64`; see
   `../database.md`.
@@ -123,36 +129,6 @@ packages are in `deprecated-apis.md`.
 - The goroutine leak profile is experimental behind
   `GOEXPERIMENT=goroutineleakprofile` in Go 1.26 and GA in Go 1.27; `go doc` is
   the command (not `go tool doc`); the Go 1.26 release shipped `go fix` modernizers.
-
-## Bad to good
-
-```go
-// Bad: pre-1.22 loop, manual prefix trim, legacy rand seeding.
-func parseHeader(raw string, n int) (string, int) {
-	if strings.HasPrefix(raw, "Bearer ") {
-		raw = strings.TrimPrefix(raw, "Bearer ")
-	}
-	for i := 0; i < n; i++ {
-		raw += "!"
-	}
-	rand.Seed(1)
-	return raw, rand.Intn(n)
-}
-```
-
-```go
-// Good: range over int, CutPrefix, strings.Builder, math/rand/v2.
-func parseHeader(raw string, n int) (string, int) {
-	if token, ok := strings.CutPrefix(raw, "Bearer "); ok {
-		raw = token
-	}
-	var b strings.Builder
-	for range n {
-		b.WriteByte('!')
-	}
-	return raw + b.String(), rand.IntN(n)
-}
-```
 
 ## Verify
 

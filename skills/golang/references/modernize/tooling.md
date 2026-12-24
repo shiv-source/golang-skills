@@ -64,8 +64,9 @@ golangci-lint run --enable-only modernize ./...
 golangci-lint run ./...       # full configured set
 ```
 
-- Use `--enable-only modernize` to isolate suggestions; do not make it the
-  project's committed default.
+- Use `--enable-only modernize` to isolate suggestions; do not make
+  `--enable-only modernize` the committed default command. Keep `modernize`
+  enabled in the normal `.golangci.yml` set as in `../lint.md`.
 - Review autofixes with `--fix` on a clean branch; rerun tests and `go vet`.
 - `go fix` and `golangci-lint modernize` may disagree because of tool version
   coverage; do not chase contradictory edits blindly.
@@ -96,32 +97,6 @@ golangci-lint run ./...       # full configured set
    `govulncheck ./...`; fuzz changed parsers.
 4. Upgrade the `go` line only deliberately; never downgrade to silence a lint
    or `stdversion` failure.
-
-## Bad to good
-
-```go
-// Bad: legacy WaitGroup and errors.As target pattern.
-func run(err error, work func()) {
-	var wg sync.WaitGroup
-	wg.Add(1)
-	go func() { defer wg.Done(); work() }()
-	wg.Wait()
-	var target *NotFoundError
-	_ = errors.As(err, &target)
-}
-```
-
-```go
-// Good: WaitGroup.Go and errors.AsType after reviewed tooling fixes.
-func run(err error, work func()) {
-	var wg sync.WaitGroup
-	wg.Go(work)
-	wg.Wait()
-	if _, ok := errors.AsType[*NotFoundError](err); !ok {
-		return
-	}
-}
-```
 
 ## Verify
 

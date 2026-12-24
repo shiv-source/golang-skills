@@ -133,41 +133,6 @@ if err := conn.SetDeadline(time.Now().Add(10 * time.Second)); err != nil {
 - Monitor open connections, accept errors, bytes in/out, and latency
   (`observability.md`); avoid logging raw peer payloads.
 
-## Bad to good
-
-```go
-// Bad: no timeout, unbounded goroutine, ignores partial write and error.
-func serve(ln net.Listener) {
-	for {
-		conn, err := ln.Accept()
-		if err != nil {
-			continue
-		}
-		go func() {
-			buf := make([]byte, 1024)
-			n, _ := conn.Read(buf)
-			conn.Write([]byte("echo: " + string(buf[:n])))
-		}()
-	}
-}
-```
-
-```go
-// Good: context-aware dialer, deadlines, bounded reads/writes, clean shutdown.
-func dial(ctx context.Context, addr string) (net.Conn, error) {
-	dialer := &net.Dialer{Timeout: 5 * time.Second, KeepAlive: 30 * time.Second}
-	conn, err := dialer.DialContext(ctx, "tcp", addr)
-	if err != nil {
-		return nil, fmt.Errorf("dial %s: %w", addr, err)
-	}
-	if err := conn.SetDeadline(time.Now().Add(10 * time.Second)); err != nil {
-		conn.Close()
-		return nil, fmt.Errorf("set deadline: %w", err)
-	}
-	return conn, nil
-}
-```
-
 ## Checklist
 
 - [ ] Every dial/listen/read/write has a context and explicit timeout/deadline.

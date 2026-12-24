@@ -84,7 +84,7 @@ func newGopher() Gopher {
 | `math/big` | `(*Int).Divide(x, y, r, mode)` supports `Trunc`, `Floor`, `Round`, and `Ceil` rounding modes. |
 | `hash/maphash` | `Hasher[T]` and `ComparableHasher[T]` contracts for hash-based structures. |
 | `database/sql` | `ConvertAssign` and `driver.RowsColumnScanner` for scanner/driver integration (`../database.md`). |
-| `runtime/secret` | `secret.Do` keeps spawned goroutines in secret mode; Linux amd64/arm64 experiment (`../security.md`). |
+| `runtime/secret` | Go 1.26+ `secret.Do` (`GOEXPERIMENT=runtimesecret`, Linux amd64/arm64); Go 1.27 makes goroutines spawned inside `secret.Do` inherit secret mode (`../security.md`). |
 
 Also: `go test -json` adds `OutputType`; tools accept `@file` response files;
 `go tool trace -http=:port` binds loopback; tracebacks include pprof labels
@@ -130,58 +130,14 @@ it or `go.mod < 1.24` can disable PQ. See `../security.md`.
 - **Tracebacks.** `go 1.27+` modules include `runtime/pprof` goroutine labels in
   tracebacks by default; disable with `GODEBUG=tracebacklabels=0` if labels leak
   sensitive data (`../troubleshooting.md`).
-- **Toolchain.** `bzr` support is removed from the `go` command; update any
-  vendored module still using it.
+- **Toolchain.** `bzr` support is removed from the `go` command; migrate any
+  module dependency still hosted on a bzr server.
 
 ## `go fix` and tooling
 
 Run `go fix` on a clean branch, review the diff, and keep it only when tests
 pass. See `tooling.md` for the analyzer list, `golangci-lint modernize`, and
 verification commands.
-
-## Bad to good
-
-```go
-// Bad: package-scope generic helper and manual last-separator slicing.
-func MapList[E, R any](items []E, f func(E) R) []R {
-	out := make([]R, len(items))
-	for i, v := range items {
-		out[i] = f(v)
-	}
-	return out
-}
-
-func splitLast(path string) (string, string) {
-	i := strings.LastIndex(path, "/")
-	if i < 0 {
-		return "", path
-	}
-	return path[:i], path[i+1:]
-}
-```
-
-```go
-// Good: generic method scoped to its receiver and strings.CutLast.
-type List[E any] struct {
-	items []E
-}
-
-func (l List[E]) Map[R any](f func(E) R) List[R] {
-	out := make([]R, len(l.items))
-	for i, v := range l.items {
-		out[i] = f(v)
-	}
-	return List[R]{items: out}
-}
-
-func splitLast(path string) (string, string) {
-	before, after, ok := strings.CutLast(path, "/")
-	if !ok {
-		return "", path
-	}
-	return before, after
-}
-```
 
 ## Verify
 

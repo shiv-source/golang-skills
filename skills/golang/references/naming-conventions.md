@@ -93,40 +93,6 @@ variables, constants, errors, tests, or reviewing names at the call site.
 - Do not encode implementation details in names (`MySQLUserService` inside a
   domain package); adapters belong at the edge.
 
-## Bad to good
-
-```go
-// Bad: stutter, underscore, Get prefix, inconsistent initialisms, vague receiver.
-package user_service
-
-type UserDTO struct{}
-
-func (service *UserService) GetUserID(userId string) string {
-	return userId
-}
-
-func parseHttpUrl(urlString string) string {
-	return urlString
-}
-```
-
-```go
-// Good: short package, idiomatic names, consistent initialisms.
-package user
-
-type ID string
-
-type Service struct{}
-
-func (s *Service) ID(userID string) string {
-	return userID
-}
-
-func parseHTTPURL(rawURL string) string {
-	return rawURL
-}
-```
-
 ## Checklist
 
 - [ ] Package name is short, lowercase, and not a dumping-ground word.

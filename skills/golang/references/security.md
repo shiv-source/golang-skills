@@ -146,6 +146,7 @@ func reset(db *sql.DB, dir, name, id string) string {
 	_ = os.Remove(filepath.Join(dir, name))
 	return fmt.Sprint(mathrand.Int())
 }
+
 var badTLS = &tls.Config{InsecureSkipVerify: true}
 ```
 

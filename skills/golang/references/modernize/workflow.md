@@ -22,8 +22,9 @@ across a codebase.
 - Read `.modernize` at the repo root before suggesting; never re-suggest an
   ignored item unless the developer asks. Add a new line when a suggestion is
   explicitly ignored.
-- Verify behavior with tests, `gofmt`, `go vet`, `go test -race`, and
-  `stdversion`; keep diffs small and stage broad sweeps as reviewable PRs.
+- Verify behavior with `gofmt`, `go vet`, `go test`, `go test -race`, and
+  `stdversion`; use `go fix -diff` when applying fixer output. Keep diffs small
+  and stage broad sweeps as reviewable PRs.
 - Before dependency updates, run `go mod tidy` and tests, and review release
   notes/changelog for breaking changes.
 
@@ -84,40 +85,14 @@ as separate reviewable changes with explicit tests.
 - Record verification commands/output in the PR or review; stop and fix
   regressions before continuing.
 
-## Bad to good
-
-```go
-// Bad: mixed legacy idioms from several Go versions in an unreviewed sweep.
-func sample(items []any, n int) any {
-	rand.Seed(1)
-	for i := 0; i < n; i++ {
-		if len(items) == 0 {
-			return nil
-		}
-	}
-	return items[rand.Intn(len(items))]
-}
-```
-
-```go
-// Good: reviewed modernize pass: any, range over int, math/rand/v2, tests pass.
-func sample(items []any, n int) any {
-	for range n {
-		if len(items) == 0 {
-			return nil
-		}
-	}
-	return items[rand.IntN(len(items))]
-}
-```
-
 ## Checklist
 
 - [ ] Scope is inline (current task only) or a deliberate full scan.
 - [ ] `go.mod` is 1.27.x; `.modernize` ignored items were read and not repeated.
 - [ ] Broad sweep runs on a clean branch/worktree, prioritized by risk.
 - [ ] Dependency updates include changelog review, tests, and tidy diff review.
-- [ ] Changes are small, tested, reviewed, and verified with `go vet`/`go test`.
+- [ ] Changes are small, tested, reviewed, and verified with `gofmt`, `go vet`,
+      `go test`, `go test -race`, `stdversion`, and `go fix -diff` where used.
 
 ## Related references
 

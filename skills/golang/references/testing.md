@@ -191,7 +191,7 @@ go test -fuzz=FuzzParse -fuzztime=30s .
 ## Bad to good
 
 ```go
-// Bad: wall-clock sleep, shared loop variable, and t.Fatal from a goroutine.
+// Bad: wall-clock sleep and t.Fatal from a goroutine.
 func TestWorker(t *testing.T) {
 	for _, tc := range cases {
 		go func() { t.Fatal(tc.err) }()

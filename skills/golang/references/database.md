@@ -133,48 +133,6 @@ if err := tx.Commit(); err != nil {
 - Test against a copy of the production schema. Run migrations as a separate
   deploy step or under an advisory lock, never from every replica at startup.
 
-## Bad to good
-
-```go
-// Bad: context-free query, ignored rows.Err, and an unclosed transaction.
-func legacy(ctx context.Context, db *sql.DB, from int64) ([]User, error) {
-	rows, _ := db.Query("SELECT id, name FROM users")
-	var us []User
-	for rows.Next() {
-		var u User
-		_ = rows.Scan(&u.ID, &u.Name)
-		us = append(us, u)
-	}
-	tx, _ := db.Begin()
-	_, _ = tx.Exec("UPDATE accounts SET balance = balance - 10 WHERE id = $1", from)
-	_ = tx.Commit()
-	return us, nil
-}
-```
-
-```go
-// Good: context, deferred close/rollback, and checked iteration/commit errors.
-func transfer(ctx context.Context, db *sql.DB, from, to int64) error {
-	tx, err := db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelSerializable})
-	if err != nil {
-		return fmt.Errorf("begin transfer: %w", err)
-	}
-	defer tx.Rollback()
-	if _, err := tx.ExecContext(ctx,
-		"UPDATE accounts SET balance = balance - 10 WHERE id = $1", from); err != nil {
-		return fmt.Errorf("debit account %d: %w", from, err)
-	}
-	if _, err := tx.ExecContext(ctx,
-		"UPDATE accounts SET balance = balance + 10 WHERE id = $1", to); err != nil {
-		return fmt.Errorf("credit account %d: %w", to, err)
-	}
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit transfer: %w", err)
-	}
-	return nil
-}
-```
-
 ## Checklist
 
 - [ ] `*sql.DB` is opened once, injected, and closed at shutdown.

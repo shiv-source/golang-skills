@@ -202,21 +202,6 @@ govulncheck ./...
 - Use `go generate` sparingly and pin tool versions. Generated files carry
   `// Code generated ... DO NOT EDIT.`; change the generator and regenerate.
 
-## Bad to good
-
-```go
-// Bad: legacy build tag and a hand-edited generated file.
-// +build linux
-package sample
-```
-
-```go
-//go:build linux
-
-// Good: modern build constraint; regenerate instead of editing generated code.
-package sample
-```
-
 ## Verify
 
 ```bash
@@ -230,8 +215,8 @@ git diff --exit-code go.mod go.sum
 
 ## Related references
 
-- Read `modern-go.md` for the modernization router (Go 1.27 changes and
-  `go fix`/tooling).
+- Read `modern-go.md` for the modernization router; `modernize/tooling.md`
+  covers `go fix`, `modernize`, and tooling changes.
 - Read `ecosystem-packages.md` for dependency selection and package defaults.
 
 ## Sources

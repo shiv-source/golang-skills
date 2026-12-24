@@ -164,10 +164,16 @@ func decode(r io.Reader) (map[string]any, error) {
 const maxBytes = 1 << 20
 
 func decode(r io.Reader) (Sample, error) {
-	var sample Sample
-	err := jsonv2.UnmarshalRead(io.LimitReader(r, maxBytes+1), &sample,
-		jsonv2.RejectUnknownMembers(true))
+	data, err := io.ReadAll(io.LimitReader(r, maxBytes+1))
 	if err != nil {
+		return Sample{}, fmt.Errorf("read sample: %w", err)
+	}
+	if len(data) > maxBytes {
+		return Sample{}, fmt.Errorf("sample exceeds %d bytes", maxBytes)
+	}
+	var sample Sample
+	if err := jsonv2.Unmarshal(data, &sample,
+		jsonv2.RejectUnknownMembers(true)); err != nil {
 		return Sample{}, fmt.Errorf("decode sample: %w", err)
 	}
 	return sample, nil

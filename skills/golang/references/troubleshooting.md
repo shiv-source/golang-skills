@@ -156,29 +156,6 @@ go version -m ./bin/service
 - Delve v1.28.0 (verified 2026-12-25) supports Go 1.27; `--check-go-version`
   rejects a mismatch by default.
 
-## Bad to good
-
-```go
-// Bad: swallows the panic value and discards the stack needed to diagnose it.
-func safelyDo(work func()) {
-	defer recover()
-	work()
-}
-```
-
-```go
-// Good: recovers at the boundary, records the stack, and returns evidence.
-func safelyDo(logger *slog.Logger, work func() error) (err error) {
-	defer func() {
-		if v := recover(); v != nil {
-			err = fmt.Errorf("panic: %v\n%s", v, debug.Stack())
-			logger.Error("worker panic", "err", err)
-		}
-	}()
-	return work()
-}
-```
-
 ## Checklist
 
 - [ ] The symptom is a number, reproduced with a recorded command.

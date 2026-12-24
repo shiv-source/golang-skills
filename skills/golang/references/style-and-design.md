@@ -185,43 +185,6 @@ code, and `pkg/` for genuinely reusable packages. One responsibility per
 package; no `pkg/util` or `internal/common`. The detailed layout, exceptions,
 and module-boundary rules live in `modules-and-tooling.md#layout`.
 
-## Bad to good
-
-```go
-// Bad: unexplained literals, a flag parameter, vague names, and mixed concerns.
-func (service *Service) processRequest(req Request, dryRun bool) error {
-	if time.Since(req.Created) > 86400*time.Second {
-		return errors.New("Expired.")
-	}
-	if dryRun {
-		return nil
-	}
-	return service.db.Save(&req)
-}
-```
-
-```go
-// Good: named values, focused functions, clear names, and wrapped errors.
-const requestTTL = 24 * time.Hour
-
-func (s *Service) ValidateRequest(req Request) error {
-	if time.Since(req.Created) > requestTTL {
-		return errors.New("request expired")
-	}
-	if req.Status == "" {
-		return errors.New("status is required")
-	}
-	return nil
-}
-
-func (s *Service) SaveRequest(ctx context.Context, req Request) error {
-	if err := s.ValidateRequest(req); err != nil {
-		return fmt.Errorf("save request: %w", err)
-	}
-	return s.store.Save(ctx, req)
-}
-```
-
 ## Verify
 
 ```bash

@@ -169,43 +169,6 @@ v0.7.0 (2025-08-22).
   A generator with no fixes will eventually fail on a new toolchain; that risk
   belongs in the upgrade plan, not in a new dependency decision.
 
-## Bad to good
-
-```go
-// Bad: global state, hidden construction, and a container for three objects.
-var db *sql.DB
-var log = slog.Default()
-
-func NewService() *Service {
-	db, _ = sql.Open("postgres", os.Getenv("DATABASE_URL"))
-	return &Service{db: db, log: log}
-}
-
-var app = fx.New(fx.Provide(NewService))
-```
-
-```go
-// Good: explicit constructor injection, one composition root, narrow fakes.
-func NewService(store userStore, log *slog.Logger) *Service {
-	return &Service{store: store, log: log}
-}
-
-func newApp(cfg Config, log *slog.Logger) (*App, error) {
-	db, err := sql.Open("postgres", cfg.DatabaseURL)
-	if err != nil {
-		return nil, fmt.Errorf("open database: %w", err)
-	}
-	return &App{
-		server: NewHTTPServer(cfg.Addr, NewService(newPostgresStore(db), log)),
-		db:     db,
-	}, nil
-}
-
-type fakeStore struct{ user *User }
-
-func (f fakeStore) User(context.Context, string) (*User, error) { return f.user, nil }
-```
-
 ## Checklist
 
 - [ ] Every dependency is a constructor parameter stored in an unexported field.

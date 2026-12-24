@@ -142,45 +142,6 @@ func NewClient(baseURL string, opts ...Option) (*Client, error) {
 - Deprecate with a doc comment and, when possible, a vet-visible note; do not
   leave dead exported code undocumented.
 
-## Bad to good
-
-```go
-// Bad: returns an interface, hidden required config, mutable exported state.
-type StoreInterface interface {
-	Lookup(key string) (string, error)
-}
-
-type Cache struct {
-	Data map[string]string
-	Mode int
-}
-
-func NewCache(mode int) StoreInterface {
-	return &Cache{Data: map[string]string{}, Mode: mode}
-}
-```
-
-```go
-// Good: concrete return, validated config, documented error contract.
-type Cache struct {
-	entries map[string]string
-}
-
-var ErrCacheMiss = errors.New("cache miss")
-
-func NewCache() *Cache {
-	return &Cache{entries: make(map[string]string)}
-}
-
-func (c *Cache) Lookup(key string) (string, error) {
-	v, ok := c.entries[key]
-	if !ok {
-		return "", ErrCacheMiss
-	}
-	return v, nil
-}
-```
-
 ## Checklist
 
 - [ ] Exported surface is minimal and every identifier has a doc comment.

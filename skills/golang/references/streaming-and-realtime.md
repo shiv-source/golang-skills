@@ -116,7 +116,7 @@ func events(w http.ResponseWriter, r *http.Request) {
 ## Bad to good
 
 ```go
-// Bad: unbounded queue, no origin check, no deadlines, concurrent writes.
+// Bad: unchecked Flusher assertion, unbounded goroutine, no deadlines or cancellation.
 func stream(w http.ResponseWriter, r *http.Request) {
 	flusher := w.(http.Flusher)
 	ch := make(chan string)
@@ -146,7 +146,9 @@ func stream(w http.ResponseWriter, r *http.Request, events <-chan string) {
 			if !ok {
 				return
 			}
-			_ = rc.SetWriteDeadline(time.Now().Add(writeTimeout))
+			if err := rc.SetWriteDeadline(time.Now().Add(writeTimeout)); err != nil {
+				return
+			}
 			for _, line := range strings.Split(msg, "\n") {
 				if _, err := fmt.Fprintf(w, "data: %s\n", line); err != nil {
 					return

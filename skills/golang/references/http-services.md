@@ -223,7 +223,7 @@ func main() {
 ```
 
 ```go
-// Good: explicit mux, configured server, bounded body, stable errors, shutdown.
+// Good: configured server, bounded body, stable errors.
 func newServer(addr string, handler http.Handler) *http.Server {
 	return &http.Server{
 		Addr:                addr,

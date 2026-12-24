@@ -11,7 +11,7 @@ independently.
 
 | Skill | Owns | Shape |
 | --- | --- | --- |
-| `golang` | Ordinary Go 1.27 code, review, stdlib HTTP, configuration, packages, linting | 33 top-level references (including `modern-go.md` and catalog routers), five `modernize/` topic files, and six catalog files |
+| `golang` | Ordinary Go 1.27 code, review, stdlib HTTP, configuration, packages, linting | 33 top-level references (including the `modern-go.md` and `popular-libraries.md` routers), five `modernize/` topic files, and six catalog files |
 | `golang-echo` | Echo v5 services, architecture, routing, requests, response envelopes/pagination, templates, cookies, middleware, redirects/Auto TLS/Gzip, operations, tests | Thirteen flat references; requires `golang` skill |
 | `golang-cobra` | Cobra CLIs, flags/Viper, completion/docs, CLI UX, tests | Five flat references; requires `golang` skill |
 
@@ -87,13 +87,21 @@ be committed.
   catalog entries and routers (`modern-go.md`, `popular-libraries.md`) use
   1,500–3,500.
 - Every `golang` topic reference (except routers `modern-go.md` and
-  `popular-libraries.md`) and every `golang-echo` reference ends with
-  `## Checklist` (or `## Verify`), `## Related references` (1–2 essential
-  boundary links with reasons), and `## Sources`, and has generic paired
-  bad/good Go code under `## Bad to good`; examples stay domain-neutral and
-  compile-checkable. `popular-libraries.md` routes to the catalog; `modern-go.md`
-  routes to the five `modernize/*.md` topic files; `golang` catalog entries stay
-  compact tables with related links and sources.
+  `popular-libraries.md`) ends with `## Checklist` (or `## Verify`),
+  `## Related references` (1–2 essential boundary links with reasons), and
+  `## Sources`. `## Bad to good` with paired generic bad/good Go examples is
+  required only for high-impact references where it prevents costly agent
+  mistakes: `auth-and-sessions.md`, `concurrency.md`, `context.md`, `errors.md`,
+  `http-operations.md`, `os-and-files.md`, `safety.md`, `security.md`, and
+  `streaming-and-realtime.md`. Existing useful examples in `configuration.md`,
+  `data-json-io.md`, `http-services.md`, `observability.md`, and `testing.md`
+  may stay only while they teach a unique lesson; all other references omit
+  `Bad to good`. Never add it to satisfy a template or duplicate prose/another
+  reference. Examples stay domain-neutral and compile-checkable. Every
+  `golang-echo` reference still needs `Bad to good`. `popular-libraries.md`
+  routes to the catalog; `modern-go.md` routes to the five `modernize/*.md`
+  topic files; `golang` catalog entries stay compact tables with related links
+  and sources.
 - Every top-level reference is reachable directly from `SKILL.md` (flat
   layout); `modernize/*.md` files route through `modern-go.md`, and `catalog/`
   through `popular-libraries.md`. A task loads one router + one topic (or one
@@ -168,7 +176,7 @@ A release-quality skill meets all seven gates:
 | --- | --- |
 | Routing | `SKILL.md` has a route table; every reference is routed; the router loads one or two files |
 | Version | An explicit version floor and an outdated-to-current table; below the floor is an upgrade recommendation |
-| Contract | Frontmatter, reference headers, budgets, related references, bad/good code, and relative links are valid |
+| Contract | Frontmatter, reference headers, budgets, related references, bad/good code where required, and relative links are valid |
 | Safety | Security rules, least privilege, no secrets, and untrusted input treated as data |
 | Evidence | Claims cite a path, command, SHA, or version and its observed result |
 | Lifecycle | A design record, owner, status, and replacement of stale guidance |
@@ -180,10 +188,11 @@ There is no tracked gate script or CI workflow. Verify changes manually and with
 the Go 1.27 fixture:
 
 - Skill structure, `SKILL.md` frontmatter, reference contracts and character
-  budgets, `## Related references`, bad/good code blocks, and routing coverage.
+  budgets, `## Related references`, bad/good code blocks where required, and
+  routing coverage.
 - Modernization router/tree coverage: `modern-go.md` route table covers every
-  `modernize/*.md` topic, each topic has paired bad/good code, and relative
-  references resolve.
+  `modernize/*.md` topic, each topic has its checklist/verify/related links, and
+  relative references resolve.
 - Relative links and anchors resolve; each skill installs and links alone.
 - No v4 Echo APIs outside the marked table in `SKILL.md`; no SSE/WebSocket
   content in `golang-echo`.

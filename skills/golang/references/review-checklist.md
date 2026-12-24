@@ -46,30 +46,6 @@ Before handing off code or a review.
 28. **Lint and static analysis.** `.golangci.yml` has `version: "2"` and passes `config verify`; `default: standard` plus explicit high-signal linters (no `default: all` or global disable of errcheck/govet/staticcheck/gosec); v2 binary pinned; truncation off; exclusions/`//nolint` specific with reasons; generated/vendor excluded, tests linted; formatter/fix diffs reviewed; legacy baselined. Ref: `lint.md`.
 29. **Tooling/evidence.** `go`/`toolchain`; layout; `go fix` diff reviewed; `gofmt`/`go vet`/`go build`/`go test`/`go mod verify`/`govulncheck` output recorded; no output = no claim. Ref: `modules-and-tooling.md`, `../SKILL.md#verify`.
 
-## Bad to good
-
-```go
-// Bad: Get prefix, no context, ignored wrapping.
-func (service *Service) GetUser(id string) (*User, error) {
-	var u User
-	err := service.db.QueryRow("SELECT id FROM users WHERE id = $1", id).Scan(&u.ID)
-	return &u, err
-}
-```
-
-```go
-// Good: idiomatic name, context first, checked query, wrapped error.
-func (s *Service) User(ctx context.Context, id string) (*User, error) {
-	var u User
-	err := s.db.QueryRowContext(ctx,
-		"SELECT id FROM users WHERE id = $1", id).Scan(&u.ID)
-	if err != nil {
-		return nil, fmt.Errorf("get user %q: %w", id, err)
-	}
-	return &u, nil
-}
-```
-
 ## Checklist
 
 - [ ] Version 1.27.x, current patch, and scope/layout verified.
@@ -78,7 +54,8 @@ func (s *Service) User(ctx context.Context, id string) (*User, error) {
 
 ## Related references
 
-- Read `modern-go.md` for the Go 1.27 version gate and modernization router.
+- Read `modern-go.md` for the Go 1.27 version gate and modernization router;
+  `modernize/go-1.27.md` holds the 1.27 change list.
 - Read `naming-conventions.md` for naming rules and call-site examples.
 
 ## Sources

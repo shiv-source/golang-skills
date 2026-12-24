@@ -9,7 +9,7 @@ tags:
   - golang
   - skills
   - go-1.27
-description: "Modernize the golang skill for Go 1.27.x with official-source verified guidance, paired bad/good examples, related references, focused topic references (including naming, architecture, API, performance, auth, OS/files, networking, streaming), a compact catalog router, and refreshed catalog data."
+description: "Modernize the golang skill for Go 1.27.x with official-source verified guidance, targeted paired bad/good examples for high-impact topics, related references, focused topic references (including naming, architecture, API, performance, auth, OS/files, networking, streaming), a compact catalog router, and refreshed catalog data."
 depends_on:
   - design/golang-skill-v2.md
 ---
@@ -29,10 +29,12 @@ depends_on:
   six package-catalog entries. `modern-go.md` routes to `modernize/`; no other
   nested reference tree or per-framework content, and no Go 1.26 compatibility or
   fallback support.
-- Rewrite every topic reference to a uniform contract: `Read this when`,
-  `Version`, `Hard rules`, focused topic sections, `Bad to good` with paired
-  generic `// Bad` and `// Good` Go code blocks, `Checklist` or `Verify`,
-  `Related references` (1–2 essential links), and `Sources`.
+- Topic references follow a uniform contract: `Read this when`, `Version`,
+  `Hard rules`, focused topic sections, `Checklist` or `Verify`,
+  `Related references` (1–2 essential links), and `Sources`. `## Bad to good`
+  with paired generic `// Bad` and `// Good` Go blocks is required only for
+  high-impact references listed in `AGENTS.md` and retained for five useful
+  references; other references omit it rather than forcing a template section.
 - Fix Go 1.27.x drift found against official sources:
   - target the current 1.27.x patch without pinning an exact patch version;
   - current 1.27.x TLS PQC defaults, checksum-database ML-DSA, FIPS module v1.26.0,
@@ -93,8 +95,9 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
 
 - One dedicated owner per concern, with authoritative sources and no drift from
   Go 1.27.x.
-- Every topic reference has paired generic bad/good Go examples that an agent
-  can apply directly and that compile in the ignored Go fixture. Examples use
+- High-impact topic references have paired generic bad/good Go examples that an
+  agent can apply directly and that compile in the ignored Go fixture; other
+  references omit forced examples. Examples use
   Go naming conventions: MixedCaps, consistent initialisms (`URL`, `ID`,
   `HTTP`), short consistent receivers, no `Get` prefix or stutter, and
   lowercase unpunctuated error strings.
@@ -108,8 +111,9 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
 ## Non-goals
 
 - Supporting Go 1.26 or any pre-1.27 module.
-- Re-adding a nested reference tree or index, or framework APIs (Echo/Cobra have
-  their own skills).
+- Adding other nested reference trees or index files beyond the routed
+  `modernize/` and `catalog/` trees, or framework APIs (Echo/Cobra have their own
+  skills).
 - Duplicating the exhaustive standard-library API reference or niche compiler
   package docs.
 - Reintroducing a tracked verification script or CI workflow.
@@ -118,8 +122,9 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
 
 1. **Architecture:** 33 top-level references (including routers) + 5 `modernize/` topic files + 6 catalog entries; added `interfaces.md`, the nine focused references above, the compact `popular-libraries.md` catalog router, and the routed `modernize/` tree while keeping the six detailed catalog files.
 2. **Topic contract:** `Read this when` → `Version` → `Hard rules` → topic
-   sections → `Bad to good` paired code blocks → `Checklist`/`Verify` →
-   `Related references` → `Sources`.
+   sections → `Checklist`/`Verify` → `Related references` → `Sources`; `Bad to
+   good` paired code blocks are required only for high-impact refs and optional
+   only for the five useful refs listed in `AGENTS.md`, not a uniform template.
 3. **Catalog contract:** `Read this when` → `Version`/Reviewed date → compact
    package tables → `Related references` → `Sources`; no artificial code
    examples. `popular-libraries.md` is the 1,500–3,500-char catalog router;
@@ -216,8 +221,9 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
 - **Loaded per task:** `SKILL.md` + one primary reference; modernization loads
   `modern-go.md` + one `modernize/` file. One secondary only for a named
   boundary, catalog routing/selection, or review deep dive.
-- **Examples:** generic, domain-neutral names; paired `// Bad`/`// Good`;
-  compile-checkable in `.plans/fixtures/golang-v3/` where not marked partial.
+- **Examples:** generic, domain-neutral names; paired `// Bad`/`// Good` only
+  where required/useful; compile-checkable in `.plans/fixtures/golang-v3/` where
+  not marked partial.
 - **Verification:** no tracked gate script/CI; local manual Python checks plus
   Go fixture `gofmt`, `go vet`, `go test -count=1 -race ./...`.
 
@@ -242,8 +248,9 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
 - Manual checks: SKILL budget 7,000–9,500; top-level/`modernize/` references
   3,500–9,000; routers/catalogs 1,500–3,500; modernize router covers all five
   tree files in order; canonical order; required headings; 1–2 Related refs;
-  paired `// Bad`/`// Good` Go fences; relative links/anchors; no Go 1.26 compat
-  guidance; no retired gate script references.
+  paired `// Bad`/`// Good` fences only on required/allowed high-impact refs;
+  relative links/anchors; no Go 1.26 compat guidance; no retired gate script
+  references.
 - Fresh independent review against the research dossier; fix Critical/Important
   findings; rerun checks; commit focused changes.
 - Third-wave additions (`naming-conventions.md`, `architecture.md`,

@@ -6,8 +6,8 @@ Designing package boundaries, layers, dependency direction, ports and adapters,
 service/repository structure, import cycles, or module/monorepo architecture.
 
 **Version:** Go 1.27.x only. Architecture rules are independent of
-version-specific language features; see `modern-go.md` (modernization router)
-for Go 1.27 changes.
+version-specific language features; see `modernize/go-1.27.md` via the
+`modern-go.md` router for Go 1.27 changes.
 
 ## Hard rules
 
@@ -134,61 +134,6 @@ type PaymentGateway interface {
   without ownership; assign owners and keep dependency paths shallow.
 - Do not create `v2+` module paths until an actual breaking API change requires
   it (`api-design.md`).
-
-## Bad to good
-
-```go
-// Bad: domain imports HTTP and SQL concepts; handler validation is duplicated.
-package checkout
-
-import "net/http"
-
-type Order struct {
-	ID       int
-	Status   string `json:"status"`
-	RequestID string
-}
-
-func (s *Service) HandleCreate(w http.ResponseWriter, r *http.Request) {
-	if r.ContentLength > 1<<20 {
-		http.Error(w, "too large", http.StatusRequestEntityTooLarge)
-		return
-	}
-	// business validation and persistence in one place
-}
-```
-
-```go
-// Good: domain owns rules and depends only on its own types.
-package checkout
-
-import (
-	"context"
-	"errors"
-)
-
-var ErrInvalidAmount = errors.New("invalid amount")
-
-type Order struct {
-	ID     int64
-	Amount int64
-}
-
-type Repository interface {
-	Save(ctx context.Context, o Order) error
-}
-
-type Service struct {
-	repo Repository
-}
-
-func (s *Service) Create(ctx context.Context, amount int64) error {
-	if amount <= 0 {
-		return ErrInvalidAmount
-	}
-	return s.repo.Save(ctx, Order{Amount: amount})
-}
-```
 
 ## Checklist
 

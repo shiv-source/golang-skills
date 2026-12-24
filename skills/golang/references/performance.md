@@ -85,34 +85,6 @@ objects; Go 1.25/1.26 improved compiler stack allocation for slices and
   the main package directory, rebuild, and re-measure. Keep it current; a stale
   profile can hurt. PGO does not fix an algorithmic problem.
 
-## Bad to good
-
-```go
-// Bad: quadratic string concatenation and no capacity planning.
-func joinIDs(ids []string) string {
-	out := ""
-	for _, id := range ids {
-		out += id + ","
-	}
-	return out
-}
-```
-
-```go
-// Good: measured allocation reduction with strings.Builder.
-func joinIDs(ids []string) string {
-	var b strings.Builder
-	b.Grow(len(ids) * 8)
-	for i, id := range ids {
-		if i > 0 {
-			b.WriteByte(',')
-		}
-		b.WriteString(id)
-	}
-	return b.String()
-}
-```
-
 ## Checklist
 
 - [ ] The bottleneck is backed by a profile or benchmark with the command and

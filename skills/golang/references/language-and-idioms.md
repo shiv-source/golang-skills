@@ -177,31 +177,6 @@ drains remaining values then exits. Do not modify a map's keys while ranging;
 use the restricted delete/add behavior deliberately. Use `slices.All`,
 `slices.Values`, `slices.Backward`, and `slices.Collect` with iterators.
 
-## Bad to good
-
-```go
-// Bad: obsolete loop copy and unsafe retention.
-func processItems(items []string, use func(string)) {
-	for _, item := range items {
-		item := item
-		go use(item)
-	}
-}
-
-func head(b []byte) []byte { return b[:10] }
-```
-
-```go
-// Good: Go 1.27 idioms and explicit boundaries.
-func processItems(items []string, use func(string)) {
-	for _, item := range items {
-		go use(item) // Go 1.22+ per-iteration variable
-	}
-}
-
-func head(b []byte) []byte { return bytes.Clone(b[:10]) }
-```
-
 ## Verify
 
 ```bash
@@ -216,8 +191,8 @@ Build with `go 1.27.x`. Generic methods and promoted literal keys need the
 
 ## Related references
 
-- Read `modern-go.md` for the modernization router (Go 1.27 changes and
-  old-to-new tables).
+- Read `modern-go.md` for the modernization router; `modernize/go-1.27.md` and
+  `modernize/versions-1.21-1.26.md` hold the old-to-new tables.
 - Read `interfaces.md` for interface design, method sets, embedding, and assertions.
 
 ## Sources

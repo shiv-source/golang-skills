@@ -73,8 +73,8 @@ changed code against 1.27 without mass-rewriting old code.
 Load one primary reference; modernization uses `modern-go.md` plus one
 `modernize/` file. Add one secondary only for a boundary (language detail,
 catalog route/file, review deep dive), or a third if a finding requires it.
-Read named sections, not whole files; topic references have paired bad/good Go
-examples and 1–2 essential related links.
+Read named sections, not whole files; high-impact refs pair bad/good examples;
+every ref links 1–2 related references.
 
 For Echo v5 or Cobra, use `golang-echo` or `golang-cobra`; this skill covers
 ordinary Go and stdlib HTTP.
