@@ -72,6 +72,10 @@ LICENSE, NOTICE                               # Apache 2.0 and attribution
 `.plans/`, `.superpowers/`, and `.playwright-mcp/` are local scratch and must not
 be committed.
 
+Keep this `## Repo Map` synchronized with the files: when you add, move, or
+retire a reference, skill directory, or tracked document, update the map in the
+same change.
+
 ## Rules
 
 ### Skill contract
@@ -230,5 +234,6 @@ exists, say the check was manual.
       contracts pass.
 - [ ] Go examples compile where applicable.
 - [ ] `README.md` and `docs/index.md` reflect the change.
+- [ ] `## Repo Map` is synchronized with added, moved, or retired files.
 - [ ] Verification commands and observed results are recorded.
 - [ ] The working tree is clean apart from ignored scratch.
