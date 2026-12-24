@@ -12,7 +12,7 @@ independently.
 | Skill | Owns | Shape |
 | --- | --- | --- |
 | `golang` | Ordinary Go 1.27 code, review, stdlib HTTP, configuration, packages | 22 top-level references and a six-file package catalog |
-| `golang-echo` | Echo v5 services, architecture, routing, requests, templates, cookies, middleware, redirects/Auto TLS/Gzip, operations, tests | Twelve flat references; requires `golang` skill |
+| `golang-echo` | Echo v5 services, architecture, routing, requests, response envelopes/pagination, templates, cookies, middleware, redirects/Auto TLS/Gzip, operations, tests | Thirteen flat references; requires `golang` skill |
 | `golang-cobra` | Cobra CLIs, flags/Viper, completion/docs, CLI UX, tests | Five flat references; requires `golang` skill |
 
 - **Owner:** `shiv-source`. **License:** Apache 2.0 (`LICENSE`, `NOTICE`).
@@ -31,6 +31,7 @@ skills/golang-echo/references/architecture.md # app structure, DI, patterns
 skills/golang-echo/references/routing.md      # routing, context, groups, static
 skills/golang-echo/references/requests.md     # binding, DTOs, validation, uploads
 skills/golang-echo/references/responses-and-errors.md # responses, errors, streams
+skills/golang-echo/references/response-envelope.md # data/meta/error envelope, pagination
 skills/golang-echo/references/templates.md    # Renderer, TemplateRenderer, c.Render
 skills/golang-echo/references/cookies.md      # SetCookie, Cookie, Cookies, flags
 skills/golang-echo/references/middleware.md   # order, security, logging, limits

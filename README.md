@@ -43,7 +43,7 @@ references that an agent loads only for the task at hand:
 | Production discipline | Security, error handling, concurrency safety, and verification are gates, not optional advice |
 
 The repository contains three skills. `golang` ships 22 top-level references and
-a six-file package catalog. `golang-echo` ships twelve flat Echo-only references
+a six-file package catalog. `golang-echo` ships thirteen flat Echo-only references
 routed directly from its `SKILL.md`; `golang-cobra` ships five flat topic
 references routed the same way. Both framework skills require the core `golang`
 skill installed alongside for Go-level rules.
@@ -53,7 +53,7 @@ skill installed alongside for Go-level rules.
 | Skill | Primary use | Supported baseline | Depth |
 | --- | --- | --- | --- |
 | [`golang`](skills/golang/SKILL.md) | Ordinary Go code, review, refactoring, tests, benchmarks, standard-library HTTP, configuration, layout, package selection | Go 1.27.x | 22 references and a six-file package catalog |
-| [`golang-echo`](skills/golang-echo/SKILL.md) | Echo v5 services: architecture, routing, binding, templates, cookies, responses/errors, middleware, redirects, compression, Auto TLS, shutdown/proxies, tests | Go 1.27.x, Echo v5.5.x | Twelve flat references; requires `golang` skill |
+| [`golang-echo`](skills/golang-echo/SKILL.md) | Echo v5 services: architecture, routing, binding, templates, cookies, responses/envelopes, pagination, errors, middleware, redirects, compression, Auto TLS, shutdown/proxies, tests | Go 1.27.x, Echo v5.5.x | Thirteen flat references; requires `golang` skill |
 | [`golang-cobra`](skills/golang-cobra/SKILL.md) | Cobra CLIs: command architecture, flags/Viper config, completion/docs, CLI UX, exit codes, tests | Go 1.27.x, Cobra v1.10.x | Five flat references; requires `golang` skill |
 
 ### Capability highlights
@@ -65,8 +65,8 @@ Cobra for CLI, and Viper for configuration.
 
 **Echo v5.** Dedicated Echo guidance for architecture/design patterns, handlers,
 routing, DTO binding and validation, templates, cookies, responses and errors,
-middleware, redirects, Gzip/decompression, Auto TLS, graceful shutdown, proxy
-trust, and Echo tests. Each topic is lazy-loaded directly from `SKILL.md`;
+JSON response envelopes with page/offset pagination, middleware, redirects,
+Gzip/decompression, Auto TLS, graceful shutdown, proxy trust, and Echo tests. Each topic is lazy-loaded directly from `SKILL.md`;
 Go-level rules are referenced from the companion `golang` skill.
 
 **Cobra.** Dedicated Cobra guidance for factory/command architecture, local and
@@ -170,6 +170,7 @@ skills/golang-echo/references/architecture.md # app structure, DI, boundaries, p
 skills/golang-echo/references/routing.md      # router, context, groups, static, HEAD
 skills/golang-echo/references/requests.md     # binding, DTOs, validation, uploads
 skills/golang-echo/references/responses-and-errors.md # responses, errors, streams, Problem Details
+skills/golang-echo/references/response-envelope.md # data/meta/error envelope, page/offset pagination
 skills/golang-echo/references/templates.md    # Renderer, TemplateRenderer, c.Render
 skills/golang-echo/references/cookies.md      # SetCookie, Cookie, Cookies, flags
 skills/golang-echo/references/middleware.md   # order, Recover, CORS, CSRF, Secure, limits

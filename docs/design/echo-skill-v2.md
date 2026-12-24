@@ -9,7 +9,7 @@ tags:
   - golang
   - skills
   - echo
-description: "Rewrite golang-echo as a flat, Echo-only v5.5.x skill with twelve lazy-loaded references covering architecture, routing, requests, responses/errors, templates, cookies, middleware, redirects, Auto TLS, Gzip, operations, and testing."
+description: "Rewrite golang-echo as a flat, Echo-only v5.5.x skill with thirteen lazy-loaded references covering architecture, routing, requests, responses/errors, response envelopes/pagination, templates, cookies, middleware, redirects, Auto TLS, Gzip, operations, and testing."
 depends_on:
   - design/split-library-skills.md
   - design/cobra-skill-v2.md
@@ -25,11 +25,11 @@ depends_on:
 ## Summary
 
 - Rewrite `skills/golang-echo/SKILL.md` as the always-loaded trigger and
-  judgment layer, routing directly to twelve flat references.
+  judgment layer, routing directly to thirteen flat references.
 - Keep every reference directly under `skills/golang-echo/references/`:
   `architecture.md`, `routing.md`, `requests.md`, `responses-and-errors.md`,
-  `templates.md`, `cookies.md`, `middleware.md`, `redirect.md`, `auto-tls.md`,
-  `gzip.md`, `operations.md`, and `testing.md`.
+  `response-envelope.md`, `templates.md`, `cookies.md`, `middleware.md`,
+  `redirect.md`, `auto-tls.md`, `gzip.md`, `operations.md`, and `testing.md`.
 - Target **Echo v5.5.x** (latest tag **v5.5.0**, 2026-12-12) on **Go 1.27.x**.
   Echo's own module declares `go 1.25.0`; the repository Go floor still applies.
 - Remove the nested `references/echo/` tree and `index.md`; remove the local
@@ -39,8 +39,9 @@ depends_on:
   releases, package API, stable/next docs checked for lag, security notes, the
   maintainer discussion, and current 2026 Echo v5 articles.
 - Focus on code quality and design patterns: thin handlers, DTO/domain
-  boundaries, constructor/DI architecture, centralized error handling,
-  explicit security/proxy trust, testable lifecycle, and compiled examples.
+  boundaries, constructor/DI architecture, centralized error handling, a
+  consistent JSON response envelope with page/offset pagination, explicit
+  security/proxy trust, testable lifecycle, and compiled examples.
 
 ## Context and problem
 
@@ -102,6 +103,7 @@ remain in its body. Routing separation is checked in local fresh-agent evals.
 | `routing.md` | Handler/context lifecycle and pooling, router config, route metadata/reversal, precedence, params/wildcards, groups/404s, `Pre`/`Use`, MethodOverride, static/embed files, path-unescaping safety, AutoHandleHEAD |
 | `requests.md` | Binding order/sources, DTOs and mass assignment, JSON/XML/form/multipart, empty-body/error mapping, generic/fluent/custom binders, validation 400/422 contract, body limits, upload streaming/cleanup, v5.5 binding changes |
 | `responses-and-errors.md` | Response helper map, HEAD/no-body, hooks and committed state, Flush/1xx/Stream/JSONP, cancellation, HTTPError/StatusCode/sentinels, central handler, Problem Details, 499/503/504 mapping |
+| `response-envelope.md` | JSON envelope (`data`/`meta`/`error`), single-writer helpers, page/offset pagination (`page`, `per_page`, `total_items`, `total_pages`), validation and offset bounds, request metadata, error codes/details, envelope tests |
 | `templates.md` | `Echo.Renderer`, `echo.TemplateRenderer`, custom renderer, precompiled `html/template`, `c.Render`, escaping, renderer errors, `RouteInfo.Reverse`, CSRF template data |
 | `cookies.md` | `http.Cookie` + `c.SetCookie`/`c.Cookie`/`c.Cookies`, attributes (`Secure`/`HttpOnly`/`SameSite`/`Path`/expiry), deletion, untrusted cookie validation, CSRF interplay |
 | `middleware.md` | Onion/levels/order, Skipper, custom middleware, Recover, RequestID, RequestLogger/slog/allowlisting, CORS, CSRF, Secure/HSTS/CSP, RateLimiter identity/store, BodyLimit/Proxy/Static cautions, KeyAuth/JWT |
@@ -112,7 +114,7 @@ remain in its body. Routing separation is checked in local fresh-agent evals.
 | `testing.md` | `httptest`/`ServeHTTP`, `echotest`, handler/middleware/security/proxy/stream tests, lifecycle tests with listener channel, fakes/DI, race/vet/build commands, common traps |
 
 `SKILL.md` stays 7,000–9,500 characters; each reference stays 3,500–9,000
-characters. All twelve references are named directly in `SKILL.md`.
+characters. All thirteen references are named directly in `SKILL.md`.
 
 `golang-echo` requires the companion `golang` skill installed alongside. There
 is no local `go-baseline.md`; Go-level rules are referenced by skill name
@@ -194,6 +196,14 @@ Rejected API guidance:
   `HTTPStatusCoder`/`StatusCode`; no body for HEAD/204/304; wrap causes; hide
   5xx; one error envelope (JSON or RFC 9457 Problem Details); 499/504/503
   mapping explicit; `ContextTimeout` ErrorHandler when preserving 504.
+- **Response envelope/pagination:** one JSON shape for every JSON body:
+  success `data` + `meta` (`request_id`, list-only `pagination`), errors
+  `error` (`code`, safe `message`, optional `details`) + `meta` without `data`;
+  HTTP status authoritative; one responder plus central error writer; 204/304/
+  HEAD/files/streams/templates stay outside; page/offset defaults `page=1`,
+  `per_page=20`, max 100, malformed/out-of-range 400, bounded offset, ceiling
+  `total_pages` with 0 for empty, past-end page 200 empty, empty lists `[]`;
+  cursor/keyset excluded from this contract.
 - **Middleware/security:** Recover first; cheap rejects before auth; CORS via
   `Use` with explicit origins and no wildcard+credentials; CSRF cookie flags
   and Sec-Fetch-Site/token tests; Secure HSTS/CSP explicit; rate-limit identity
@@ -243,7 +253,7 @@ Rejected API guidance:
   header cleanup.
 - Compile fixture `.plans/fixtures/echo-v2/` (ignored) passed with Go 1.27.4,
   Echo v5.5.0, validator/v10 v10.28.0, and `golang.org/x/crypto` (autocert):
-  `gofmt -l .` clean, `go vet ./...` pass, and all 26 top-level tests (plus
+  `gofmt -l .` clean, `go vet ./...` pass, and all 30 top-level tests (plus
   table subtests) pass under `go test -v -count=1 -race ./...`; evidence in
   `.plans/evidence-echo-v2.md`.
 - Fresh-agent after-eval (same 10 prompts as baseline) answered all v5.5.0,
@@ -257,6 +267,13 @@ Rejected API guidance:
   kept out of `golang-echo` and the gate rejects those terms in Echo files.
   Route and documentation counts were updated, and the fixture grew to 26
   tests.
+- Response-envelope expansion added the 13th reference
+  `response-envelope.md` for the `data`/`meta`/`error` JSON contract and
+  page/offset pagination; the gate requires 13 flat Echo references, and the
+  compile fixture covers envelope shapes, pagination defaults/bounds, empty and
+  past-end pages, central error output, and body-less responses. A fresh-agent
+  retrieval check answered the envelope, error, pagination, and test questions
+  correctly and confirmed cursor pagination is excluded.
 - Review hardening replaced project-specific examples with neutral
   `Resource`/`Name`/`Tags` patterns; corrected `RequestLoggerConfig` fields
   (`RequestLoggerValues.Error` is automatic), wired validator registration into
@@ -265,10 +282,10 @@ Rejected API guidance:
   exposure, distinguished scalar generics from plural value helpers, fixed
   `Routes.Reverse` signature/error handling, bounded lifecycle test waits, and
   clarified `ListenerAddrFunc` reports the bound address.
-- `bash scripts/verify-skills.sh` observed after scope expansion:
-  `tree pointers: ok`, `echo contract: ok (12 files)`, `echo v4 scan: ok`,
-  `anchors ok: 28 links`, `links ok: 57 files`, all three `alone: links resolve`,
-  `verify: pass`.
+- `bash scripts/verify-skills.sh` observed after the response-envelope
+  expansion: `tree pointers: ok`, `echo contract: ok (13 files)`,
+  `echo v4 scan: ok`, `anchors ok: 28 links`, `links ok: 58 files`, all three
+  `alone: links resolve`, `verify: pass`.
 
 ## Consequences
 
@@ -276,7 +293,7 @@ Rejected API guidance:
   index plus a topic; design/patterns now have a first-class home.
 - `golang-echo` depends on the companion `golang` skill for Go-level rules,
   eliminating a duplicated baseline and its drift risk.
-- Twelve topic files add maintenance surface but each owns a distinct concern
+- Thirteen topic files add maintenance surface but each owns a distinct concern
   and stays within the 3,500–9,000 character budget.
 - Future Echo updates can be applied to the owning reference without changing
   the flat layout or routing contract.

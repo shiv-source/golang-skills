@@ -1,6 +1,6 @@
 ---
 name: golang-echo
-description: Use when building, modifying, or reviewing an Echo v5 web service or handler in Go 1.27.x, including Echo routing, groups, context, binding, validation, responses, templates, cookies, error handling, middleware, redirects, CORS, CSRF, auth, rate limits, compression, Auto TLS, trusted proxies, graceful shutdown, or Echo tests.
+description: Use when building, modifying, or reviewing an Echo v5 web service or handler in Go 1.27.x, including Echo routing, groups, context, binding, validation, responses, response envelopes, pagination, templates, cookies, error handling, middleware, redirects, CORS, CSRF, auth, rate limits, compression, Auto TLS, trusted proxies, graceful shutdown, or Echo tests.
 ---
 
 # Echo v5 on Go 1.27
@@ -13,18 +13,17 @@ description: Use when building, modifying, or reviewing an Echo v5 web service o
 - **Echo v5.5.x only.** Verified against **v5.5.0** (released 2026-12-12;
   module `go 1.25.0`); docs lag at v5.4.4, so verify the pinned tag.
 - Never copy v4 patterns; only the v4 table below may show them.
-- Requires companion `golang` skill for Go rules (errors, context, concurrency,
-  security, tests, config, layout, packages), referenced by skill name.
+- Requires companion `golang` skill for Go rules, referenced by skill name.
 - In review, report a below-1.27 module or behavior contradicting the pinned
   Echo tag; repository conventions win for untouched code.
 
 ## Project check
 
-1. Read `go.mod`: confirm Go `1.27.x`/Echo version; on earlier v5 verify APIs
-   against that tag, report relevant v5.5.0 behavior, recommend v5.5.x for new
-   work. Read router, middleware, handlers, DTOs, error handler, config, proxy
-   trust, and tests. Follow an existing `net/http`/other-framework choice; find
-   real build/test/lint commands.
+1. Read `go.mod`: confirm Go `1.27.x`/Echo version; on earlier v5 verify against
+   that tag, report v5.5.0 differences, recommend v5.5.x for new work. Read
+   router, middleware, handlers, DTOs, errors, config, proxy trust, and tests;
+   follow an existing `net/http`/framework choice and find real build/test
+   commands.
 
 ## Route the task
 
@@ -34,6 +33,7 @@ description: Use when building, modifying, or reviewing an Echo v5 web service o
 | Router config, context pooling, routes, params, groups, `Pre`/`Use`, static, HEAD | `routing.md` |
 | Binding, DTOs, validation, generic/fluent/custom binders, limits, uploads | `requests.md` |
 | Responses, HEAD/no-body, hooks, streaming/JSONP, HTTPError, central handler, Problem Details, cancellation | `responses-and-errors.md` |
+| JSON response envelope (`data`/`meta`/`error`), page/offset pagination | `response-envelope.md` |
 | Middleware order, Recover, RequestID/Logger, CORS, CSRF, Secure, rate limits, BodyLimit/proxy/static, auth | `middleware.md` |
 | Templates (`Renderer`, `c.Render`, escaping) | `templates.md` |
 | Cookies (`SetCookie`/`Cookie`/`Cookies`, flags) | `cookies.md` |
@@ -63,10 +63,10 @@ Load one primary reference; add a second only for a named boundary. The
 - Configure routes/middleware before serving; never mutate `Echo` after start.
   `echo.New()` sets `AllowOverwritingRoute: true`; use `NewWithConfig` with an
   explicit router when duplicates must fail.
-- One central `HTTPErrorHandler` maps errors; status comes from
-  `echo.StatusCode`/`HTTPStatusCoder` (404/405 are sentinels, not `*HTTPError`).
-  Write once, check `Committed` via `echo.UnwrapResponse`, clear stale
-  representation headers in custom handlers.
+- One central `HTTPErrorHandler` maps errors to one envelope
+  (`response-envelope.md`); status comes from `echo.StatusCode`/`HTTPStatusCoder`
+  (404/405 are sentinels, not `*HTTPError`). Write once, check `Committed` via
+  `echo.UnwrapResponse`, clear stale representation headers in custom handlers.
 
 ### Routing, requests, security
 
@@ -113,8 +113,7 @@ Load one primary reference; add a second only for a named boundary. The
   context, concurrency, locking, secrets, tests, layout, and tooling. Prefer
   stdlib or maintained Go 1.27.x packages; do not hand-roll validation, JWT,
   UUIDs, password hashing, migrations, or retries.
-  Never put secrets, tokens, personal data, or private URLs in a skill, example,
-  or commit; use `<redacted>`.
+  No secrets, tokens, personal data, or private URLs; use `<redacted>`.
 
 ## Top v4 mistakes to avoid
 
@@ -153,10 +152,10 @@ go test ./...
 go test -race ./...   # when the change touches goroutines, channels, or shared state
 ```
 
-Cover handlers with `httptest`/`ServeHTTP` or `echotest`, plus middleware,
+Cover handlers with `httptest`/`ServeHTTP` or `echotest` plus middleware,
 security, proxy trust, errors, and shutdown. Never claim a command passed
-without output; if none exists, say the check was manual. Compile new patterns
-against the pinned Echo tag.
+without output; if none exists, say so. Compile new patterns against the pinned
+Echo tag.
 
 ## Red flags
 

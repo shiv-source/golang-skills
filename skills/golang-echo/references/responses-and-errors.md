@@ -106,6 +106,9 @@ func newErrorHandler(logger *slog.Logger) echo.HTTPErrorHandler {
 }
 ```
 
+- The example writes a minimal `{"error": msg}` body. APIs using the standard
+  JSON envelope emit `error` + `meta` from the same central writer instead
+  (`response-envelope.md`).
 - `echo.NewHTTPError(code, safeMessage).Wrap(cause)` preserves causes for logs
   and `errors.Is`. `echo.StatusCode` resolves wrapped `HTTPStatusCoder` errors;
   0 means none.
@@ -122,7 +125,7 @@ func newErrorHandler(logger *slog.Logger) echo.HTTPErrorHandler {
   `application/problem+json`; use `*echo.ProblemError` or `ProblemErrorer`.
   `false` hides wrapped/raw causes but uses `HTTPError.Message` as `Detail`;
   keep messages safe. It does not log; wrap it; 404/405 use status text. Pick one
-  envelope per API.
+  envelope per API: the standard JSON envelope or Problem Details.
 
 ## Cancellation and timeouts
 
