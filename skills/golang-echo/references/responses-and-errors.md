@@ -31,8 +31,8 @@ module declares `go 1.25.0`).
 - `c.JSON` encodes JSON; `JSONBlob` writes pre-encoded bytes; `JSONPretty`/
   `XMLPretty` indent; `String`/`HTML`/`XML` are text helpers; `Stream` copies a
   reader; `Blob` sends arbitrary bytes/content type.
-- `File`/`FileFS` use `http.ServeContent` (Range, conditionals, sniffing);
-  `Attachment`/`Inline` set `Content-Disposition` and escape filenames.
+- `File`/`FileFS` use `http.ServeContent`; `Attachment`/`Inline` set
+  `Content-Disposition` and escape filenames.
 - `NoContent` writes status only; `Redirect` accepts only 300–308 (else
   `ErrInvalidRedirectCode`). Stream large payloads; `JSON` buffers. Use
   `echo.UnwrapResponse` for `*Response` (Committed is not directly accessible).
@@ -122,8 +122,10 @@ func newErrorHandler(logger *slog.Logger) echo.HTTPErrorHandler {
 			return
 		}
 		msg := http.StatusText(code)
-		if he, ok := errors.AsType[*echo.HTTPError](err); ok && he.Message != "" {
-			msg = he.Message
+		if code < http.StatusInternalServerError {
+			if he, ok := errors.AsType[*echo.HTTPError](err); ok && he.Message != "" {
+				msg = he.Message
+			}
 		}
 		_ = c.JSON(code, map[string]string{"error": msg})
 	}
@@ -136,16 +138,17 @@ func newErrorHandler(logger *slog.Logger) echo.HTTPErrorHandler {
 - 404/405 from the router are immutable sentinels implementing
   `HTTPStatusCoder`, not `*HTTPError`; a v4-style type assertion makes them 500.
   The 405 path sets `Allow`.
-- `DefaultHTTPErrorHandler(false)` hides 5xx detail, clears
-  `Content-Encoding`/`Content-Length`/`Content-Disposition`, and handles HEAD,
-  but does not log; wrap or replace it. Custom handlers must clear stale
-  representation headers themselves.
-- Unknown errors are 500; 502/503 are upstream/deliberate; other statuses keep
-  their meaning. Log 5xx causes once with request ID/path; return safe messages.
+- `DefaultHTTPErrorHandler(false)` omits wrapped/raw causes, clears
+  representation headers, and handles HEAD, but still returns explicit
+  `HTTPError.Message` and does not log. Keep messages safe; replace 5xx text in
+  custom handlers.
+- Unknown errors are 500; 502/503 are upstream/deliberate. Log 5xx once with
+  request ID/path; return safe messages.
 - RFC 9457: `ProblemDetailsHTTPErrorHandler(false)` sends
   `application/problem+json`; use `*echo.ProblemError` or `ProblemErrorer`.
-  404/405 sentinels become status-text problems. It does not log; wrap it.
-  Pick one envelope per API; do not mix Problem Details with `{"error": ...}`.
+  `false` hides wrapped/raw causes but uses `HTTPError.Message` as `Detail`;
+  keep messages safe. It does not log; wrap it; 404/405 use status text. Pick one
+  envelope per API.
 
 ## Cancellation and timeouts
 

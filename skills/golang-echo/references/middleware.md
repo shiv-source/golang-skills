@@ -56,10 +56,10 @@ func tagResponse(next echo.HandlerFunc) echo.HandlerFunc {
   header; `RequestIDHandler` can attach a logger. Trust inbound IDs only behind
   an overwriting proxy; otherwise generate crypto-random/UUIDv7.
 - `RequestLoggerWithConfig` requires `LogValuesFunc` (`ToMiddleware` errors and
-  the wrapper panics without it). Choose allowlisted fields explicitly
-  (`LogMethod`, `LogStatus`, `LogLatency`, `LogError`, `LogURIPath`,
-  `LogRequestID`); avoid `LogHeaders`/`LogQueryParams`/`LogFormValues`/`LogURI`
-  unless known non-sensitive.
+  the wrapper panics without it). Choose allowlisted fields (`LogMethod`,
+  `LogStatus`, `LogLatency`, `LogURIPath`, `LogRequestID`); avoid
+  `LogHeaders`/`LogQueryParams`/`LogFormValues`/`LogURI` unless non-sensitive.
+  `RequestLoggerValues.Error` is always populated; log it only when safe.
 
 ```go
 // Partial: e is the router; logger and newRequestID are app-supplied.

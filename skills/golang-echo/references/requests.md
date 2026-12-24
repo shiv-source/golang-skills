@@ -16,7 +16,7 @@ module declares `go 1.25.0`).
 - `c.Bind` order is path, query, then body; headers are never included. Use
   single-source binders or `echo.BindHeaders` explicitly to isolate a source.
 - Return bind errors unchanged: they carry 400 (malformed/type), 413 (limit),
-  or 415 (media type). Do not flatten them to 400 or decode the body again.
+  or 415 (media type). Do not flatten to 400 or decode twice.
 - Register one validator at startup; a missing validator is a 500. Map only
   validation failures as validation errors; decide the API contract: 400 (Echo
   examples) or 422 (semantic validation convention) and apply it consistently.
@@ -66,14 +66,13 @@ type createResourceRequest struct {
 }
 ```
 
-- Keep input/output DTOs separate; expose only allowed fields, never passwords,
-  tokens, or internal flags.
+- Keep input/output DTOs separate; expose only allowed fields, never secrets.
 - Empty body (`ContentLength == 0`) leaves zero values and nil error; non-empty
   missing/unknown `Content-Type` is 415; malformed JSON/XML or type mismatch is
   400; over limit is 413. Unknown-length (`-1`) empty JSON body is 400.
 - Default JSON serializer buffers and calls `json.Unmarshal`: unknown fields are
   ignored, trailing data is 400. A custom `echo.JSONSerializer` can reject
-  unknown fields; never decode the body twice. Multipart binds fields and
+  unknown fields; never decode twice. Multipart binds fields and
   `*multipart.FileHeader`/`[]*multipart.FileHeader` with `form` tags.
 
 ## Validation contract
@@ -122,9 +121,10 @@ if err != nil {
 }
 ```
 
-- Generics support bool, string, numbers, `time.Duration`, `time.Time`,
-  slices, and custom unmarshalers; `QueryParam[bool]` behaves like
-  `PathParam`, with conversion errors mapped client-safely.
+- Scalar generics support bool, string, numbers, `time.Duration`, `time.Time`,
+  and custom unmarshalers; conversion errors map client-safely. Repeated values
+  use plural helpers (`QueryParams[T]`, `FormValues[T]`, `ParseValues[T]`), not
+  slice-as-scalar `T`.
 - For single-source multi-field parsing use `QueryParamsBinder(c)`,
   `PathValuesBinder(c)`, or `FormFieldBinder(c)`:
 
@@ -177,7 +177,7 @@ defer src.Close() // stream from src; do not ReadAll
 ```
 
 - Return 413 for per-file overage consistent with `BodyLimit`; validate content
-  type/extension separately and never trust filenames for storage paths.
+  type separately and never trust filenames for storage paths.
 
 ## Bad to good
 

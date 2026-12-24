@@ -53,7 +53,7 @@ func run(ctx context.Context, service Service) error {
   `ReadHeaderTimeout`, `WriteTimeout`, `IdleTimeout`, and `MaxHeaderBytes` are
   zero unless `BeforeServeFunc` sets them. `BeforeServeFunc` runs after listener
   creation and before Serve; an error closes the listener.
-- `ListenerAddrFunc` reports the bound address (`127.0.0.1:0` in tests).
+- `ListenerAddrFunc` receives the actual bound address; tests set `Address: "127.0.0.1:0"`.
   `Start` returns Serve's error except `http.ErrServerClosed`; `HideBanner`/
   `HidePort` suppress startup lines. For a custom `http.Server`, start a
   goroutine, wait for the signal context, then `s.Shutdown` with a timeout;

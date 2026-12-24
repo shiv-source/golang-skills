@@ -57,9 +57,9 @@ e := echo.NewWithConfig(echo.Config{
   `RemoveTrailingSlash`. Path match without method is 405 + `Allow`; no match
   is 404. `RouteNotFound` installs a prefix 404; RouterConfig handlers replace
   defaults.
-- `e.Any(path, h)` registers one `RouteAny` route for all methods including
-  unknown ones; method-specific routes win. `e.Match` registers specific
-  methods. `e.QUERY` is first-class (`echo.QUERY`, RFC 10008).
+- `e.Any(path, h)` registers one `RouteAny` route for all methods;
+  specific routes win. `e.Match` registers specific methods. `e.QUERY`
+  is first-class (`echo.QUERY`, RFC 10008).
 
 ## Route metadata and reversal
 
@@ -69,8 +69,9 @@ e := echo.NewWithConfig(echo.Config{
   plain `e.GET`). 404/405 without `RouteNotFound` report sentinel names
   `echo_route_not_found_name`/`echo_route_method_not_allowed_name`.
 - `Routes()` includes group `RouteNotFound` entries; take it after registration
-  before serving (live slice, not snapshot). `Routes.Reverse("resource", id)`
-  returns a path; missing params stay `:name`/labels; values are not escaped.
+  before serving. `Routes.Reverse` returns `(string, error)`; check `err` from
+  `path, err := routes.Reverse("resource", id)` (route not found). Missing params
+  stay `:name`/labels; values are not escaped.
 
 ## Groups and middleware placement
 
@@ -118,7 +119,7 @@ e.StaticFS("/static", echo.MustSubFS(embedded, "dist"))
 ```
 
 - `Echo.Filesystem` defaults to `os.DirFS(".")`; set it once before serving.
-  `e.Static` serves GET routes under that filesystem.
+  `e.Static` serves GET routes.
 - A mount without a trailing slash registers a prefix redirect plus
   `prefix+"/*"`, so `/assetsadmin` cannot reach `<root>/admin`; directories
   serve `index.html` when present.

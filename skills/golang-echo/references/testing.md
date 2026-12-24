@@ -20,13 +20,12 @@ module declares `go 1.25.0`).
   and decoded body; include negative/security cases, not just happy paths.
 - Test cancellation/timeouts through context propagation; test lifecycle with a
   listener channel (`127.0.0.1:0`) and cancellation, never `time.Sleep`.
-- Run `go vet`, `go test`, and `go test -race` when concurrency/goroutines are
-  involved; report actual observed results.
+- Run `go vet`, `go test`, and `go test -race` for concurrency; report results.
 
 ## Full-stack handler tests with ServeHTTP
 
 ```go
-// Partial: newTestServer builds a fresh router with fakes.
+// Partial: newTestServer builds a fresh router.
 func TestCreateResourceRejectsBadJSON(t *testing.T) {
 	e := newTestServer(t) // fresh constructor with fake service/logger
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/resources",
@@ -52,7 +51,7 @@ func TestCreateResourceRejectsBadJSON(t *testing.T) {
 ## echotest helpers
 
 ```go
-// Partial: ResourceHandler and fakeResourceService are app test types.
+// Partial: app handler/fakes/validatorAdapter; echotest starts a bare echo.New.
 func TestCreateResourceHandler(t *testing.T) {
 	c, rec := echotest.ContextConfig{
 		Headers: map[string][]string{
@@ -60,6 +59,7 @@ func TestCreateResourceHandler(t *testing.T) {
 		},
 		JSONBody: []byte(`{"name":"example","tags":["a"]}`),
 	}.ToContextRecorder(t)
+	c.Echo().Validator = validatorAdapter{v: validator.New()}
 
 	h := &ResourceHandler{svc: &fakeResourceService{}}
 	if err := h.Create(c); err != nil {
@@ -133,10 +133,11 @@ func TestPathParamValidation(t *testing.T) {
 ## Lifecycle and shutdown tests
 
 ```go
-// Partial: newTestServer builds a fresh router with fakes.
+// Partial: newTestServer builds a fresh router.
 func TestStartAndGracefulShutdown(t *testing.T) {
 	e := newTestServer(t)
 	ctx, cancel := context.WithCancel(t.Context())
+	t.Cleanup(cancel)
 	addr := make(chan string, 1)
 	done := make(chan error, 1)
 	cfg := echo.StartConfig{
@@ -169,16 +170,20 @@ func TestStartAndGracefulShutdown(t *testing.T) {
 	}
 	_ = resp.Body.Close()
 	cancel()
-	if err := <-done; err != nil {
-		t.Fatalf("start returned %v", err)
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("start returned %v", err)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("server did not shut down")
 	}
 }
 ```
 
-- Add a client timeout, close bodies, and cancel in cleanup on every failure
-  path. Use `OnShutdownError`/channels for drain behavior if customized; never
-  sleep for readiness. Test handler cancellation with `context.WithCancel` and
-  assert prompt return/mapped 499/504 where documented.
+- Use a client timeout, close bodies, and bound startup/shutdown waits with
+  channels/timeouts; never sleep. Use `OnShutdownError` for drain failures and
+  test cancellation/499/504 where documented.
 
 ## Verification commands and traps
 

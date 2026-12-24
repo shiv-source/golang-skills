@@ -52,7 +52,7 @@ internal/platform/             DB, telemetry, logger setup
 ## Constructors and dependency injection
 
 ```go
-// Partial: Resource and CreateResourceInput are domain types; logger is injected.
+// Partial: domain types and dependencies are injected.
 type ResourceService interface {
 	Create(ctx context.Context, in CreateResourceInput) (Resource, error)
 }
@@ -61,9 +61,10 @@ type ResourceHandler struct {
 	svc ResourceService
 }
 
-func NewServer(resources ResourceService, logger *slog.Logger) *echo.Echo {
+func NewServer(resources ResourceService, logger *slog.Logger, validator echo.Validator) *echo.Echo {
 	e := echo.NewWithConfig(echo.Config{
-		Logger: logger,
+		Logger:    logger,
+		Validator: validator,
 		Router: echo.NewRouter(echo.RouterConfig{
 			AllowOverwritingRoute: false,
 		}),
@@ -125,9 +126,8 @@ func (h *ResourceHandler) Create(c *echo.Context) error {
 - Load config into a typed struct near startup, validate it, and inject values
   into constructors. Do not read environment variables inside handlers.
   Secrets come from environment/secret stores, never defaults or logs.
-- Configure `slog` once (`slog.NewJSONHandler` in production) and pass a logger
-  or derive request-scoped fields through RequestID/RequestLogger. See
-  `middleware.md` and `operations.md`.
+- Configure `slog` once (JSON handler in production), pass a logger, or derive
+  request fields via RequestID/RequestLogger (`middleware.md`, `operations.md`).
 - `echo.Config` (`Logger`, `HTTPErrorHandler`, `Router`, `OnAddRoute`,
   `Filesystem`, `Binder`, `Validator`, `Renderer`, `JSONSerializer`,
   `IPExtractor`, `SchemeExtractor`, `FormParseMaxMemory`,

@@ -243,6 +243,14 @@ Rejected API guidance:
   error-handler questions correctly; baseline gaps closed. Trigger routing
   routed Echo prompts to `golang-echo` and ordinary Go away from Echo; raw
   output in `.superpowers/research/echo/after-evals.md`.
+- Review hardening replaced project-specific examples with neutral
+  `Resource`/`Name`/`Tags` patterns; corrected `RequestLoggerConfig` fields
+  (`RequestLoggerValues.Error` is automatic), wired validator registration into
+  architecture/test examples, gated custom-handler 5xx messages, clarified
+  `DefaultHTTPErrorHandler(false)`/`ProblemDetailsHTTPErrorHandler(false)`
+  exposure, distinguished scalar generics from plural value helpers, fixed
+  `Routes.Reverse` signature/error handling, bounded lifecycle test waits, and
+  clarified `ListenerAddrFunc` reports the bound address.
 - `bash scripts/verify-skills.sh` observed after rewrite:
   `tree pointers: ok`, `echo contract: ok (7 files)`, `echo v4 scan: ok`,
   `anchors ok: 28 links`, `links ok: 52 files`, all three `alone: links resolve`,
