@@ -37,6 +37,7 @@ license. Read the skill's design record before changing its behavior.
 | 2 | [golang skill v2 design](design/golang-skill-v2.md) | implemented | 22 dedicated Go 1.27 references, `cobra/` and `echo/` library trees, a six-file package catalog, one-concern routing, token budgets, and official sources. |
 | 3 | [Echo v5 library tree design](design/echo-skill-tree.md) | implemented | Splits the 8,983-character Echo reference into a routed index and five v5-only topic files covering routing, requests, responses and errors, middleware, and operations. |
 | 4 | [Split Echo and Cobra into dedicated Go skills](design/split-library-skills.md) | implemented | Moves the Echo v5 tree and Cobra reference into self-contained `golang-echo` and `golang-cobra` skills with reliable trigger descriptions and a Go baseline copy. |
+| 5 | [Cobra skill v2: verified, flat, lazy-loaded CLI guidance](design/cobra-skill-v2.md) | implemented | Rewrites `golang-cobra` with flat lazy-loaded references for architecture, flags/Viper, completion/docs, testing, CLI UX, and a Go baseline copy. |
 
 ## Maintaining these docs
 
