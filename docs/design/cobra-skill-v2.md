@@ -173,20 +173,25 @@ primary guidance.
 
 ## Testing and verification
 
-- Baseline and after fresh-agent evaluations (10 prompts, no-skill control)
-  recorded locally under `.superpowers/research/cobra/`; failures and
-  loophole closures documented.
-- `bash scripts/verify-skills.sh` passes with flat Cobra references, routing,
-  budgets, reference contracts, anchors, links, standalone installs, and the
-  baseline copy (`go-baseline.md` still byte-identical to Echo's copy).
+- Baseline (no-skill control + old single reference) and after (rewritten
+  skill) fresh-agent evaluations covered 10 prompts; results are recorded
+  locally in `.superpowers/research/cobra/baseline-evals.md` and
+  `after-evals.md`. They confirmed gaps closed for factories/no-globals,
+  `main`→`run`/`ExecuteContext`, Viper precedence/gotchas, completion/docs,
+  factory testing, and CLI UX; one `MarkFlags*` return-type loophole was closed
+  by an explicit API note and a focused re-test.
+- Trigger routing check: Cobra-specific prompts match `golang-cobra`, ordinary
+  Go/stdlib HTTP prompts match `golang`, and Echo prompts match `golang-echo`;
+  descriptions avoid workflow summaries and overlapping primary triggers.
+- `bash scripts/verify-skills.sh` observed: `tree pointers: ok`, `echo contract:
+  ok (6 files)`, `echo v4 scan: ok`, `anchors ok: 48 links`, `links ok: 52
+  files`, all three `alone: links resolve`, `verify: pass`.
 - Repository docs (`README.md`, `AGENTS.md`) and gate structure checks reflect
   the flat layout; no nested Cobra directory or index remains.
-- Representative Go snippets compile and test against Go 1.27, Cobra v1.10.2,
-  and Viper v1.21.0 in a temporary module (final evidence recorded in the
-  implementation workspace).
-- Baseline and after fresh-agent evaluations are compared to verify that
-  trigger routing, factories, flags/Viper, completion/docs, testing, and CLI UX
-  gaps are addressed.
+- Representative Go snippets compile and pass in a temporary module with Go
+  1.27.4, Cobra v1.10.2, and Viper v1.21.0: `go vet ./...` pass, `go test ./...`
+  passed 3 tests, `go test -race ./...` pass; local evidence recorded in
+  `.plans/evidence-cobra-v2.md` (ignored scratch).
 
 ## Consequences
 

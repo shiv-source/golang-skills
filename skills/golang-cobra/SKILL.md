@@ -16,8 +16,8 @@ description: Use when building, modifying, or reviewing a Cobra CLI in Go 1.27.x
   v1.1.0 is latest as of 2026-12-24 and must be compatibility-tested if used
   directly. Optional companion **Viper v1.21.0** (verified 2026-12-24).
 - Version-gated facts: completion command exists even without subcommands since
-  v1.9; `SetDefaultShellCompDirective` and `SetHelpFunc` context flow are v1.10
-  behavior; pflag v1.0.8 renamed `ParseErrorsWhitelist` and v1.0.9 restored
+  v1.9; `CompletionOptions.SetDefaultShellCompDirective` and `SetHelpFunc` context
+  flow are v1.10 behavior; pflag v1.0.8 renamed `ParseErrorsWhitelist` and v1.0.9 restored
   deprecated compatibility. Verify APIs against the tag before writing.
 - For a review-only task, report a below-1.27 module as an upgrade prerequisite,
   then review changed CLI code against 1.27. Existing repository naming, layout,

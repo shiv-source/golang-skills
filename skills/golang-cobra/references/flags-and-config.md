@@ -37,9 +37,9 @@ Generic config/security rules live in `go-baseline.md#configuration`.
 
 - Declare constraints with annotations: `MarkFlagRequired`,
   `MarkPersistentFlagRequired`, `MarkFlagsMutuallyExclusive`,
-  `MarkFlagsRequiredTogether`, `MarkFlagsOneRequired`.
-- Errors from `MarkFlagRequired`/`MarkPersistentFlagRequired` signal a
-  misspelled flag; return them from constructors and surface at startup.
+  `MarkFlagsRequiredTogether`, `MarkFlagsOneRequired`. Only
+  `MarkFlagRequired`/`MarkPersistentFlagRequired` return `error` (misspelled
+  flag; return from constructors); group methods return no value.
 - Validate enums/ranges/cross-field rules in `PreRunE`/`PersistentPreRunE` or
   an options `Validate()`; keep `RunE` focused.
 - `Args` validators (`NoArgs`, `ExactArgs`, `MinimumNArgs`, `MaximumNArgs`,
@@ -111,10 +111,9 @@ func loadConfig(v *viper.Viper, cmd *cobra.Command) error {
 - **Critical gotcha:** `AutomaticEnv` does not register keys for `Unmarshal`.
   Call `SetDefault` or `BindEnv` for every config field or env-only values are
   ignored.
-- Bind flags in constructor/`PersistentPreRunE`, not `init()`, to avoid
-  last-writer-wins collisions. Never read Viper before setup has run.
-- Missing default config file is fine; explicitly named missing `--config` or
-  malformed config errors, using Go 1.27
+- Bind flags in constructor/`PersistentPreRunE`, not `init()`; never read
+  Viper before setup. Missing default config file is fine; explicitly named
+  missing `--config` or malformed config errors via Go 1.27
   `errors.AsType[viper.ConfigFileNotFoundError]`.
 - Unmarshal once into a typed config struct (`mapstructure` tags), validate
   after decode, pass it to domain packages; never pass `*viper.Viper` into

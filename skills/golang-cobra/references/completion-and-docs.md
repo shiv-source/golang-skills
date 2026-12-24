@@ -87,8 +87,8 @@ cmd.ValidArgsFunction = func(cmd *cobra.Command, args []string, toComplete strin
   fallback for enum/list values; `ShellCompDirectiveError` reports a real
   lookup failure; `ShellCompDirectiveNoSpace` for options that expect a value;
   `NoFileCompletions` prevents file completion for positional args. Cobra v1.10
-  adds `SetDefaultShellCompDirective` per command/subtree; use it for commands
-  whose arguments are never files.
+  adds `cmd.CompletionOptions.SetDefaultShellCompDirective(...)` per command/
+  subtree; use it when arguments are never files.
 - Do not hide required completion dependencies behind long network timeouts;
   use a short bounded context, cache if possible, and never call
   `os.Exit`/`log.Fatal` in a completion function.
