@@ -1,0 +1,45 @@
+---
+title: "Documentation index"
+kind: overview
+status: stable
+createdAt: 2026-12-24
+updatedAt: 2026-12-24
+tags:
+  - overview
+  - index
+description: "Index of the golang-skill design records that support the root README."
+depends_on: []
+---
+
+# Documentation index
+
+## Product overview
+
+The [root README](../README.md) is the entry point: positioning, skill catalog,
+supported version, installation, usage, repository layout, development, and
+license. Read the skill's design record before changing its behavior.
+
+## Repository documents
+
+| Document | Purpose |
+| --- | --- |
+| [README](../README.md) | Product overview, skill catalog, install, usage, development |
+| [AGENTS.md](../AGENTS.md) | Contributor and agent instructions, quality gate, Git workflow |
+| [SECURITY.md](../SECURITY.md) | Trust model and private vulnerability reporting |
+| [LICENSE](../LICENSE) | Apache License 2.0 |
+| [NOTICE](../NOTICE) | Copyright attribution |
+
+## Documents
+
+| # | Document | Status | Summary |
+| --- | --- | --- | --- |
+| 1 | [golang skill design](design/golang-skill.md) | superseded | Version-aware Go 1.27 skill with combined topic references; superseded by the v2 dedicated-reference design. |
+| 2 | [golang skill v2 design](design/golang-skill-v2.md) | implemented | 22 dedicated Go 1.27 references, `cobra/` and `echo/` library trees, a six-file package catalog, one-concern routing, token budgets, and official sources. |
+| 3 | [Echo v5 library tree design](design/echo-skill-tree.md) | implemented | Splits the 8,983-character Echo reference into a routed index and five v5-only topic files covering routing, requests, responses and errors, middleware, and operations. |
+
+## Maintaining these docs
+
+Design records explain decisions. Update the owning record when behavior
+changes, and update this index when a document is added, moved, or retired.
+Follow [AGENTS.md](../AGENTS.md) for the full documentation and verification
+rules.
