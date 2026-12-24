@@ -80,9 +80,10 @@ cmd.ValidArgsFunction = func(cmd *cobra.Command, args []string, toComplete strin
   returns values and a directive. Use `cobra.FixedCompletions([]string{"json", "yaml", "table"}, cobra.ShellCompDirectiveNoFileComp)`
   and `cobra.CompletionWithDesc(choice, description)` helpers for simple sets.
 - File/directory completions: `MarkFlagFilename("config", "yaml", "yml", "json")`,
-  `MarkFlagDirname("out")`, `MarkFlagCustom` (Cobra 1.10+) for specialized
-  filtering. `MarkPersistentFlagFilename`/`MarkPersistentFlagDirname` mark
-  persistent flags.
+  `MarkFlagDirname("out")`; `MarkPersistentFlagFilename`/
+  `MarkPersistentFlagDirname` mark persistent flags. `MarkFlagCustom` is a
+  legacy Bash-only annotation (`BashCompCustom`), ignored by other shells;
+  prefer `RegisterFlagCompletionFunc` for cross-shell completion.
 - Use directives deliberately: `ShellCompDirectiveNoFileComp` stops filesystem
   fallback for enum/list values; `ShellCompDirectiveError` reports a real
   lookup failure; `ShellCompDirectiveNoSpace` for options that expect a value;
@@ -119,8 +120,7 @@ if err := doc.GenMarkdownTree(root, "docs/cli"); err != nil {
 - Make `Long` explain what/why (not just “manages X”); make `Example` concrete.
   Use `GroupID` assignments before generation so command groups appear in help
   and docs consistently. Exclude `hide`d commands/flags from generated output.
-- Do not hand-edit generated pages; change the command definition and
-  regenerate. Commit generated docs only if the repository already tracks
+- Do not hand-edit generated pages; regenerate from the definition. Commit generated docs only if the repository already tracks
   generated docs; otherwise generate during docs build.
 - LLM-friendly docs: one command per file, stable H2/H3 sections, concrete
   examples showing I/O, short `Short` text, and a hand-written index/`llms.txt`

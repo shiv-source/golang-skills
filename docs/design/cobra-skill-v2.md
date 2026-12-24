@@ -66,8 +66,11 @@ stays under 1,024 characters, and names only trigger conditions:
 Cobra CLI command trees, subcommands, flags/pflag, Viper configuration, shell
 completion, generated CLI docs, CLI UX/output, exit codes, and Cobra command
 tests in Go 1.27.x. It does not summarize the workflow. The core `golang`
-description avoids Cobra as a primary trigger, and evaluation prompts check
-that "build a Go CLI" and "build a Cobra CLI" route correctly.
+description avoids Cobra as a primary trigger; the fresh-agent trigger eval
+recorded with raw output in `.superpowers/research/cobra/after-evals.md`
+verified `build a Go CLI` → `golang`, `build a Cobra CLI` → `golang-cobra`,
+Cmd-with-RunE-only prompts → `golang-cobra`, Echo → `golang-echo`, and
+ordinary Go concurrency/stdlib-flag prompts → `golang`, with no double firing.
 
 ## Flat reference layout
 
@@ -180,9 +183,11 @@ primary guidance.
   `main`→`run`/`ExecuteContext`, Viper precedence/gotchas, completion/docs,
   factory testing, and CLI UX; one `MarkFlags*` return-type loophole was closed
   by an explicit API note and a focused re-test.
-- Trigger routing check: Cobra-specific prompts match `golang-cobra`, ordinary
-  Go/stdlib HTTP prompts match `golang`, and Echo prompts match `golang-echo`;
-  descriptions avoid workflow summaries and overlapping primary triggers.
+- Trigger routing check (raw selection output recorded in `after-evals.md`):
+  exact `build a Go CLI` vs `build a Cobra CLI` prompts route to `golang` vs
+  `golang-cobra`; Cmd-with-RunE-only prompts route to `golang-cobra`; Echo
+  prompts route to `golang-echo`; ordinary Go prompts route to `golang`.
+  Descriptions avoid workflow summaries and overlapping primary triggers.
 - `bash scripts/verify-skills.sh` observed: `tree pointers: ok`, `echo contract:
   ok (6 files)`, `echo v4 scan: ok`, `anchors ok: 48 links`, `links ok: 52
   files`, all three `alone: links resolve`, `verify: pass`.
@@ -190,8 +195,9 @@ primary guidance.
   the flat layout; no nested Cobra directory or index remains.
 - Representative Go snippets compile and pass in a temporary module with Go
   1.27.4, Cobra v1.10.2, and Viper v1.21.0: `go vet ./...` pass, `go test ./...`
-  passed 3 tests, `go test -race ./...` pass; local evidence recorded in
-  `.plans/evidence-cobra-v2.md` (ignored scratch).
+  passed 4 tests (including testable `run()` exit-code mapping), `go test -race
+  ./...` pass; local evidence recorded in `.plans/evidence-cobra-v2.md`
+  (ignored scratch).
 
 ## Consequences
 

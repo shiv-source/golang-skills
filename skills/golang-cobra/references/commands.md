@@ -18,30 +18,36 @@ conventions win; rules are defaults for new code.
 - `main` only calls `os.Exit(run())`; `run() int` owns signal context, defers,
   `ExecuteContext`, error output, and exit code. Never call `os.Exit` in a
   command or library.
-- Use `RunE` and return errors. Use one `ExecuteContext(ctx)` path; tests call
-  a fresh `NewRootCmd`.
+- Use `RunE`; return errors. One `ExecuteContext(ctx)` path; tests call a fresh
+  `NewRootCmd`.
 - Subcommands, not mode flags. Keep tree depth shallow; group when a CLI has
   many commands. Follow existing repo conventions for exit codes.
 
 ## Command-first architecture
 
-A CLI binary routes commands; business logic lives in domain packages unaware
-of Cobra. `main.go` stays a minimal shim:
+A CLI routes commands; domain packages stay unaware of Cobra. `main.go` is a
+minimal shim:
 
 ```go
 // main.go
-func main() { os.Exit(run()) }
-
-func run() int {
+func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	root, err := cmd.NewRootCmd()
+	os.Exit(run(ctx, os.Args[1:], os.Stdout, os.Stderr, cmd.Deps{}))
+}
+
+// Testable boundary: inject context, args, writers, and dependencies.
+func run(ctx context.Context, args []string, stdout, stderr io.Writer, deps cmd.Deps) int {
+	root, err := cmd.NewRootCmd(deps)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "app:", err)
+		fmt.Fprintln(stderr, "app:", err)
 		return 2
 	}
+	root.SetArgs(args)
+	root.SetOut(stdout)
+	root.SetErr(stderr)
 	if err := root.ExecuteContext(ctx); err != nil {
-		fmt.Fprintln(os.Stderr, "app:", err)
+		fmt.Fprintln(stderr, "app:", err)
 		return exitCode(err)
 	}
 	return 0
@@ -50,13 +56,11 @@ func run() int {
 
 ```go
 // cmd/root.go — constructor per command keeps flags, args, and RunE testable
-func NewRootCmd() (*cobra.Command, error) {
-	root := &cobra.Command{
-		Use: "app", Short: "Manage projects",
-		SilenceUsage: true, SilenceErrors: true,
-	}
+func NewRootCmd(deps Deps) (*cobra.Command, error) {
+	root := &cobra.Command{Use: "app", Short: "Manage projects",
+		SilenceUsage: true, SilenceErrors: true}
 	root.PersistentFlags().String("config", "", "config file path")
-	serve, err := NewServeCmd()
+	serve, err := NewServeCmd(deps)
 	if err != nil {
 		return nil, err
 	}
@@ -64,34 +68,29 @@ func NewRootCmd() (*cobra.Command, error) {
 	return root, nil
 }
 
-func NewServeCmd() (*cobra.Command, error) {
+func NewServeCmd(deps Deps) (*cobra.Command, error) {
 	var addr string
-	cmd := &cobra.Command{
-		Use:   "serve",
-		Short: "Run the HTTP server",
+	cmd := &cobra.Command{Use: "serve", Short: "Run the HTTP server",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return serve.API(cmd.Context(), cmd.OutOrStdout(), addr)
-		},
-	}
+			return deps.API.Serve(cmd.Context(), cmd.OutOrStdout(), addr)
+		}}
 	cmd.Flags().StringVar(&addr, "addr", ":8080", "listen address")
 	return cmd, nil
 }
 ```
 
-- One constructor per command keeps `Use`, flags, and `RunE` together and lets
-  each test build a fresh tree; constructor errors surface misspelled flag
-  annotations at startup.
-- A single-binary CLI keeps `main.go` at module root and commands in a bare
-  `cmd/` package even with subcommands; domain logic stays in sibling packages.
-  Large apps may use feature packages exposing `NewCommand() *cobra.Command`.
-- Shared setup (config, auth, logger) belongs on root `PersistentPreRunE`;
-  avoid package-level flags and `init()` registration: they leak test state and
-  block dependency injection.
+- Constructors keep `Use`, flags, and `RunE` together and let tests build fresh
+  trees; constructor errors surface misspelled flag annotations.
+- A single-binary CLI keeps `main.go` at module root and commands in bare
+  `cmd/`; domain logic stays in sibling packages. Large apps may use feature
+  packages exposing `NewCommand() *cobra.Command`.
+- Shared setup (config, auth, logger) belongs on root `PersistentPreRunE`; avoid
+  package-level flags and `init()` registration (leaks test state, blocks DI).
 
 ## Command tree
 
-- One command per user action; reuse verbs across nouns (`app project list`,
-  `app project create`). Prefer few verbs and many nouns.
+- One command per action; reuse verbs across nouns (`project list`,
+  `project create`); few verbs, many nouns.
 - Target is positional; options are named flags. Never make positional meaning
   depend on an earlier positional; honor `--` so data starting with `-` is not
   parsed as a flag.
@@ -162,10 +161,9 @@ func NewRootCmd() *cobra.Command {
 
 ## Deprecation lifecycle
 
-- Renaming a flag or folding a command into another breaks scripts, CI,
-  completions, and agent habits. Add aliases/old flags first; announce a dated
-  migration plan and keep the old surface working at least one minor release
-  before removal in the next major.
+- Renaming a flag/command breaks scripts, CI, completions, and agent habits.
+  Add aliases/old flags, announce a dated migration, and keep old surface for at
+  least one minor release before removal in the next major.
 - `MarkDeprecated("old", "use --new")` must name the replacement; a bare
   “deprecated” message is a bug. Same for `Command.Deprecated`. Never remove in
   the same release that introduced the deprecation. Use
@@ -195,10 +193,8 @@ func NewRootCmd() *cobra.Command {
 
 ## Sources
 
-- [Cobra package documentation](https://pkg.go.dev/github.com/spf13/cobra)
+- [Cobra package](https://pkg.go.dev/github.com/spf13/cobra)
 - [Working with Commands](https://cobra.dev/docs/how-to-guides/working-with-commands/)
 - [Context and Tracing](https://cobra.dev/docs/how-to-guides/context-and-tracing/)
 - [spf13/go-skills cobra-viper](https://github.com/spf13/go-skills/blob/main/cobra-viper/SKILL.md)
-- [CLI Style](https://cli.style/)
-- [GitHub CLI root command](https://github.com/cli/cli/blob/trunk/pkg/cmd/root/root.go)
-- [GitHub CLI main](https://github.com/cli/cli/blob/trunk/internal/ghcmd/cmd.go)
+- [GitHub CLI root](https://github.com/cli/cli/blob/trunk/pkg/cmd/root/root.go)

@@ -91,9 +91,10 @@ func TestPushRejectsExtraArgs(t *testing.T) {
 - Test flag/arg failures (unknown flag, missing required flag, mutually
   exclusive flags, extra positionals) and assert they are classified as usage
   errors (`2` by convention) at the `run`/exit-mapping layer.
-- Test `run()`/exit-code mapping directly without `os.Exit`: inject args/deps or
-  call the `run` function, assert returned code and stderr. Do not call
-  `os.Exit` in tests; if you test the binary, use a subprocess helper explicitly.
+- Test `run()`/exit-code mapping directly without `os.Exit` or mutating
+  `os.Args`/`os.Stderr`: prefer `run(ctx, args, stdout, stderr, deps) int` and
+  assert the returned code and captured stderr. If you test the binary, use a
+  subprocess helper explicitly.
 - Cover completion functions with table cases plus a smoke test that generates
   bash/zsh/fish/PowerShell scripts into buffers. Cover `cobra/doc` generator
   output for stable filenames/front matter and fail on drift.

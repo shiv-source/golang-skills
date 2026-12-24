@@ -6,15 +6,15 @@ Adding, binding, validating, hiding, or deprecating Cobra flags; designing
 flag scopes, shorthands, Viper config/env/precedence, or secret-bearing options.
 
 **Version:** Go 1.27.x, Cobra v1.10.2 (pflag v1.0.9 transitive; v1.1.0 latest
-must be compatibility-tested), Viper v1.21.0 optional; verified 2026-12-24.
+tested), Viper v1.21.0 optional; verified 2026-12-24.
 Generic config/security rules live in `go-baseline.md#configuration`.
 
 ## Hard rules
 
 - Local flags (`Flags()`) by default; persistent flags (`PersistentFlags()`)
   only for global concerns. Bind typed values once (`StringVar`, `IntVar`, etc.).
-- Use `Flags().Changed(name)` to tell “user set it” from “default applied”;
-  never use an empty string as an omitted-flag sentinel.
+- Use `Flags().Changed(name)` to tell “set by user” from “default”; never use
+  an empty string as an omitted-flag sentinel.
 - Never read config in `init()`/package vars; use `viper.New()` in
   constructors/`PersistentPreRunE` and pass typed config downward.
 - Secrets never come from arguments; hidden flags are not secret storage.
@@ -50,8 +50,10 @@ Generic config/security rules live in `go-baseline.md#configuration`.
 
 ## Hidden and deprecated flags
 
-- `cmd.Flags().MarkDeprecated("port", "use --addr")` keeps parsing, marks
-  deprecated in help, prints the message on use; always name the replacement.
+- `cmd.Flags().MarkDeprecated("port", "use --addr")` hides the flag from
+  help/usage while still parsing it, and prints the migration message on use;
+  always name the replacement. Add explicit help text/annotation if a visible
+  notice is required.
 - `MarkShorthandDeprecated("verbose", "use --verbose")` deprecates only the
   shorthand while keeping the long form alive.
 - `MarkHidden("debug-mode")` removes a flag from help/completion while it still
@@ -118,17 +120,19 @@ func loadConfig(v *viper.Viper, cmd *cobra.Command) error {
 - Unmarshal once into a typed config struct (`mapstructure` tags), validate
   after decode, pass it to domain packages; never pass `*viper.Viper` into
   business logic.
-- Use platform-standard user paths (`XDG_CONFIG_HOME`, macOS Application
-  Support, Windows `%APPDATA%`); support running with no config. Lifespan
-  decides layer: flag=run, env=shell/CI, project=repo, user=person, system=machine.
+- Use platform paths (`XDG_CONFIG_HOME`, macOS Application Support, `%APPDATA%`);
+  support running with no config. Lifespan: flag=run, env=shell/CI,
+  project=repo, user=person, system=machine.
 - **Writing config:** never write on a read path (`PersistentPreRunE`,
   `serve`). Dedicated `init`/`config set` commands resolve an explicit path and
   use `SafeWriteConfigAs`/`WriteConfigAs`; `WriteConfig`/`SafeWriteConfig` fail
   on first run with no discovered file. Re-encoding loses comments/order.
 - Go 1.27 JSON keeps v1 `encoding/json` semantics (duplicate keys last-wins,
   invalid UTF-8 replaced); strict rejection needs `encoding/json/v2` validation
-  before `ReadConfig`. `v.Unmarshal` uses `mapstructure` tags. Use `v.Debug()`
-  for missing keys; test precedence with `t.Setenv` + temp dir.
+  before `ReadConfig`. `v.Unmarshal` uses `mapstructure` tags. Check missing
+  keys with `v.IsSet`/required-field validation; never dump config to stdout
+  (`DebugTo(stderr)` only behind a debug flag, redacted). Test precedence with
+  `t.Setenv` + temp dir.
 
 ## Secrets and trust
 
@@ -171,9 +175,7 @@ func loadConfig(v *viper.Viper, cmd *cobra.Command) error {
 
 - [Cobra package](https://pkg.go.dev/github.com/spf13/cobra)
 - [Working with Flags](https://cobra.dev/docs/how-to-guides/working-with-flags/)
-- [12-Factor Viper tutorial](https://cobra.dev/docs/tutorials/12-factor-app/)
 - [pflag releases](https://github.com/spf13/pflag/releases)
 - [Viper package](https://pkg.go.dev/github.com/spf13/viper)
 - [spf13/go-skills cobra-viper](https://github.com/spf13/go-skills/blob/main/cobra-viper/SKILL.md)
-- [CLI Style](https://cli.style/)
 - [CLI Spec Go](https://clispec.dev/guide/go/)
