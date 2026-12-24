@@ -13,17 +13,18 @@ variables, constants, errors, tests, or reviewing names at the call site.
   `common`, `helpers`, `models`, or `api`. A package name must not stutter with
   its exported identifiers.
 - Exported identifiers use MixedCaps; unexported identifiers use mixedCaps.
-  Never use underscores or SCREAMING_CASE in Go identifiers.
+  Never use underscores or SCREAMING_CASE in ordinary identifiers; tests may
+  use underscores to separate behavior (`TestParse_InvalidUTF8`).
 - Initialisms and acronyms have consistent case: `URL`, `ID`, `HTTP`, `API`,
   `IP`, `JSON`, `SQL`, `TLS`, `XML`, `UTF8`; `userID`, `parseHTTPURL`,
   not `userId` or `parseHttpUrl`.
 - Receiver names are short, consistent for the type, and reflect identity:
   `func (s *Service)`, `func (c *Client)`. Never `this`, `self`, or `me`.
 - Getters drop `Get`: `Owner()`, `User(ctx, id)`, `Status()`, not `GetOwner`.
-  Setters are `SetOwner` when they set one field.
-- Error variables use `Err` prefix (`ErrNotFound`); error types use `Error`
-  suffix (`NotFoundError`); error strings are lowercase, unpunctuated, and name
-  the operation.
+  Lookups use `Lookup`/`Load`; setters are `SetOwner` when setting one field.
+- Exported error variables use `Err` prefix (`ErrNotFound`); unexported use
+  lowercase `err` (`errNotFound`). Error types use `Error` suffix (`NotFoundError`);
+  error strings are lowercase, unpunctuated, and name the operation.
 - Boolean names read positively: `isReady`, `hasItems`, `canRetry`, not
   `notReady` or `flag`. Avoid negative double negatives.
 - Names are found at the call site: short in small scopes, descriptive when used
@@ -53,7 +54,7 @@ variables, constants, errors, tests, or reviewing names at the call site.
 | Method receiver | Short, consistent | `func (s *Service) User(...)` |
 | Getter | No `Get` prefix | `Status()`, `Owner()` |
 | Constructor | `New` or `NewType` | `order.New`, `http.NewRequest` |
-| Interface | One-method: method + `-er` | `Reader`, `Writer`, `Closer` |
+| Interface | Method + `-er` for capabilities; role nouns are fine | `Reader`, `Repository` |
 | Options | `With` + setting | `WithTimeout`, `WithLogger` |
 | Test | `TestBehavior` / subtest name | `TestParse_InvalidUTF8` |
 
@@ -82,8 +83,9 @@ variables, constants, errors, tests, or reviewing names at the call site.
 
 - Sentinel: `var ErrNotFound = errors.New("not found")`.
 - Typed error: `type NotFoundError struct{}` with pointer or value consistently.
-- Interface: `Reader`, `Writer`, `Formatter`, `Validator`; avoid `IUserService`
-  or `UserServiceInterface`.
+- Interface: prefer method + `-er` for capabilities (`Reader`, `Validator`); domain
+  roles may be nouns (`Repository`, `PaymentGateway`). Avoid `IUserService` or
+  `UserServiceInterface`.
 - Methods on interfaces use the action, not implementation detail:
   `Store.User(ctx, id)`, `Reader.Read(p)`.
 - Booleans: `enabled`, `valid`, `done`, `hasAccess`, `isReady`; avoid

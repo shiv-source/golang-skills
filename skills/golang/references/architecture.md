@@ -39,19 +39,19 @@ A typical dependency graph points inward and is acyclic:
 
 ```mermaid
 graph LR
-    cmd["cmd/api"] --> order["internal/order"]
+    cmd["cmd/api"] --> checkout["internal/checkout"]
     cmd --> postgres["internal/postgres"]
     cmd --> httpapi["internal/httpapi"]
-    postgres --> order
-    httpapi --> order
+    postgres --> checkout
+    httpapi --> checkout
 ```
 
 Adapters (`internal/postgres`, `internal/httpapi`) depend on domain packages
-(`internal/order`); the domain imports none of them.
+(`internal/checkout`); the domain imports none of them.
 
 - `cmd/` and adapters (`internal/httpapi`, `internal/postgres`) are the outer
   layer. They translate wire/SQL data to domain types.
-- Domain packages (`internal/order`) own entities, value objects, business
+- Domain packages (`internal/checkout`) own entities, value objects, business
   rules, and consumer-owned interfaces for what they need.
 - Application/services orchestrate use cases: load, decide, persist, emit. They
   accept `context.Context` and return domain errors.
@@ -62,7 +62,7 @@ Adapters (`internal/postgres`, `internal/httpapi`) depend on domain packages
 
 ```go
 // Domain package: no HTTP, SQL, or JSON tags.
-package order
+package checkout
 
 type Repository interface {
 	Save(ctx context.Context, o Order) error
@@ -75,7 +75,7 @@ type Service struct {
 }
 ```
 
-The adapter maps its own row/request type to `order.Order`. Do not leak HTTP
+The adapter maps its own row/request type to `checkout.Order`. Do not leak HTTP
 status codes, SQL errors, or JSON tags into the domain; map errors at the
 boundary (`errors.md`).
 
@@ -102,7 +102,7 @@ A port is a consumer-owned interface; an adapter implements it. Do not create a
 port for every function.
 
 ```go
-package order
+package checkout
 
 type PaymentGateway interface {
 	Charge(ctx context.Context, amountCents int64) (Receipt, error)
@@ -138,7 +138,7 @@ type PaymentGateway interface {
 
 ```go
 // Bad: domain imports HTTP and SQL concepts; handler validation is duplicated.
-package order
+package checkout
 
 import "net/http"
 
@@ -159,7 +159,7 @@ func (s *Service) HandleCreate(w http.ResponseWriter, r *http.Request) {
 
 ```go
 // Good: domain owns rules and depends only on its own types.
-package order
+package checkout
 
 import (
 	"context"

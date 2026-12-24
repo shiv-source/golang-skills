@@ -147,7 +147,7 @@ func NewClient(baseURL string, opts ...Option) (*Client, error) {
 ```go
 // Bad: returns an interface, hidden required config, mutable exported state.
 type StoreInterface interface {
-	Get(key string) (string, error)
+	Lookup(key string) (string, error)
 }
 
 type Cache struct {
@@ -172,7 +172,7 @@ func NewCache() *Cache {
 	return &Cache{entries: make(map[string]string)}
 }
 
-func (c *Cache) Get(key string) (string, error) {
+func (c *Cache) Lookup(key string) (string, error) {
 	v, ok := c.entries[key]
 	if !ok {
 		return "", ErrCacheMiss
