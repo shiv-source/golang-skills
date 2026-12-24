@@ -21,7 +21,10 @@ test "$(ls skills/golang/references/catalog/*.md | wc -l | tr -d ' ')" = "6" \
 test -f skills/golang-echo/references/go-baseline.md || fail "missing golang-echo go-baseline.md"
 test -f skills/golang-echo/references/echo/index.md || fail "missing Echo index"
 test -f skills/golang-cobra/references/go-baseline.md || fail "missing golang-cobra go-baseline.md"
-test -f skills/golang-cobra/references/cobra/index.md || fail "missing Cobra reference"
+test ! -e skills/golang-cobra/references/cobra || fail "Cobra references must stay flat"
+for f in commands.md flags-and-config.md completion-and-docs.md testing.md cli-ux.md; do
+  test -f "skills/golang-cobra/references/$f" || fail "missing golang-cobra reference: $f"
+done
 cmp -s skills/golang-echo/references/go-baseline.md skills/golang-cobra/references/go-baseline.md \
   || fail "go-baseline.md copies must match"
 
