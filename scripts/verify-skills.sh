@@ -24,13 +24,16 @@ test ! -e skills/golang-echo/references/echo \
   || fail "Echo references must stay flat"
 test -z "$(find skills/golang-echo/references -mindepth 1 -type d)" \
   || fail "golang-echo references must be flat"
-test "$(find skills/golang-echo/references -maxdepth 1 -name '*.md' | wc -l | tr -d ' ')" = "7" \
-  || fail "golang-echo must ship exactly 7 flat references"
-for f in architecture.md routing.md requests.md responses-and-errors.md middleware.md operations.md testing.md; do
+test "$(find skills/golang-echo/references -maxdepth 1 -name '*.md' | wc -l | tr -d ' ')" = "12" \
+  || fail "golang-echo must ship exactly 12 flat references"
+for f in architecture.md routing.md requests.md responses-and-errors.md templates.md cookies.md middleware.md redirect.md auto-tls.md gzip.md operations.md testing.md; do
   test -f "skills/golang-echo/references/$f" || fail "missing golang-echo reference: $f"
 done
 grep -q '`golang` skill' skills/golang-echo/SKILL.md \
   || fail "golang-echo must reference the companion golang skill"
+if grep -RqiE '\bSSE\b|server-sent events|websocket' skills/golang-echo; then
+  fail "SSE/WebSocket content must stay out of golang-echo"
+fi
 test ! -e skills/golang-cobra/references/go-baseline.md \
   || fail "golang-cobra must use the companion golang skill, not go-baseline.md"
 test ! -e skills/golang-cobra/references/cobra || fail "Cobra references must stay flat"

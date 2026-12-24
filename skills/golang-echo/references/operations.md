@@ -14,7 +14,7 @@ module declares `go 1.25.0`).
 - Serve production with `StartConfig.Start(ctx, e)` from a signal context;
   `e.Start` is a shortcut, not full operations.
 - Set server timeouts/max headers in `BeforeServeFunc`; leave `WriteTimeout` 0
-  or long enough for SSE/streams. Use a non-negative `GracefulTimeout` shorter
+  or long enough for long-lived streams. Use a non-negative `GracefulTimeout` shorter
   than orchestrator termination grace; report drain failures via
   `OnShutdownError`.
 - `StartTLS` uses TLS 1.2 floor only when `TLSConfig` is nil; supplied configs
@@ -38,7 +38,7 @@ func run(ctx context.Context, service Service) error {
 			s.ReadTimeout = 30 * time.Second
 			s.IdleTimeout = 60 * time.Second
 			s.MaxHeaderBytes = 1 << 20
-			// s.WriteTimeout = 0 // keep unset for SSE/long streams
+			// s.WriteTimeout = 0 // keep unset for long-lived streams
 			return nil
 		},
 	}
@@ -106,6 +106,7 @@ err := cfg.StartTLS(ctx, e, "cert.pem", "key.pem")
 - Custom `Listener` is not wrapped/reconfigured; a supplied TLS listener must
   carry certificates. HSTS, secure cookies, redirects depend on `c.Scheme()`;
   configure scheme trust for TLS proxies. Prefer TLS 1.3 where clients allow.
+  For Let's Encrypt/`autocert`, see `auto-tls.md`.
 
 ## Client IP and request scheme trust
 
@@ -135,20 +136,19 @@ e.SchemeExtractor = echo.ExtractSchemeFromHeaders(echo.TrustIPRange(proxyNet))
   Never use `LegacyIPExtractor`/`LegacySchemeExtractor` in production.
 - Address and scheme are independent; rate limits, logs, auth, HSTS, redirects,
   cookies must use the same trust configuration.
-- `httptest.NewRequest` sets untrusted `RemoteAddr` `192.0.2.1:1234`, so tests
-  setting forwarded proto see `http`. Set `req.RemoteAddr = "10.0.0.1:1234"`
-  for a trusted private proxy; legacy extractor only for legacy tests.
+- `httptest.NewRequest` sets untrusted `RemoteAddr` `192.0.2.1:1234`, so
+  forwarded proto appears `http`. Set `req.RemoteAddr = "10.0.0.1:1234"` for a
+  trusted private proxy; legacy extractor only for legacy tests.
 
 ## Logging, health, and deployment checks
 
 - Use structured `slog` in production; attach request ID/path/latency via
   RequestLogger, never tokens/bodies/queries. Log startup/shutdown errors once;
   use `HideBanner`/`HidePort` if a single structured startup line is preferred.
-- Expose liveness/readiness separately (readiness fails when dependencies are
-  unavailable); place health checks outside rate limits/CSRF with a skipper.
-- Run `gofmt`, `go vet`, `go build`, `go test`, and `go test -race` in CI.
-  Verify shutdown/readiness with lifecycle tests (`testing.md`) and confirm
-  `GracefulTimeout <` orchestrator termination grace.
+- Expose liveness/readiness separately; skip rate limits/CSRF for health checks
+  with a skipper. Run `gofmt`, `go vet`, `go build`, `go test`, and
+  `go test -race` in CI; verify shutdown/readiness with lifecycle tests
+  (`testing.md`) and `GracefulTimeout <` orchestrator grace.
 
 ## Bad to good
 
@@ -156,7 +156,7 @@ e.SchemeExtractor = echo.ExtractSchemeFromHeaders(echo.TrustIPRange(proxyNet))
 | --- | --- |
 | `e.Start(":8080")` in production | `StartConfig.Start(ctx, e)` with timeouts/drain |
 | `http.Server{Handler: e}` with zero timeouts | Set timeouts in `BeforeServeFunc` |
-| Global `WriteTimeout` too short for SSE | `WriteTimeout: 0` or long per deployment |
+| Global `WriteTimeout` too short for long-lived streams | `WriteTimeout: 0` or long per deployment |
 | Ignore `Start` errors or `OnShutdownError` | Log/return once; handle drain failure |
 | `TLSConfig: &tls.Config{}` | Set `MinVersion` explicitly |
 | Share `TLSConfig` expecting StartTLS mutation | Set `Certificates` yourself; v5.5.0 clones |
@@ -166,7 +166,7 @@ e.SchemeExtractor = echo.ExtractSchemeFromHeaders(echo.TrustIPRange(proxyNet))
 ## Verify
 
 - [ ] `bash scripts/verify-skills.sh` or repository checks pass.
-- [ ] Server timeouts set; SSE `WriteTimeout` policy documented.
+- [ ] Server timeouts set; long-lived stream `WriteTimeout` policy documented.
 - [ ] Signal context cancels `Start`, drain completes within `GracefulTimeout`,
       and `OnShutdownError` is handled.
 - [ ] `TLSConfig` MinVersion explicit; StartTLS clone semantics understood.

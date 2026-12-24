@@ -118,8 +118,8 @@ bubble later. Decide which layer owns error rendering before enabling.
   place per-IP limits before auth/per-user after auth. Extractor errors map to
   403; `DenyHandler` returns 429.
 - `BodyLimit(bytes)` in v5 rejects oversized `Content-Length` early and wraps
-  body reads; place before binding. v5.4.7 Gzip honors `Accept-Encoding` q-values
-  and passes pre-encoded responses through; `x-gzip` request bodies decompress.
+  body reads; place before binding. Gzip/Decompress defaults, `Vary`, and limits
+  are in `gzip.md`.
 - After routing, `Proxy`/`Rewrite` reject `.`/`..` segments and absolute/relative
   rewrite targets (v5.4.7 fix); use `Pre` for `Rewrite` before routing. Proxy
   preserves derived `X-Real-IP`/`X-Forwarded-Proto` and strips other forwarded

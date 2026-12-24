@@ -12,7 +12,7 @@ independently.
 | Skill | Owns | Shape |
 | --- | --- | --- |
 | `golang` | Ordinary Go 1.27 code, review, stdlib HTTP, configuration, packages | 22 top-level references and a six-file package catalog |
-| `golang-echo` | Echo v5 services, architecture, routing, requests, middleware, operations, tests | Seven flat references; requires `golang` skill |
+| `golang-echo` | Echo v5 services, architecture, routing, requests, templates, cookies, middleware, redirects/Auto TLS/Gzip, operations, tests | Twelve flat references; requires `golang` skill |
 | `golang-cobra` | Cobra CLIs, flags/Viper, completion/docs, CLI UX, tests | Five flat references; requires `golang` skill |
 
 - **Owner:** `shiv-source`. **License:** Apache 2.0 (`LICENSE`, `NOTICE`).
@@ -31,7 +31,12 @@ skills/golang-echo/references/architecture.md # app structure, DI, patterns
 skills/golang-echo/references/routing.md      # routing, context, groups, static
 skills/golang-echo/references/requests.md     # binding, DTOs, validation, uploads
 skills/golang-echo/references/responses-and-errors.md # responses, errors, streams
+skills/golang-echo/references/templates.md    # Renderer, TemplateRenderer, c.Render
+skills/golang-echo/references/cookies.md      # SetCookie, Cookie, Cookies, flags
 skills/golang-echo/references/middleware.md   # order, security, logging, limits
+skills/golang-echo/references/redirect.md     # redirect middleware, scheme trust
+skills/golang-echo/references/auto-tls.md     # autocert, TLS config, custom server
+skills/golang-echo/references/gzip.md         # Gzip/Decompress config and limits
 skills/golang-echo/references/operations.md   # StartConfig, TLS, shutdown, proxies
 skills/golang-echo/references/testing.md      # httptest, echotest, lifecycle
 # golang-echo uses the companion skills/golang references for the Go floor
@@ -109,7 +114,9 @@ be committed.
   under their `references/` directory (no nested directory or index) and name
   every reference in `SKILL.md`. Both require the `golang` skill installed
   alongside and reference it by skill name (never sibling paths or a local
-  baseline copy); neither carries `go-baseline.md`.
+  baseline copy); neither carries `go-baseline.md`. SSE and WebSocket
+  integration stay out of `golang-echo` (generic realtime HTTP belongs to the
+  `golang` skill if added).
 
 ### Docs and plans
 

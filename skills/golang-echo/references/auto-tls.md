@@ -1,0 +1,151 @@
+# Echo v5 Auto TLS with autocert
+
+## Read this when
+
+Serving HTTPS with automatic Let's Encrypt certificates through
+`golang.org/x/crypto/acme/autocert`, `Echo.StartConfig`, or a custom
+`http.Server`.
+
+**Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0 on 2026-12-25;
+module declares `go 1.25.0`).
+
+## Hard rules
+
+- Echo v5 has no dedicated auto-TLS start helper. Wire `autocert.Manager` into
+  `StartConfig{TLSConfig: m.TLSConfig()}` with `Start`, or into a custom
+  `http.Server`; never call removed v4 auto-TLS APIs.
+- Set a `HostPolicy` allowlist and a persistent `Cache`; accept the terms with
+  `Prompt: autocert.AcceptTOS`. Missing policy/cache risks abuse and Let's
+  Encrypt rate limits.
+- For a custom `http.Server`, set `GetCertificate: m.GetCertificate` and
+  `NextProtos: []string{acme.ALPNProto}`; TLS-ALPN-01 validation requires the
+  ACME ALPN protocol. Set server timeouts and handle `http.ErrServerClosed`.
+- Keep `MinVersion` explicit on any supplied `tls.Config`; prefer TLS 1.3 where
+  clients allow. Never commit certificates, ACME account keys, or private keys.
+- `StartTLS(ctx, h, certFile, keyFile)` is for static certificate files; it
+  clones non-nil `TLSConfig` and adds the certificate. Do not use it as the
+  autocert path.
+- Redirect HTTP to HTTPS deliberately with `HTTPSRedirect` in `Pre` and correct
+  scheme/proxy trust; do not expose plaintext HTTP unintentionally.
+
+## StartConfig with autocert
+
+```go
+// Partial: ctx is the signal-aware context from main; replace example.com with
+// your domain and use a persistent cache directory.
+m := &autocert.Manager{
+	Prompt:     autocert.AcceptTOS,
+	HostPolicy: autocert.HostWhitelist("example.com", "www.example.com"),
+	Cache:      autocert.DirCache("/var/cache/acme"),
+}
+cfg := echo.StartConfig{
+	Address:   ":443",
+	TLSConfig: m.TLSConfig(),
+}
+err := cfg.Start(ctx, e)
+```
+
+- `Address: ":443"` (or the edge's configured port) serves HTTPS with
+  certificates provided by `autocert`. Use a persistent `DirCache`/custom cache
+  so restarts do not re-request certificates.
+- `HostWhitelist` restricts issuance to expected hostnames; dynamic multi-tenant
+  deployments need a deliberate host policy rather than an open manager.
+- `HTTPSRedirect` (and an HTTP listener on port 80 if needed) should canonicalize
+  traffic. `Context.Scheme()` behind a proxy/CDN needs explicit
+  `TrustIPRange`/`SchemeExtractor` setup (see `redirect.md` and
+  `operations.md`); otherwise redirect loops or missing HSTS/secure cookies.
+- Handle startup/shutdown errors once; use a signal context and
+  `GracefulTimeout` with `OnShutdownError` as in `operations.md`.
+- `StartConfig.Start` creates an HTTP server; `TLSConfig` is used to wrap the
+  listener with TLS. For non-default transport tuning use `BeforeServeFunc`.
+
+## Custom `http.Server`
+
+```go
+// Partial: e is the router; replace example.com and cache path.
+auto := &autocert.Manager{
+	Prompt:     autocert.AcceptTOS,
+	HostPolicy: autocert.HostWhitelist("example.com"),
+	Cache:      autocert.DirCache("/var/cache/acme"),
+}
+s := &http.Server{
+	Addr:    ":443",
+	Handler: e,
+	TLSConfig: &tls.Config{
+		GetCertificate: auto.GetCertificate,
+		NextProtos:     []string{acme.ALPNProto},
+	},
+	// ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, ...
+}
+err := s.ListenAndServeTLS("", "")
+```
+
+- Use a custom server when you need full timeout/HTTP2/connection control.
+  `ListenAndServeTLS("", "")` uses certificates from `TLSConfig.GetCertificate`.
+- `http.ErrServerClosed` is normal on graceful shutdown; use `s.Shutdown(ctx)`
+  with a timeout from the signal context. Echo's `StartConfig` handles this for
+  the managed path with `GracefulTimeout`.
+- Custom listeners passed to `StartConfig` are not wrapped by Echo; if you
+  provide your own TLS listener, it must already carry certificates.
+
+## Static TLS vs Auto TLS
+
+- `StartConfig.StartTLS(ctx, e, "cert.pem", "key.pem")` loads static certificate
+  files/content; a nil `TLSConfig` becomes TLS 1.2 with HTTP/2
+  (`NextProtos: []string{"h2"}`). A supplied config keeps its `MinVersion` and
+  is cloned in v5.5.0 with a fresh `Certificates` slice.
+- Setups relying on `StartTLS` mutating a shared caller `TLSConfig` break in
+  v5.5.0 (`tls: unrecognized name` handshakes for `tls.NewListener` or
+  `GetConfigForClient` clones); set `Certificates` on that config yourself.
+- Autocert path uses `Start` with `m.TLSConfig()` (which supplies
+  `GetCertificate`/ALPN) or the custom server; don't combine `StartTLS`'s
+  static certificate loading with an autocert config expecting mutation.
+- HTTP/2 is negotiated automatically over TLS with Go's server; verify with a
+  TLS deployment rather than assuming h2c/plaintext HTTP/2.
+- For edge TLS termination (load balancer handles certificates), do not run
+  autocert in the app; use `Start` behind the proxy with correct
+  `SchemeExtractor`/`IPExtractor` trust.
+
+## Operations and testing
+
+- Use a signal-aware context (`signal.NotifyContext`) and a drain timeout
+  shorter than orchestrator termination grace; log `Start`/`ListenAndServeTLS`
+  errors once.
+- Test certificate issuance logic without hitting Let's Encrypt: verify
+  `m.TLSConfig()` is non-nil and compile the custom server shape with
+  `GetCertificate`/`acme.ALPNProto`; in integration/staging test TLS handshake
+  and HTTP→HTTPS redirect with trusted proxy headers.
+- Check host policy rejects unknown hosts and cache directory is writable before
+  deployment. Never disable TLS verification or log certificate contents.
+- Configure `middleware.Secure` HSTS only when scheme trust is correct;
+  `HTTPSRedirect`/HSTS depend on `Context.Scheme()` (`redirect.md`).
+
+## Bad to good
+
+| Do not write | Write |
+| --- | --- |
+| Removed v4 auto-TLS start API or per-request cert loading | `StartConfig{TLSConfig: autocert.Manager.TLSConfig()}` |
+| Autocert with no host policy/cache | `HostWhitelist` + persistent cache + TOS prompt |
+| `GetCertificate` without `acme.ALPNProto` | `NextProtos: []string{acme.ALPNProto}` |
+| Sharing mutable `TLSConfig` expecting `StartTLS` mutation | Set certificates explicitly; v5.5.0 clones config |
+| `TLSConfig: &tls.Config{}` | Set `MinVersion` explicitly |
+| Plaintext HTTP without redirect/trust plan | `HTTPSRedirect` + trusted proxy scheme config |
+
+## Checklist
+
+- [ ] Autocert manager has TOS prompt, host allowlist, and persistent cache.
+- [ ] Managed path uses `StartConfig{TLSConfig: m.TLSConfig()}.Start(ctx, e)`.
+- [ ] Custom server wires `GetCertificate` + `acme.ALPNProto`, timeouts, and
+      `http.ErrServerClosed`/`Shutdown` handling.
+- [ ] TLS `MinVersion` explicit; no private keys committed or logged.
+- [ ] HTTP→HTTPS redirect/scheme trust and human/automated handshake checks are
+      documented.
+- [ ] Static `StartTLS` path and autocert path are not mixed by mistake.
+
+## Sources
+
+- [Echo v5 Auto TLS cookbook](https://echo.labstack.com/cookbook/auto-tls/)
+- [Echo v5 HTTP/2 server cookbook](https://echo.labstack.com/cookbook/http2/)
+- [Echo v5.5.0 source server.go](https://github.com/labstack/echo/blob/v5.5.0/server.go)
+- [Echo v5.5.0 changelog](https://raw.githubusercontent.com/labstack/echo/v5.5.0/CHANGELOG.md)
+- [Go autocert package](https://pkg.go.dev/golang.org/x/crypto/acme/autocert)

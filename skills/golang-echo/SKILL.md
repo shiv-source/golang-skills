@@ -1,6 +1,6 @@
 ---
 name: golang-echo
-description: Use when building, modifying, or reviewing an Echo v5 web service or handler in Go 1.27.x, including Echo routing, groups, context, binding, validation, responses, SSE, error handling, middleware, CORS, CSRF, auth, rate limits, trusted proxies, TLS, graceful shutdown, or Echo tests.
+description: Use when building, modifying, or reviewing an Echo v5 web service or handler in Go 1.27.x, including Echo routing, groups, context, binding, validation, responses, templates, cookies, error handling, middleware, redirects, CORS, CSRF, auth, rate limits, compression, Auto TLS, trusted proxies, graceful shutdown, or Echo tests.
 ---
 
 # Echo v5 on Go 1.27
@@ -9,53 +9,54 @@ description: Use when building, modifying, or reviewing an Echo v5 web service o
 
 **Go 1.27.x only. The module's `go` line is law.** Read `go.mod` first.
 
-- A module below 1.27 gets an upgrade recommendation, not a compatibility
-  layer; never downgrade the `go` line or add shims.
+- Below Go 1.27, recommend an upgrade; never downgrade `go` or add shims.
 - **Echo v5.5.x only.** Verified against **v5.5.0** (released 2026-12-12;
   module `go 1.25.0`); docs lag at v5.4.4, so verify the pinned tag.
 - Never copy v4 patterns; only the v4 table below may show them.
-- Requires the companion `golang` skill installed alongside for ordinary Go
-  rules (errors, context, concurrency, security, tests, config, layout,
-  packages); reference it by skill name, not paths.
+- Requires companion `golang` skill for Go rules (errors, context, concurrency,
+  security, tests, config, layout, packages), referenced by skill name.
 - In review, report a below-1.27 module or behavior contradicting the pinned
   Echo tag; repository conventions win for untouched code.
 
 ## Project check
 
-1. Read `go.mod`: confirm Go `1.27.x` and the Echo v5 version; on earlier v5
-   releases verify APIs against that tag, report relevant v5.5.0 behavior, and
-   recommend v5.5.x for new work.
-2. Read router, middleware, handlers, DTOs, error handler, config, proxy trust,
-   and tests; match existing patterns. If the repository uses `net/http` or
-   another framework, follow it instead of adding Echo. Find its real commands.
+1. Read `go.mod`: confirm Go `1.27.x`/Echo version; on earlier v5 verify APIs
+   against that tag, report relevant v5.5.0 behavior, recommend v5.5.x for new
+   work. Read router, middleware, handlers, DTOs, error handler, config, proxy
+   trust, and tests. Follow an existing `net/http`/other-framework choice; find
+   real build/test/lint commands.
 
 ## Route the task
 
 | Request | Read |
 | --- | --- |
-| Architecture, DI, boundaries, layout, config, slog, customization, error design, observability | `architecture.md` |
-| Router config, context pooling, routes, params, groups, `Pre`/`Use`, static/embed, AutoHandleHEAD | `routing.md` |
+| Architecture, DI, boundaries, layout, config, slog, customization, errors, observability | `architecture.md` |
+| Router config, context pooling, routes, params, groups, `Pre`/`Use`, static, HEAD | `routing.md` |
 | Binding, DTOs, validation, generic/fluent/custom binders, limits, uploads | `requests.md` |
-| Responses, HEAD/no-body, hooks, streaming/SSE/JSONP, HTTPError, central handler, Problem Details, cancellation | `responses-and-errors.md` |
-| Middleware order, Recover, RequestID/Logger, CORS, CSRF, Secure, rate limits, limits/compression/proxy/static, auth | `middleware.md` |
+| Responses, HEAD/no-body, hooks, streaming/JSONP, HTTPError, central handler, Problem Details, cancellation | `responses-and-errors.md` |
+| Middleware order, Recover, RequestID/Logger, CORS, CSRF, Secure, rate limits, BodyLimit/proxy/static, auth | `middleware.md` |
+| Templates (`Renderer`, `c.Render`, escaping) | `templates.md` |
+| Cookies (`SetCookie`/`Cookie`/`Cookies`, flags) | `cookies.md` |
+| Redirect middleware (HTTPS/www redirects) | `redirect.md` |
+| Auto TLS (`autocert`, TLSConfig) | `auto-tls.md` |
+| Gzip/Decompress (config, Vary) | `gzip.md` |
 | `StartConfig`, timeouts, shutdown, TLS, trusted proxies/scheme, deployment | `operations.md` |
 | `httptest`/`ServeHTTP`, `echotest`, security/proxy/stream/lifecycle tests, fakes, race | `testing.md` |
 | Ordinary Go errors, context, concurrency, security, tests, config, layout, packages, tooling | `golang` skill references |
 
-Load one primary reference; add a second only for a named boundary. Do not
-load the whole reference set; the `golang` companion owns Go-level policy.
+Load one primary reference; add a second only for a named boundary. The
+`golang` companion owns Go-level policy.
 
 ## Hard rules
 
 ### Architecture and handlers
 
-- Use constructors and explicit DI (`NewServer`, handler structs with injected
-  interfaces); no mutable package-level route/middleware/validator/logger
-  state. Keep handlers thin: bind DTO, validate, call service with
-  `c.Request().Context()`, map result/error.
+- Use constructors and explicit DI (`NewServer`, injected handler interfaces),
+  no mutable package-level route/middleware/validator/logger state. Keep
+  handlers thin: bind DTO, validate, call service with request context.
 - Domain/service packages do not import Echo/HTTP types. Bind request DTOs,
-  map explicitly to domain types, use separate output DTOs; never bind DB or
-  domain entities (mass assignment).
+  map explicitly to domain types, use separate output DTOs; never bind DB/domain
+  entities (mass assignment).
 - A handler is `func(c *echo.Context) error`; return errors, write no second
   error response, and never retain a pooled `*echo.Context` in a goroutine or
   struct: copy values and pass `c.Request().Context()`.
@@ -109,9 +110,9 @@ load the whole reference set; the `golang` companion owns Go-level policy.
 ### Go floor
 
 - Use `golang` skill rules for errors (`%w`, `errors.Is`/`errors.AsType`),
-  context, concurrency, locking, secrets, tests, layout, packages, and tooling.
-- Prefer stdlib or a maintained Go 1.27.x-compatible package; do not hand-roll
-  validation, JWT, UUIDs, password hashing, migrations, retries, or WebSockets.
+  context, concurrency, locking, secrets, tests, layout, and tooling. Prefer
+  stdlib or maintained Go 1.27.x packages; do not hand-roll validation, JWT,
+  UUIDs, password hashing, migrations, or retries.
   Never put secrets, tokens, personal data, or private URLs in a skill, example,
   or commit; use `<redacted>`.
 
@@ -153,7 +154,7 @@ go test -race ./...   # when the change touches goroutines, channels, or shared 
 ```
 
 Cover handlers with `httptest`/`ServeHTTP` or `echotest`, plus middleware,
-security, proxy trust, error mapping, and shutdown. Never claim a command passed
+security, proxy trust, errors, and shutdown. Never claim a command passed
 without output; if none exists, say the check was manual. Compile new patterns
 against the pinned Echo tag.
 
@@ -165,8 +166,8 @@ against the pinned Echo tag.
 - "Keep the context pointer for a background job" / "write error JSON twice."
 - "Type-assert `*echo.HTTPError` for 404/405" / "CORS wildcard + credentials."
 - "Trust `X-Forwarded-*` from any peer" / "`e.Start` defaults are production-ready."
-- "Global timeout is fine for SSE" / "`middleware.Static` under a group is guarded."
-- "Docs said so; no need to check the v5.5.0 source."
+- "Global timeout is fine for long-lived streams" / "`middleware.Static` under a group is guarded."
+- "Docs said so; check the v5.5.0 source."
 
 ## Sources
 

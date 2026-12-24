@@ -3,7 +3,7 @@
 ## Read this when
 
 Writing responses or mapping failures: response helpers, HEAD/no-body,
-response hooks/commit state, streaming/SSE/JSONP, `HTTPError`/status resolution,
+response hooks/commit state, streaming/JSONP, `HTTPError`/status resolution,
 central `HTTPErrorHandler`, RFC 9457 Problem Details, cancellation, or timeouts.
 
 **Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0 on 2026-12-25;
@@ -51,45 +51,19 @@ module declares `go 1.25.0`).
   through without committing. `Before` is for headers; central error handling
   owns status/accounting. Hooks clear on `Reset`; never use package globals.
 
-## Streaming, SSE, and JSONP
+## Streaming and JSONP
 
 - `Context.Stream(code, contentType, r)` copies with `io.Copy`; it does not
   flush per chunk. Since v5.5.0 it sends status with the first write, so a read
   error before the first chunk reaches `HTTPErrorHandler`; if the reader flushes
   `c.Response()` before its first chunk, the response becomes 200 instead of the
   passed status.
-- For SSE, set `text/event-stream`, `Cache-Control: no-cache`, and 200 first,
-  then loop and flush with `http.NewResponseController(c.Response())`. Stop on
-  `c.Request().Context().Done()`, send heartbeats, and treat a write error as
-  terminal (the response is committed):
-
-```go
-// Partial: events is the application's event channel.
-c.Response().Header().Set(echo.HeaderContentType, "text/event-stream")
-c.Response().Header().Set(echo.HeaderCacheControl, "no-cache")
-c.Response().WriteHeader(http.StatusOK)
-rc := http.NewResponseController(c.Response())
-for {
-	select {
-	case <-c.Request().Context().Done():
-		return nil
-	case event, ok := <-events:
-		if !ok {
-			return nil
-		}
-		if _, err := fmt.Fprintf(c.Response(), "data: %s\n\n", event); err != nil {
-			return nil
-		}
-		if err := rc.Flush(); err != nil {
-			return err
-		}
-	}
-}
-```
-
-- Do not put global `ContextTimeout` over long streams; use per-route
-  timeout/skipper or handler deadlines. Leave server `WriteTimeout` unset or
-  long enough (`operations.md`).
+- For long-lived chunked streams, write status/content type first, stop on
+  `c.Request().Context().Done()`, flush with
+  `http.NewResponseController(c.Response())`, and treat a write error as
+  terminal. Do not put global `ContextTimeout` over long streams; use
+  per-route timeout/skipper or deadlines, and leave server `WriteTimeout`
+  sufficient (`operations.md`).
 - JSONP: callbacks must be empty, a JS identifier, or dotted identifiers;
   invalid returns 400 wrapping `ErrInvalidJSONPCallback`. JSONP adds `nosniff`
   and wraps the writer for custom `JSONSerializer` (use `echo.UnwrapResponse`);
@@ -168,7 +142,7 @@ e.Use(middleware.ContextTimeoutWithConfig(middleware.ContextTimeoutConfig{
   cause, e.g. `NewHTTPError(504, "request timed out").Wrap(err)`). Map only the
   request's own cancellation; 503 means deliberate unavailability.
 - `ContextTimeout` bounds auth/handler work; do not register it globally on
-  SSE/long-lived streams. Pass `c.Request().Context()` downstream.
+  long-lived streams. Pass `c.Request().Context()` downstream.
 
 ## Bad to good
 
@@ -188,7 +162,7 @@ e.Use(middleware.ContextTimeoutWithConfig(middleware.ContextTimeoutConfig{
 - [ ] 404/405 resolve via `StatusCode`; 5xx detail hidden and logged once.
 - [ ] Custom handler clears representation headers and handles HEAD.
 - [ ] 499/504/503 mapping is documented; `ContextTimeout` ErrorHandler matches;
-      SSE has a safe timeout policy.
+      long-lived streams have a safe timeout policy.
 - [ ] One error envelope per API; Problem Details or JSON, not both.
 
 ## Sources
