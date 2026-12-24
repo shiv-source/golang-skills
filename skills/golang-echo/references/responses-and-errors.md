@@ -146,11 +146,6 @@ e.Use(middleware.ContextTimeoutWithConfig(middleware.ContextTimeoutConfig{
 - `ContextTimeout` bounds auth/handler work; do not register it globally on
   long-lived streams. Pass `c.Request().Context()` downstream.
 
-## Related references
-
-- Read `response-envelope.md` for the JSON API envelope and pagination.
-- Read `operations.md` for stream `WriteTimeout` semantics.
-
 ## Bad to good
 
 ```go
@@ -186,6 +181,11 @@ func (h *ResourceHandler) Show(c *echo.Context) error {
 - [ ] 499/504/503 mapping is documented; `ContextTimeout` ErrorHandler matches;
       long-lived streams have a safe timeout policy.
 - [ ] One error envelope per API; Problem Details or JSON, not both.
+
+## Related references
+
+- Read `response-envelope.md` for the JSON API envelope and pagination.
+- Read `operations.md` for stream `WriteTimeout` semantics.
 
 ## Sources
 

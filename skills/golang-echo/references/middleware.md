@@ -142,12 +142,6 @@ handler commits the response, so later middleware cannot change status/body.
   keys, issuer, audience, expiry; never accept `none`; map failures to 401
   without leaking parser detail; keep tokens out of logs.
 
-## Related references
-
-- Read `routing.md` for `Pre`, static guards, and HEAD.
-- Read `requests.md` for BodyLimit and upload limits.
-- Read `operations.md` for proxy/scheme trust.
-
 ## Bad to good
 
 ```go
@@ -173,6 +167,11 @@ api.GET("/resources", listResources)
 - [ ] CORS explicit origins/Use; CSRF same-origin/cross-site/token/cookie tests.
 - [ ] Rate identity trusted/shared store; Retry-After tested.
 - [ ] Logger fields allowlisted; no secrets; HandleError semantics clear.
+
+## Related references
+
+- Read `routing.md` for `Pre`, static guards, and HEAD.
+- Read `operations.md` for proxy/scheme trust.
 
 ## Sources
 

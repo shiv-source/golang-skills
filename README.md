@@ -217,9 +217,9 @@ Reference files stay within their character budgets: 3,500–9,000 characters pe
 reference, 1,500–3,500 for a catalog entry, and 7,000–9,500 for `SKILL.md`.
 Each Echo and Cobra reference is named directly in `SKILL.md`; both framework
 skills reference the core `golang` skill's references by skill name instead of
-carrying a local baseline. Every `golang-echo` reference also has a
-`## Related references` section and paired generic bad/good Go code under
-`## Bad to good`.
+carrying a local baseline. Every `golang-echo` reference also has paired generic bad/good Go code
+under `## Bad to good` and a `## Related references` section (1–2 essential
+boundary links) before `## Sources`.
 
 `.plans/`, `.superpowers/`, and `.playwright-mcp/` are local scratch and are
 never published.

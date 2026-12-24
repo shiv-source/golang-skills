@@ -71,9 +71,10 @@ be committed.
 - Every reference starts with `## Read this when`, has a `**Version:**` line,
   and ends with `## Sources`. Stay within 3,500–9,000 characters; `golang`
   catalog entries use 1,500–3,500.
-- Every `golang-echo` reference has a compact `## Related references` section
-  (2–3 boundary links with reasons) and generic paired bad/good Go code under
-  `## Bad to good`; examples stay domain-neutral and compile-checkable.
+- Every `golang-echo` reference ends with `## Checklist` (or `## Verify`),
+  `## Related references` (1–2 essential boundary links with reasons), and
+  `## Sources`, and has generic paired bad/good Go code under `## Bad to good`;
+  examples stay domain-neutral and compile-checkable.
 - Every reference is reachable directly from `SKILL.md` (flat layout); a task
   loads one or two files, three only for a cross-layer review.
 - `golang` catalog entries are routed as a group; framework skills have no

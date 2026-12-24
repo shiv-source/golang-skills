@@ -118,11 +118,6 @@ func renderPage(c *echo.Context) error {
 - Test CSRF form rendering includes the configured token field when CSRF
   middleware is enabled.
 
-## Related references
-
-- Read `routing.md` for `RouteInfo`/`Routes.Reverse` and route names.
-- Read `middleware.md` for CSRF configuration and context keys.
-
 ## Bad to good
 
 ```go
@@ -162,6 +157,11 @@ func (h *PageHandler) Render(c *echo.Context) error {
 - [ ] Links use `c.RouteInfo().Reverse`/`Routes.Reverse`, with error handling.
 - [ ] Template names allowlisted; no user-controlled filesystem paths.
 - [ ] CSRF token data and renderer helpers are request-safe and tested.
+
+## Related references
+
+- Read `routing.md` for `RouteInfo`/`Routes.Reverse` and route names.
+- Read `middleware.md` for CSRF configuration and context keys.
 
 ## Sources
 

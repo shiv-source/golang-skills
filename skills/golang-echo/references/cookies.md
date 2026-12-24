@@ -117,11 +117,6 @@ func clearSessionCookie(c *echo.Context) {
   with the configured flags and that the token lookup source matches the
   client. Never log CSRF tokens.
 
-## Related references
-
-- Read `templates.md` for rendering CSRF tokens in forms.
-- Read `middleware.md` for CSRF cookie flags and `SameSite` behavior.
-
 ## Bad to good
 
 ```go
@@ -164,6 +159,10 @@ func setSessionCookie(c *echo.Context, id string) error {
 - [ ] Missing cookies (`http.ErrNoCookie`) handled as expected client state.
 - [ ] Creation, read/list, deletion, and attributes are tested via `httptest`.
 - [ ] CSRF cookie flags and token lookup align with client flow.
+
+## Related references
+
+- Read `middleware.md` for CSRF cookie flags and `SameSite` behavior.
 
 ## Sources
 

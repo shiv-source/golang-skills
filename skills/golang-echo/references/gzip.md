@@ -100,11 +100,6 @@ e.Use(middleware.DecompressWithConfig(middleware.DecompressConfig{
 - Verify order with middleware tests: Gzip should wrap the final handler
   response while CORS/security/auth/rate-limit rejections remain intact.
 
-## Related references
-
-- Read `requests.md` for `BodyLimit`, `FormParseMaxMemory`, and uploads.
-- Read `responses-and-errors.md` for central error mapping and streaming timeouts.
-
 ## Bad to good
 
 ```go
@@ -149,6 +144,11 @@ api.POST("/items", createItem)
       malformed and oversized compressed requests tested.
 - [ ] Interaction with long-lived streaming responses or static assets
       documented in deployment policy.
+
+## Related references
+
+- Read `requests.md` for `BodyLimit` and request-body limits.
+- Read `responses-and-errors.md` for central error mapping and streams.
 
 ## Sources
 

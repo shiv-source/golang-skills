@@ -42,8 +42,9 @@ depends_on:
   boundaries, constructor/DI architecture, centralized error handling, a
   consistent JSON response envelope with page/offset pagination, explicit
   security/proxy trust, testable lifecycle, and compiled generic examples.
-- Every reference carries a compact `## Related references` section and paired
-  generic bad/good Go code under `## Bad to good`; ownership is deduplicated so
+- Every reference has paired generic bad/good Go code under `## Bad to good`,
+  a `## Checklist`/`## Verify`, a compact `## Related references` section (1–2
+  essential boundary links), and `## Sources` last; ownership is deduplicated so
   each rule has one authoritative reference.
 
 ## Context and problem
@@ -305,8 +306,8 @@ Rejected API guidance:
 - Final verification after the review-fix pass: fixture `.plans/fixtures/echo-v2/`
   has 37 top-level tests (plus subtests), `gofmt -l .` clean, `go vet ./...`
   pass, `go test -count=1 -race ./...` pass, `git diff --check` clean; manual
-  checks confirm 13 flat references, budgets, heading order, 2–3 related links in
-  canonical order, bad/good code blocks, no v4 Echo APIs, and no SSE/WebSocket
+  checks confirm 13 flat references, budgets, heading order, 1–2 related links
+  in canonical order, bad/good code blocks, no v4 Echo APIs, and no SSE/WebSocket
   content.
 
 ## Consequences

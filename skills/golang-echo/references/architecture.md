@@ -146,11 +146,6 @@ func (h *ResourceHandler) Create(c *echo.Context) error {
   metric labels, context-propagated traces, and separate liveness/readiness.
   Never log bodies, tokens, cookies, or query strings (`golang` observability).
 
-## Related references
-
-- Read `requests.md` for DTO binding, validation, and limits.
-- Read `response-envelope.md` for success/error shapes and responders.
-
 ## Bad to good
 
 ```go
@@ -199,6 +194,11 @@ func (h *ResourceHandler) Create(c *echo.Context) error {
       error and security paths.
 - [ ] Go-level checks follow the companion `golang` skill (errors, context,
       concurrency, security, tests, layout, tooling).
+
+## Related references
+
+- Read `requests.md` for DTO binding, validation, and limits.
+- Read `response-envelope.md` for responders and the error handler.
 
 ## Sources
 

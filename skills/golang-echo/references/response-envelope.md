@@ -240,11 +240,6 @@ func validationDetails(err error) []FieldDetail {
 - `safeMessage` hides 5xx and uses `http.StatusText` for 404/405 sentinels;
   `validationDetails` maps validator errors via JSON-tag names (`requests.md`).
 
-## Related references
-
-- Read `requests.md` for validation and JSON field names.
-- Read `responses-and-errors.md` for low-level response and error rules.
-
 ## Bad to good
 
 ```go
@@ -279,6 +274,11 @@ func (h *ResourceHandler) List(c *echo.Context) error {
 - [ ] Tests cover defaults, `page=2`, `per_page=100`, invalid (400), empty
       (`data: []`, `total_pages: 0`), past-end 200 empty, totals, 201 `Location`.
 - [ ] 204/HEAD/304/files/streams/templates stay outside.
+
+## Related references
+
+- Read `requests.md` for validation and JSON field names.
+- Read `responses-and-errors.md` for low-level response and error rules.
 
 ## Sources
 

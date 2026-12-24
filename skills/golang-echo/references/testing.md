@@ -201,11 +201,6 @@ go test -race ./...
 - `httptest.NewRequest`'s `RemoteAddr` is untrusted. Never call `t.Fatal` in a
   goroutine; send errors on channels. Run `-race` for concurrency.
 
-## Related references
-
-- Read `middleware.md` for middleware/security behavior.
-- Read `operations.md` for lifecycle, shutdown, and proxy behavior.
-
 ## Bad to good
 
 ```go
@@ -245,6 +240,11 @@ func TestPrivate_RequiresAuth(t *testing.T) {
       static safety tested.
 - [ ] Lifecycle test uses listener channel + cancellation, no sleeps.
 - [ ] `gofmt`, `go vet`, `go build`, `go test`, `go test -race` reported.
+
+## Related references
+
+- Read `middleware.md` for middleware/security behavior.
+- Read `operations.md` for lifecycle, shutdown, and proxy behavior.
 
 ## Sources
 

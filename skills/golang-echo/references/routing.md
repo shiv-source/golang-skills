@@ -146,11 +146,6 @@ e.StaticFS("/static", echo.MustSubFS(embedded, "dist"))
 - Prefer explicit `e.HEAD` for public/cheap metadata or use `OnAddRoute` to add
   HEAD routes deliberately; do not enable globally on costly/mutating GETs.
 
-## Related references
-
-- Read `responses-and-errors.md` for HEAD/405 response behavior.
-- Read `middleware.md` for middleware order and `Pre`/`Use` placement.
-
 ## Bad to good
 
 ```go
@@ -176,6 +171,10 @@ guard.Static("/files", "assets")
 - [ ] Static mounts carry their guards; unescaping stays off; embed paths are
       relative.
 - [ ] HEAD behavior is explicit and safe.
+
+## Related references
+
+- Read `middleware.md` for middleware order and `Pre`/`Use` placement.
 
 ## Sources
 

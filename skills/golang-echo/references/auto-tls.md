@@ -130,11 +130,6 @@ err := s.ListenAndServeTLS("", "")
 - `middleware.Secure` HSTS and `HTTPSRedirect`/secure cookies depend on
   `Context.Scheme()` (`redirect.md`).
 
-## Related references
-
-- Read `redirect.md` for HTTP→HTTPS and ACME HTTP-01 exclusions.
-- Read `operations.md` for `StartConfig`, static TLS, timeouts, and shutdown.
-
 ## Bad to good
 
 ```go
@@ -179,6 +174,11 @@ s := &http.Server{
 - [ ] HTTP→HTTPS redirect/scheme trust and human/automated handshake checks are
       documented.
 - [ ] Static `StartTLS` path and autocert path are not mixed by mistake.
+
+## Related references
+
+- Read `redirect.md` for HTTPS redirects and HTTP-01 handling.
+- Read `operations.md` for `StartConfig`, static TLS, timeouts, and shutdown.
 
 ## Sources
 

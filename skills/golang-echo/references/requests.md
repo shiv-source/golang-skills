@@ -183,11 +183,6 @@ defer src.Close() // stream from src; do not ReadAll
 - Return 413 for per-file overage; validate content type separately; never trust
   filenames for storage paths.
 
-## Related references
-
-- Read `response-envelope.md` for the validation error shape.
-- Read `middleware.md` for `BodyLimit` ordering and request limits.
-
 ## Bad to good
 
 ```go
@@ -228,6 +223,10 @@ func (h *ResourceHandler) Create(c *echo.Context) error {
 - [ ] One validator registered; 400 vs 422 contract documented and tested.
 - [ ] `BodyLimit`, `FormParseMaxMemory`, per-file cap, and cleanup/streaming
       are set and tested.
+
+## Related references
+
+- Read `response-envelope.md` for the validation error shape.
 
 ## Sources
 

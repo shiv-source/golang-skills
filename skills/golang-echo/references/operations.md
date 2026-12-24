@@ -150,11 +150,6 @@ e.SchemeExtractor = echo.ExtractSchemeFromHeaders(echo.TrustIPRange(proxyNet))
   -race` in CI; verify shutdown with lifecycle tests (`testing.md`) and
   `GracefulTimeout` shorter than orchestrator grace.
 
-## Related references
-
-- Read `redirect.md` for HTTP→HTTPS and canonical redirects.
-- Read `auto-tls.md` for autocert and HTTP-01.
-
 ## Bad to good
 
 ```go
@@ -197,6 +192,10 @@ func main() {
 - [ ] Extractors use trusted proxy CIDRs; edge overwrites headers; tests cover
       trusted/untrusted peers.
 - [ ] CI runs `go vet ./...`, `go test ./...`, `go test -race ./...`.
+
+## Related references
+
+- Read `auto-tls.md` for autocert and HTTP-01.
 
 ## Sources
 

@@ -103,11 +103,6 @@ e.Pre(middleware.HTTPSRedirect())
 - Add HSTS at the TLS/security layer (`middleware.Secure`) after scheme trust is
   correct; do not rely on redirects alone.
 
-## Related references
-
-- Read `auto-tls.md` for ACME/HTTP-01 and port 80 handling.
-- Read `operations.md` for scheme/IP trust and deployment details.
-
 ## Bad to good
 
 ```go
@@ -139,6 +134,11 @@ e.Pre(middleware.HTTPSRedirect())
 - [ ] Malformed/empty hosts return 400; no open-redirect path.
 - [ ] Secure passthrough and trusted/untrusted proxy peers have tests.
 - [ ] Deliberate `Skipper` policy covers health/ACME/API preflight needs.
+
+## Related references
+
+- Read `auto-tls.md` for ACME/HTTP-01 on port 80.
+- Read `operations.md` for scheme/IP trust and deployment.
 
 ## Sources
 
