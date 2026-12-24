@@ -230,7 +230,8 @@ git diff --exit-code go.mod go.sum
 
 ## Related references
 
-- Read `modern-go.md` for Go 1.27 feature/version changes and `go fix` context.
+- Read `modern-go.md` for the modernization router (Go 1.27 changes and
+  `go fix`/tooling).
 - Read `ecosystem-packages.md` for dependency selection and package defaults.
 
 ## Sources

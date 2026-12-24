@@ -6,7 +6,8 @@ Designing package boundaries, layers, dependency direction, ports and adapters,
 service/repository structure, import cycles, or module/monorepo architecture.
 
 **Version:** Go 1.27.x only. Architecture rules are independent of
-version-specific language features; see `modern-go.md` for Go 1.27 changes.
+version-specific language features; see `modern-go.md` (modernization router)
+for Go 1.27 changes.
 
 ## Hard rules
 

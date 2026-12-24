@@ -11,7 +11,7 @@ independently.
 
 | Skill | Owns | Shape |
 | --- | --- | --- |
-| `golang` | Ordinary Go 1.27 code, review, stdlib HTTP, configuration, packages, linting | 33 top-level references (including catalog router) and six catalog files |
+| `golang` | Ordinary Go 1.27 code, review, stdlib HTTP, configuration, packages, linting | 33 top-level references (including `modern-go.md` and catalog routers), five `modernize/` topic files, and six catalog files |
 | `golang-echo` | Echo v5 services, architecture, routing, requests, response envelopes/pagination, templates, cookies, middleware, redirects/Auto TLS/Gzip, operations, tests | Thirteen flat references; requires `golang` skill |
 | `golang-cobra` | Cobra CLIs, flags/Viper, completion/docs, CLI UX, tests | Five flat references; requires `golang` skill |
 
@@ -25,6 +25,8 @@ independently.
 ```text
 skills/golang/SKILL.md                        # core Go judgment layer
 skills/golang/references/                     # core depth, loaded on demand
+skills/golang/references/modern-go.md        # modernization router (1.5–3.5K)
+skills/golang/references/modernize/          # five modernization topic files
 skills/golang/references/interfaces.md        # interface design, method sets, embedding
 skills/golang/references/naming-conventions.md # package, identifier, receiver names
 skills/golang/references/architecture.md      # boundaries, layers, ports/adapters
@@ -82,20 +84,22 @@ be committed.
   7,000–9,500 characters.
 - Every reference starts with `## Read this when`, has a `**Version:**` line,
   and ends with `## Sources`. Stay within 3,500–9,000 characters; `golang`
-  catalog entries and the `popular-libraries.md` catalog router use 1,500–3,500.
-- Every `golang` topic reference (except catalog router `popular-libraries.md`)
-  and every `golang-echo` reference ends with `## Checklist` (or `## Verify`),
-  `## Related references` (1–2 essential boundary links with reasons), and
-  `## Sources`, and has generic paired bad/good Go code under `## Bad to good`;
-  examples stay domain-neutral and compile-checkable. `popular-libraries.md` is
-  a compact router with `Read this when`, `Version`/Reviewed, `Hard rules`,
-  catalog route table, `Related references`, and `Sources`; `golang` catalog
-  entries stay compact tables with related links and sources.
-- Every reference is reachable directly from `SKILL.md` (flat layout); a task
-  loads one or two files, three only for a cross-layer review.
-- `golang` catalog entries are routed through the `popular-libraries.md`
-  catalog router; framework skills have no nested reference tree or `index.md`
-  router.
+  catalog entries and routers (`modern-go.md`, `popular-libraries.md`) use
+  1,500–3,500.
+- Every `golang` topic reference (except routers `modern-go.md` and
+  `popular-libraries.md`) and every `golang-echo` reference ends with
+  `## Checklist` (or `## Verify`), `## Related references` (1–2 essential
+  boundary links with reasons), and `## Sources`, and has generic paired
+  bad/good Go code under `## Bad to good`; examples stay domain-neutral and
+  compile-checkable. `popular-libraries.md` routes to the catalog; `modern-go.md`
+  routes to the five `modernize/*.md` topic files; `golang` catalog entries stay
+  compact tables with related links and sources.
+- Every top-level reference is reachable directly from `SKILL.md` (flat
+  layout); `modernize/*.md` files route through `modern-go.md`, and `catalog/`
+  through `popular-libraries.md`. A task loads one router + one topic (or one
+  primary reference), three only for a cross-layer review.
+- No other nested reference tree or `index.md` router; framework skills stay
+  flat and direct.
 - Relative links resolve; examples are short and compile-checkable; no `TODO`
   or placeholder content.
 - One source of truth: put the rule in the file that owns it and link from
@@ -131,6 +135,9 @@ supported.
 - Keep detailed package lists in `skills/golang/references/catalog/`; keep the
   catalog router in `popular-libraries.md` and policy/defaults in
   `ecosystem-packages.md`.
+- Keep modernization depth in `skills/golang/references/modernize/`; keep the
+  router in `modern-go.md` and verify external-only claims against official Go
+  docs before adding them.
 - Lint guidance targets golangci-lint v2 only: committed `.golangci.yml` with
   `version: "2"`; `default: standard` plus explicit high-signal linters; pinned
   binary; targeted exclusions/`//nolint` with reasons; no global disable of core
@@ -174,6 +181,9 @@ the Go 1.27 fixture:
 
 - Skill structure, `SKILL.md` frontmatter, reference contracts and character
   budgets, `## Related references`, bad/good code blocks, and routing coverage.
+- Modernization router/tree coverage: `modern-go.md` route table covers every
+  `modernize/*.md` topic, each topic has paired bad/good code, and relative
+  references resolve.
 - Relative links and anchors resolve; each skill installs and links alone.
 - No v4 Echo APIs outside the marked table in `SKILL.md`; no SSE/WebSocket
   content in `golang-echo`.

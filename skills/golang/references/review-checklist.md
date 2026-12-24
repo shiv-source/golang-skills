@@ -78,7 +78,7 @@ func (s *Service) User(ctx context.Context, id string) (*User, error) {
 
 ## Related references
 
-- Read `modern-go.md` for the Go 1.27 version gate and change table.
+- Read `modern-go.md` for the Go 1.27 version gate and modernization router.
 - Read `naming-conventions.md` for naming rules and call-site examples.
 
 ## Sources

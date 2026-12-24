@@ -23,13 +23,12 @@ depends_on:
 
 ## Summary
 
-- Keep the flat architecture: `skills/golang/SKILL.md` as the only router,
-  33 focused top-level references (including `interfaces.md`, `naming-conventions.md`,
-  `architecture.md`, `api-design.md`, `performance.md`, `auth-and-sessions.md`,
-  `os-and-files.md`, `networking.md`, `streaming-and-realtime.md`, `lint.md`,
-  and the compact `popular-libraries.md` catalog router), and six package-catalog
-  entries. No
-  tree index, no per-framework content, no Go 1.26 compatibility or fallback support.
+- Keep `skills/golang/SKILL.md` as the top-level router with 33 focused
+  top-level references (including the compact `modern-go.md` modernization router
+  and `popular-libraries.md` catalog router), five `modernize/` topic files, and
+  six package-catalog entries. `modern-go.md` routes to `modernize/`; no other
+  nested reference tree or per-framework content, and no Go 1.26 compatibility or
+  fallback support.
 - Rewrite every topic reference to a uniform contract: `Read this when`,
   `Version`, `Hard rules`, focused topic sections, `Bad to good` with paired
   generic `// Bad` and `// Good` Go code blocks, `Checklist` or `Verify`,
@@ -50,19 +49,22 @@ depends_on:
 - Add focused `interfaces.md` (interface design, method sets, embedding, type
   assertions, generics boundaries), `naming-conventions.md`, `architecture.md`,
   `api-design.md`, `performance.md`, `auth-and-sessions.md`, `os-and-files.md`,
-  `networking.md`, `streaming-and-realtime.md`, `lint.md`, and a compact
+  `networking.md`, `streaming-and-realtime.md`, `lint.md`, a compact
   `popular-libraries.md` catalog router (task → catalog file + standard-library
-  checkpoints), while retaining the six detailed catalog files.
+  checkpoints), and a routed `modernize/` tree (`modern-go.md` router + five
+  topic files) while retaining the six detailed catalog files.
 - Enforce one source of truth: naming lives in `naming-conventions.md`, dependency
   direction in `architecture.md`, public API/compatibility in `api-design.md`,
   file/process mechanics in `os-and-files.md`, auth/session policy in
   `auth-and-sessions.md`, optimization/PGO/GC in `performance.md`, raw sockets in
-  `networking.md`, streaming/realtime in `streaming-and-realtime.md`, and
-  golangci-lint configuration/workflow in `lint.md`.
+  `networking.md`, streaming/realtime in `streaming-and-realtime.md`,
+  golangci-lint configuration/workflow in `lint.md`, and version/API/tooling
+  modernization in `modernize/` through `modern-go.md`.
 - Enforce one canonical reference order everywhere and 1–2 related links per
   topic reference.
-- Keep budgets: `SKILL.md` 7,000–9,500 chars; topic references 3,500–9,000;
-  catalog router and catalog entries 1,500–3,500.
+- Keep budgets: `SKILL.md` 7,000–9,500 chars; top-level and `modernize/` topic
+  references 3,500–9,000; routers (`modern-go.md`, `popular-libraries.md`) and
+  catalog entries 1,500–3,500.
 
 ## Context and problem
 
@@ -114,7 +116,7 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
 
 ## Decisions
 
-1. **Architecture:** 33 flat topic references + 6 catalog entries; added `interfaces.md`, the nine focused references above, and the compact `popular-libraries.md` catalog router while keeping the six detailed catalog files.
+1. **Architecture:** 33 top-level references (including routers) + 5 `modernize/` topic files + 6 catalog entries; added `interfaces.md`, the nine focused references above, the compact `popular-libraries.md` catalog router, and the routed `modernize/` tree while keeping the six detailed catalog files.
 2. **Topic contract:** `Read this when` → `Version` → `Hard rules` → topic
    sections → `Bad to good` paired code blocks → `Checklist`/`Verify` →
    `Related references` → `Sources`.
@@ -123,8 +125,9 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
    examples. `popular-libraries.md` is the 1,500–3,500-char catalog router;
    the six catalog files stay the detailed lists and no package table is
    duplicated in the router.
-4. **Canonical order:**
-   `modern-go`, `style-and-design`, `naming-conventions`,
+4. **Canonical order:** `modern-go` stays first as the modernization router;
+   `modernize/` files are routed through it and are not listed in `SKILL.md`.
+   Order: `modern-go`, `style-and-design`, `naming-conventions`,
    `language-and-idioms`, `interfaces`, `design-patterns`, `architecture`,
    `api-design`, `dependency-injection`, `errors`, `context`, `concurrency`,
    `testing`, `benchmarking`, `performance`, `troubleshooting`, `security`,
@@ -154,12 +157,23 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
     from `style-and-design.md` to `architecture.md`; public API/compatibility
     rules consolidated in `api-design.md`; golangci-lint v2 config, linter
     selection, exclusions/nolint, and CI workflow consolidated in `lint.md`.
+11. **Modernize tree:** `modern-go.md` is a 1,500–3,500-char router to five
+    3,500–9,000-char topic files under `modernize/` (`go-1.27.md`,
+    `versions-1.21-1.26.md`, `deprecated-apis.md`, `tooling.md`, `workflow.md`).
+    External-only claims were verified against Go 1.27.x docs/source; conflicts
+    (pinned golangci-lint binary, deliberate JSON v1/v2 policy, `math/rand` not
+    deprecated as a package) follow official docs. No other nested tree.
 
 ## File map and ownership
 
 | Reference | Owns | Key 1.27 changes |
 | --- | --- | --- |
-| `modern-go.md` | Version gate, Go 1.27 language/tool/runtime/stdlib changes, outdated-to-current table, `go fix` | current 1.27.x PQC/FIPS/checksum summary, generic methods, promoted keys, inference, json/v2, uuid, mldsa, goroutineleak, HTTP/1 drain, simd experiment |
+| `modern-go.md` | 1,500–3,500-char router to `modernize/`; version gate and scope hard rules | router only; no duplicate tables/code |
+| `modernize/go-1.27.md` | Go 1.27 language/stdlib/runtime, PQC baseline, 1.27 old→new table, upgrade-risk checklist | generic methods, promoted keys, inference, URL/Values.Clone, big.Int.Divide, JSON v2, uuid, mldsa, goroutineleak, HTTP/1 drain |
+| `modernize/versions-1.21-1.26.md` | Version-by-version modernizations for Go 1.21–1.26 | range over int, rand/v2, cuts/iterators, Root/omitzero, t.Context/b.Loop, WaitGroup.Go, errors.AsType/new(expr) |
+| `modernize/deprecated-apis.md` | Deprecated/replaced packages and APIs with migration order | math/rand caveat, crypto/ecdh, reflect/runtime, cipher modes, stdlib crypto, UUID, TLS Rand |
+| `modernize/tooling.md` | `go fix`, `modernize` linter, `stdversion`, `go doc`, `go mod tidy`, tool directives, dependency updates | Go 1.27 analyzer list, coverage differences, pinned golangci-lint caveat |
+| `modernize/workflow.md` | Inline/full-scan modes, `.modernize` ignored suggestions, baselines, priority guide, PR staging | scope discipline and verification loop |
 | `style-and-design.md` | Functions, constructors, comments, package-level style; links naming/architecture | gofmt alignment note, 1.27 examples, one source of truth pointers |
 | `naming-conventions.md` | Package, identifier, initialism, receiver, getter, error, boolean, test naming | new focused reference; call-site naming rules |
 | `language-and-idioms.md` | Types, pointers, slices, maps, strings, generics, range | generic methods, promoted literal keys, generalized function inference, pointer-to-local clarity |
@@ -199,8 +213,9 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
 - **Entry point:** `skills/golang/SKILL.md`; description triggers ordinary Go,
   review, tests, stdlib HTTP, config, modules, package selection, safety.
 - **Compatibility:** Go 1.27.x only; below 1.27 is an upgrade recommendation.
-- **Loaded per task:** `SKILL.md` + one primary reference; one secondary only
-  for a named boundary, catalog routing/selection, or review deep dive.
+- **Loaded per task:** `SKILL.md` + one primary reference; modernization loads
+  `modern-go.md` + one `modernize/` file. One secondary only for a named
+  boundary, catalog routing/selection, or review deep dive.
 - **Examples:** generic, domain-neutral names; paired `// Bad`/`// Good`;
   compile-checkable in `.plans/fixtures/golang-v3/` where not marked partial.
 - **Verification:** no tracked gate script/CI; local manual Python checks plus
@@ -214,7 +229,9 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
   concurrency, synctest, JSON v1/v2 options/streaming, UUID, `os.Root`/
   `OpenInRoot`, HTTP server/client, streaming/ResponseController, networking
   (`netip`/timeouts), auth/session helpers, API/architecture examples, security/
-  PQC/TLS symbols, interfaces, and representative reference examples.
+  PQC/TLS symbols, interfaces, modernize examples (`range` over int, rand/v2,
+  CutPrefix/CutLast, SplitSeq, TypeFor, cmp.Or, maps/url clones, `big.Int.Divide`,
+  unique/weak), and representative reference examples.
   The documented golangci-lint v2 starter config passes
   `golangci-lint config verify`; `golangci-lint run` executes against the
   fixture and reports expected findings in its intentionally simple code.
@@ -222,9 +239,10 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
   `gofmt -l .` → no output (clean); `go vet ./...` → pass; `go test -count=1
   -race ./...` → pass (`ok example.com/golangv3`). Environment/toolchain
   details are recorded in the ignored `.plans/evidence-golang-v3.md`.
-- Manual checks: SKILL budget 7,000–9,500; references 3,500–9,000; catalogs
-  and catalog router 1,500–3,500; canonical order; required headings; 1–2 Related refs; paired
-  `// Bad`/`// Good` Go fences; relative links/anchors; no Go 1.26 compat
+- Manual checks: SKILL budget 7,000–9,500; top-level/`modernize/` references
+  3,500–9,000; routers/catalogs 1,500–3,500; modernize router covers all five
+  tree files in order; canonical order; required headings; 1–2 Related refs;
+  paired `// Bad`/`// Good` Go fences; relative links/anchors; no Go 1.26 compat
   guidance; no retired gate script references.
 - Fresh independent review against the research dossier; fix Critical/Important
   findings; rerun checks; commit focused changes.
@@ -235,6 +253,9 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
 - Added `lint.md` for golangci-lint v2 configuration and best practices, updated
   the canonical order/router/checklist, and verified the starter config with
   `golangci-lint config verify`.
+- Split modernization into `modern-go.md` router + `modernize/` tree, verified
+  external-only claims against Go 1.27.x docs/source, added fixture coverage, and
+  updated contracts/docs/ignored evidence.
 
 ## Risks
 
@@ -247,4 +268,6 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
 | PQC/FIPS facts age quickly | Cite current 1.27.x patch guidance + official blog; version line and sources |
 | Catalog versions rot | Refresh reviewed date; verify third-party versions; caveat always verify |
 | Lint tool/config drift | Pin golangci-lint v2, require `config verify`, reuse starter config, review `migrate` output |
+| Modernize tree/router drift | Keep five-file route table in `modern-go.md`; one contract per topic; check budgets/links/gofmt |
+| External modernize claims rot | Verify against official Go docs/source; record accepted/rejected claims; link owners instead of copying |
 | Agents load all references | Route table + one primary rule; no eager-load instructions |

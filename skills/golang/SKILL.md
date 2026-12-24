@@ -70,10 +70,11 @@ changed code against 1.27 without mass-rewriting old code.
 | Choose a dependency or popular library | `ecosystem-packages.md`, then `popular-libraries.md` (catalog router) → one `catalog/` file |
 | Review code | `review-checklist.md`, then at most one deep dive |
 
-Load one primary reference; add one secondary only for a boundary (language
-detail, catalog route/file, review deep dive), or a third only when a finding
-requires it. Read named sections, not whole files. Each topic reference has
-paired bad/good Go examples and 1–2 essential related links before Sources.
+Load one primary reference; modernization uses `modern-go.md` plus one
+`modernize/` file. Add one secondary only for a boundary (language detail,
+catalog route/file, review deep dive), or a third if a finding requires it.
+Read named sections, not whole files; topic references have paired bad/good Go
+examples and 1–2 essential related links.
 
 For Echo v5 or Cobra, use `golang-echo` or `golang-cobra`; this skill covers
 ordinary Go and stdlib HTTP.
@@ -132,7 +133,7 @@ ordinary Go and stdlib HTTP.
 
 ## Top outdated patterns
 
-Highest-risk rows; the full table and 1.27 feature list are in `modern-go.md`.
+Highest-risk rows; full tables live in `modernize/` via `modern-go.md`.
 
 | Do not write | Write in Go 1.27 |
 | --- | --- |

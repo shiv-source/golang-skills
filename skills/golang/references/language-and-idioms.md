@@ -216,7 +216,8 @@ Build with `go 1.27.x`. Generic methods and promoted literal keys need the
 
 ## Related references
 
-- Read `modern-go.md` for the full Go 1.27 change list and old-to-new table.
+- Read `modern-go.md` for the modernization router (Go 1.27 changes and
+  old-to-new tables).
 - Read `interfaces.md` for interface design, method sets, embedding, and assertions.
 
 ## Sources
