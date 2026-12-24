@@ -4,7 +4,7 @@
 
 Choosing an HTTP, API, or auth package for a Go 1.27 project.
 
-**Version:** Go 1.27.x; **Reviewed:** 2026-11-24.
+**Version:** Go 1.27.x; **Reviewed:** 2026-12-25.
 
 ## HTTP routing, middleware, clients
 
@@ -22,7 +22,6 @@ Choosing an HTTP, API, or auth package for a Go 1.27 project.
 | `github.com/sony/gobreaker` | Circuit breaker | Protect a failing dependency | Add only with a failure budget |
 | `github.com/rs/cors` | CORS middleware | Browser cross-origin access | Do not use `*` with credentials |
 | `github.com/unrolled/secure` | Security headers | A baseline header policy | Not a substitute for validation |
-| `github.com/justinas/alice` | Middleware chaining | Compose `http.Handler` middleware | Simple enough to write yourself |
 
 ## Validation and schemas
 
@@ -46,6 +45,11 @@ Choosing an HTTP, API, or auth package for a Go 1.27 project.
 | `github.com/go-jose/go-jose/v4` | JOSE/JWE/JWS | JOSE interoperability | Check the current major |
 | `github.com/casbin/casbin/v2` | Authorization policies | RBAC/ABAC | Policy storage |
 | `github.com/open-policy-agent/opa` | Policy engine | Central policy | Large runtime |
+
+## Related references
+
+- Read `security.md` for trust boundaries.
+- Read `ecosystem-packages.md` for dependency policy.
 
 ## Sources
 

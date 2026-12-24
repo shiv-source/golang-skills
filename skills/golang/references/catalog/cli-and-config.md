@@ -4,7 +4,7 @@
 
 Choosing a CLI or configuration package for a Go 1.27 project.
 
-**Version:** Go 1.27.x; **Reviewed:** 2026-11-24.
+**Version:** Go 1.27.x; **Reviewed:** 2026-12-25.
 
 ## CLI and terminal
 
@@ -32,6 +32,11 @@ Choosing a CLI or configuration package for a Go 1.27 project.
 | `github.com/pelletier/go-toml/v2` | TOML encoder/decoder | TOML with marshaling | Check the current major |
 | `go.yaml.in/yaml/v3` | YAML | YAML config | The maintained home of YAML v3; `gopkg.in/yaml.v3` is frozen |
 | `github.com/hashicorp/hcl/v2` | HCL | Terraform-style config | Large dependency |
+
+## Related references
+
+- Read `configuration.md` for typed config, precedence, and Viper.
+- Read `ecosystem-packages.md` for dependency policy.
 
 ## Sources
 

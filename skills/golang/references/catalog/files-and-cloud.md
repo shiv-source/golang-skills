@@ -4,7 +4,7 @@
 
 Choosing a file, archive, or cloud package for a Go 1.27 project.
 
-**Version:** Go 1.27.x; **Reviewed:** 2026-11-24.
+**Version:** Go 1.27.x; **Reviewed:** 2026-12-25.
 
 ## Files, archives, compression
 
@@ -29,6 +29,11 @@ Choosing a file, archive, or cloud package for a Go 1.27 project.
 | `github.com/slack-go/slack` | Slack API | Slack | Rate limits |
 | `github.com/google/go-github/v70` | GitHub API | GitHub | Check the current major |
 | `github.com/minio/minio-go/v7` | S3-compatible storage | S3/MinIO | Apache-2.0 SDK; verify the server license separately; presigned URL details |
+
+## Related references
+
+- Read `data-json-io.md` for bounded I/O, files, and paths.
+- Read `ecosystem-packages.md` for dependency policy.
 
 ## Sources
 

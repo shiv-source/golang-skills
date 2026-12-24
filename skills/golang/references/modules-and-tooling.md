@@ -5,12 +5,14 @@
 Creating a module, choosing a layout, changing dependencies, or modernizing a
 tree.
 
-**Version:** Go 1.27.x only.
+**Version:** Go 1.27.x only. Latest 1.27 patch researched: go1.27.5
+(2026-12-08).
 
 ## Hard rules
 
 - The `go` line is `1.27.x`; a `toolchain` line may be newer but grants no newer
-  language features.
+  language features. Use the latest 1.27 patch (1.27.5 today) for security/PQC
+  fixes.
 - Place packages by audience: `cmd/` for binaries, `internal/` for private code,
   `pkg/` only for genuinely reusable packages; no `pkg/util` or
   `internal/common`.
@@ -19,6 +21,8 @@ tree.
   every new indirect dependency.
 - Keep the tree `gofmt`-clean and `go vet`-clean; never hand-edit a generated
   file.
+- Run `go fix` on a clean branch, review the diff, and keep only changes that
+  pass tests.
 
 ## Versions
 
@@ -28,19 +32,21 @@ tree.
 module example.com/app
 
 go 1.27.0
-toolchain go1.27.3
+toolchain go1.27.5
 ```
 
-- `go` is the language version and the minimum toolchain. It must be `1.27.x`
-  for this skill.
-- `toolchain` suggests a specific toolchain. It may be newer than the `go`
-  line; it does not grant newer language features.
-- `GOTOOLCHAIN=auto` (the default) downloads a needed toolchain. Pin
+- `go` is the language version and minimum toolchain. It must be `1.27.x` for
+  this skill.
+- `toolchain` suggests a specific toolchain. It may be newer than the `go` line;
+  it does not grant newer language features.
+- `GOTOOLCHAIN=auto` (default) downloads a needed toolchain. Pin
   `GOTOOLCHAIN=local` in CI when downloads are not allowed.
 - `go mod init` writes the running toolchain's version. Inspect it and set the
   `go` line to `1.27.x` deliberately.
 - In a workspace, each module keeps its own `go` line. `go.work` does not raise
   a module's floor.
+- Go 1.27.5 verifies Ed25519 and ML-DSA-44 checksum-database signatures; update
+  local/CI toolchains that resolve new modules.
 
 ## Layout
 
@@ -79,14 +85,25 @@ Rules:
 
 ## `go fix`
 
-`go fix ./...` applies modernizers. Run it on a branch, read the diff, and keep
-it only when the tests pass.
+`go fix` applies modernizers from Go's analysis framework. Run it on a clean
+branch, preview with `-diff`, and keep only what passes tests:
+
+```bash
+go fix -diff ./...
+go tool fix help
+go fix -any ./...
+GOOS=linux GOARCH=amd64 go fix ./...
+```
 
 - Go 1.27 includes `atomictypes`, `embedlit`, `slicesbackward`, and
   `unsafefuncs`; the `waitgroup` analyzer is now `waitgroupgo`.
-- `go fix` does not replace a version check. It may produce a change that is
-  newer than the `go` line.
-- Do not run `go fix` on generated code.
+- Go 1.26 added the rewritten `go fix` and modernizers such as `newexpr`,
+  `forvar`, `mapsloop`, `minmax`, `rangeint`, and `stringscut`.
+- `go fix` skips generated files; fix the generator instead.
+- Run more than once until fixes reach a fixed point; semantic conflicts can
+  require manual cleanup.
+- `go fix` does not replace a version check. It may produce code too new for the
+  `go` line; verify with `go build` and `stdversion`.
 
 ## Vet
 
@@ -95,9 +112,10 @@ go vet ./...
 ```
 
 `go test` runs the `stdversion` vet check by default in Go 1.27. It reports a
-standard-library symbol that is too new for the `go` line. `go vet` also covers
-`printf`, `waitgroup`, `hostport`, and loop-variable mistakes. `waitgroupgo` is
-a `go fix` modernizer, not a vet analyzer.
+standard-library symbol too new for the `go` line. `go vet` also covers
+`printf` (including the 1.27 `%w` pointer check), `waitgroup`, `hostport`, and
+loop-variable mistakes. `waitgroupgo` is a `go fix` modernizer, not a vet
+analyzer.
 
 ## Formatting
 
@@ -107,6 +125,9 @@ go fmt ./...
 ```
 
 - Run `gofmt` before every commit. Do not hand-align.
+- Go 1.27 fixed `gofmt` column-alignment decisions across CPU architectures; a
+  small number of existing files may change whitespace. Review and separate
+  formatting-only diffs.
 - `goimports` is optional; keep imports grouped and sorted.
 - A formatting-only diff is noise in a review. Separate it from behavior.
 
@@ -117,44 +138,55 @@ go build ./...
 go build -trimpath -ldflags="-s -w" ./cmd/api
 ```
 
-- Use `//go:build linux` (not the old `// +build`) for build constraints.
-- Cross-compile with `GOOS` and `GOARCH`.
-- `CGO_ENABLED=0` gives a static binary when cgo is not needed.
-- `-trimpath` removes local paths from the binary.
+- Use `//go:build linux` (not old `// +build`) for constraints.
+- Cross-compile with `GOOS` and `GOARCH`. `CGO_ENABLED=0` gives a static binary
+  when cgo is not needed; `-trimpath` removes local paths.
 - Do not embed a version string without a source of truth; link it from the
   build or `debug.ReadBuildInfo`.
+- Go 1.27 requires macOS 13 Ventura+ on Darwin; linux/ppc64 uses ELFv2 ABI.
 
 ## Documentation
 
 ```bash
 go doc example.com/app/internal/order
 go doc example.com/pkg@v1.2.3   # Go 1.27
+go doc -ex example.com/pkg      # executable examples
 go list ./... | xargs -n1 go doc
 ```
 
 - Doc comment rules and examples are in `style-and-design.md#comments`.
 - Examples (`ExampleX`) are runnable tests; use them for public APIs.
 - `go doc` is the fast local view; pkg.go.dev is the published view.
+- `go doc ExampleX` prints example source along with comments.
 
-## Dependencies
+## Dependencies and workspaces
 
-Package selection, reputation, defaults, and the latest-compatible version rule
-live in `ecosystem-packages.md`. This section owns the module mechanics.
+Package selection, reputation, defaults, and latest-compatible-version policy
+live in `ecosystem-packages.md`. This section owns module mechanics.
 
 - `go get example.com/pkg@latest` then `go mod tidy`.
 - Go 1.27 `go mod tidy` merges duplicate `require` blocks into one direct and
-  one indirect block.
-- Read the diff of `go.mod` and `go.sum`; a new indirect dependency is still a
-  dependency.
-- Run `govulncheck ./...` when it is installed.
-- Use semantic import versioning for a v2+ module: `module example.com/pkg/v2`.
+  one indirect block for modules declaring `go 1.27+`.
+- Read `go.mod`/`go.sum` diffs; a new indirect dependency is still a dependency.
+- Run `govulncheck ./...` when installed.
+- Semantic import versioning for v2+: `module example.com/pkg/v2`.
 - Do not vendor unless the repository already vendors or the build needs it.
-- Use `replace` for a local or temporary override, and remove it before release.
-  Use `retract` to withdraw a bad published version.
-- `GOPRIVATE` and `GONOSUMDB` are for private modules; do not disable the
-  checksum database globally.
+- `replace` is for local/temporary overrides; remove before release. `retract`
+  withdraws a bad published version.
+- `GOPRIVATE`/`GONOSUMDB` are for private modules; do not disable the checksum
+  database globally.
+- `go.work` is for local multi-module development:
 
-## CI and supply chain
+```bash
+go work init ./app ./shared
+go work use ./tools
+go work sync
+```
+
+Do not commit `go.work` unless the repository already does; a workspace does not
+change a module's language version.
+
+## CI, supply chain, and generate
 
 ```bash
 go mod verify
@@ -167,42 +199,25 @@ govulncheck ./...
 ```
 
 - Pin GitHub Actions and tool versions; do not run an unpinned `latest`.
-- Run `go mod why` and `go mod graph` when a transitive dependency surprises you.
-- Record why a dependency exists. A license that is incompatible with the
-  product is a blocker; check it before adopting the package.
-- Keep the Go patch release current; a security fix is usually a patch upgrade.
-- Do not commit a `go.work` file unless the repository already does.
-
-## Workspaces
-
-`go.work` is for local multi-module development.
-
-```bash
-go work init ./app ./shared
-go work use ./tools
-go work sync
-```
-
-- Do not commit `go.work` unless the repository already does.
-- A workspace does not change a module's language version.
-- `go work sync` writes the workspace's requirements back to the modules.
-
-## Generate
-
-- Use `go generate` sparingly and pin the tool version.
-- Generated files carry `// Code generated ... DO NOT EDIT.`
-- Never edit a generated file; change the generator and regenerate.
-- Keep generated files out of the review diff when the repository's tooling
-  already checks them.
+- Run `go mod why` and `go mod graph` when a transitive dependency surprises.
+- Record why a dependency exists; check license before adopting it.
+- Keep the Go patch release current; security fixes are usually patch upgrades.
+- Use `go generate` sparingly and pin tool versions. Generated files carry
+  `// Code generated ... DO NOT EDIT.`; change the generator and regenerate.
 
 ## Bad to good
 
-| Bad | Good |
-| --- | --- |
-| A `go` line held back "for compatibility" | `go 1.27.0`, or an upgrade recommendation, not a compatibility patch |
-| `// +build linux` | `//go:build linux` |
-| `pkg/util` and `internal/common` | A package named for the domain concept |
-| Hand-editing a `// Code generated ... DO NOT EDIT.` file | Change the generator and regenerate |
+```go
+// Bad: legacy build tag and a hand-edited generated file.
+// +build linux
+package sample
+```
+
+```go
+// Good: modern build constraint; regenerate instead of editing generated code.
+//go:build linux
+package sample
+```
 
 ## Verify
 
@@ -215,10 +230,17 @@ go mod tidy
 git diff --exit-code go.mod go.sum
 ```
 
+## Related references
+
+- Read `modern-go.md` for Go 1.27 feature/version changes and `go fix` context.
+- Read `ecosystem-packages.md` for dependency selection and package defaults.
+
 ## Sources
 
 - [Go modules reference](https://go.dev/ref/mod)
 - [Organizing a Go module](https://go.dev/doc/modules/layout)
 - [Go toolchains](https://go.dev/doc/toolchain)
-- [`go fix`](https://go.dev/doc/go1.27)
 - [Go 1.27 release notes](https://go.dev/doc/go1.27)
+- [Go release history](https://go.dev/doc/devel/release)
+- [Using go fix to modernize Go code](https://go.dev/blog/gofix)
+- [Go, 256-bit ECC, and Post-Quantum Cryptography](https://go.dev/blog/go-256ecc-pqc)

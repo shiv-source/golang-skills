@@ -4,7 +4,7 @@
 
 Choosing a language, text, or runtime package for a Go 1.27 project.
 
-**Version:** Go 1.27.x; **Reviewed:** 2026-11-24.
+**Version:** Go 1.27.x; **Reviewed:** 2026-12-25.
 
 ## Serialization and encoding
 
@@ -51,6 +51,11 @@ Choosing a language, text, or runtime package for a Go 1.27 project.
 | `uuid` | UUIDs | IDs | Standard library in 1.27 |
 | `github.com/oklog/ulid/v2` | ULIDs | Sortable IDs | Not a UUID |
 | `github.com/golang-module/carbon/v2` | Date helpers | A team already uses Carbon | Check maintenance |
+
+## Related references
+
+- Read `language-and-idioms.md` for language and generic rules.
+- Read `data-json-io.md` for JSON, I/O, time, and UUID.
 
 ## Sources
 
