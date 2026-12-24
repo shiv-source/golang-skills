@@ -4,8 +4,8 @@
 
 Ordering or configuring Echo middleware: levels, CORS, CSRF, security headers,
 rate limits, request IDs, logging, body/timeout guards, or custom middleware.
-Policy: `../security.md#transport-headers-and-limits`; log schema:
-`../observability.md#logging`.
+Policy: `../go-baseline.md#transport-headers-and-limits`; log schema:
+`../go-baseline.md#logging`.
 
 **Version:** Go 1.27.x. Echo v5.4.7 (module `go 1.25.0`), verified from the tag
 on 2026-11-26.
@@ -56,7 +56,7 @@ func tagResponse(next echo.HandlerFunc) echo.HandlerFunc {
   1.27's `uuid.NewV7().String()`: time-sortable, RFC 9562, random,
   dependency-free. Never use `math/rand`.
 - It sets the response header only; no context value. Trust an inbound ID only
-  behind an overwriting proxy (`../observability.md#request-correlation`).
+  behind an overwriting proxy (`../go-baseline.md#request-correlation`).
   `RequestIDHandler` receives the final ID; use it to attach a logger; the
   header is the only storage otherwise.
 
@@ -104,7 +104,7 @@ e.Use(middleware.RequestIDWithConfig(middleware.RequestIDConfig{
   from `DefaultSecureConfig` and override, or set every header field.
 - HSTS is sent only when `HSTSMaxAge != 0` and `c.Scheme()` is `https`; a TLS
   proxy must make the scheme trusted. Set a CSP for HTML; policy is
-  `../security.md#transport-headers-and-limits`.
+  `../go-baseline.md#transport-headers-and-limits`.
 
 ## Rate limiting
 
@@ -123,7 +123,7 @@ e.Use(middleware.RequestIDWithConfig(middleware.RequestIDConfig{
 
 - Echo v5 does not ship a JWT middleware. Use a maintained v5 module or your
   own middleware: verify signature, algorithm allowlist, `iss`, `aud`, and
-  expiry; never accept `none`. Policy is `../security.md`.
+  expiry; never accept `none`. Policy is `../go-baseline.md#security`.
 - `BodyDump` copies request and response bodies, capped at 5 MB each by default;
   it can persist credentials, so keep it out of production.
 - `Context.JSONP` runs in the caller's page with the user's cookies. v5

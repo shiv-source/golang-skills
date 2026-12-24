@@ -4,8 +4,8 @@
 
 Building or changing a Cobra command tree: subcommands, `RunE`, flags,
 positional args, help, completion, version, exit codes, or CLI tests.
-Configuration precedence and validation are in `../configuration.md`; ordinary
-Go style is in `../style-and-design.md`.
+Configuration precedence and validation are in `../go-baseline.md#configuration`; ordinary
+Go style is in `../go-baseline.md#style-and-design`.
 
 **Version:** Go 1.27.x only. Cobra v1.10.2, verified against `pkg.go.dev` and the
 Cobra repository on 2026-11-25.
@@ -111,7 +111,7 @@ func newPushCommand() (*cobra.Command, error) {
   `MarkFlagsOneRequired` declare conflict rules instead of hand checks.
 - `cmd.Flags().Changed("addr")` separates "the user set it" from "the default
   applied". A config loader needs that distinction; the precedence order itself
-  lives in `../configuration.md`.
+  lives in `../go-baseline.md#configuration`.
 
 ## Args
 

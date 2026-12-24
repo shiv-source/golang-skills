@@ -59,44 +59,31 @@ boundary is owned by `style-and-design.md#scope`.
 18. **HTTP client.** A timeout, body close and drain, status checked before
     decoding, a bounded body, the caller's context, idempotent retries with a
     budget, and proxy safety.
-19. **Echo.** One `HTTPErrorHandler`, handlers return errors, `StartConfig` sets
-    timeouts and shutdown, binding and validation are typed, and handlers have
-    `httptest` coverage. Middleware order puts `Recover` first and cheap rejects
-    before auth; HEAD on a GET-only route is 405 unless `e.HEAD` or
-    `AutoHandleHEAD` is explicit; HEAD/204/304 write no body; proxy IP and
-    scheme trust only configured ranges; request IDs come from a trusted
-    overwrite or UUIDv7, never `math/rand`.
-20. **Database.** SQL uses context-aware calls, `rows.Close`/`rows.Err`, and
+19. **Database.** SQL uses context-aware calls, `rows.Close`/`rows.Err`, and
     parameters; `sql.ErrNoRows` maps to a domain error; the pool is sized; and
     migrations are immutable and locked.
-21. **Data.** JSON decoding is bounded and deliberate, `os.Root` confines user
+20. **Data.** JSON decoding is bounded and deliberate, `os.Root` confines user
     paths.
-22. **Safety.** Typed values over `any`, checked assertions, no `unsafe`
+21. **Safety.** Typed values over `any`, checked assertions, no `unsafe`
     without isolation, bounds and conversions checked, no slice/string
     retention leak.
-23. **Dependencies.** Standard library first; if it does not fit, a
+22. **Dependencies.** Standard library first; if it does not fit, a
     well-reputed, maintained package rather than a hand-rolled solution. The
     package is the latest stable release compatible with Go 1.27.x. New
     packages are justified, maintenance and license are checked, and
     `govulncheck` is clean.
-24. **Security.** TLS is not weakened, secrets are not logged, input is
+23. **Security.** TLS is not weakened, secrets are not logged, input is
     validated, and reachable vulnerabilities are fixed.
-25. **CLI.** Commands use `RunE` with `ExecuteContext`, `SilenceUsage` and
-    `SilenceErrors` are deliberate, flags are typed and correctly local or
-    persistent, positional args are validated, output goes through injected
-    writers, help/completion/version are generated, and `main` owns the exit
-    code.
-26. **Configuration.** One typed struct, documented precedence of flags over
+24. **Configuration.** One typed struct, documented precedence of flags over
     environment over file over defaults, validation after decoding, secrets
     outside the repository and redacted, and a missing optional file accepted.
-27. **Evidence.** Every command and its output are recorded. A claim without
+25. **Evidence.** Every command and its output are recorded. A claim without
     output is not evidence.
 
 ## Deep dives
 
 Load the checklist plus at most one deep dive from this table. Load a second
-only when a finding requires it. Each check has exactly one owning reference;
-the Echo tree map is navigation and adds one topic file, not a second deep dive.
+only when a finding requires it. Each check has exactly one owning reference.
 
 | Check | Reference |
 | --- | --- |
@@ -118,19 +105,13 @@ the Echo tree map is navigation and adds one topic file, not a second deep dive.
 | 16 Benchmarks | `benchmarking.md` |
 | 17 HTTP server | `http-services.md` |
 | 18 HTTP client | `http-operations.md` |
-| 19 Echo | `echo/index.md` + one topic (tree map) |
-| 19a Echo middleware order (owner file) | `echo/middleware.md` |
-| 19b Echo HEAD/204/304 (owner file) | `echo/responses-and-errors.md` |
-| 19c Echo proxy trust (owner file) | `echo/operations.md` |
-| 19d Echo request IDs (owner file) | `echo/middleware.md` |
-| 20 Database | `database.md` |
-| 21 Data | `data-json-io.md` |
-| 22 Safety | `safety.md` |
-| 23 Dependencies | `ecosystem-packages.md` |
-| 24 Security | `security.md` |
-| 25 CLI | `cobra/index.md` |
-| 26 Configuration | `configuration.md` |
-| 27 Evidence | `../SKILL.md#verify` |
+| 19 Database | `database.md` |
+| 20 Data | `data-json-io.md` |
+| 21 Safety | `safety.md` |
+| 22 Dependencies | `ecosystem-packages.md` |
+| 23 Security | `security.md` |
+| 24 Configuration | `configuration.md` |
+| 25 Evidence | `../SKILL.md#verify` |
 
 ## Output
 
@@ -179,7 +160,5 @@ site; name the call sites under one finding.
 - [`safety.md`](safety.md)
 - [`modules-and-tooling.md`](modules-and-tooling.md)
 - [`ecosystem-packages.md`](ecosystem-packages.md)
-- [`echo/index.md`](echo/index.md)
-- [`cobra/index.md`](cobra/index.md)
 - [Go Code Review Comments](https://go.dev/wiki/CodeReviewComments)
 - [Google Go Style](https://google.github.io/styleguide/go)

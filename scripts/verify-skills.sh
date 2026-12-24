@@ -7,16 +7,23 @@ fail() { printf 'verify: %s\n' "$*" >&2; exit 1; }
 
 # Golang reference shape. Bump these when a task adds or retires references.
 GOLANG_TOP_LEVEL=22
-GOLANG_LIBRARY_TREES=2
 
 # --- Structure ---------------------------------------------------------------
-test -f skills/golang/SKILL.md || fail "missing skills/golang/SKILL.md"
+for name in golang golang-echo golang-cobra; do
+  test -f "skills/$name/SKILL.md" || fail "missing skills/$name/SKILL.md"
+done
+test ! -e skills/golang/references/echo || fail "Echo tree must live in golang-echo"
+test ! -e skills/golang/references/cobra || fail "Cobra tree must live in golang-cobra"
 test "$(find skills/golang/references -maxdepth 1 -name '*.md' | wc -l | tr -d ' ')" = "$GOLANG_TOP_LEVEL" \
   || fail "golang must ship $GOLANG_TOP_LEVEL top-level references"
-test "$(find skills/golang/references -mindepth 2 -maxdepth 2 -name 'index.md' | wc -l | tr -d ' ')" = "$GOLANG_LIBRARY_TREES" \
-  || fail "golang must ship $GOLANG_LIBRARY_TREES library trees"
 test "$(ls skills/golang/references/catalog/*.md | wc -l | tr -d ' ')" = "6" \
   || fail "golang must ship 6 catalog files"
+test -f skills/golang-echo/references/go-baseline.md || fail "missing golang-echo go-baseline.md"
+test -f skills/golang-echo/references/echo/index.md || fail "missing Echo index"
+test -f skills/golang-cobra/references/go-baseline.md || fail "missing golang-cobra go-baseline.md"
+test -f skills/golang-cobra/references/cobra/index.md || fail "missing Cobra reference"
+cmp -s skills/golang-echo/references/go-baseline.md skills/golang-cobra/references/go-baseline.md \
+  || fail "go-baseline.md copies must match"
 
 # --- Routing -----------------------------------------------------------------
 for f in skills/*/SKILL.md; do
@@ -154,7 +161,7 @@ PY
 # --- Echo reference contract -------------------------------------------------
 python3 - <<'PY' || fail "echo reference contract"
 import pathlib, re, sys
-root = pathlib.Path('skills/golang/references/echo')
+root = pathlib.Path('skills/golang-echo/references/echo')
 files = sorted(root.glob('*.md')) if root.is_dir() else []
 req = [
     ('## Read this when', re.compile(r'^## Read this when\b')),
@@ -187,7 +194,7 @@ print(f'echo contract: ok ({len(files)} files)')
 PY
 
 # --- Echo tree shape and budgets ---------------------------------------------
-test "$(find skills/golang/references/echo -maxdepth 1 -name '*.md' | wc -l | tr -d ' ')" = "6" \
+test "$(find skills/golang-echo/references/echo -maxdepth 1 -name '*.md' | wc -l | tr -d ' ')" = "6" \
   || fail "echo tree must ship exactly 6 top-level files"
 
 while IFS= read -r f; do
@@ -198,15 +205,15 @@ while IFS= read -r f; do
   esac
   test "$n" -ge "$lo" || fail "echo reference too small: $f ($n)"
   test "$n" -le "$hi" || fail "echo reference too large: $f ($n)"
-done < <(find skills/golang/references/echo -maxdepth 1 -name '*.md' | sort)
+done < <(find skills/golang-echo/references/echo -maxdepth 1 -name '*.md' | sort)
 
-grep -q '^## Tests\b' skills/golang/references/echo/operations.md \
+grep -q '^## Tests\b' skills/golang-echo/references/echo/operations.md \
   || fail "echo operations.md must keep the ## Tests heading for operations.md#tests"
 
 # --- Echo v4 scan ------------------------------------------------------------
 python3 - <<'PY' || fail "echo v4 API outside the marked table"
 import pathlib, re, sys
-root = pathlib.Path('skills/golang/references/echo')
+root = pathlib.Path('skills/golang-echo/references/echo')
 patterns = [
     r'(^|[^*])echo\.Context([^A-Za-z]|$)',
     r'middleware\.Logger\b',
@@ -254,7 +261,7 @@ def headings(p):
     return {slug(m.group(1)) for m in re.finditer(r'^#{1,6}\s+(.*)$', body, re.M)}
 bad = []
 count = 0
-for p in sorted(pathlib.Path('skills/golang').rglob('*.md')):
+for p in sorted(pathlib.Path('skills').rglob('*.md')):
     body = re.sub(r'```.*?```', '', p.read_text(), flags=re.S)
     links = set(re.findall(r'`([^`\s]+\.md#[^`\s]+)`', body)
                 + re.findall(r'\]\(([^)\s]+\.md#[^)\s]+)\)', body))

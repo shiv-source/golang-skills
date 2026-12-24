@@ -148,7 +148,7 @@ e.StaticFS("/static", echo.MustSubFS(embedded, "dist"))
   `UseEscapedPathForMatching` is not a fix.
 - Confine the root, keep unescaping off, and decide access in the serving
   middleware; guards alone are not enough. Policy:
-  `../security.md#trust-boundaries-and-input`.
+  `../go-baseline.md#trust-boundaries-and-input`.
 
 ## Bad to good
 

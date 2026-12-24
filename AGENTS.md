@@ -5,13 +5,15 @@ skill's `SKILL.md`, the skill owns its domain; this file owns repository policy.
 
 ## Project Overview
 
-Reusable agent skill for Go 1.27.x, maintained as its own repository so the Go
-guidance, library trees, package catalog, and design records can evolve
+Reusable agent skills for Go 1.27.x, maintained as their own repository so Go
+guidance, framework skills, package catalog, and design records can evolve
 independently.
 
 | Skill | Owns | Shape |
 | --- | --- | --- |
-| `golang` | Go 1.27.x code, review, tests, services, CLI/config, packages | 22 top-level references, Echo v5 and Cobra library trees, plus a six-file package catalog |
+| `golang` | Ordinary Go 1.27 code, review, stdlib HTTP, configuration, packages | 22 top-level references and a six-file package catalog |
+| `golang-echo` | Echo v5 services, routing, requests, middleware, operations | Echo index + five topics and a Go baseline |
+| `golang-cobra` | Cobra CLIs, flags, args, completion, tests | Cobra reference and a Go baseline |
 
 - **Owner:** `shiv-source`. **License:** Apache 2.0 (`LICENSE`, `NOTICE`).
 - **Security:** read [SECURITY.md](SECURITY.md) before changing the trust model.
@@ -21,11 +23,15 @@ independently.
 ## Repo Map
 
 ```text
-skills/golang/SKILL.md                        # judgment layer and task router
-skills/golang/references/                     # depth, loaded on demand
-skills/golang/references/echo/                # index + five Echo v5 topics
-skills/golang/references/cobra/               # Cobra tree
+skills/golang/SKILL.md                        # core Go judgment layer
+skills/golang/references/                     # core depth, loaded on demand
 skills/golang/references/catalog/             # six-file package catalog
+skills/golang-echo/SKILL.md                   # Echo v5 judgment layer
+skills/golang-echo/references/echo/           # index + five Echo v5 topics
+skills/golang-echo/references/go-baseline.md  # self-contained Go floor
+skills/golang-cobra/SKILL.md                  # Cobra judgment layer
+skills/golang-cobra/references/cobra/         # Cobra reference
+skills/golang-cobra/references/go-baseline.md # self-contained Go floor
 docs/index.md                                 # documentation index
 docs/design/                                  # design records
 scripts/verify-skills.sh                      # tracked quality gate
@@ -88,6 +94,10 @@ be committed.
   added or upgraded. Do not opportunistically upgrade unrelated dependencies.
 - Keep package lists in `skills/golang/references/catalog/`; keep policy and
   defaults in `ecosystem-packages.md`.
+- Keep framework guidance in its dedicated skill: Echo in `skills/golang-echo`,
+  Cobra in `skills/golang-cobra`. Each split skill owns a copy of
+  `references/go-baseline.md`; update both when the shared Go floor changes, and
+  keep each skill installable alone.
 
 ### Docs and plans
 
@@ -109,7 +119,7 @@ A release-quality skill meets all seven gates:
 | Safety | Security rules, least privilege, no secrets, and untrusted input treated as data |
 | Evidence | Claims cite a path, command, SHA, or version and its observed result |
 | Lifecycle | A design record, owner, status, and replacement of stale guidance |
-| Portability | The skill installs and resolves every link alone, with no sibling dependency |
+| Portability | Each skill installs and resolves every link alone, with no sibling dependency |
 
 ## Verification
 

@@ -127,8 +127,8 @@ func withLogging(log *slog.Logger, next Handler) Handler {
 - Derive the context and pass it down; never use `context.Background()` in the
   middle of a request.
 - HTTP registration, order, and request IDs are in
-  `http-services.md#middleware`; Echo's `Pre`/`Use` is in
-  `echo/index.md`. A non-HTTP decorator keeps the wrapped signature.
+  `http-services.md#middleware`. A non-HTTP decorator keeps the wrapped
+  signature.
 
 ## Strategy
 

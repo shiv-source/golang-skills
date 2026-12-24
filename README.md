@@ -1,17 +1,17 @@
 # Golang Skills
 
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Skills: 1](https://img.shields.io/badge/skills-1-informational.svg)](#skill-catalog)
+[![Skills: 3](https://img.shields.io/badge/skills-3-informational.svg)](#skill-catalog)
 [![Agent Skills spec](https://img.shields.io/badge/spec-agent%20skills-6f42c1.svg)](https://agentskills.io)
 ![Node: 22.20+](https://img.shields.io/badge/node-%E2%89%A522.20-339933.svg)
 
-Reusable, version-gated Go agent skill for AI coding assistants. This project is
-the home of the `golang` skill, its Echo v5 and Cobra library trees, its package
-catalog, and the design records behind them.
+Reusable, version-gated Go agent skills for AI coding assistants. This project
+is the home of the `golang`, `golang-echo`, and `golang-cobra` skills, the
+package catalog, and the design records behind them.
 
-The skill is consumed directly from `skills/`, or installed into another project
-with the [Vercel Labs `skills`
-CLI](https://github.com/vercel-labs/skills). It follows the [Agent Skills
+The skills are consumed directly from `skills/`, or installed into another
+project with the [Vercel Labs `skills`
+CLI](https://github.com/vercel-labs/skills). They follow the [Agent Skills
 specification](https://agentskills.io), so the same `SKILL.md` works across
 OpenCode, Claude Code, Codex, Cursor, Gemini CLI, and the other agents the CLI
 supports.
@@ -31,25 +31,29 @@ supports.
 
 ## Overview
 
-The skill is a small, always-loaded judgment layer (`SKILL.md`) plus focused
+Each skill is a small, always-loaded judgment layer (`SKILL.md`) plus focused
 references that an agent loads only for the task at hand:
 
 | Principle | What it means in practice |
 | --- | --- |
-| Current by default | The skill is gated to Go 1.27.x; the module's `go` line is law |
+| Current by default | Every skill is gated to Go 1.27.x; the module's `go` line is law |
 | Context-efficient | `SKILL.md` carries the decision and the route; depth lives in references and loads on demand |
-| Self-contained | The skill owns its references and installs without a sibling skill |
+| Self-contained | Each skill owns its references and installs without a sibling skill |
 | Evidence-led | Guidance comes from official documentation, releases, and measured results, not model memory |
 | Production discipline | Security, error handling, concurrency safety, and verification are gates, not optional advice |
 
-The repository contains one skill. `golang` ships 22 top-level references, a
-six-file Echo v5 tree, a Cobra tree, and a six-file package catalog.
+The repository contains three skills. `golang` ships 22 top-level references and
+a six-file package catalog. `golang-echo` ships the six-file Echo v5 tree and a
+self-contained Go baseline. `golang-cobra` ships the Cobra reference and its own
+Go baseline copy.
 
 ## Skill catalog
 
 | Skill | Primary use | Supported baseline | Depth |
 | --- | --- | --- | --- |
-| [`golang`](skills/golang/SKILL.md) | Go code, review, refactoring, tests, benchmarks, services, CLI/config, layout, package selection | Go 1.27.x | 22 references, a six-file Echo v5 tree, a Cobra tree, and a package catalog |
+| [`golang`](skills/golang/SKILL.md) | Ordinary Go code, review, refactoring, tests, benchmarks, standard-library HTTP, configuration, layout, package selection | Go 1.27.x | 22 references and a six-file package catalog |
+| [`golang-echo`](skills/golang-echo/SKILL.md) | Echo v5 services: routing, binding, validation, responses, middleware, shutdown, TLS, proxies, tests | Go 1.27.x, Echo v5.4.7 | Echo index + five topics and a Go baseline |
+| [`golang-cobra`](skills/golang-cobra/SKILL.md) | Cobra CLIs: commands, subcommands, flags, args, completion, version, exit codes, tests | Go 1.27.x, Cobra v1.10.2 | Cobra reference and a Go baseline |
 
 ### Capability highlights
 
@@ -57,6 +61,15 @@ six-file Echo v5 tree, a Cobra tree, and a six-file package catalog.
 layout, consumer-side interfaces, type and memory safety, and
 standard-library-first choices. Defaults for new projects are Echo v5 for web,
 Cobra for CLI, and Viper for configuration.
+
+**Echo v5.** Dedicated Echo guidance for handlers, routing, DTO binding and
+validation, responses and errors, SSE, middleware, CORS/CSRF, graceful
+shutdown, TLS, proxy trust, and Echo tests. Loads the Echo index plus one topic,
+with a self-contained Go baseline.
+
+**Cobra.** Dedicated Cobra guidance for thin `main`, `RunE` commands, local and
+persistent flags, argument validation, injected writers, exit codes, generated
+help and completion, and command tests, with a self-contained Go baseline.
 
 ## Getting started
 
@@ -77,9 +90,19 @@ Run this from the consuming project:
 # List available skills without installing
 npx skills add shiv-source/golang-skills --list
 
-# Install the Go skill for OpenCode
+# Install the core Go skill for OpenCode
 npx skills add shiv-source/golang-skills \
   --skill golang \
+  -a opencode
+
+# Install the Echo v5 skill
+npx skills add shiv-source/golang-skills \
+  --skill golang-echo \
+  -a opencode
+
+# Install the Cobra skill
+npx skills add shiv-source/golang-skills \
+  --skill golang-cobra \
   -a opencode
 ```
 
@@ -89,7 +112,7 @@ when the filesystem does not support symlinks.
 ### Try before installing
 
 ```bash
-npx skills use shiv-source/golang-skills@golang --agent opencode
+npx skills use shiv-source/golang-skills@golang-echo --agent opencode
 ```
 
 ### Manage installed skills
@@ -115,26 +138,32 @@ agents](https://github.com/vercel-labs/skills/blob/main/docs/agents.md).
 
 ## Usage
 
-After installation, ask the agent to use the skill by name. The harness discovers
-the skill from its `SKILL.md` description.
+After installation, ask the agent to use a skill by name. The harness discovers
+each skill from its `SKILL.md` description.
 
 ```text
-Use the golang skill to review this service for Go 1.27 idioms and concurrency safety.
+Use the golang skill to review this package for Go 1.27 idioms and concurrency safety.
+Use the golang-echo skill to add request validation and timeout handling to this Echo v5 service.
+Use the golang-cobra skill to add a --verbose persistent flag to this Cobra CLI.
 ```
 
-The skill routes to one or two references for the current task. A library tree
+Each skill routes to one or two references for the current task. The Echo tree
 routes through its `index.md`: the task loads the index plus one topic, not the
 whole tree. Do not load the whole reference set; the route and the reference
-contract are in its `SKILL.md`.
+contract are in each skill's `SKILL.md`.
 
 ## Repository layout
 
 ```text
-skills/golang/SKILL.md                        # always-loaded judgment layer
-skills/golang/references/                     # depth, loaded on demand
-skills/golang/references/echo/                # index + five Echo v5 topics
-skills/golang/references/cobra/               # Cobra tree
+skills/golang/SKILL.md                        # core Go judgment layer
+skills/golang/references/                     # core depth, loaded on demand
 skills/golang/references/catalog/             # six-file package catalog
+skills/golang-echo/SKILL.md                   # Echo v5 judgment layer
+skills/golang-echo/references/echo/           # index + five Echo v5 topics
+skills/golang-echo/references/go-baseline.md  # self-contained Go floor
+skills/golang-cobra/SKILL.md                  # Cobra judgment layer
+skills/golang-cobra/references/cobra/         # Cobra reference
+skills/golang-cobra/references/go-baseline.md # self-contained Go floor
 docs/index.md                                 # documentation index
 docs/design/                                  # design records
 scripts/verify-skills.sh                      # tracked quality gate
@@ -147,7 +176,7 @@ The root `README.md` is the product overview. Design decisions live in
 
 ## Development
 
-Read [AGENTS.md](AGENTS.md) before changing the skill. It defines the directory
+Read [AGENTS.md](AGENTS.md) before changing a skill. It defines the directory
 and reference contracts, the Git workflow, and the verification commands.
 
 Before handing off a change:
@@ -163,7 +192,8 @@ rules, anchors, and Git hygiene. Go examples should compile with Go 1.27.
 Reference files stay within their character budgets: 3,500–9,000 characters per
 reference, 1,500–3,500 for a library tree's router `index.md` or catalog entry,
 3,500–7,500 for Echo tree topics, and 7,000–9,500 for `SKILL.md`. A tree subfile
-is reachable from `SKILL.md` through its tree index.
+is reachable from `SKILL.md` through its tree index. Each split skill keeps its
+own copy of `references/go-baseline.md`; update both when the Go floor changes.
 
 `.plans/`, `.superpowers/`, and `.playwright-mcp/` are local scratch and are
 never published.
@@ -187,10 +217,12 @@ least-privilege. Report vulnerabilities privately as described in
 
 ## Status
 
-Active. The `golang` skill is available with a design record and an installable
+Active. Three skills are available, each with a design record and an installable
 entry point:
 
 - [`golang`](skills/golang/SKILL.md) — [design record](docs/design/golang-skill-v2.md)
+- [`golang-echo`](skills/golang-echo/SKILL.md) — [design record](docs/design/split-library-skills.md)
+- [`golang-cobra`](skills/golang-cobra/SKILL.md) — [design record](docs/design/split-library-skills.md)
 
 The implementation plans and test evidence are kept locally and are not
 published.

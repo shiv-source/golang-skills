@@ -1,6 +1,6 @@
 ---
 name: golang
-description: Use when writing, reviewing, refactoring, testing, benchmarking, or upgrading Go code, building an HTTP service or client, building a CLI, loading configuration, choosing a Go package, designing packages and module layout, or checking type and memory safety in a Go 1.27.x project.
+description: Use when writing, reviewing, refactoring, testing, benchmarking, or upgrading ordinary Go 1.27 code, building a standard-library net/http service or client, loading configuration, choosing a Go package, designing packages and module layout, or checking type and memory safety in a Go 1.27.x project.
 ---
 
 # Go 1.27
@@ -49,10 +49,8 @@ mass-rewrite an old module as part of a review.
 | Benchmark, profile, or make a performance claim | `benchmarking.md` |
 | A hang, leak, deadlock, or slow path | `troubleshooting.md` |
 | Production logs, metrics, traces, or health checks | `observability.md` |
-| Build or review an Echo service | `references/echo/index.md` |
 | Build a standard-library HTTP service | `http-services.md` |
 | Build an HTTP client, or add auth, retries, pagination, or proxying | `http-operations.md` |
-| Build or change a Cobra CLI | `references/cobra/index.md` |
 | Load or validate configuration | `configuration.md` |
 | SQL, transactions, pools, migrations | `database.md` |
 | JSON, files, streams, UUID | `data-json-io.md` |
@@ -69,6 +67,9 @@ boundary: a language detail after a style decision, a catalog file after the
 dependency policy, or a deep dive after the checklist. For a review, load the
 checklist plus at most one deep dive; a second only when a finding requires it.
 Read named sections, not whole files.
+
+For an Echo v5 or Cobra task, use the dedicated `golang-echo` or `golang-cobra`
+skill instead; this skill covers ordinary Go and standard-library HTTP.
 
 ## Hard rules
 
@@ -114,7 +115,8 @@ Read named sections, not whole files.
   `ecosystem-packages.md#selection-checklist`.
 - New project defaults, when the repository has no existing choice: **Echo v5**
   for web, **Cobra** for CLI, **Viper** for configuration. Follow an existing
-  repository choice; never add a second framework for the same job. See
+  repository choice; never add a second framework for the same job. Framework
+  work belongs in the `golang-echo` and `golang-cobra` skills. See
   `ecosystem-packages.md#default-choices`.
 - For each package you add, upgrade, or are asked to evaluate, use the
   **latest stable release** compatible with the project's Go 1.27.x line. Do

@@ -177,7 +177,7 @@ func createOrder(w http.ResponseWriter, r *http.Request) {
   `security.md`.
 - Check cancellation and deadline before the generic 500; the caller's context,
   not the server, owns both conditions. The mapping is the same one in
-  `errors.md` and `echo/index.md`.
+  `errors.md`; Echo services belong to the `golang-echo` skill.
 - Decode into a concrete request type, not `map[string]any`.
 - Reject trailing JSON if the API requires one object: call `dec.Decode(&struct{}{})`
   and require `io.EOF`.

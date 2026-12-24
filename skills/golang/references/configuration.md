@@ -4,8 +4,8 @@
 
 Loading, validating, or changing application configuration: defaults,
 environment variables, files, flags, secrets, or a typed config struct. The
-Cobra command tree is in `cobra/index.md`; secret handling in code is
-in `security.md`.
+Cobra command trees are owned by the `golang-cobra` skill; secret handling in
+code is in `security.md`.
 
 **Version:** Go 1.27.x only. Viper v1.21.0, verified against `pkg.go.dev` on
 2026-11-25. Viper is optional; the standard library is enough for a small

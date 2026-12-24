@@ -92,9 +92,8 @@ Caveats:
   when you need struct validation.
 - These are defaults, not a mandate. A small library or a single handler may
   still be better on `net/http`.
-- Cobra patterns are in `cobra/index.md`; configuration loading and
-  Viper are in `configuration.md`. Echo patterns are in
-  `echo/index.md`.
+- Configuration loading and Viper are in `configuration.md`. Cobra and Echo
+  patterns belong to the `golang-cobra` and `golang-echo` skills.
 
 ## Standard library first
 

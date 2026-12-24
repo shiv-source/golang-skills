@@ -5,7 +5,7 @@
 Handling inbound data: binding path, query, and body into DTOs, validation, JSON
 decoding, form/multipart uploads, body limits, and 400/413/415. Response
 writing is `responses-and-errors.md`; input policy is
-`../security.md#trust-boundaries-and-input`.
+`../go-baseline.md#trust-boundaries-and-input`.
 
 **Version:** Go 1.27.x. Echo v5.4.7 (module `go 1.25.0`), verified from the tag
 on 2026-11-26.

@@ -3,9 +3,9 @@
 ## Read this when
 
 Starting or stopping an Echo service: `StartConfig`, server timeouts, TLS,
-graceful shutdown, trusted proxy address and scheme, or tests for a handler,
-router, or listener. Routing is `routing.md`; request logging is
-`middleware.md`; telemetry is `../observability.md`.
+graceful shutdown, trusted proxy address and scheme, or tests. Routing is
+`routing.md`; request logging is
+`middleware.md`; telemetry is `../go-baseline.md#observability`.
 
 **Version:** Go 1.27.x. Echo v5.4.7 (module `go 1.25.0`), verified from the tag
 on 2026-11-26.
@@ -91,7 +91,7 @@ err := cfg.StartTLS(ctx, e, "cert.pem", "key.pem")
   use `tls.NewListener`.
 - HSTS, secure cookies, and redirects depend on `c.Scheme`; a TLS proxy needs
   the decision below. Policy is
-  `../security.md#transport-headers-and-limits`.
+  `../go-baseline.md#transport-headers-and-limits`.
 
 ## Proxy address and scheme
 
@@ -169,7 +169,7 @@ if err := <-done; err != nil {
 ```
 
 - Never `time.Sleep` after starting; wait on the address channel. Run with
-  `-race`; general test design is `../testing.md#http-tests`.
+  `-race`; general test design is `../go-baseline.md#http-tests`.
 
 ## Bad to good
 

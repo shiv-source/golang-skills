@@ -4,7 +4,7 @@
 
 Writing responses or mapping failures: helpers, HEAD/204/304, hooks,
 streaming/SSE, `HTTPError`, cancellation, or problem details. Taxonomy is
-`../errors.md`.
+`../go-baseline.md#errors`.
 
 **Version:** Go 1.27.x. Echo v5.4.7 (module `go 1.25.0`), verified from the tag
 on 2026-11-26.

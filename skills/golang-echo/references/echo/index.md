@@ -38,10 +38,9 @@ Load this index plus **one** topic. A named boundary adds at most one owner file
 | Startup, timeouts, TLS, shutdown, proxies, Echo tests | `operations.md` |
 | One handler without a router | `operations.md#tests` |
 
-Boundaries: `../security.md#trust-boundaries-and-input` (policy, TLS, input,
-headers), `../errors.md` (taxonomy, `%w`), `../observability.md` (logs,
-metrics, traces), `../troubleshooting.md`, `../testing.md`,
-`../http-services.md#server`.
+Boundaries: `../go-baseline.md#trust-boundaries-and-input` (policy, TLS,
+input), `../go-baseline.md#errors`, `../go-baseline.md#observability`, and
+`../go-baseline.md#testing`.
 
 ## Bad to good
 

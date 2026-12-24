@@ -97,8 +97,9 @@ func (a *App) Close() error { return a.db.Close() }
 - Return a struct when the root produces more than one value. Keep the root in
   `cmd/<binary>/main.go` or one small `internal/app` package; `main` calls
   `run`, logs the error once, and exits non-zero.
-- A Cobra command uses `ExecuteContext` and builds from the root; see
-  `cobra/index.md`.
+- A CLI command passes a signal-aware context into its work function and
+  returns errors to `main`; Cobra command trees are owned by the
+  `golang-cobra` skill.
 
 ## Test fakes
 
