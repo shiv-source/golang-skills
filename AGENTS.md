@@ -11,7 +11,7 @@ independently.
 
 | Skill | Owns | Shape |
 | --- | --- | --- |
-| `golang` | Ordinary Go 1.27 code, review, stdlib HTTP, configuration, packages | 22 top-level references and a six-file package catalog |
+| `golang` | Ordinary Go 1.27 code, review, stdlib HTTP, configuration, packages | 24 top-level references and a six-file package catalog |
 | `golang-echo` | Echo v5 services, architecture, routing, requests, response envelopes/pagination, templates, cookies, middleware, redirects/Auto TLS/Gzip, operations, tests | Thirteen flat references; requires `golang` skill |
 | `golang-cobra` | Cobra CLIs, flags/Viper, completion/docs, CLI UX, tests | Five flat references; requires `golang` skill |
 
@@ -25,6 +25,8 @@ independently.
 ```text
 skills/golang/SKILL.md                        # core Go judgment layer
 skills/golang/references/                     # core depth, loaded on demand
+skills/golang/references/interfaces.md        # interface design, method sets, embedding
+skills/golang/references/popular-libraries.md # quick-pick library guide
 skills/golang/references/catalog/             # six-file package catalog
 skills/golang-echo/SKILL.md                   # Echo v5 judgment layer
 skills/golang-echo/references/architecture.md # app structure, DI, patterns
@@ -114,8 +116,9 @@ supported.
   trivial helper.
 - Use the latest stable release compatible with Go 1.27.x for a package being
   added or upgraded. Do not opportunistically upgrade unrelated dependencies.
-- Keep package lists in `skills/golang/references/catalog/`; keep policy and
-  defaults in `ecosystem-packages.md`.
+- Keep detailed package lists in `skills/golang/references/catalog/`; keep
+  quick-pick guidance in `popular-libraries.md` and policy/defaults in
+  `ecosystem-packages.md`.
 - Keep framework guidance in its dedicated skill: Echo in `skills/golang-echo`,
   Cobra in `skills/golang-cobra`. Both skills keep references flat directly
   under their `references/` directory (no nested directory or index) and name

@@ -108,7 +108,9 @@ Caveats:
 
 ## Catalog map
 
-Load only one category file after this policy reference; do not read all six.
+For quick-pick recommendations by category, read `popular-libraries.md`. For
+detailed lists, load only one catalog file after this policy reference; do not
+read all six.
 
 | Category | File |
 | --- | --- |
@@ -191,7 +193,7 @@ blocks the addition.
 ## Related references
 
 - Read `security.md` for supply-chain, trust-boundary, and vulnerability rules.
-- Read `modules-and-tooling.md` for module versioning and dependency mechanics.
+- Read `popular-libraries.md` for quick-pick library categories and caveats.
 
 ## Sources
 

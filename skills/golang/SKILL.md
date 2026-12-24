@@ -41,7 +41,8 @@ module as part of a review.
 | The code may be old, or the 1.27 idiom is unclear | `modern-go.md` |
 | Write ordinary Go; naming, functions, constructors, layout | `style-and-design.md` |
 | Types, pointers, slices, maps, strings, generics, range | `language-and-idioms.md` |
-| Choose a design or pattern; interfaces, options, worker pools | `design-patterns.md` |
+| Interfaces, method sets, embedding, type assertions, consumer seams | `interfaces.md` |
+| Choose a design or pattern; composition, options, worker pools | `design-patterns.md` |
 | Wire dependencies; composition root, fakes, Fx/Wire | `dependency-injection.md` |
 | Return, wrap, inspect, or map an error | `errors.md` |
 | Accept, pass, cancel, or time out a context | `context.md` |
@@ -58,18 +59,18 @@ module as part of a review.
 | Build an HTTP client, retries, pagination, proxies, TLS client | `http-operations.md` |
 | Production logs, metrics, traces, health checks, alerts | `observability.md` |
 | Create a module, layout, tooling, `go fix`, build/CI | `modules-and-tooling.md` |
-| Choose a dependency or replace an abandoned one | `ecosystem-packages.md`, then one `catalog/` file |
+| Choose a dependency or popular library | `ecosystem-packages.md`, then `popular-libraries.md` (quick picks) or one `catalog/` file (detailed) |
 | Review code | `review-checklist.md`, then at most one deep dive |
 
-Load one primary reference. Add one secondary only when the task crosses a
-boundary: a language detail after a style decision, a catalog file after the
-dependency policy, or a deep dive after the checklist. For a review, load the
-checklist plus at most one deep dive; a second only when a finding requires it.
-Read named sections, not whole files. Each topic reference has paired bad/good
-Go examples and 1–2 essential related links before its Sources.
+Load one primary reference. Add one secondary only for a boundary: a language
+detail after a style decision, a popular-libraries quick pick or catalog file
+after dependency policy, or a deep dive after the checklist. For a review, load
+the checklist plus at most one deep dive; a second only when a finding requires
+it. Read named sections, not whole files. Each topic reference has paired
+bad/good Go examples and 1–2 essential related links before Sources.
 
-For an Echo v5 or Cobra task, use the dedicated `golang-echo` or `golang-cobra`
-skill instead; this skill covers ordinary Go and standard-library HTTP.
+For Echo v5 or Cobra, use `golang-echo` or `golang-cobra`; this skill covers
+ordinary Go and stdlib HTTP.
 
 ## Hard rules
 
@@ -80,8 +81,8 @@ skill instead; this skill covers ordinary Go and standard-library HTTP.
   boolean mode flags. See `style-and-design.md#functions-and-modularity`.
 - Packages are cohesive and placed by audience: `cmd/`, `internal/`, `pkg/` only
   for reusable packages. No `pkg/util`. See `modules-and-tooling.md#layout`.
-- Interfaces are consumer-side, small, and justified by a real seam or second
-  implementation. See `design-patterns.md#interfaces`.
+- Interfaces are consumer-side, small, and based on a real seam or second
+  implementation. See `interfaces.md`.
 - Names follow Go: MixedCaps, consistent initialisms (`URL`, `ID`, `HTTP`), short
   consistent receivers, no `Get` prefix, no stutter, lowercase error strings.
   Constructors validate; zero values are useful where possible. See
@@ -94,9 +95,9 @@ skill instead; this skill covers ordinary Go and standard-library HTTP.
 - Every goroutine has cancellation and a wait path. Close channels from the
   sender; do not hold a lock across I/O; `WaitGroup.Go` functions must not panic.
   See `concurrency.md`.
-- Every server sets read, write, idle, and header timeouts/caps and bounds
-  bodies; every client has a timeout and a bounded response. See
-  `http-services.md` and `http-operations.md`.
+- Servers set read, write, idle, and header timeouts/caps and bound bodies;
+  clients set timeouts and bound responses. See `http-services.md` and
+  `http-operations.md`.
 - Close HTTP response bodies. Go 1.27 automatically drains unread HTTP/1 bodies
   (50 ms/256 KB); do not add manual drain loops. See `http-operations.md`.
 - Prefer typed values over `any`; use comma-ok assertions. No `unsafe` without

@@ -39,10 +39,10 @@ Before handing off code or a review.
 5. **Design and functions.** Magic values named, functions do one thing,
    constructors validate, zero values useful, dependencies point inward.
    Boolean mode flags and long parameter lists are findings.
-6. **Interfaces and patterns.** Consumer-side small interfaces justified by a
-   seam; composition over inheritance; options optional; middleware calls
-   `next` once; strategy chosen once; worker pool bounded, canceled, waited,
-   with explicit panic policy.
+6. **Interfaces and patterns.** Consumer-side small interfaces; composition
+   over inheritance; optional options; middleware calls `next` once; strategy
+   chosen once; bounded, canceled, waited worker pool; panic and interface method
+   sets checked.
 7. **Dependency injection.** Constructors take dependencies, one composition
    root wires the graph, resources have one owner and close in reverse order,
    no context dependency lookup or package global.
@@ -113,7 +113,7 @@ links mark boundary checks.
 | 3 Naming and comments | `style-and-design.md#naming` |
 | 4 Language and idioms | `language-and-idioms.md` |
 | 5 Design and functions | `style-and-design.md` |
-| 6 Interfaces and patterns | `design-patterns.md` |
+| 6 Interfaces and patterns | `interfaces.md`, `design-patterns.md` |
 | 7 Dependency injection | `dependency-injection.md` |
 | 8 Errors | `errors.md` |
 | 9 Context | `context.md` |

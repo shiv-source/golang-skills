@@ -62,7 +62,7 @@ func (s *UserService) Name(ctx context.Context, id string) (string, error) {
 - Do not construct a dependency inside a method or a handler; pass it in.
 - Do not store a context in the struct; it is per call (`context.md`).
 - Take the narrow interface when the consumer needs a seam
-  (`design-patterns.md#interfaces`); the adapter and the `*sql.DB` pool stay in
+  (`interfaces.md`); the adapter and the `*sql.DB` pool stay in
   their own package (`database.md`).
 
 ## Composition root
@@ -218,7 +218,7 @@ func (f fakeStore) User(context.Context, string) (*User, error) { return f.user,
 
 ## Related references
 
-- Read `design-patterns.md` for interfaces, options, and composition.
+- Read `interfaces.md` for interface seams, method sets, and fakes.
 - Read `testing.md` for fakes, test doubles, and test organization.
 
 ## Sources

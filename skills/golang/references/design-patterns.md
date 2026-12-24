@@ -10,11 +10,8 @@ be speculative.
 
 ## Hard rules
 
-- Define an interface in the consuming package, with only the methods that
-  consumer calls; justify it with a second implementation or a real test seam.
-  No preemptive abstraction.
-- Compose with named fields and small interfaces. Embed only when the whole
-  method set is the API you want to expose.
+- Prefer composition with named fields and small interfaces over inheritance or
+  broad embedding. Interface design and method sets live in `interfaces.md`.
 - Functional options are for genuinely optional, cross-cutting settings;
   required settings belong in a configuration struct.
 - Middleware and decorators call the next layer once, preserve the context, and
@@ -24,35 +21,6 @@ be speculative.
 - Constructor validation, naming, and dependency direction are in
   `style-and-design.md`; wiring is in `dependency-injection.md`; concurrency
   mechanics are in `concurrency.md`.
-
-## Interfaces
-
-The consumer declares what it needs, so the implementation stays replaceable
-without the consumer importing its package.
-
-```go
-type userStore interface {
-	User(ctx context.Context, id string) (*User, error)
-}
-
-type Service struct {
-	store userStore
-}
-
-func NewService(store userStore) *Service {
-	return &Service{store: store}
-}
-```
-
-- Keep it unexported unless another package must implement or name it.
-- A producer-side `UserService` with four methods assumes every caller needs all
-  four. Add a method when a caller needs it.
-- Small interfaces compose: `io.ReadCloser` is `io.Reader` plus `io.Closer`.
-  Do not define an interface only for a mock; a hand-written fake is smaller
-  (`dependency-injection.md#test-fakes`).
-- Two implementations that differ only in data do not prove an interface is
-  needed. Do not add an interface for a single implementation without a real
-  seam or second implementation.
 
 ## Composition
 
@@ -69,7 +37,7 @@ type Server struct {
   embedded `*slog.Logger` leaks the whole logger API; a field uses one method.
   Do not embed a concrete client or database handle to promote its methods.
 - Compose a large interface from small ones; do not copy their method lists.
-  Embedding mechanics are in `language-and-idioms.md#embedding`.
+  Method-set and embedding mechanics are in `interfaces.md`.
 
 ## Functional options
 
@@ -211,7 +179,8 @@ func Process(ctx context.Context, jobs <-chan Job, limit int) error {
 
 ## Anti-patterns
 
-- Interface per concrete type: stay concrete until a consumer needs a seam.
+- Interface per concrete type: stay concrete until a consumer needs a seam; see
+  `interfaces.md`.
 - `AbstractFactory`, `Builder`, or `Singleton` from another language: use a
   constructor, config struct, or package value.
 - Options for required fields, middleware calling `next` twice, or an unbounded
@@ -220,47 +189,53 @@ func Process(ctx context.Context, jobs <-chan Job, limit int) error {
 ## Bad to good
 
 ```go
-// Bad: producer-side interface for a single implementation and a package global.
-type UserService interface {
-	GetUser(ctx context.Context, id string) (*User, error)
-	DeleteUser(ctx context.Context, id string) error
+// Bad: options represent required settings and can create invalid states.
+type Client struct {
+	addr    string
+	timeout time.Duration
 }
 
-var DB *sql.DB
+type Option func(*Client)
 
-func (s *Service) Handle(ctx context.Context, id string) (*User, error) {
-	return DB.QueryRowContext(ctx, "SELECT ...").Scan(&id)
+func WithAddr(addr string) Option    { return func(c *Client) { c.addr = addr } }
+func WithTimeout(d time.Duration) Option { return func(c *Client) { c.timeout = d } }
+
+func NewClient(opts ...Option) *Client {
+	c := &Client{}
+	for _, opt := range opts {
+		opt(c)
+	}
+	return c
 }
 ```
 
 ```go
-// Good: consumer-owned narrow interface, explicit dependency, composition.
-type userGetter interface {
-	User(ctx context.Context, id string) (*User, error)
+// Good: required settings are a validated config struct; options stay optional.
+type Config struct {
+	Addr    string
+	Timeout time.Duration
 }
 
-type Handler struct {
-	store userGetter
-	log   *slog.Logger
+type Client struct {
+	addr    string
+	timeout time.Duration
 }
 
-func NewHandler(store userGetter, log *slog.Logger) *Handler {
-	return &Handler{store: store, log: log}
-}
-
-func (h *Handler) User(ctx context.Context, id string) (*User, error) {
-	u, err := h.store.User(ctx, id)
-	if err != nil {
-		return nil, fmt.Errorf("get user %q: %w", id, err)
+func NewClient(cfg Config) (*Client, error) {
+	if cfg.Addr == "" {
+		return nil, errors.New("addr is required")
 	}
-	return u, nil
+	if cfg.Timeout <= 0 {
+		return nil, errors.New("timeout must be positive")
+	}
+	return &Client{addr: cfg.Addr, timeout: cfg.Timeout}, nil
 }
 ```
 
 ## Checklist
 
-- [ ] Every interface is declared by its consumer, used by at least one caller,
-      and backed by a real seam or second implementation.
+- [ ] Composition and named fields keep dependencies focused; interfaces are
+      consumer-side and small (`interfaces.md`).
 - [ ] Options are optional, side-effect free, and validated once.
 - [ ] Middleware calls the next handler once; the strategy is chosen once.
 - [ ] The worker pool is bounded, canceled, and waited on; panic handling is
@@ -269,7 +244,7 @@ func (h *Handler) User(ctx context.Context, id string) (*User, error) {
 
 ## Related references
 
-- Read `style-and-design.md` for naming, constructors, and package boundaries.
+- Read `interfaces.md` for interface design, method sets, and embedding.
 - Read `concurrency.md` for goroutine ownership, pools, and cancellation.
 
 ## Sources

@@ -164,7 +164,7 @@ Rules:
   constructor unless that is the type's explicit job. Prefer an explicit
   `Start`/`Open` with a context.
 - Return concrete types from constructors. Let the caller decide which
-  interface it needs; interface design is in `design-patterns.md#interfaces`.
+  interface it needs; interface design is in `interfaces.md`.
 
 ## Dependencies
 
@@ -247,8 +247,8 @@ go test -race ./...
 
 ## Related references
 
-- Read `design-patterns.md` for interfaces, options, and composition.
-- Read `modules-and-tooling.md` for package layout and module tooling.
+- Read `interfaces.md` for interface design, method sets, and embedding.
+- Read `design-patterns.md` for composition, options, and patterns.
 
 ## Sources
 

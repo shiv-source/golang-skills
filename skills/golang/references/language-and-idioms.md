@@ -3,7 +3,8 @@
 ## Read this when
 
 Writing ordinary Go code: types, receivers, slices, maps, strings, generics,
-assertions, embedding, or range loops.
+range loops, and core language mechanics. Interface method sets, embedding, and
+type assertions live in `interfaces.md`.
 
 **Version:** Go 1.27.x only. Generic methods, promoted fields in struct
 literals, and generalized function type inference require Go 1.27.
@@ -17,8 +18,8 @@ literals, and generalized function type inference require Go 1.27.
 - A nil map is safe to read and panics on write; initialize it before storing.
 - Constrain a type parameter with the smallest interface that supports the
   operations; prefer a concrete type or a small interface when it is clearer.
-- Use the comma-ok assertion on input you did not construct; a bare assertion
-  panics.
+- Use comma-ok assertions and type switches on input you did not construct; see
+  `interfaces.md`.
 
 ## Values and pointers
 
@@ -168,28 +169,6 @@ var f IntFormatter = Format
   loop is still shared. Use `defer func() { ... }()` to read a named return or
   a variable that changes later.
 
-## Type assertions and switches
-
-Use the comma-ok form. A bare assertion panics on the wrong type.
-
-```go
-s, ok := v.(string)
-if !ok {
-	return fmt.Errorf("want string, got %T", v)
-}
-```
-
-- Prefer a type switch when there are several cases. For errors, use
-  `errors.AsType[T]`; do not assert an error to a concrete type by hand.
-- `any` is an alias for `interface{}`. Use `any` at a boundary and convert to a
-  concrete type immediately; do not build an internal model out of `map[string]any`.
-
-## Embedding
-
-Embed to promote behavior, not to inherit data. Keep embedding shallow; an
-embedded type's methods become methods of the outer type, so prefer a named
-field when the outer type does not want the full method set.
-
 ## Range
 
 Go creates a new loop variable per iteration; do not copy the variable (`x :=
@@ -210,8 +189,6 @@ func processItems(items []string, use func(string)) {
 }
 
 func head(b []byte) []byte { return b[:10] }
-
-func asString(value any) string { return value.(string) }
 ```
 
 ```go
@@ -223,14 +200,6 @@ func processItems(items []string, use func(string)) {
 }
 
 func head(b []byte) []byte { return bytes.Clone(b[:10]) }
-
-func asString(value any) (string, error) {
-	s, ok := value.(string)
-	if !ok {
-		return "", fmt.Errorf("want string, got %T", value)
-	}
-	return s, nil
-}
 ```
 
 ## Verify
@@ -248,7 +217,7 @@ Build with `go 1.27.x`. Generic methods and promoted literal keys need the
 ## Related references
 
 - Read `modern-go.md` for the full Go 1.27 change list and old-to-new table.
-- Read `style-and-design.md` for naming, functions, and package boundaries.
+- Read `interfaces.md` for interface design, method sets, embedding, and assertions.
 
 ## Sources
 

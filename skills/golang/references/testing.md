@@ -164,7 +164,7 @@ func TestWorkerTimeout(t *testing.T) {
   deliberately. Review the golden diff; never update it only to make the test
   pass.
 - Define interfaces at the consumer, small and justified by a real need
-  (`design-patterns.md#interfaces`).
+  (`interfaces.md`).
 - Prefer a small fake over a generated mock. A fake returns the behavior the
   test needs; a mock records calls. Do not mock a type you own; assert on call
   counts or order only when the interaction is the behavior under test.
