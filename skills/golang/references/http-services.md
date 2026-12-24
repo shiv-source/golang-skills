@@ -3,11 +3,14 @@
 ## Read this when
 
 Building or reviewing a `net/http` service: routing, handlers, middleware,
-request limits, shutdown, or handler tests. Framework and package selection is
-in `ecosystem-packages.md`; a framework's own reference owns its APIs. Outbound
-clients are in `http-operations.md`.
+request limits, shutdown, cross-origin protection, or handler tests. Framework
+and package selection is in `ecosystem-packages.md`; a framework's own reference
+owns its APIs. Outbound clients: `http-operations.md`; streaming:
+`streaming-and-realtime.md`.
 
-**Version:** Go 1.27.x only.
+**Version:** Go 1.27.x. `http.CrossOriginProtection` is Go 1.25+;
+`http.Server.MaxHeaderValueCount`, HTTP/2 priority handling, and
+`httptest.NewTestServer` are Go 1.27.
 
 ## Hard rules
 
@@ -18,11 +21,11 @@ clients are in `http-operations.md`.
 - Bound every request body with `http.MaxBytesReader` before decoding.
 - Decode into a concrete request type, validate, then call the service; never
   `map[string]any`.
-- Return one stable JSON error shape. Log internal detail; never return it.
+- Return one stable JSON error shape; log detail, never return it.
 - A canceled request is not a 500: map `context.Canceled` to 499 and a deadline
   to 504 before the generic 500, matching `errors.md`.
 - Shut down from a signal-aware context with `Shutdown` and a bounded timeout.
-- TLS, certificate verification, and header policy belong to `security.md`.
+- TLS/PQC and header policy belong to `security.md`.
 
 ## Routing
 
@@ -36,14 +39,13 @@ mux.HandleFunc("GET /files/{path...}", serveFile)
 mux.HandleFunc("GET /healthz", health)
 ```
 
-- A method in the pattern restricts the handler: `"POST /orders"`.
-- `{id}` matches one path segment; read it with `r.PathValue("id")`.
-- `{path...}` matches the rest of the path and must be last.
-- `{$}` matches the end of the URL, so `/exact/{$}` matches `/exact/` and
+- A method in the pattern restricts the handler: `"POST /orders"`. `{id}`
+  matches one segment; read with `r.PathValue("id")`. `{path...}` matches the
+  rest and must be last. `{$}` matches the end: `/exact/{$}` matches `/exact/`,
   `/{$}` matches only `/`.
-- Registering `"GET"` also registers `"HEAD"`.
-- The more specific pattern wins; registration order does not matter.
-- Conflicting patterns panic at registration time; test the mux at startup.
+- Registering `"GET"` also registers `"HEAD"`. More specific pattern wins;
+  registration order does not matter. Conflicts panic at registration time;
+  test the mux at startup.
 
 ## Server
 
@@ -60,21 +62,22 @@ srv := &http.Server{
 	WriteTimeout:        10 * time.Second,
 	IdleTimeout:         60 * time.Second,
 	MaxHeaderBytes:      1 << 20,
-	MaxHeaderValueCount: maxHeaderValues, // Go 1.27
+	MaxHeaderValueCount: maxHeaderValues, // Go 1.27; zero -> default 500
 	BaseContext: func(net.Listener) context.Context {
 		return appCtx // process lifetime, not canceled before Shutdown completes
 	},
 }
 ```
 
-- `ReadHeaderTimeout` protects against slow-header attacks.
-- `ReadTimeout` and `WriteTimeout` bound the whole request.
-- `IdleTimeout` bounds keep-alive connections.
-- `MaxHeaderBytes` and `MaxHeaderValueCount` are the header caps; choose their
-  values with `security.md`.
-- TLS defaults, certificate verification, and header policy are owned by
-  `security.md`; pass a configured TLS listener to `Serve`.
-- Do not use `http.ListenAndServe` in production; it has no timeouts.
+- `ReadHeaderTimeout` protects against slow headers; `ReadTimeout`/`WriteTimeout`
+  bound requests; `IdleTimeout` bounds keep-alive.
+- `MaxHeaderBytes` (default 1 MiB) and `MaxHeaderValueCount` (1.27, default 500)
+  cap headers (`security.md`).
+- HTTP/2 honors RFC 9218 client priority by default; set `DisableClientPriority`
+  only for a measured old round-robin requirement.
+- For streaming, flushing, hijacking, or response deadlines, use
+  `http.NewResponseController(w)`; check its error instead of asserting optional
+  interfaces. Never use `http.ListenAndServe` in production (no timeouts).
 
 Graceful shutdown:
 
@@ -98,6 +101,20 @@ defer cancel()
 if err := srv.Shutdown(shutdownCtx); err != nil {
 	slog.Error("shutdown", "err", err)
 }
+```
+
+## Cross-origin protection
+
+`http.CrossOriginProtection` rejects unsafe cross-origin browser requests using
+Fetch metadata and Origin/Host comparison. It is not a CSRF-token replacement
+for non-browser clients or state-changing GETs; keep safe-method semantics.
+
+```go
+protection := http.NewCrossOriginProtection()
+if err := protection.AddTrustedOrigin("https://app.example.com"); err != nil {
+	return err
+}
+handler = protection.Handler(handler)
 ```
 
 ## Middleware
@@ -129,12 +146,10 @@ func withRequestID(next http.Handler) http.Handler {
 }
 ```
 
-- Keep middleware small and composable.
-- Order matters: recovery outermost, then request ID, logging, auth, body
-  limit, handler.
-- Do not log a request body or an authorization header; secret handling and
-  redaction are in `security.md`.
-- Use `slog` with the request context.
+- Keep middleware small and composable. Order: recovery outermost, then request
+  ID, logging, cross-origin protection/auth, body limit, handler.
+- Do not log request bodies or authorization headers; secret handling and
+  redaction are in `security.md`. Use `slog` with the request context.
 
 ## Requests and responses
 
@@ -173,38 +188,69 @@ func createOrder(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-- Bound the body with `http.MaxBytesReader`; input-limit policy is in
-  `security.md`.
-- Check cancellation and deadline before the generic 500; the caller's context,
-  not the server, owns both conditions. The mapping is the same one in
-  `errors.md`; Echo services belong to the `golang-echo` skill.
-- Decode into a concrete request type, not `map[string]any`.
-- Reject trailing JSON if the API requires one object: call `dec.Decode(&struct{}{})`
-  and require `io.EOF`.
-- Validate before calling the service.
-- Return a stable JSON error shape; do not expose internal error text.
-- Set `Content-Type` before writing the body.
-- Close the request body in a client; the server closes it for you.
+- Bound the body with `http.MaxBytesReader` (`security.md`); decode into a
+  concrete DTO, not `map[string]any`. Reject trailing JSON when one object is
+  required: `dec.Decode(&struct{}{})` must return `io.EOF`.
+- Validate before calling the service; return a stable JSON error shape; set
+  `Content-Type` before writing. Use `http.NewResponseController(w).Flush()` for
+  streaming and check its error instead of asserting `http.Flusher`. The server
+  closes the request body; clients close response bodies.
+- Example uses v1; new code prefers `encoding/json/v2` with strict options
+  where fitting (`data-json-io.md`).
 
 ## Testing
 
-- `httptest.NewServer` for a real listener.
-- `httptest.NewTestServer(t, handler)` (1.27) inside `synctest` for a fake
-  network.
-- `httptest.NewRecorder` for a handler unit test.
-- Table-test status codes, error bodies, and the happy path.
-- Test a missing body, an oversized body, invalid JSON, and a canceled request;
-  assert 499 and 504, not 500.
+- `httptest.NewTestServer(t, handler)` (1.27) creates an in-memory network for
+  `synctest`; `server.Client().Get("http://example.com/")` works.
+  `httptest.NewServer` is for a real listener; `NewRecorder` for unit tests.
+- Table-test statuses, error bodies, and happy path; test missing/oversized
+  body, invalid JSON, canceled request (assert 499/504).
 
 ## Bad to good
 
-| Do not write | Write |
-| --- | --- |
-| `http.ListenAndServe(":8080", mux)` | `http.Server` with timeouts, `Serve(ln)`, `Shutdown(ctx)` |
-| `http.HandleFunc` on the default mux | `http.NewServeMux()` registered explicitly |
-| Decoding into `map[string]any` | A concrete DTO with `DisallowUnknownFields` |
-| `http.Error(w, err.Error(), 500)` | A stable error body; log the cause |
-| Decoding `r.Body` with no limit | `http.MaxBytesReader` before decoding |
+```go
+// Bad: default mux, no timeouts, no body limit, and leaked error text.
+func main() {
+	http.HandleFunc("/orders", func(w http.ResponseWriter, r *http.Request) {
+		var req CreateOrderRequest
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		if err := service.Create(r.Context(), req); err != nil {
+			http.Error(w, err.Error(), 500)
+		}
+	})
+	http.ListenAndServe(":8080", nil)
+}
+```
+
+```go
+// Good: configured server, bounded body, stable errors.
+func newServer(addr string, handler http.Handler) *http.Server {
+	return &http.Server{
+		Addr:                addr,
+		Handler:             handler,
+		ReadHeaderTimeout:   5 * time.Second,
+		ReadTimeout:         10 * time.Second,
+		WriteTimeout:        10 * time.Second,
+		IdleTimeout:         60 * time.Second,
+		MaxHeaderBytes:      1 << 20,
+		MaxHeaderValueCount: 100,
+	}
+}
+
+func createOrder(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+	var req CreateOrderRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request")
+		return
+	}
+	if _, err := service.Create(r.Context(), req); err != nil {
+		writeError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+	writeJSON(w, http.StatusCreated, req)
+}
+```
 
 ## Verify
 
@@ -217,8 +263,14 @@ go test -race ./...
 Run a smoke request against the built binary. A unit test does not prove the
 server starts, binds, or shuts down.
 
+## Related references
+
+- Read `errors.md` for wrapping errors and mapping cancellation/timeouts.
+- Read `security.md` for TLS, PQC, headers, and cross-origin policy.
+
 ## Sources
 
 - [`net/http`](https://pkg.go.dev/net/http)
 - [`net/http/httptest`](https://pkg.go.dev/net/http/httptest)
 - [Go 1.27 release notes](https://go.dev/doc/go1.27)
+- [Go 1.25 release notes: `CrossOriginProtection`](https://go.dev/doc/go1.25)

@@ -31,18 +31,19 @@ Thanks for helping improve Go Agent Skills. This repository holds version-gated 
 
 - **Go 1.27.x only.** A module below 1.27 gets an upgrade recommendation, not a compatibility layer. Do not add pre-1.27 fallbacks.
 - **Framework versions:** `golang-echo` targets Echo v5.5.x; `golang-cobra` targets Cobra v1.10.x. Both require the companion `golang` skill and reference it by skill name.
-- **Flat, routed references.** Every reference is named in `SKILL.md`; keep framework references directly under `references/` with no index or nested tree.
-- **Budgets:** `SKILL.md` 7,000–9,500 characters; references 3,500–9,000 characters; `golang` catalog entries 1,500–3,500 characters.
-- **Reference contract:** start with `## Read this when`, include a `**Version:**` line, and end with `## Sources`. Every `golang-echo` reference also needs `## Bad to good` with paired generic bad/good Go examples, a `## Checklist` or `## Verify`, and a compact `## Related references` section (1–2 essential links) before `## Sources`.
+- **Flat, routed references.** 33 top-level references are named in `SKILL.md` (including the `modern-go.md` and `popular-libraries.md` routers); `modern-go.md` routes the five `modernize/*.md` topic files; `golang` catalog entries route through `popular-libraries.md`; keep framework references directly under `references/` with no index or nested tree.
+- **Budgets:** `SKILL.md` 7,000–9,500 characters; top-level and `modernize/` topic references 3,500–9,000 characters; `golang` catalog entries and routers (`modern-go.md`, `popular-libraries.md`) 1,500–3,500 characters.
+- **Reference contract:** start with `## Read this when`, include a `**Version:**` line and `## Hard rules`, and end with `## Checklist`/`## Verify`, a compact `## Related references` section (1–2 essential links), and `## Sources`. `## Bad to good` with paired generic bad/good Go examples is required only for the high-impact `golang` references listed in [AGENTS.md](AGENTS.md#skill-contract); elsewhere it is optional only when it adds a unique high-impact lesson and must not duplicate prose or another reference. `modern-go.md` routes the five `modernize/*.md` topics; `popular-libraries.md` routes the six catalog files; catalog entries stay compact tables with related links and sources. `modernize/` cross-refs use relative paths (`../*.md`, sibling `.md`). Every `golang-echo` reference keeps its paired bad/good examples.
 - **One source of truth.** Put a rule in the file that owns it and link from elsewhere instead of copying it.
 - **No secrets or private data.** Use `<redacted>` in examples. Keep examples domain-neutral and compile-checkable.
+- **Lint guidance:** `skills/golang/references/lint.md` owns golangci-lint v2 configuration and workflows. This repository still has no tracked gate script or CI workflow.
 
 ## Verify
 
 There is no tracked gate script or CI workflow. Before opening a pull request:
 
 - Run `git diff --check`.
-- Manually check frontmatter, heading order, character budgets, relative links and anchors, routing coverage, and related-reference limits.
+- Manually check frontmatter, heading order, character budgets, relative links and anchors, routing coverage (including the `modern-go.md` → `modernize/` router/tree), and related-reference limits.
 - Compile-check changed Go examples with Go 1.27.x. For fixture runs, execute `gofmt -l .`, `go vet ./...`, and `go test -count=1 -race ./...` in the fixture directory.
 - Confirm no pre-1.27 patterns or Echo v4 APIs were introduced, and keep SSE/WebSocket guidance out of `golang-echo`.
 

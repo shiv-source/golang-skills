@@ -4,7 +4,7 @@
 
 Choosing an observability or testing package for a Go 1.27 project.
 
-**Version:** Go 1.27.x; **Reviewed:** 2026-11-24.
+**Version:** Go 1.27.x; **Reviewed:** 2026-12-25.
 
 ## Logging, metrics, tracing
 
@@ -34,6 +34,11 @@ Choosing an observability or testing package for a Go 1.27 project.
 | `github.com/DATA-DOG/go-sqlmock` | SQL mocks | Unit-testing queries | Does not test SQL semantics |
 | `github.com/pashagolub/pgxmock/v4` | pgx mocks | pgx unit tests | Version must match pgx |
 | `github.com/brianvoe/gofakeit/v7` | Fake data | Test fixtures | Do not use in production |
+
+## Related references
+
+- Read `testing.md` for test structure, fakes, and fuzzing.
+- Read `observability.md` for logs, metrics, traces, and health.
 
 ## Sources
 

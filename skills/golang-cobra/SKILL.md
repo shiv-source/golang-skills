@@ -53,7 +53,8 @@ Before writing:
 Requires `golang` skill. Load a primary reference; when the task crosses
 Go-level boundaries, load only the relevant section of the `golang` skill's
 `errors.md`, `context.md`, `concurrency.md`, `security.md`, `testing.md`,
-`configuration.md`, `modern-go.md`, or `modules-and-tooling.md`. Read named
+`configuration.md`, `modern-go.md` (modernization router), or
+`modules-and-tooling.md`. Read named
 sections only.
 
 ## Hard rules

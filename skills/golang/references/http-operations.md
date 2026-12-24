@@ -2,9 +2,12 @@
 
 ## Read this when
 
-Building or reviewing an HTTP client, authenticating requests, adding retries,
-pagination, or reverse-proxy behavior. Production telemetry is in
-[`observability.md`](observability.md).
+Building or reviewing an HTTP client, adding retries, pagination, or
+reverse-proxy behavior. Authentication and sessions are in
+`auth-and-sessions.md`; production telemetry is in
+[`observability.md`](observability.md); server handlers are in
+[`http-services.md`](http-services.md); streaming is in
+`streaming-and-realtime.md`.
 
 **Version:** Go 1.27.x, standard library only.
 
@@ -12,13 +15,16 @@ pagination, or reverse-proxy behavior. Production telemetry is in
 
 - `http.DefaultClient` has no timeout and can hang forever; build one shared
   client with a timeout and a cloned, tuned transport.
-- Close the response body on every path, and drain it when the connection should
-  be reused.
+- Close the response body on every path. Go 1.27's Transport automatically
+  drains unread HTTP/1 response bodies asynchronously up to 50 ms or 256 KB;
+  do not add manual drain loops just to reuse connections.
 - Retry only idempotent requests, with jitter, a total deadline, a bounded
   attempt count, and `Retry-After`; a retried POST carries an idempotency key.
 - Check the status code before decoding, and cap the response body size.
 - Pass the caller's context, and validate a user-supplied URL at dial time
   (SSRF), including after each redirect.
+- Keep TLS verification on, use current 1.27.x defaults, and do not set
+  `CurvePreferences` by habit; TLS/PQC policy is in `security.md`.
 
 ## Client
 
@@ -51,52 +57,45 @@ defer resp.Body.Close()
 
 - Set a client timeout. A zero timeout can hang forever.
 - Reuse one client and transport; they are safe for concurrent use.
-- Always close the response body.
-- Retry only idempotent requests, with jitter, a total deadline, a retry
-  budget, and respect for `Retry-After`. Use an idempotency key for a POST that
-  must be safe to retry.
-- Check the status code before decoding.
+- Always close the response body. In Go 1.27, closing an unread HTTP/1 body
+  triggers automatic bounded drain for connection reuse; manual
+  `io.Copy(io.Discard, resp.Body)` draining is no longer required. HTTP/2 does
+  not need draining.
+- Check the status code before decoding, and cap response bodies with
+  `io.LimitReader`.
 - Validate a user-supplied URL before requesting it (SSRF). Check the resolved
   IP at dial time, not only the hostname, and revalidate after each redirect.
+- `url.URL.Clone()` and `url.Values.Clone()` (Go 1.27) copy before mutation.
 
 ## Security
 
-- Use `http.CrossOriginProtection` for same-origin browser requests:
-
-```go
-protection := http.NewCrossOriginProtection()
-if err := protection.AddTrustedOrigin("https://app.example.com"); err != nil {
-	return err
-}
-handler = protection.Handler(handler)
-```
-
-`CrossOriginProtection` is origin-based browser protection, not a CSRF token.
-It rejects unsafe cross-origin browser requests that carry Fetch metadata; it
-does not protect non-browser clients or state-changing `GET`s. Keep safe-method
-semantics and use a token where the threat model requires one.
-
-- Keep `http.MaxBytesReader` on every request body.
-- TLS 1.2 is the floor in 1.27; do not re-enable TLS 1.0/1.1, 3DES, or RSA-only
-  key exchange.
-- Set `X-Content-Type-Options: nosniff` and a content security policy at the
-  edge or in middleware.
-- Limit upload size and multipart memory; delete temporary files.
+- Use `http.CrossOriginProtection` on the server side (see `http-services.md`):
+  it rejects unsafe cross-origin browser requests using Fetch metadata and
+  Origin/Host comparison; it is not a CSRF token for non-browser clients or
+  state-changing GETs.
+- Keep `http.MaxBytesReader` on every request body (server) and bounded reads
+  on every response body (client).
+- TLS 1.2 is the floor; prefer TLS 1.3 where clients support it. Keep
+  verification on and do not lower `MinVersion` or enable 3DES/RSA-only
+  exchange. See `security.md` for PQC/FIPS GODEBUGs and ML-DSA certificates;
+  custom `CurvePreferences` can disable PQ key exchange.
+- Set security headers at the edge or in server middleware; limit upload size
+  and multipart memory and delete temporary files.
 
 ## Auth and sessions
 
-- Use a maintained library; do not hand-roll JWT or password hashing.
-- Validate a JWT's algorithm allowlist, `iss`, `aud`, `exp`, `nbf`, and clock
-  skew. Fetch keys from the issuer's JWKS and cache them with rotation.
-- Store a session as an opaque random ID, not as user data in the cookie.
-- Set cookies with `Secure`, `HttpOnly`, and `SameSite=Lax` or `Strict`; use
-  the `__Host-` prefix where possible.
-- Rotate the session ID on login and privilege change. Set idle and absolute
-  timeouts.
-- Use CSRF tokens for cookie-authenticated state-changing requests; reject a
-  missing or mismatched token before the handler runs.
-- For CORS with credentials, return an explicit origin; never `*`.
-- Do not reveal whether an account exists in a login error.
+Cookie, CSRF, JWT/OIDC, session, and authorization rules are owned by
+`auth-and-sessions.md`. At the client layer:
+
+- Do not put long-lived tokens in query strings or logs; send bearer tokens in
+  headers over TLS and redact them from errors/traces.
+- Do not follow redirects across origins with credentials; configure
+  `CheckRedirect` to strip sensitive headers or stop when the origin changes.
+- Validate a token's issuer/audience and expiry with a vetted library; do not
+  decode-unverified tokens to make authorization decisions.
+- Use `http.CrossOriginProtection` on the server side (see `http-services.md`)
+  and CSRF tokens where cookie-auth mutations cross origins
+  (`auth-and-sessions.md`).
 
 ## Retries, idempotency, and rate limits
 
@@ -108,9 +107,8 @@ semantics and use a token where the threat model requires one.
 - Honor `Retry-After`. Do not retry a non-idempotent request without a key.
 - Use a circuit breaker when a dependency is failing; do not retry into an
   outage.
-- Rate limit per tenant and per IP; return `429` with `Retry-After`.
-- Return `503` when overloaded, and bound every queue. Reject work rather than
-  growing memory without limit.
+- Rate limit per tenant and per IP; return `429` with `Retry-After`. Return
+  `503` when overloaded, and bound every queue.
 
 ## Pagination
 
@@ -133,7 +131,7 @@ proxy := &httputil.ReverseProxy{
 }
 ```
 
-- `Rewrite` receives both the inbound and outbound request, so a client cannot
+- `Rewrite` receives both inbound and outbound requests, so a client cannot
   remove headers by marking them hop-by-hop.
 - Strip or set forwarded headers deliberately.
 - Do not forward the `Authorization` header to an untrusted upstream.
@@ -146,12 +144,46 @@ checks are in [`observability.md`](observability.md).
 
 ## Bad to good
 
-| Bad | Good |
-| --- | --- |
-| `http.Get(url)` | A shared `&http.Client{Timeout: ...}` with a tuned transport |
-| `resp, _ := client.Do(req)` without closing the body | Check the error and `defer resp.Body.Close()` on every path |
-| Retrying every method until it succeeds | Retry idempotent calls only, with jitter, a deadline, and `Retry-After` |
-| `io.ReadAll(resp.Body)` on an upstream response | `io.ReadAll(io.LimitReader(resp.Body, maxBytes+1))` |
+```go
+// Bad: default client, ignored status/body close, manual drain, no bounds.
+func fetch(ctx context.Context, url string) ([]byte, error) {
+	resp, err := http.Get(url)
+	if err != nil {
+		return nil, err
+	}
+	io.Copy(io.Discard, resp.Body) // manual drain no longer needed in Go 1.27
+	body, err := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	return body, err
+}
+```
+
+```go
+// Good: shared timeout client, body close, status check, bounded read.
+func fetch(ctx context.Context, client *http.Client, url string) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, fmt.Errorf("build request: %w", err)
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("get %s: %w", url, err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return nil, fmt.Errorf("get %s: status %d", url, resp.StatusCode)
+	}
+	const maxBody = 2 << 20
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBody+1))
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", url, err)
+	}
+	if len(body) > maxBody {
+		return nil, fmt.Errorf("get %s: body exceeds %d bytes", url, maxBody)
+	}
+	return body, nil
+}
+```
 
 ## Verify
 
@@ -160,12 +192,20 @@ go vet ./...
 go test -race ./...
 ```
 
-Test against an `httptest.NewServer`: assert the client timeout fires, a non-2xx
-response is not decoded, a non-idempotent request is not retried, and an
-oversized body is rejected. Cancel the request context and assert
-`errors.Is(err, context.Canceled)`. Server setup is in `testing.md#http-tests`.
+Test against `httptest.NewServer` (or `NewTestServer` with `synctest`): assert
+the client timeout fires, a non-2xx response is not decoded, a non-idempotent
+request is not retried, and an oversized body is rejected. Cancel the request
+context and assert `errors.Is(err, context.Canceled)`.
+
+## Related references
+
+- Read `security.md` for TLS/PQC, SSRF, secrets, and trust boundaries.
+- Read `auth-and-sessions.md` for JWT/OIDC, cookies, CSRF, and session rules.
 
 ## Sources
 
-- [Go, `net/http`](https://pkg.go.dev/net/http)
-- [Go, `net/http/httputil`](https://pkg.go.dev/net/http/httputil)
+- [`net/http`](https://pkg.go.dev/net/http)
+- [`net/http/httputil`](https://pkg.go.dev/net/http/httputil)
+- [Better HTTP/1 connection reuse](https://go.dev/blog/http-connection-reuse)
+- [Go 1.27 release notes](https://go.dev/doc/go1.27)
+- [Go PQC guidance](https://go.dev/blog/go-256ecc-pqc)

@@ -8,8 +8,8 @@ correlation; log levels, keys, and what must never be logged. Diagnosis:
 [`benchmarking.md`](benchmarking.md).
 
 **Version:** Go 1.27.x. `log/slog` is Go 1.21+; `crypto/rand.Text` is Go 1.24+.
-OpenTelemetry Go v1.47.0 and `otelhttp` v0.72.0 (October 2026) support Go 1.27;
-Prometheus `client_golang` v1.25.0 (October 2026) requires Go 1.26+.
+OpenTelemetry Go v1.48.0 and `otelhttp` v0.73.0 (December 2026), Prometheus
+`client_golang` v1.25.0 (October 2026) support Go 1.27.
 
 ## Hard rules
 
@@ -22,7 +22,7 @@ Prometheus `client_golang` v1.25.0 (October 2026) requires Go 1.26+.
   panic at the outermost middleware, log it at Error with `debug.Stack()`, and
   return 500; never a silent empty 200.
 - Never log secrets, tokens, cookies, auth headers, bodies, query strings, SQL
-  parameters, or personal data; redact centrally (see [`security.md`](security.md)).
+  parameters, or personal data; redact centrally (`security.md`).
 - Validate or generate a request ID at the edge, keep it in the context, echo
   `X-Request-ID`, and log it; propagate traces with W3C `traceparent`.
 - Bounded metric labels; no user, email, IP, raw path, query string, or error
@@ -49,7 +49,7 @@ func newLogger(w io.Writer) *slog.Logger {
 Debug is diagnosis detail, Info an outcome, Warn a handled degradation, Error a
 failure a human must act on.
 
-- Create the logger in `main` and pass it; `slog.SetDefault` only wires the
+- Create the logger in `main` and pass it; `slog.SetDefault` only wires
   top-level functions and old `log.Printf` callers, not the app's API. `With`
   adds request fields once, `WithGroup` namespaces, and `LogAttrs` avoids
   allocation.
@@ -61,11 +61,11 @@ failure a human must act on.
 
 - Accept `X-Request-ID` only from a trusted proxy after a length and charset
   check; otherwise generate one (`uuid` or `crypto/rand.Text()`). Keep it in an
-  unexported context key (see [`context.md`](context.md)), echo it, log it on
-  every line, and never use it as a metric label or in SQL, HTML, or a shell.
+  unexported context key (`context.md`), echo it, log it on every line, and never
+  use it as a metric label or in SQL, HTML, or a shell.
   Middleware: [`http-services.md#middleware`](http-services.md#middleware).
-- Log both the request ID and the trace ID, and send only
-  `traceparent`/`tracestate` between services.
+- Log both request ID and trace ID, and send only `traceparent`/`tracestate`
+  between services.
 
 ## Metrics
 
@@ -90,8 +90,8 @@ var (
   routes × five methods × six statuses is 1,500 series, and each bucket
   multiplies again.
 - `/metrics` belongs on an internal listener with a scrape timeout, not a health
-  check; register each collector once, and with OTLP use the OTel SDK rather than
-  two metric stacks.
+  check; register each collector once; with OTLP use the OTel SDK rather than two
+  metric stacks.
 
 ## Traces
 
@@ -132,7 +132,7 @@ span.SetAttributes(attribute.Int("order.items", o.items))
 - Use a startup probe for slow warm-up; a `PingContext` with a deadline is
   enough, never an expensive query or a write.
 
-## Alerting
+## Alerting and pprof separation
 
 - Alert on what users feel: error rate, p95/p99 latency, saturation, and
   availability; CPU, GC, and a single 500 are dashboard signals.
@@ -141,30 +141,36 @@ span.SetAttributes(attribute.Int("order.items", o.items))
 - Require `for:` and a rate over a window; every page is actionable, owned, and
   runbook-linked. Keep labels bounded (`service`, `slo`, `severity`), never a
   request ID or user, and test the alert path with a synthetic failure.
-
-## pprof separation
-
-- `net/http/pprof` publishes heap, goroutine, and CPU internals, so a public
+- `net/http/pprof` publishes heap, goroutine, and CPU internals: a public
   endpoint is an information leak and a denial-of-service surface. Run it on a
   separate listener bound to `127.0.0.1` or a private interface, behind network
-  policy or auth; never the public mux, even temporarily.
-- Commands and profile choice are in [`troubleshooting.md`](troubleshooting.md);
-  measurement and PGO are in [`benchmarking.md`](benchmarking.md).
+  policy or auth; never the public mux. Commands are in `troubleshooting.md`.
 
 ## Bad to good
 
-| Do not write | Write |
-| --- | --- |
-| `log.Printf("login failed for %s: %v", email, err)` | `logger.Error("login failed", "err", err)` with a bounded user reference |
-| A metric label with `user_id`, `path`, or `err.Error()` | A route template and status class from bounded sets |
-| Average latency only | A histogram with p50, p95, and p99 |
-| A liveness probe that pings the database | Liveness for the process; readiness for dependencies |
+```go
+// Partial: logger, requests, r, email, token, userID, err are service values.
+// Bad: logs PII/secrets and uses unbounded metric labels.
+func observeBad() {
+	logger.Info("login", "email", email, "token", token)
+	requests.WithLabelValues(r.URL.Path, userID, err.Error()).Inc()
+}
+```
+
+```go
+// Partial: logger, requests, r, userRedacted, status are service values.
+// Good: redacted structured logs, bounded labels, and route template.
+func observeGood() {
+	logger.Info("login failed", "user_ref", userRedacted, "reason", "invalid_credentials")
+	requests.WithLabelValues(routePattern(r), r.Method, statusClass(status)).Inc()
+}
+```
 
 ## Checklist
 
-- [ ] One JSON `slog` logger is injected; the level is adjustable at runtime.
+- [ ] One JSON `slog` logger is injected; level is adjustable at runtime.
 - [ ] No secrets or personal data; redaction is centralized and tested.
-- [ ] A validated request ID appears in the context, response header, and logs.
+- [ ] A validated request ID appears in context, response header, and logs.
 - [ ] Metric labels are bounded and the metric type matches the data.
 - [ ] Spans take the request `ctx`, use W3C `TraceContext`, and keep errors when
       sampling.
@@ -172,10 +178,15 @@ span.SetAttributes(attribute.Int("order.items", o.items))
 - [ ] Alerts are symptom- and SLO-based, owned, and tested.
 - [ ] pprof is on an internal listener, never the public mux.
 
+## Related references
+
+- Read `troubleshooting.md` for diagnostics, profiles, and pprof commands.
+- Read `security.md` for redaction, secret handling, and trust boundaries.
+
 ## Sources
 
 - [`log/slog`](https://pkg.go.dev/log/slog)
-- [OpenTelemetry Go v1.47.0](https://pkg.go.dev/go.opentelemetry.io/otel), [`otelhttp` v0.72.0](https://pkg.go.dev/go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp), [semantic conventions](https://opentelemetry.io/docs/specs/semconv/)
+- [OpenTelemetry Go v1.48.0](https://pkg.go.dev/go.opentelemetry.io/otel), [`otelhttp` v0.73.0](https://pkg.go.dev/go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp), [semantic conventions](https://opentelemetry.io/docs/specs/semconv/)
 - [Prometheus `client_golang` v1.25.0](https://pkg.go.dev/github.com/prometheus/client_golang/prometheus)
 - [Google SRE: monitoring](https://sre.google/sre-book/monitoring-distributed-systems/), [alerting on SLOs](https://sre.google/workbook/alerting-on-slos/)
 - [`net/http/pprof`](https://pkg.go.dev/net/http/pprof)

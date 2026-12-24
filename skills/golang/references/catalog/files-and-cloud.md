@@ -4,7 +4,7 @@
 
 Choosing a file, archive, or cloud package for a Go 1.27 project.
 
-**Version:** Go 1.27.x; **Reviewed:** 2026-11-24.
+**Version:** Go 1.27.x; **Reviewed:** 2026-12-25.
 
 ## Files, archives, compression
 
@@ -25,10 +25,15 @@ Choosing a file, archive, or cloud package for a Go 1.27 project.
 | `github.com/aws/aws-sdk-go-v2` | AWS SDK | AWS | Large dependency; use only needed services |
 | `cloud.google.com/go` | Google Cloud | GCP | Per-service modules |
 | `github.com/Azure/azure-sdk-for-go/sdk` | Azure SDK | Azure | Per-service modules |
-| `github.com/stripe/stripe-go/v83` | Stripe API | Stripe | Check the current major; the catalog date matters |
+| `github.com/stripe/stripe-go/v87` | Stripe API | Stripe | Check the current major; the catalog date matters |
 | `github.com/slack-go/slack` | Slack API | Slack | Rate limits |
-| `github.com/google/go-github/v70` | GitHub API | GitHub | Check the current major |
+| `github.com/google/go-github/v94` | GitHub API | GitHub | Check the current major |
 | `github.com/minio/minio-go/v7` | S3-compatible storage | S3/MinIO | Apache-2.0 SDK; verify the server license separately; presigned URL details |
+
+## Related references
+
+- Read `data-json-io.md` for bounded I/O, files, and paths.
+- Read `ecosystem-packages.md` for dependency policy.
 
 ## Sources
 

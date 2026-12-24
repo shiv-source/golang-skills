@@ -4,7 +4,8 @@
 
 Writing or reviewing any package.
 
-**Version:** Go 1.27.x only.
+**Version:** Go 1.27.x only. Run `gofmt` from Go 1.27; its column-alignment
+rules can change a small number of files on upgrade.
 
 ## Hard rules
 
@@ -12,11 +13,12 @@ Writing or reviewing any package.
   the type does not.
 - A function does one thing; split by responsibility, not by line count. Split a
   file that serves several responsibilities.
-- Names read well at the call site: MixedCaps, consistent initialisms, no `Get`
-  prefix, no package stutter.
+- Names read well at the call site; full rules are in `naming-conventions.md`.
 - `NewX` validates its invariants and returns a usable value or an error.
 - Dependencies point inward; no mutable package global, no service locator, no
   logic in `init`.
+- Dependencies are parameters; no package-level route, logger, validator, or
+  database handle mutable state.
 
 ## Scope
 
@@ -28,10 +30,10 @@ issue there and name the generator or upstream source as the place to fix it.
 
 Name a literal when its meaning is not evident from the expression, or when it
 is repeated. `0`, `1`, and `len(x) == 0` are fine; a timeout, limit, status
-code, header name, or domain value is not.
+code, header name, queue name, or domain value is not. Snippets use illustrative
+literals; production code names them.
 
-Before: `if time.Since(created) > 86400*time.Second` and
-`if status == "active"`.
+Before: `if time.Since(created) > 86400*time.Second` and `if status == "active"`.
 
 After:
 
@@ -53,56 +55,43 @@ if status == StatusActive {
 }
 ```
 
-Rules:
-
-- Name timeouts, limits, retry counts, status codes, header names, queue names,
-  and domain values.
-- Give a constant a unit in its name when the type does not: `secondsPerDay`,
-  `maxUploadBytes`, `defaultTimeout`.
-- Use a typed string or integer for a closed set of values. Do not pass raw
-  strings through the program.
-- A group of related settings becomes a typed configuration struct, not a long
-  parameter list.
+Give a constant a unit when the type does not (`secondsPerDay`,
+`maxUploadBytes`), use a typed string or integer for closed sets, and turn a
+group of related settings into a validated configuration struct.
 
 ## Functions and modularity
 
 A function does one thing. Split by responsibility, not by line count.
 
 - One function parses, one validates, one persists, one formats a response.
-- About one screen (roughly 40–50 lines) is a warning sign, not a mechanical
-  cap. A longer function is acceptable only when it is one indivisible
-  operation.
-- Prefer early returns to deep nesting.
-- Do not add a boolean flag that switches behavior. Write two functions with
-  names that say what they do.
-- More than three or four related parameters become an input struct.
-- Keep pure logic separate from I/O so both can be tested without a server,
-  database, or clock.
-- Name a function for what it does: `ValidateOrder`, `StoreOrder`,
-  `WriteOrderResponse`; not a vague `Process`, `Handle`, or `Do` when a domain
-  verb is available.
+- About one screen (40–50 lines) is a warning sign, not a cap; a longer function
+  is acceptable only when indivisible. Prefer early returns; avoid boolean
+  behavior flags—write two named functions. More than three or four related
+  parameters become an input struct.
+- Keep pure logic separate from I/O so both are testable. Name a function for
+  what it does: `ValidateOrder`, `StoreOrder`, not vague `Process` or `Do`.
 
 A handler that decodes, validates, stores, and writes in one 120-line block
 becomes:
 
 ```go
-func (s *Service) ProcessOrder(w http.ResponseWriter, r *http.Request) {
-	order, err := decodeOrder(w, r)
+func (s *Service) CreateResource(w http.ResponseWriter, r *http.Request) {
+	req, err := decodeRequest(w, r)
 	if err != nil {
-		writeError(w, http.StatusBadRequest, err)
+		writeError(w, http.StatusBadRequest, "invalid request")
 		return
 	}
-	if err := validateOrder(order); err != nil {
-		writeError(w, http.StatusBadRequest, err)
+	if err := validateRequest(req); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	created, err := s.store.Create(r.Context(), order)
+	resource, err := s.store.Create(r.Context(), req)
 	if err != nil {
-		slog.Error("create order", "err", err)
+		slog.Error("create resource", "err", err)
 		writeError(w, http.StatusInternalServerError, "internal error")
 		return
 	}
-	writeJSON(w, http.StatusCreated, created)
+	writeJSON(w, http.StatusCreated, resource)
 }
 ```
 
@@ -111,28 +100,15 @@ responsibility rather than growing it.
 
 ## Naming
 
-Go names are read at the call site. Make the call site read well.
+Naming rules — packages, identifiers, initialisms, receivers, getters,
+errors, booleans, constants, tests, and call-site readability — are owned by
+`naming-conventions.md`. At this layer:
 
-| Context | Rule | Example |
-| --- | --- | --- |
-| Package | Short, lowercase, one word; no `util`, `common`, `helpers`, `models` | `order`, `billing`, `postgres` |
-| Exported identifier | MixedCaps, noun or verb; no stutter | `order.Service`, not `order.OrderService` |
-| Initialism | Consistent case | `URL`, `ID`, `HTTP`, `userID`, not `userId` |
-| Receiver | Short, consistent for the type | `func (s *Service)`, not `func (service *Service)` |
-| Getter | Drop `Get` | `User(ctx, id)`, not `GetUser(ctx, id)` |
-| Setter | `SetX` only when it sets one field | `SetStatus` |
-| Error variable | `Err` prefix, lowercase message | `var ErrNotFound = errors.New("not found")` |
-| Error type | `Error` suffix | `type NotFoundError struct{}` |
-| Test | `TestThing_Behavior` | `TestParse_InvalidUTF8` |
-| Boolean | `isReady`, `hasItems`; avoid a bare negative | `hasPermission`, not `notDenied` |
-| Constant | Role, not value | `MaxRetries`, not `Three` |
-
-Other rules:
-
-- Error strings are lowercase and have no trailing punctuation.
-- Do not repeat the package name in an exported name: `order.New`, not
-  `order.NewOrder`.
-- A name that needs a comment to explain it is a name that needs changing.
+- Name packages for what they provide, with no `util`, `common`, or `models`
+  bucket and no stutter with exported identifiers.
+- Use MixedCaps with consistent initialisms (`URL`, `ID`, `HTTP`), short
+  consistent receivers, and no `Get` prefix.
+- Error strings are lowercase, unpunctuated, and name the operation.
 - Keep the existing repository style when it is deliberate and consistent.
 
 ## Constructors
@@ -174,13 +150,13 @@ Rules:
   constructor unless that is the type's explicit job. Prefer an explicit
   `Start`/`Open` with a context.
 - Return concrete types from constructors. Let the caller decide which
-  interface it needs; interface design is in `design-patterns.md#interfaces`.
+  interface it needs; interface design is in `interfaces.md`.
 
 ## Dependencies
 
-- Dependencies point inward: a domain package does not import a transport,
-  database, or framework package. An adapter imports the domain, not the
-  reverse.
+Dependency direction, layering, ports/adapters, and module boundaries are owned
+by `architecture.md`. At this layer:
+
 - Pass dependencies as fields or parameters. Do not reach for a mutable package
   global or a service locator.
 - `init` is only for registration that cannot be explicit, such as a driver
@@ -191,19 +167,16 @@ Rules:
 - Constructor injection, the composition root, and framework choice live in
   `dependency-injection.md`.
 - Package selection, default choices, reputation, and the latest-compatible
-  version rule live in `ecosystem-packages.md`. Do not duplicate them here.
+  version rule live in `ecosystem-packages.md`.
 
-## Comments
+## Comments and documentation
 
-- Every package has a package comment in one file.
-- Every exported identifier has a doc comment that starts with the identifier's
-  name and describes behavior, not implementation.
-- Document concurrency safety: "Safe for concurrent use", "Not safe for
-  concurrent use", or the lock that protects it.
-- Document units and ownership: who closes a channel, who frees a buffer, who
-  cancels a context.
-- Keep comments about the current code. Delete a comment that describes an old
-  implementation.
+- Put one package comment immediately before the `package` clause in one file.
+- Every exported identifier gets a doc comment starting with its name, ending
+  with a period, and describing behavior, not implementation.
+- Document concurrency safety, units, and ownership (who closes a channel, frees
+  a buffer, or cancels a context). Keep comments about the current code; delete
+  stale implementation notes. Doc comment syntax: <https://go.dev/doc/comment>.
 
 ## Package boundaries
 
@@ -211,15 +184,6 @@ Place a package by audience: `cmd/` for binaries, `internal/` for private
 code, and `pkg/` for genuinely reusable packages. One responsibility per
 package; no `pkg/util` or `internal/common`. The detailed layout, exceptions,
 and module-boundary rules live in `modules-and-tooling.md#layout`.
-
-## Bad to good
-
-| Bad | Good |
-| --- | --- |
-| `if status == "active"` | `if status == StatusActive` on a typed constant |
-| `func (service *Service) GetUser(ctx context.Context, id string)` | `func (s *Service) User(ctx context.Context, id string)` |
-| `func NewServer(addr string, timeout, retries int) (*Server, error)` | `func NewServer(cfg Config) (*Server, error)` with validation |
-| A domain package importing `database/sql` | The adapter imports the domain; dependencies point inward |
 
 ## Verify
 
@@ -230,6 +194,11 @@ go test ./...
 go test -race ./...
 ```
 
+## Related references
+
+- Read `naming-conventions.md` for package, identifier, and receiver naming.
+- Read `architecture.md` for dependency direction, layers, and package boundaries.
+
 ## Sources
 
 - [Effective Go](https://go.dev/doc/effective_go)
@@ -238,3 +207,4 @@ go test -race ./...
 - [Google Go Style Decisions](https://google.github.io/styleguide/go/decisions)
 - [Google Go Style Best Practices](https://google.github.io/styleguide/go/best-practices)
 - [Organizing a Go Module](https://go.dev/doc/modules/layout)
+- [Go 1.27 release notes: gofmt](https://go.dev/doc/go1.27#gofmt)

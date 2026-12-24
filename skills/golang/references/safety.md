@@ -5,7 +5,9 @@
 Using `any`, `reflect`, `unsafe`, cgo, binary parsing, or reviewing a public
 boundary.
 
-**Version:** Go 1.27.x only.
+**Version:** Go 1.27.x only. `runtime.AddCleanup` is Go 1.24+;
+`crypto/rand.Text` and `os.Root` are Go 1.24+; `runtime/secret` is an
+experimental Linux amd64/arm64 facility (Go 1.26+).
 
 ## Hard rules
 
@@ -19,12 +21,15 @@ boundary.
   before it is used.
 - Clone at a boundary: `append` and a subslice can share or retain a larger
   backing array.
+- Bound every read from an untrusted source; prefer `io.LimitReader`,
+  `http.MaxBytesReader`, checked `binary` decoding, and validated JSON.
 
 ## Scope
 
 Go is memory-safe unless you leave safe Go. These rules cover the exits: `any`,
 reflection, `unsafe`, cgo, and data races. They do not ban those tools; they
-require a boundary, a reason, and a test.
+require a boundary, a reason, and a test. They cover hand-written first-party
+code, not generated or vendored code.
 
 ## Type safety
 
@@ -76,8 +81,7 @@ if !ok {
 - Check `CanSet` before `Set`; a value obtained from an unexported field is not
   settable.
 - `IsNil` only works for chan, func, interface, map, pointer, and slice kinds.
-- Do not use reflection in a hot loop; cache the type information or generate
-  code.
+- Do not use reflection in a hot loop; cache type information or generate code.
 
 ## Unsafe
 
@@ -98,8 +102,8 @@ Rules:
 - Never use `unsafe` to bypass a bounds check on untrusted input.
 - Run `go test -gcflags=all=-d=checkptr=2 ./...` on the package. `checkptr`
   catches many invalid pointer conversions, but not all of them.
-- Prefer `encoding/binary`, `math/bits`, or a safe copy before reaching for
-  pointer arithmetic.
+- Prefer `encoding/binary`, `math/bits`, or a safe copy before pointer
+  arithmetic.
 
 ## Cgo
 
@@ -107,8 +111,8 @@ Rules:
 - Follow the cgo pointer-passing rules: Go code may pass a Go pointer to C only
   if the memory it points to contains no Go pointers. C must not keep a Go
   pointer after the call returns.
-- Use `runtime.Pinner` when a Go pointer must be passed to C for a
-  bounded period, and `Unpin` when done.
+- Use `runtime.Pinner` when a Go pointer must be passed to C for a bounded
+  period, and `Unpin` when done.
 - Use `cgo.Handle` to give C an opaque handle to a Go value instead of a raw
   pointer.
 - Define who frees C memory. A `C.malloc` without a matching `C.free` is a
@@ -135,6 +139,8 @@ v := int32(n)
 - Use `binary.BigEndian.Uint32` on a checked slice, not a pointer cast.
 - Watch for integer overflow in size calculations: `n * size` can wrap before
   the allocation.
+- Bound nested JSON/decoder depth and total input size; a single length field
+  is not a trust boundary.
 
 ## Aliasing and retention
 
@@ -153,10 +159,10 @@ func head(b []byte) []byte {
   piece of a large string.
 - Copy a map or slice before handing it to a caller that may mutate it.
 - Returning `&local` is safe; escape analysis moves it to the heap. Do not
-  return a pointer into a reused or shared buffer, and do not assume a loop
-  variable's address identifies the iteration.
+  return a pointer into a reused or shared buffer.
+- A map is not safe for concurrent writes; guard it or use channels.
 
-## Races and leaks
+## Races, leaks, and input limits
 
 - Run `go test -race ./...` on concurrent code.
 - Every goroutine has an owner, a cancellation path, and a wait.
@@ -164,27 +170,48 @@ func head(b []byte) []byte {
 - Use `runtime.AddCleanup` instead of `runtime.SetFinalizer` for new code.
 - Do not retain a large object in a global cache without a size limit and an
   eviction policy.
-- Set `GOMEMLIMIT` when the process has a hard memory budget.
-
-## Input limits
-
-- `io.LimitReader` for a stream.
-- `http.MaxBytesReader` for a request body.
-- `bufio.Scanner.Buffer` for a long line.
-- A maximum JSON size and nesting depth.
-- A maximum upload, page size, and batch size.
-- A timeout on every network call. `sync.Mutex` has no timeout; use a
-  context-aware semaphore (`golang.org/x/sync/semaphore`) or `TryLock` with a
-  bounded backoff when lock acquisition must be abandoned.
+- Set `GOMEMLIMIT` when the process has a hard memory budget; use
+  `runtime/secret` only as the narrow experimental Linux facility for secrets.
+- `io.LimitReader` for a stream; `http.MaxBytesReader` for a request body;
+  `bufio.Scanner.Buffer` for a long line; a maximum upload, page size, and batch
+  size; a timeout on every network call. `sync.Mutex` has no timeout; use a
+  context-aware semaphore or bounded `TryLock` backoff when acquisition must be
+  abandoned.
 
 ## Bad to good
 
-| Bad | Good |
-| --- | --- |
-| `reflect.Value.Interface()` without `CanInterface` | Check `IsValid`, `Kind`, and `CanInterface` first |
-| A Go pointer kept by C after the call returns | `runtime.Pinner` for a bounded period, or `cgo.Handle` |
-| `int32(n)` without a range check | Check `n` against the `math` bounds first |
-| Returning `b[:10]` from a long-lived function | Return `bytes.Clone(b[:10])` |
+```go
+// Bad: unchecked assertion, reflection panic, unchecked cast, unbounded read.
+func decode(v any, n int64, b []byte) ([]byte, int32) {
+	_ = v.(string)
+	rv := reflect.ValueOf(v)
+	_ = rv.Interface().(string)
+	data, _ := io.ReadAll(bytes.NewReader(b))
+	return data, int32(n)
+}
+```
+
+```go
+// Good: checked assertions, explicit bounds, and a typed result.
+func decode(v any, n int64, r io.Reader) ([]byte, int32, error) {
+	s, ok := v.(string)
+	if !ok {
+		return nil, 0, fmt.Errorf("want string, got %T", v)
+	}
+	if n < 0 || n > math.MaxInt32 {
+		return nil, 0, fmt.Errorf("value %d out of range", n)
+	}
+	const maxBytes = 1 << 20
+	data, err := io.ReadAll(io.LimitReader(r, maxBytes+1))
+	if err != nil {
+		return nil, 0, fmt.Errorf("read %s: %w", s, err)
+	}
+	if len(data) > maxBytes {
+		return nil, 0, fmt.Errorf("input exceeds %d bytes", maxBytes)
+	}
+	return data, int32(n), nil
+}
+```
 
 ## Verify
 
@@ -195,6 +222,11 @@ go test -gcflags=all=-d=checkptr=2 ./...
 ```
 
 Add a fuzz target for every parser and a negative test for every boundary.
+
+## Related references
+
+- Read `security.md` for trust boundaries, crypto, and secret handling.
+- Read `data-json-io.md` for bounded I/O, JSON, and path confinement.
 
 ## Sources
 

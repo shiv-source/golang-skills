@@ -2,24 +2,27 @@
 
 ## Read this when
 
-Handling JSON, files, streams, UUIDs, or untrusted input. SQL, transactions,
-pools, migrations, and database drivers are in `database.md`.
+Handling JSON, UUIDs, streaming decoders, or untrusted input. Files, paths,
+and process execution are in `os-and-files.md`; SQL, transactions, pools,
+migrations, and database drivers are in `database.md`.
 
-**Version:** Go 1.27.x. `encoding/json/v2` and the standard `uuid` package are
-Go 1.27 APIs; v1 `encoding/json` continues to work.
+**Version:** Go 1.27.x. `encoding/json/v2`, `encoding/json/jsontext`, and `uuid`
+are Go 1.27 APIs.
 
 ## Hard rules
 
 - Bound every read from an untrusted source with `io.LimitReader` or
   `http.MaxBytesReader`, one byte over the limit so overflow is an error.
-- Decode JSON into a concrete struct; use `json.Decoder` for a stream, and
-  `DisallowUnknownFields` when the API contract is strict.
-- Never rely on duplicate object names: v1 keeps the last value and v2 rejects
-  the document.
-- Confine a user-controlled path with `os.Root`; `filepath.Clean` plus a prefix
-  check does not stop `..` or symlink escapes.
-- Close what you open, write files atomically when a partial file is dangerous,
-  and keep secrets out of logs and error messages.
+- JSON: keep existing v1 code on `encoding/json` until a deliberate tested
+  migration; for new Go 1.27 code, prefer `encoding/json/v2` when its stricter
+  defaults, options, or `jsontext` streaming fit. Decode into a concrete
+  struct; use `json.Decoder` for a stream, and `DisallowUnknownFields` (v1) or
+  `RejectUnknownMembers` (v2) when the API contract is strict.
+- Never rely on duplicate object names: v1 keeps the last value; v2 rejects the
+  document. v2 also rejects invalid UTF-8, matches field names case-sensitively,
+  and marshals nil slices/maps as `[]`/`{}` instead of `null`.
+- Close what you open, keep secrets out of logs and error messages, and route
+  file/path work through `os-and-files.md` and `security.md`.
 
 ## I/O
 
@@ -39,164 +42,143 @@ if len(data) > maxBytes {
 }
 ```
 
-- `io.ReadAll` without a bound is a memory-exhaustion vector.
-- Read one byte past the limit so an oversized input is an error, not a silent
-  truncation. For HTTP bodies, `http.MaxBytesReader` returns
-  `*http.MaxBytesError`.
+- Read one byte past the limit so overflow is an error, not silent truncation.
+  For HTTP bodies, `http.MaxBytesReader` returns `*http.MaxBytesError`.
 - `bufio.Scanner` has a token limit; raise `Scanner.Buffer` deliberately or use
-  `bufio.Reader`.
-- Close what you open. Check the error from `Close` when the write matters.
-- Prefer `io.Copy` over a manual read/write loop.
-- Recent Go releases make `io.ReadAll` faster and return a minimally sized
-  slice; that does not remove the need for a limit.
+  `bufio.Reader`. Close what you open and check `Close` when writes matter.
+  Prefer `io.Copy`; allocation improvements do not remove the need for limits.
 
 ## JSON
 
-`encoding/json` is the default. Decode into a concrete type.
+`encoding/json` (v1) is supported indefinitely and is now implemented on top of
+v2. Choose v1 for existing behavior or compatibility; choose v2 for new code
+when its stricter semantics or new APIs help.
 
 ```go
-type Order struct {
-	ID       string    `json:"id"`
-	Customer string    `json:"customer"`
-	Items    []Item    `json:"items"`
-	Created  time.Time `json:"created"`
-	Note     string    `json:"note,omitzero"`
-}
-
-var order Order
-dec := json.NewDecoder(r.Body)
-dec.DisallowUnknownFields()
-if err := dec.Decode(&order); err != nil {
-	return err
+type Sample struct {
+	ID      string    `json:"id"`
+	Items   []string  `json:"items"`
+	Created time.Time `json:"created"`
+	Note    string    `json:"note,omitzero"`
 }
 ```
 
-- Use `omitzero` instead of `omitempty` for a `time.Time` or a struct that
-  should disappear when it is the zero value.
-- `omitzero` omits only the zero value. An empty non-nil slice or map is not
-  zero and will still be emitted. Keep `omitempty` for a string, slice, or map
-  where empty-but-present must disappear, and add a wire-format test for any
-  tag change.
-- Use `json.Decoder` for a stream and `json.Marshal` for a value.
-- Reject unknown fields when the API contract is strict; accept them when
-  forward compatibility matters, and say which in the API docs.
-- Do not use `map[string]any` as an internal model. Decode into a struct.
-- Do not log a decoded payload that may contain secrets.
+- Use `omitzero` for a `time.Time` or struct that should disappear at its zero
+  value. `omitzero` omits only the Go zero value; a non-nil empty slice/map is
+  not zero. v1 `omitempty` keeps its legacy meaning; v2 redefines `omitempty`
+  around empty JSON values (`null`, `""`, `[]`, `{}`).
+- Decode into a concrete type; do not use `map[string]any` as an internal model.
+- Reject unknown fields when strict; accept them for forward compatibility and
+  document the contract. Do not log decoded payloads that may contain secrets.
 
 ### `encoding/json/v2`
 
-Go 1.27 adds `encoding/json/v2` and `encoding/json/jsontext`. The v2 **API** is
-opt-in; the v1 API remains supported and is now implemented on top of v2.
-`GOEXPERIMENT=nojsonv2` restores the old implementation if a compatibility
-issue appears. The v2 package is stricter: it rejects invalid UTF-8 and
-duplicate object names, and it exposes options.
+Go 1.27 adds stable `encoding/json/v2` and `encoding/json/jsontext`. v1 remains
+supported and is implemented in terms of v2; `GOEXPERIMENT=nojsonv2` restores
+the old implementation if a compatibility issue appears (expected temporary).
 
 ```go
 import jsonv2 "encoding/json/v2"
 
-out, err := jsonv2.Marshal(order,
+out, err := jsonv2.Marshal(sample,
 	jsonv2.Deterministic(true),
 	jsonv2.OmitZeroStructFields(true),
 )
 ```
 
-- Use v2 when you need its stricter semantics, its options, or `jsontext`
-  streaming.
-- Keep v1 when the existing code and tests depend on its exact behavior.
-- A v1-to-v2 migration is a tested change, not a drive-by import swap.
-- `jsontext` is for token-level streaming; do not use it when a struct decode
-  is enough.
+v2 behavior changes to check before migrating:
+
+| Behavior | v1 | v2 default |
+| --- | --- | --- |
+| Invalid UTF-8 | accepted/replaced | error |
+| Duplicate object names | last value wins | error |
+| Nil slice/map | `null` | `[]` / `{}` |
+| Struct field matching | case-insensitive | case-sensitive |
+| `omitempty` | legacy Go zero/empty rules | empty JSON value rules |
+| `time.Duration` | integer nanoseconds | error unless configured |
+
+- Use v2 when you need stricter semantics, its `Options` (`Deterministic`,
+  `RejectUnknownMembers`, `MatchCaseInsensitiveNames`, `WithMarshalers`, ...),
+  or `jsontext` streaming.
+- For incremental migration, v2 functions accept v1 compatibility options such
+  as `jsonv1.DefaultOptionsV1()`; v1 accepts new v2 tags/methods where safe.
+  Test the wire format; a v1-to-v2 swap is tested, not a drive-by import swap.
+- v2 adds `MarshalWrite`/`UnmarshalRead`, `jsontext` streaming, and
+  `MarshalJSONTo`/`UnmarshalJSONFrom` for custom streaming types. Use
+  `jsontext` for token/value syntax; struct decode for semantic values.
 
 ## JSON edge cases
 
 - Use `json.Decoder.UseNumber` or `json.Number` when a 64-bit integer may exceed
-  `float64` precision.
-- Use `json.RawMessage` to defer decoding a union or variant until its type is
-  known.
-- v1 accepts duplicate object names and keeps the last one; v2 rejects them. Do
-  not rely on duplicate keys.
-- `Encoder.SetEscapeHTML(false)` changes the wire output; decide once and test
-  it.
-- `null` and the zero value are different. Use a pointer, `omitzero`, or a
-  custom type to preserve the contract.
+  `float64` precision; use `json.RawMessage`/`jsontext.Value` to defer a union
+  or variant until its type is known.
+- `Encoder.SetEscapeHTML(false)` changes the wire output; decide once and test.
+- `null` and the zero value differ. Use a pointer, `omitzero`, or a custom type
+  to preserve the contract.
 - The `,string` tag option changes the wire type; test it against a real client.
 - A custom `MarshalJSON`/`UnmarshalJSON` must round-trip and reject invalid
-  input.
+  input; prefer streaming hooks for large custom values.
 - Cap nesting depth and document size for untrusted JSON.
 
-## Files
+## Files and paths
 
-- Use `os.ReadFile` and `os.WriteFile` for whole-file operations.
-- Write atomically when a partial file would be dangerous: write a temp file in
-  the same directory, `Sync`, `Close`, then `Rename`.
-- Use `os.Root` for a user-controlled path:
+File operations, `os.Root`/`os.OpenInRoot` confinement, permissions, atomic
+writes, and process execution are owned by `os-and-files.md`. For JSON payloads
+written to disk, still bound size, close files on every path, and use `0600`
+for secret-bearing files (`security.md`).
 
-```go
-root, err := os.OpenRoot(uploadDir)
-if err != nil {
-	return err
-}
-defer root.Close()
+## Time, money, and UUID
 
-f, err := root.Open(name)
-if err != nil {
-	return err
-}
-defer f.Close()
-```
+Store/transmit `time.Time` in UTC; convert only for display and handle
+`time.LoadLocation` errors. Use `time.Duration`, not unitless `int`; document
+JSON RFC 3339 zone/precision and never mix seconds/milliseconds. Never use
+`float64` for money—use minor units or a decimal type and round explicitly.
+Test DST boundaries and leap days where local calendars matter.
 
-`os.Root` prevents `..` and symlink escapes from the directory.
-`filepath.Clean` plus a prefix check does not. It is not a complete sandbox:
-it does not block a bind mount, a device file, `/proc` special files, or a
-filesystem boundary, and some metadata operations have Unix races. Combine it
-with an allowlist, a file-type check, and a size limit.
-
-- Use `fs.WalkDir` and `io/fs` for tree traversal.
-- Use `embed` for build-time assets, not runtime file reads.
-- Set file permissions deliberately: `0600` for secrets, `0644` for public
-  files.
-
-## Time and money
-
-- Store and transmit `time.Time` in UTC; convert to a zone only for display.
-  `time.LoadLocation` can fail; handle the error.
-- Use `time.Duration`, not an `int` of unknown units. Name the unit in a field
-  or constant when it is unavoidable.
-- JSON time is usually RFC 3339; document the zone and precision. Do not mix
-  seconds and milliseconds.
-- Never use `float64` for money. Use integer minor units or a decimal type
-  (`github.com/shopspring/decimal`) and round explicitly.
-- Test a daylight-saving boundary and a leap day when the domain depends on a
-  local calendar.
-
-## UUID
-
-Go 1.27 has a standard `uuid` package.
+Go 1.27 has a standard `uuid` package:
 
 ```go
 id := uuid.New()
 v7 := uuid.NewV7()
-
 parsed, err := uuid.Parse("018f2b3c-...")
-if err != nil {
-	return err
-}
 ```
 
-- Use `uuid.NewV7()` for a time-ordered identifier.
-- Use `uuid.NewV4()` for a random identifier.
-- Use `uuid.MustParse` only for a compile-time constant or a test fixture.
-- Remove `github.com/google/uuid` during the 1.27 upgrade; do not add it to a
-  new 1.27 module. The standard package is the default.
+Use `NewV7()` for time-ordered IDs, `NewV4()` for random, and `MustParse` only
+for constants/tests. Prefer standard `uuid` for new/changed 1.27 code; remove
+`github.com/google/uuid` only in a deliberate tested migration, not untouched code.
 
 ## Bad to good
 
-| Bad | Good |
-| --- | --- |
-| `io.ReadAll(r.Body)` | `io.ReadAll(io.LimitReader(r.Body, maxBytes+1))`, then check the length |
-| `json.Unmarshal(body, &v)` with no size or field policy | `json.NewDecoder(io.LimitReader(...))`, plus `DisallowUnknownFields` when strict |
-| `os.Open(filepath.Join(dir, name))` | `os.OpenRoot(dir)` then `root.Open(name)` |
-| Decoding an internal model into `map[string]any` | A concrete struct with typed fields |
+```go
+// Bad: unbounded JSON into a map, ignored body size, loose decode contract.
+func decode(r io.Reader) (map[string]any, error) {
+	data, _ := io.ReadAll(r)
+	var v map[string]any
+	err := json.Unmarshal(data, &v)
+	return v, err
+}
+```
+
+```go
+// Good: bounded v2 decode into a typed DTO with strict unknown-member policy.
+const maxBytes = 1 << 20
+
+func decode(r io.Reader) (Sample, error) {
+	data, err := io.ReadAll(io.LimitReader(r, maxBytes+1))
+	if err != nil {
+		return Sample{}, fmt.Errorf("read sample: %w", err)
+	}
+	if len(data) > maxBytes {
+		return Sample{}, fmt.Errorf("sample exceeds %d bytes", maxBytes)
+	}
+	var sample Sample
+	if err := jsonv2.Unmarshal(data, &sample,
+		jsonv2.RejectUnknownMembers(true)); err != nil {
+		return Sample{}, fmt.Errorf("decode sample: %w", err)
+	}
+	return sample, nil
+}
+```
 
 ## Verify
 
@@ -206,14 +188,22 @@ go test ./...
 go test -race ./...
 ```
 
-Add a negative test for a path traversal, an oversized body, and a malformed
-JSON document.
+Add negative tests for oversized bodies, duplicate JSON names, invalid UTF-8,
+and malformed JSON. For a v2 migration, add wire-format tests covering nil
+slices/maps, `omitempty`/`omitzero`, field case, and durations. Path traversal
+tests belong to `os-and-files.md`.
+
+## Related references
+
+- Read `security.md` for trust boundaries, input limits, and crypto rules.
+- Read `os-and-files.md` for path confinement, atomic writes, and file permissions.
 
 ## Sources
 
 - [`encoding/json`](https://pkg.go.dev/encoding/json)
 - [`encoding/json/v2`](https://pkg.go.dev/encoding/json/v2)
 - [`encoding/json/jsontext`](https://pkg.go.dev/encoding/json/jsontext)
-- [`os.Root`](https://pkg.go.dev/os#Root)
+- [A new Go API for JSON](https://go.dev/blog/jsonv2)
+- [Migrating to encoding/json/v2](https://go.dev/doc/jsonv2-migration)
 - [`uuid`](https://pkg.go.dev/uuid)
 - [Go 1.27 release notes](https://go.dev/doc/go1.27)

@@ -27,8 +27,8 @@ injection and secrets are in `security.md`.
 ## Pool
 
 - `sql.Open` may not connect; `PingContext` proves the DSN and network.
-- `SetMaxOpenConns` caps this process. Multiply by the replica count and compare
-  with the database's real limit. `0` means unlimited; never ship it.
+- `SetMaxOpenConns` caps this process. Multiply by replica count and compare with
+  the database's real limit. `0` means unlimited; never ship it.
 - Keep `SetMaxIdleConns` near `SetMaxOpenConns`. Set `SetConnMaxLifetime` below
   the proxy or database idle timeout and `SetConnMaxIdleTime` to reclaim idle
   capacity; both expire lazily, on reuse.
@@ -81,8 +81,8 @@ if err := tx.Commit(); err != nil {
 
 - `BeginTx` binds the transaction to one connection and rolls it back when
   `ctx` is canceled; the following `Commit` then fails.
-- Choose the isolation level from the anomaly you must prevent.
-  `LevelDefault` differs by database, and an unsupported level is an error.
+- Choose isolation from the anomaly you must prevent. `LevelDefault` differs by
+  database, and an unsupported level is an error.
 - A serialization failure or deadlock is retryable: retry the whole transaction
   with a bounded count and jittered backoff. Never retry a non-idempotent side
   effect.
@@ -91,20 +91,20 @@ if err := tx.Commit(); err != nil {
 
 ## `sql.Conn` and session state
 
-- `db.Conn(ctx)` checks out one connection for state scoped to the session:
+- `db.Conn(ctx)` checks out one connection for session-scoped state:
   `SET search_path`, `SET timezone`, advisory locks, `LISTEN`/`NOTIFY`, or a
   temporary table. Keep the section short because it holds a pool slot.
 - `database/sql` does not reset session state. `Close` returns the connection to
   the pool with its `search_path`, timezone, and settings intact, so a later
   request can inherit another tenant's schema or clock. Before `Close`, run
   `RESET ALL` (or `DISCARD ALL` where the server supports it) on every path,
-  including errors, and roll back an open transaction. When the state cannot be
+  including errors, and roll back an open transaction. When state cannot be
   reset reliably, use a dedicated connection or pool per tenant instead.
 - `Conn.Raw` exposes the driver connection for one callback only. A `Conn` after
   `Close` returns `sql.ErrConnDone`; a `Tx` after commit or rollback returns
   `sql.ErrTxDone`.
 
-## Drivers and `sqlc`
+## Drivers, `sqlc`, and 1.27 APIs
 
 - Postgres: `github.com/jackc/pgx/v5`, via its `stdlib` adapter for
   `database/sql` or its native API for `CopyFrom` and `LISTEN`; `lib/pq` is
@@ -118,8 +118,7 @@ if err := tx.Commit(); err != nil {
 - `sql.ConvertAssign` (Go 1.27) copies a `driver.Value` into a destination for
   driver authors; application code calls `Scan`.
 - `driver.RowsColumnScanner` (Go 1.27) adds `NextRow` and `ScanColumn` so a
-  driver scans into the caller's destination; in 1.27 `database/sql` does not
-  call `Rows.Next` when it is implemented. Relevant only to driver work.
+  driver scans into the caller's destination; relevant only to driver work.
 
 ## Migrations
 
@@ -134,32 +133,28 @@ if err := tx.Commit(); err != nil {
 - Test against a copy of the production schema. Run migrations as a separate
   deploy step or under an advisory lock, never from every replica at startup.
 
-## Bad to good
-
-| Bad | Good |
-| --- | --- |
-| Ignoring the error from `row.Scan` | Handle `sql.ErrNoRows`, wrap the rest |
-| A query with no `Close` or `Err` check | `defer rows.Close()`, check `rows.Err()` |
-| `tx, _ := db.Begin(); ...; tx.Commit()` | `BeginTx(ctx, ...)`, deferred `Rollback`, checked `Commit` |
-| An HTTP call between `Begin` and `Commit` | Commit first, or move the call outside |
-
 ## Checklist
 
 - [ ] `*sql.DB` is opened once, injected, and closed at shutdown.
-- [ ] Every request-path query uses a `...Context` method with the caller's
-      context.
+- [ ] Every request-path query uses a `...Context` method with caller context.
 - [ ] `rows.Close` is deferred and `rows.Err()` is checked after the loop.
 - [ ] `sql.ErrNoRows` maps to a domain error at the store boundary.
-- [ ] Every transaction has a deferred rollback, a checked commit, and no
-      network call inside.
+- [ ] Every transaction has a deferred rollback, checked commit, and no network
+      call inside.
 - [ ] Migrations are ordered, immutable, reviewed, and run once under a lock.
 - [ ] `go vet ./...`, `go test ./...`, and a query test against a real database
       pass.
+
+## Related references
+
+- Read `errors.md` for wrapping and mapping `sql.ErrNoRows` at boundaries.
+- Read `context.md` for cancellation, deadlines, and `QueryContext` propagation.
 
 ## Sources
 
 - [`database/sql`](https://pkg.go.dev/database/sql)
 - [`database/sql/driver`](https://pkg.go.dev/database/sql/driver)
+- [Accessing relational databases](https://go.dev/doc/database/)
 - [Go 1.27 release notes](https://go.dev/doc/go1.27)
 - [`pgx`](https://github.com/jackc/pgx)
 - [`sqlc`](https://docs.sqlc.dev)

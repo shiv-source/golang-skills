@@ -4,7 +4,7 @@
 
 Choosing a data or messaging package for a Go 1.27 project.
 
-**Version:** Go 1.27.x; **Reviewed:** 2026-11-24.
+**Version:** Go 1.27.x; **Reviewed:** 2026-12-25.
 
 ## Databases and migrations
 
@@ -39,6 +39,11 @@ Choosing a data or messaging package for a Go 1.27 project.
 | `github.com/hibiken/asynq` | Redis task queue | Background jobs on Redis | Redis dependency |
 | `github.com/riverqueue/river` | Postgres job queue | Background jobs on Postgres | Postgres dependency |
 | `github.com/robfig/cron/v3` | Cron scheduler | In-process schedules | Not a distributed scheduler |
+
+## Related references
+
+- Read `database.md` for SQL, pools, transactions, and migrations.
+- Read `ecosystem-packages.md` for dependency policy.
 
 ## Sources
 

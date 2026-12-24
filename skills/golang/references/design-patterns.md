@@ -10,11 +10,8 @@ be speculative.
 
 ## Hard rules
 
-- Define an interface in the consuming package, with only the methods that
-  consumer calls; justify it with a second implementation or a real test seam.
-  No preemptive abstraction.
-- Compose with named fields and small interfaces. Embed only when the whole
-  method set is the API you want to expose.
+- Prefer composition with named fields and small interfaces over inheritance or
+  broad embedding. Interface design and method sets live in `interfaces.md`.
 - Functional options are for genuinely optional, cross-cutting settings;
   required settings belong in a configuration struct.
 - Middleware and decorators call the next layer once, preserve the context, and
@@ -24,32 +21,6 @@ be speculative.
 - Constructor validation, naming, and dependency direction are in
   `style-and-design.md`; wiring is in `dependency-injection.md`; concurrency
   mechanics are in `concurrency.md`.
-
-## Interfaces
-
-The consumer declares what it needs, so the implementation stays replaceable
-without the consumer importing its package.
-
-```go
-type userStore interface {
-	User(ctx context.Context, id string) (*User, error)
-}
-
-type Service struct {
-	store userStore
-}
-
-func NewService(store userStore) *Service {
-	return &Service{store: store}
-}
-```
-
-- Keep it unexported unless another package must implement or name it.
-- A producer-side `UserService` with four methods assumes every caller needs all
-  four. Add a method when a caller needs it.
-- Small interfaces compose: `io.ReadCloser` is `io.Reader` plus `io.Closer`.
-  No interface only for a mock; a hand-written fake is smaller
-  (`dependency-injection.md#test-fakes`).
 
 ## Composition
 
@@ -66,7 +37,7 @@ type Server struct {
   embedded `*slog.Logger` leaks the whole logger API; a field uses one method.
   Do not embed a concrete client or database handle to promote its methods.
 - Compose a large interface from small ones; do not copy their method lists.
-  Embedding mechanics are in `language-and-idioms.md#embedding`.
+  Method-set and embedding mechanics are in `interfaces.md`.
 
 ## Functional options
 
@@ -126,9 +97,8 @@ func withLogging(log *slog.Logger, next Handler) Handler {
   response body.
 - Derive the context and pass it down; never use `context.Background()` in the
   middle of a request.
-- HTTP registration, order, and request IDs are in
-  `http-services.md#middleware`. A non-HTTP decorator keeps the wrapped
-  signature.
+- HTTP registration, order, and request IDs are in `http-services.md#middleware`.
+  A non-HTTP decorator keeps the wrapped signature.
 
 ## Strategy
 
@@ -162,22 +132,22 @@ func NewCheckout(d Discount) *Checkout {
 A bounded pool controls concurrency and resource use.
 
 ```go
-type Job interface {
-	Do(ctx context.Context) error
+type Task interface {
+	Execute(ctx context.Context) error
 }
 
-func Process(ctx context.Context, jobs <-chan Job, limit int) error {
+func RunWorkerPool(ctx context.Context, tasks <-chan Task, limit int) error {
 	if limit < 1 {
 		return errors.New("limit must be positive")
 	}
 	g, ctx := errgroup.WithContext(ctx)
 	g.SetLimit(limit)
 	for {
-		if ctx.Err() != nil {
-			if err := g.Wait(); err != nil {
-				return err
+		if err := ctx.Err(); err != nil {
+			if waitErr := g.Wait(); waitErr != nil {
+				return waitErr
 			}
-			return ctx.Err()
+			return err
 		}
 		select {
 		case <-ctx.Done():
@@ -185,53 +155,51 @@ func Process(ctx context.Context, jobs <-chan Job, limit int) error {
 				return err
 			}
 			return ctx.Err()
-		case job, ok := <-jobs:
+		case task, ok := <-tasks:
 			if !ok {
 				return g.Wait()
 			}
-			g.Go(func() error { return job.Do(ctx) })
+			g.Go(func() error { return task.Execute(ctx) })
 		}
 	}
 }
 ```
 
-- Bound the pool by a configured limit, not by input length. `Go` blocks at the
-  limit, which gives the producer backpressure.
-- The producer closes the channel and stops feeding on cancellation; a worker
-  never closes a receive-only channel. `Process` selects on `ctx.Done()`, so it
-  stops consuming after the first error or a caller cancellation.
+- Bound the pool by a configured limit, not input length. `Go` blocks at the
+  limit, giving the producer backpressure. The producer closes the channel and
+  stops feeding on cancellation; a worker never closes a receive-only channel.
 - Cancel on the first fatal error, wait for every worker, and return nil on a
   clean close.
-- A goroutine per item is acceptable only when the count is already bounded and
-  the work is short.
+- `errgroup.Go` and `sync.WaitGroup.Go` do not recover panics; recover inside a
+  worker only when a panic must not crash the process. `WaitGroup.Go` requires
+  `f` not to panic.
+- A goroutine per item is acceptable only when the count is bounded and work is
+  short. A generic method (`type List[E]` with `Map[R]`) can keep a generic
+  operation type-scoped in Go 1.27; generic methods cannot implement interfaces.
 
 ## Anti-patterns
 
-- Interface per concrete type: nothing substitutes, and every change edits two
-  declarations. Stay concrete until a consumer needs a seam.
-- `AbstractFactory`, `Builder`, or `Singleton` from another language: ceremony
-  with no Go benefit. Use a constructor, config struct, or package value.
-- Options for required fields: invalid states become representable. Use
-  parameters.
-- Middleware that calls `next` twice, or an unbounded `go func()` per item:
-  duplicate side effects, memory growth, and downstream overload.
-
-## Bad to good
-
-| Bad | Good |
-| --- | --- |
-| Producer-side `UserService` with four methods | Consumer-side `userStore` with the one method called |
-| `type Server struct { *slog.Logger }` | `logger *slog.Logger` field |
-| `NewServer(cfg Config, opts ...Option)` with required options | Required values in `Config`, options for optional settings |
+- Interface per concrete type: stay concrete until a consumer needs a seam; see
+  `interfaces.md`.
+- `AbstractFactory`, `Builder`, or `Singleton` from another language: use a
+  constructor, config struct, or package value.
+- Options for required fields, middleware calling `next` twice, or an unbounded
+  `go func()` per item: invalid states, duplicate side effects, and overload.
 
 ## Checklist
 
-- [ ] Every interface is declared by its consumer, used by at least one caller,
-      and backed by a real seam or second implementation.
+- [ ] Composition and named fields keep dependencies focused; interfaces are
+      consumer-side and small (`interfaces.md`).
 - [ ] Options are optional, side-effect free, and validated once.
 - [ ] Middleware calls the next handler once; the strategy is chosen once.
-- [ ] The worker pool is bounded, canceled, and waited on.
+- [ ] The worker pool is bounded, canceled, and waited on; panic handling is
+      explicit.
 - [ ] `go vet ./...` and `go test -race ./...` pass.
+
+## Related references
+
+- Read `interfaces.md` for interface design, method sets, and embedding.
+- Read `concurrency.md` for goroutine ownership, pools, and cancellation.
 
 ## Sources
 
@@ -240,4 +208,4 @@ func Process(ctx context.Context, jobs <-chan Job, limit int) error {
 - [Go Proverbs](https://go-proverbs.github.io/)
 - [`net/http` Handler](https://pkg.go.dev/net/http#Handler)
 - [`errgroup` package](https://pkg.go.dev/golang.org/x/sync/errgroup)
-- [Functional options for friendly APIs](https://dave.cheney.net/2014/10/17/functional-options-for-friendly-apis)
+- [Generic Methods](https://go.dev/blog/generic-methods)

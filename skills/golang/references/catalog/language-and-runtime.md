@@ -4,7 +4,7 @@
 
 Choosing a language, text, or runtime package for a Go 1.27 project.
 
-**Version:** Go 1.27.x; **Reviewed:** 2026-11-24.
+**Version:** Go 1.27.x; **Reviewed:** 2026-12-25.
 
 ## Serialization and encoding
 
@@ -25,7 +25,7 @@ Choosing a language, text, or runtime package for a Go 1.27 project.
 | `golang.org/x/sync` | `errgroup`, `semaphore`, `singleflight` | Bounded fan-out and deduplication | `x` package, not stdlib |
 | `github.com/sourcegraph/conc` | Structured concurrency | Panic-safe pools | `errgroup` covers much of it |
 | `github.com/panjf2000/ants/v2` | Goroutine pool | A measured high-volume pool | Do not pool for its own sake |
-| `github.com/cenkalti/backoff/v5` | Backoff | Retry with a policy | Bound the attempts |
+| `github.com/cenkalti/backoff/v6` | Backoff | Retry with a policy | Bound the attempts |
 | `github.com/sethvargo/go-retry` | Retry helpers | Small retry loops | Check maintenance |
 | `github.com/avast/retry-go/v4` | Retry helpers | Simple retry | Bound the attempts |
 
@@ -34,7 +34,7 @@ Choosing a language, text, or runtime package for a Go 1.27 project.
 | Package | What it does | Use when | Caveat |
 | --- | --- | --- | --- |
 | `github.com/a-h/templ` | Type-safe HTML templates | A Go-first web UI | Code generation |
-| `github.com/yuin/goldmark` | Markdown parser | Render Markdown | CommonMark compliance |
+| `github.com/yuin/goldmark/v2` | Markdown parser | Render Markdown | CommonMark compliance |
 | `github.com/microcosm-cc/bluemonday` | HTML sanitizer | Render user HTML | Keep the policy tight |
 | `github.com/PuerkitoBio/goquery` | HTML scraping | Parse untrusted HTML | Not a browser |
 | `github.com/tidwall/gjson` | JSON path reads | Read a large JSON blob | Not a schema |
@@ -51,6 +51,11 @@ Choosing a language, text, or runtime package for a Go 1.27 project.
 | `uuid` | UUIDs | IDs | Standard library in 1.27 |
 | `github.com/oklog/ulid/v2` | ULIDs | Sortable IDs | Not a UUID |
 | `github.com/golang-module/carbon/v2` | Date helpers | A team already uses Carbon | Check maintenance |
+
+## Related references
+
+- Read `language-and-idioms.md` for language and generic rules.
+- Read `data-json-io.md` for JSON, I/O, time, and UUID.
 
 ## Sources
 

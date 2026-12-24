@@ -4,7 +4,8 @@
 
 Any function that returns, wraps, inspects, or maps an error.
 
-**Version:** Go 1.27.x. `errors.AsType` is Go 1.26+.
+**Version:** Go 1.27.x. `errors.AsType` is Go 1.26+; the `%w` pointer vet check
+is Go 1.27.
 
 ## Hard rules
 
@@ -25,9 +26,9 @@ Any function that returns, wraps, inspects, or maps an error.
 - Do not compare errors with `==` unless both sides are the same unwrapped
   sentinel. Use `errors.Is`. Do not match on error text; it is not an API.
 
-### The `%w` pointer rule (Go 1.27)
+## The `%w` pointer rule (Go 1.27)
 
-The release notes say:
+The Go 1.27 release notes state:
 
 > The `printf` analyzer now reports calls such as `fmt.Errorf("...: %w", p)` in
 > which the `%w` operand `p` has type `*E`, where the type `E` itself implements
@@ -99,12 +100,13 @@ if errors.As(err, &c) && c.Timeout() { ... }
 ### Custom errors
 
 - Use a sentinel for one condition and a struct for structured details.
-- Put `Error()` on the pointer receiver and use `*E` everywhere, or keep both on
-  the value. Never mix `E` and `*E` in one API.
+- Put `Error()` on the pointer receiver and use `*E` everywhere, or keep
+  `Error()` on the value and use `E` everywhere. Never mix `E` and `*E` in one API.
 - Implement `Unwrap() error` only when the error wraps one error, and
   `Unwrap() []error` when it wraps several. Add `Is` or `As` only for a
   documented equivalence, and keep it shallow.
 - Export the error type or sentinel only when callers must inspect it.
+- Never put secrets or unbounded request data in an error string.
 
 ### Panic and recover
 
@@ -122,16 +124,45 @@ if errors.As(err, &c) && c.Timeout() { ... }
 - Map a sentinel or typed error to an HTTP or gRPC status at the boundary; do not
   let a database or vendor error choose the status.
 - A canceled request is not a `500`. `context.Canceled` usually means the client
-  went away; a deadline is usually `504`. See `context.md` for the cancellation
-  chain.
+  went away (499 HTTP convention); a deadline is usually `504`. See `context.md`
+  for the cancellation chain.
+- Log once at the boundary with structured fields; do not log secrets.
 
 ## Bad to good
 
-| Bad | Good |
-| --- | --- |
-| `fmt.Errorf("failed: %v", err)` | `fmt.Errorf("load user %q: %w", id, err)` |
-| `fmt.Errorf("...: %w", &HTTPError{})` where `HTTPError` implements `error` | Put `Error` on `*HTTPError`, or add `Is` to the value and wrap the value |
-| `if err == ErrNotFound` | `if errors.Is(err, ErrNotFound)` |
+```go
+// Bad: loses the cause, leaks internal detail, and uses a bare type assertion.
+func (s *Service) Load(ctx context.Context, id string) (*User, error) {
+	u, err := s.store.User(ctx, id)
+	if err != nil {
+		return nil, errors.New("failed: " + err.Error())
+	}
+	return u, nil
+}
+
+func handle(err error) {
+	if e, ok := err.(*NotFoundError); ok {
+		log.Printf("not found: %v", e)
+	}
+}
+```
+
+```go
+// Good: wraps the cause with operation context and inspects with AsType.
+func (s *Service) Load(ctx context.Context, id string) (*User, error) {
+	u, err := s.store.User(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("load user %q: %w", id, err)
+	}
+	return u, nil
+}
+
+func handle(err error) {
+	if nf, ok := errors.AsType[*NotFoundError](err); ok {
+		log.Printf("not found: id=%s", nf.ID)
+	}
+}
+```
 
 ## Checklist
 
@@ -142,9 +173,18 @@ if errors.As(err, &c) && c.Timeout() { ... }
 - [ ] The boundary maps errors, not raw driver messages, and distinguishes
       cancellation from timeout.
 
+## Related references
+
+- Read `modern-go.md` for the modernization router; `modernize/go-1.27.md`
+  covers the Go 1.27 vet change and `modernize/versions-1.21-1.26.md` covers
+  `errors.AsType` provenance.
+- Read `context.md` for cancellation, deadlines, and cause propagation.
+
 ## Sources
 
 - [`errors` package](https://pkg.go.dev/errors)
 - [Go 1.27 release notes: Vet](https://go.dev/doc/go1.27#vet)
 - [Working with Errors in Go 1.13](https://go.dev/blog/go1.13-errors)
+- [Go 1.26 release notes: `errors.AsType`](https://go.dev/doc/go1.26)
 - [Go 1.21 release notes: `panic(nil)`](https://go.dev/doc/go1.21)
+- [Go Code Review Comments: Handle Errors](https://go.dev/wiki/CodeReviewComments#handle-errors)

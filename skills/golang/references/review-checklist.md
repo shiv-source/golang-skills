@@ -6,159 +6,62 @@ Before handing off code or a review.
 
 **Version:** Go 1.27.x only.
 
-## Scope
+## Hard rules
 
-Review hand-written first-party code. The generated, vendored, and module-cache
-boundary is owned by `style-and-design.md#scope`.
+- Review hand-written first-party code; generated/vendored/module-cache scope is
+  owned by `style-and-design.md#scope`; report to the generator/upstream owner.
+- Every finding names severity, `path:line`, problem, consequence, fix, and
+  proof; no evidence means no claim.
+- Ignore style preferences, missing abstraction as a defect, unmeasured
+  micro-optimizations, and duplicate findings.
 
 ## Order
+1. **Version gate.** `go` 1.27.x; older module is an upgrade prerequisite; current patch; review changed code against 1.27; run `go vet`/`go test` for `stdversion`. Ref: `modern-go.md`.
+2. **Scope/layout.** Generated/vendor boundary; `cmd/`/`internal/`/`pkg/` by audience; existing layout wins. Ref: `style-and-design.md#scope`, `modules-and-tooling.md#layout`.
+3. **Naming/comments.** Follow `naming-conventions.md`; doc comments start with the name; package comment adjacent; document units and concurrency. Ref: `naming-conventions.md`, `style-and-design.md`.
+4. **Language/idioms.** 1.27 values, pointers, slices, maps, strings, generics, range; no pre-1.27 shims; flag nil map write, retained subslice, `x := x`. Ref: `language-and-idioms.md`.
+5. **Design/functions.** Named magic values; one job per function; validating constructors; useful zero values; no mode flags or long parameter lists. Ref: `style-and-design.md`.
+6. **Interfaces/patterns.** Consumer-side small interfaces; method sets, embedding, assertions; composition, options, middleware `next` once, strategy once, bounded/canceled/waited pool, panic policy. Ref: `interfaces.md`, `design-patterns.md`.
+7. **Architecture/API.** Dependencies inward and acyclic; domain free of transport/DB/framework; consumer ports; minimal public API; docs/error contracts; semver/deprecation. Ref: `architecture.md`, `api-design.md`.
+8. **DI.** Constructor injection; one composition root; one resource owner; reverse-order close; no global/context lookup. Ref: `dependency-injection.md`.
+9. **Errors.** `%w` + operation; no `%w` `*E` when value `E` implements error; `Is`/`AsType`; no panic for expected failures; boundary mapping. Ref: `errors.md`.
+10. **Context.** `ctx` first; not stored (except interface compatibility); never nil; canceled derived paths; typed request-scoped values. Ref: `context.md`.
+11. **Concurrency.** Owner/cancel/wait per goroutine; sender closes channels once; no lock across I/O; `WaitGroup.Go` panic contract; bounded fan-out; no leak. Ref: `concurrency.md`.
+12. **Testing.** Table/subtests; `t.Helper`/`t.Cleanup`/`t.TempDir`; no sleep sync; `synctest`; fuzz parsers; race/shuffle; `NewTestServer`. Ref: `testing.md`.
+13. **Benchmarks/performance.** `B.Loop`, setup outside, `ReportAllocs`/`SetBytes`, `-count=10` + `benchstat`, profile matches question, environment recorded; optimization measured; PGO/GC re-measured. Ref: `benchmarking.md`, `performance.md`.
+14. **Troubleshooting.** Repro/metric first; profiles/traces match symptom; `goroutineleak` limits; FlightRecorder/GODEBUG/Delve evidence; no guessed fix. Ref: `troubleshooting.md`.
+15. **Security.** Trust boundary; bounded input; parameterized SQL; `os.Root`; `rand`/`subtle`; TLS verification, PQC defaults, FIPS choice; redacted secrets; `govulncheck`; parser fuzzing. Ref: `security.md`.
+16. **Auth/sessions.** `argon2id`/`bcrypt`; JWT/OIDC validates alg/signature/iss/aud/exp; opaque rotated timed-out sessions; cookie flags; CSRF tokens; CORS allowlist; per-object authz; generic errors. Ref: `auth-and-sessions.md`.
+17. **Safety.** Typed values over `any`; checked assertions/reflection; isolated/documented/tested `unsafe`; bounds/integer conversions; cgo pointers; no retention leak; input limits. Ref: `safety.md`.
+18. **OS/files/processes.** Close FDs; bounded reads; atomic writes; explicit perms; `os.Root`; `exec.CommandContext` with arg slices/bounded output; graceful signals. Ref: `os-and-files.md`.
+19. **Data/JSON.** v1/v2 policy tested (UTF-8, duplicate names, nil slice/map, case, `omitzero`/`omitempty`, duration); bounded decode; standard `uuid` in new code. Ref: `data-json-io.md`.
+20. **Database.** Context queries; `rows.Close`/`Err`; `ErrNoRows`; sized/closed pool; tx rollback/commit; `sql.Conn` reset; locked migrations. Ref: `database.md`.
+21. **Configuration.** One typed struct; documented precedence; validate after decode; optional missing file; malformed error; secrets env/manager; redacted logs. Ref: `configuration.md`.
+22. **Networking.** Context/deadlines for dial/listen/I/O; close listener/conn; bounded connections/goroutines/buffers; partial I/O/`ErrClosed`; `netip`/`JoinHostPort`; dial-time DNS/SSRF; verified TLS. Ref: `networking.md`.
+23. **HTTP server.** Explicit `ServeMux`; server timeouts; `MaxHeaderBytes`; `MaxHeaderValueCount`; body limits; graceful shutdown; stable errors; `CrossOriginProtection`; `ResponseController`; HTTP/2 priority; 499/504. Ref: `http-services.md`.
+24. **HTTP client.** Shared timeout client/transport; body close; no manual drain (1.27 auto); status before decode; bounded body; caller ctx; idempotent retry with jitter/deadline/`Retry-After`; SSRF; `Rewrite`; TLS preserved. Ref: `http-operations.md`.
+25. **Streaming/realtime.** Bounds message/queue/connection/duration; `ResponseController` flush + write deadlines; auth/origin before stream; backpressure; heartbeats; cleanup/shutdown; proxy/compression buffering; bounded reconnect. Ref: `streaming-and-realtime.md`.
+26. **Observability.** Structured `slog` stable keys/levels; validated request ID; no secrets/PII; bounded metric labels; latency histograms; W3C trace context; separate liveness/readiness; internal pprof. Ref: `observability.md`.
+27. **Dependencies/ecosystem.** Stdlib first; `popular-libraries.md` route; latest stable compatible release; maintenance/license/security; one framework per job. Ref: `ecosystem-packages.md`, `popular-libraries.md`.
+28. **Lint and static analysis.** `.golangci.yml` has `version: "2"` and passes `config verify`; `default: standard` plus explicit high-signal linters (no `default: all` or global disable of errcheck/govet/staticcheck/gosec); v2 binary pinned; truncation off; exclusions/`//nolint` specific with reasons; generated/vendor excluded, tests linted; formatter/fix diffs reviewed; legacy baselined. Ref: `lint.md`.
+29. **Tooling/evidence.** `go`/`toolchain`; layout; `go fix` diff reviewed; `gofmt`/`go vet`/`go build`/`go test`/`go mod verify`/`govulncheck` output recorded; no output = no claim. Ref: `modules-and-tooling.md`, `../SKILL.md#verify`.
 
-1. **Version gate.** The module's `go` line is 1.27.x. If it is older, stop and
-   recommend an upgrade. Run `go vet`/`go test` so `stdversion` checks symbols.
-2. **Scope.** Apply the boundary in `style-and-design.md#scope`.
-3. **Language and idioms.** Values, pointers, zero values, slices, maps,
-   strings, generics, embedding, range, and assertions use the 1.27 idiom. A
-   nil map write, an unguarded assertion, or a retained slice of a large buffer
-   is a finding.
-4. **Design.** Magic values are named, functions do one thing, constructors
-   validate, and dependencies point inward.
-5. **Layout.** `cmd/`, `internal/`, and `pkg/` are used by audience, not by
-   file type. No `pkg/util`.
-6. **Interfaces.** Defined at the consumer, small, and justified by a real
-   test seam or a second implementation.
-7. **Patterns.** Composition over embedding for reuse; options only for optional
-   settings; middleware calls the next layer once; the strategy is chosen once;
-   the worker pool is bounded and canceled.
-8. **Dependency injection.** Constructors take their dependencies, one
-   composition root wires the graph, resources have one owner, and no DI
-   framework is used without a large graph to justify it.
-9. **Naming and comments.** MixedCaps, initialisms, no `Get` prefix, no
-   stutter. Exported identifiers have behavior-focused doc comments.
-10. **Errors.** Wrapped with `%w`, no `*E` operand where `E` implements
-    `error`, inspected with `errors.Is`/`AsType`, and never panicked for
-    expected failures.
-11. **Context.** `ctx` is the first parameter and is not stored. Derived
-    contexts are canceled, and cancellation and deadlines propagate to every
-    call.
-12. **Concurrency.** Every goroutine has a cancellation and wait path. Channels
-    are closed by the sender. Locks are not held across I/O.
-13. **Troubleshooting.** A hang, leak, or CPU or memory regression has runtime
-    evidence: a goroutine dump, profile, or trace, taken from a reproduced case
-    and named with its command.
-14. **Observability.** Logs are structured with stable keys and levels, carry a
-    request ID, and contain no secrets or personal data. Metric labels are
-    bounded, latency is a histogram, spans take the request context, liveness is
-    separate from readiness, alerts are symptom-based, and pprof is internal.
-15. **Tests.** Table tests with named cases, `t.Parallel` where safe, no sleeps
-    for synchronization, fuzz for parsers, race detector for concurrency.
-16. **Benchmarks.** `B.Loop` with setup outside the loop, `b.ReportAllocs` and
-    `b.SetBytes` where relevant, and a before/after `benchstat` comparison for
-    any claim. Profiles match the question asked.
-17. **HTTP server.** Read, write, and idle timeouts, body limits, graceful
-    shutdown, `ServeMux`, `MaxBytesReader`, and `httptest` coverage.
-18. **HTTP client.** A timeout, body close and drain, status checked before
-    decoding, a bounded body, the caller's context, idempotent retries with a
-    budget, and proxy safety.
-19. **Database.** SQL uses context-aware calls, `rows.Close`/`rows.Err`, and
-    parameters; `sql.ErrNoRows` maps to a domain error; the pool is sized; and
-    migrations are immutable and locked.
-20. **Data.** JSON decoding is bounded and deliberate, `os.Root` confines user
-    paths.
-21. **Safety.** Typed values over `any`, checked assertions, no `unsafe`
-    without isolation, bounds and conversions checked, no slice/string
-    retention leak.
-22. **Dependencies.** Standard library first; if it does not fit, a
-    well-reputed, maintained package rather than a hand-rolled solution. The
-    package is the latest stable release compatible with Go 1.27.x. New
-    packages are justified, maintenance and license are checked, and
-    `govulncheck` is clean.
-23. **Security.** TLS is not weakened, secrets are not logged, input is
-    validated, and reachable vulnerabilities are fixed.
-24. **Configuration.** One typed struct, documented precedence of flags over
-    environment over file over defaults, validation after decoding, secrets
-    outside the repository and redacted, and a missing optional file accepted.
-25. **Evidence.** Every command and its output are recorded. A claim without
-    output is not evidence.
+## Checklist
 
-## Deep dives
+- [ ] Version 1.27.x, current patch, and scope/layout verified.
+- [ ] All owners reviewed; findings ordered by severity/file with `path:line`,
+      fix, evidence, and commands/output recorded.
 
-Load the checklist plus at most one deep dive from this table. Load a second
-only when a finding requires it. Each check has exactly one owning reference.
+## Related references
 
-| Check | Reference |
-| --- | --- |
-| 1 Version gate | `modern-go.md` |
-| 2 Scope | `style-and-design.md#scope` |
-| 3 Language and idioms | `language-and-idioms.md` |
-| 4 Design | `style-and-design.md` |
-| 5 Layout | `modules-and-tooling.md#layout` |
-| 6 Interfaces | `design-patterns.md#interfaces` |
-| 7 Patterns | `design-patterns.md` |
-| 8 Dependency injection | `dependency-injection.md` |
-| 9 Naming and comments | `style-and-design.md#naming` |
-| 10 Errors | `errors.md` |
-| 11 Context | `context.md` |
-| 12 Concurrency | `concurrency.md` |
-| 13 Troubleshooting | `troubleshooting.md` |
-| 14 Observability | `observability.md` |
-| 15 Tests | `testing.md` |
-| 16 Benchmarks | `benchmarking.md` |
-| 17 HTTP server | `http-services.md` |
-| 18 HTTP client | `http-operations.md` |
-| 19 Database | `database.md` |
-| 20 Data | `data-json-io.md` |
-| 21 Safety | `safety.md` |
-| 22 Dependencies | `ecosystem-packages.md` |
-| 23 Security | `security.md` |
-| 24 Configuration | `configuration.md` |
-| 25 Evidence | `../SKILL.md#verify` |
-
-## Output
-
-For each finding:
-
-```text
-severity: critical | important | minor
-location: path:line
-what: the observed problem
-why: the consequence
-fix: the concrete change
-evidence: the command, test, or check that proves it
-```
-
-Order by severity, then by file. Do not repeat the same finding for each call
-site; name the call sites under one finding.
-
-## False positives
-
-- Do not report a style preference the repository does not follow.
-- Do not report a generated file as hand-written code.
-- Do not report a missing abstraction as a defect; abstraction is not a goal.
-- Do not report a micro-optimization without a measurement.
-- Do not report a finding twice.
+- Read `modern-go.md` for the Go 1.27 version gate and modernization router;
+  `modernize/go-1.27.md` holds the 1.27 change list.
+- Read `naming-conventions.md` for naming rules and call-site examples.
 
 ## Sources
 
-- [`modern-go.md`](modern-go.md)
-- [`style-and-design.md`](style-and-design.md)
-- [`language-and-idioms.md`](language-and-idioms.md)
-- [`errors.md`](errors.md)
-- [`context.md`](context.md)
-- [`concurrency.md`](concurrency.md)
-- [`testing.md`](testing.md)
-- [`benchmarking.md`](benchmarking.md)
-- [`security.md`](security.md)
-- [`design-patterns.md`](design-patterns.md)
-- [`dependency-injection.md`](dependency-injection.md)
-- [`database.md`](database.md)
-- [`data-json-io.md`](data-json-io.md)
-- [`configuration.md`](configuration.md)
-- [`http-services.md`](http-services.md)
-- [`http-operations.md`](http-operations.md)
-- [`troubleshooting.md`](troubleshooting.md)
-- [`observability.md`](observability.md)
-- [`safety.md`](safety.md)
-- [`modules-and-tooling.md`](modules-and-tooling.md)
-- [`ecosystem-packages.md`](ecosystem-packages.md)
 - [Go Code Review Comments](https://go.dev/wiki/CodeReviewComments)
-- [Google Go Style](https://google.github.io/styleguide/go)
+- [Google Go Style Decisions](https://google.github.io/styleguide/go/decisions)
+- [Google Go Style Best Practices](https://google.github.io/styleguide/go/best-practices)
+- [Go 1.27 release notes](https://go.dev/doc/go1.27)
+- [Go security best practices](https://go.dev/doc/security/best-practices)
