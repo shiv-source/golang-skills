@@ -9,7 +9,7 @@ tags:
   - golang
   - skills
   - go-1.27
-description: "Modernize the golang skill for Go 1.27.x with official-source verified guidance, paired bad/good examples, related references, focused interfaces and popular-libraries guidance, and refreshed catalog data."
+description: "Modernize the golang skill for Go 1.27.x with official-source verified guidance, paired bad/good examples, related references, focused interfaces guidance, a compact catalog router, and refreshed catalog data."
 depends_on:
   - design/golang-skill-v2.md
 ---
@@ -24,9 +24,9 @@ depends_on:
 ## Summary
 
 - Keep the flat architecture: `skills/golang/SKILL.md` as the only router,
-  24 focused top-level references (including `interfaces.md` and
-  `popular-libraries.md`), and six package-catalog entries. No tree index, no
-  per-framework content, no Go 1.26 support.
+  24 focused top-level references (including `interfaces.md` and the compact
+  `popular-libraries.md` catalog router), and six package-catalog entries. No
+  tree index, no per-framework content, no Go 1.26 support.
 - Rewrite every topic reference to a uniform contract: `Read this when`,
   `Version`, `Hard rules`, focused topic sections, `Bad to good` with paired
   generic `// Bad` and `// Good` Go code blocks, `Checklist` or `Verify`,
@@ -45,12 +45,13 @@ depends_on:
   - Go 1.27 language features: generic methods, promoted fields in struct
     literals, generalized function type inference.
 - Add focused `interfaces.md` (interface design, method sets, embedding, type
-  assertions, generics boundaries) and `popular-libraries.md` (quick-pick
-  library guide by category), while retaining the six detailed catalog files.
+  assertions, generics boundaries) and a compact `popular-libraries.md` catalog
+  router (task → catalog file + standard-library checkpoints), while retaining
+  the six detailed catalog files.
 - Enforce one canonical reference order everywhere and 1–2 related links per
   topic reference.
 - Keep budgets: `SKILL.md` 7,000–9,500 chars; topic references 3,500–9,000;
-  catalog entries 1,500–3,500.
+  catalog router and catalog entries 1,500–3,500.
 
 ## Context and problem
 
@@ -102,13 +103,15 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
 
 ## Decisions
 
-1. **Architecture:** 24 flat topic references + 6 catalog entries; added `interfaces.md` and `popular-libraries.md` while keeping the six detailed catalog files.
+1. **Architecture:** 24 flat topic references + 6 catalog entries; added `interfaces.md` and the compact `popular-libraries.md` catalog router while keeping the six detailed catalog files.
 2. **Topic contract:** `Read this when` → `Version` → `Hard rules` → topic
    sections → `Bad to good` paired code blocks → `Checklist`/`Verify` →
    `Related references` → `Sources`.
 3. **Catalog contract:** `Read this when` → `Version`/Reviewed date → compact
    package tables → `Related references` → `Sources`; no artificial code
-   examples.
+   examples. `popular-libraries.md` is the 1,500–3,500-char catalog router;
+   the six catalog files stay the detailed lists and no package table is
+   duplicated in the router.
 4. **Canonical order:**
    `modern-go`, `style-and-design`, `language-and-idioms`, `interfaces`,
    `design-patterns`, `dependency-injection`, `errors`, `context`,
@@ -156,8 +159,8 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
 | `http-operations.md` | Client/transport, auth, retries, pagination, proxy, TLS | remove drain law, auto-drain, TLS PQC, URL.Clone, SSRF |
 | `observability.md` | slog, correlation, metrics, traces, health, alerts, pprof | verify versions, logger/redaction, Go 1.27 details |
 | `modules-and-tooling.md` | go/toolchain, layout, go fix/vet/fmt/build/doc/deps/CI/generate | current 1.27.x patch, go fix workflow, go doc -ex, gofmt, require merge |
-| `ecosystem-packages.md` | Dependency policy, selection, defaults, catalog map | refresh reviewed date, v2 JSON/uuid/mldsa notes |
-| `popular-libraries.md` | Quick-pick library categories, caveats, standard-library alternatives | Go 1.27 stdlib replacements, reviewed date, focused library choices |
+| `ecosystem-packages.md` | Dependency policy, selection, defaults, prefer/avoid | refresh reviewed date, v2 JSON/uuid/mldsa notes |
+| `popular-libraries.md` | Catalog router index (task → catalog file), standard-library checkpoints | 1,500–3,500 chars; no duplicate package tables |
 | `review-checklist.md` | Ordered review, deep dives, evidence, false positives | include 1.27 checks, interfaces, popular libraries |
 | `catalog/*.md` | Six package selection lists | refresh reviewed date and version caveats |
 
@@ -167,8 +170,7 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
   review, tests, stdlib HTTP, config, modules, package selection, safety.
 - **Compatibility:** Go 1.27.x only; below 1.27 is an upgrade recommendation.
 - **Loaded per task:** `SKILL.md` + one primary reference; one secondary only
-  for a named boundary, popular-libraries quick pick/catalog selection, or review
-  deep dive.
+  for a named boundary, catalog routing/selection, or review deep dive.
 - **Examples:** generic, domain-neutral names; paired `// Bad`/`// Good`;
   compile-checkable in `.plans/fixtures/golang-v3/` where not marked partial.
 - **Verification:** no tracked gate script/CI; local manual Python checks plus
@@ -187,7 +189,7 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
   -race ./...` → pass (`ok example.com/golangv3`). Environment/toolchain
   details are recorded in the ignored `.plans/evidence-golang-v3.md`.
 - Manual checks: SKILL budget 7,000–9,500; references 3,500–9,000; catalogs
-  1,500–3,500; canonical order; required headings; 1–2 Related refs; paired
+  and catalog router 1,500–3,500; canonical order; required headings; 1–2 Related refs; paired
   `// Bad`/`// Good` Go fences; relative links/anchors; no Go 1.26 compat
   guidance; no retired gate script references.
 - Fresh independent review against the research dossier; fix Critical/Important

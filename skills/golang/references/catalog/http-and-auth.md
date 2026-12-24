@@ -19,7 +19,7 @@ Choosing an HTTP, API, or auth package for a Go 1.27 project.
 | `github.com/coder/websocket` | Minimal WebSocket | A modern, context-aware WebSocket | Smaller ecosystem |
 | `github.com/go-resty/resty/v2` | HTTP client helpers | A client with retries and decoding | `net/http` is enough for simple calls |
 | `github.com/hashicorp/go-retryablehttp` | Retrying HTTP client | Idempotent retries with backoff | Do not retry non-idempotent requests |
-| `github.com/sony/gobreaker` | Circuit breaker | Protect a failing dependency | Add only with a failure budget |
+| `github.com/sony/gobreaker/v2` | Circuit breaker | Protect a failing dependency | Add only with a failure budget |
 | `github.com/rs/cors` | CORS middleware | Browser cross-origin access | Do not use `*` with credentials |
 | `github.com/unrolled/secure` | Security headers | A baseline header policy | Not a substitute for validation |
 

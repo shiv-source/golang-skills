@@ -12,10 +12,9 @@ Before handing off code or a review.
   owned by `style-and-design.md#scope`; report to the generator/upstream owner,
   do not edit it.
 - Every finding names severity, `path:line`, observed problem, consequence,
-  fix, and proof; a claim without evidence is a draft.
+  fix, and proof; no evidence means no claim.
 - Ignore style preferences, missing abstraction as a defect, unmeasured
-  micro-optimizations, and duplicate findings. Load one deep dive unless a
-  finding demands another.
+  micro-optimizations, and duplicate findings.
 
 ## Order
 
@@ -32,17 +31,16 @@ Before handing off code or a review.
    behavior-focused doc comments starting with the name; package comment is
    adjacent to `package`; concurrency safety and units are documented.
 4. **Language and idioms.** Values, pointers, zero values, slices, maps,
-   strings, generics, embedding, range, assertions use 1.27 idiom (generic
-   methods, promoted literal fields, generalized inference); no pre-1.27
-   workaround. Nil map write, unchecked assertion, retained subslice, or
-   `x := x` loop copy is a finding.
+   strings, generics, range use 1.27 idiom (generic methods, promoted literal
+   fields, generalized inference); no pre-1.27 workaround. Nil map write,
+   retained subslice, or `x := x` loop copy is a finding.
 5. **Design and functions.** Magic values named, functions do one thing,
    constructors validate, zero values useful, dependencies point inward.
    Boolean mode flags and long parameter lists are findings.
-6. **Interfaces and patterns.** Consumer-side small interfaces; composition
-   over inheritance; optional options; middleware calls `next` once; strategy
-   chosen once; bounded, canceled, waited worker pool; panic and interface method
-   sets checked.
+6. **Interfaces and patterns.** Consumer-side small interfaces, method sets,
+   embedding, assertions/switches; composition over inheritance; optional
+   options; middleware calls `next` once; strategy chosen once; bounded,
+   canceled, waited worker pool; panic policy checked.
 7. **Dependency injection.** Constructors take dependencies, one composition
    root wires the graph, resources have one owner and close in reverse order,
    no context dependency lookup or package global.
@@ -89,10 +87,11 @@ Before handing off code or a review.
     `unsafe` without isolation/documentation/tests, bounds and integer
     conversions checked, no cgo pointer violations, no slice/string retention
     leak, input limits on every boundary.
-20. **Dependencies and security.** Standard library first; latest stable
-    compatible release; maintenance/license/security checked; one framework per
-    job; PQC 1.27.x TLS defaults not disabled, FIPS choice recorded, secrets
-    redacted, `govulncheck` clean, parsers fuzzed.
+20. **Dependencies and security.** Standard library first; `popular-libraries.md`
+    quick-pick/catalog route checked; latest stable compatible release;
+    maintenance/license/security checked; one framework per job; PQC TLS
+    defaults preserved, FIPS choice recorded, secrets redacted, `govulncheck`
+    clean, parsers fuzzed.
 21. **Configuration.** One typed config struct, fixed documented precedence,
     validation after decode, optional missing file allowed, malformed file
     error, secrets from env/secret manager, redacted errors/logs.
@@ -104,7 +103,7 @@ Before handing off code or a review.
 ## Deep dives
 
 Load the checklist plus at most one deep dive; a second only when needed. Two
-links mark boundary checks.
+or three links mark boundary checks.
 
 | Check | Reference |
 | --- | --- |
@@ -127,7 +126,7 @@ links mark boundary checks.
 | 17 Database | `database.md` |
 | 18 Data/JSON/paths | `data-json-io.md` |
 | 19 Safety | `safety.md` |
-| 20 Dependencies/security | `ecosystem-packages.md`, `security.md` |
+| 20 Dependencies/security | `security.md`, `ecosystem-packages.md`, `popular-libraries.md` |
 | 21 Configuration | `configuration.md` |
 | 22 Tooling/evidence | `modules-and-tooling.md`, `../SKILL.md#verify` |
 

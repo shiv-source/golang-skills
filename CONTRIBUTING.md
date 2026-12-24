@@ -31,9 +31,9 @@ Thanks for helping improve Go Agent Skills. This repository holds version-gated 
 
 - **Go 1.27.x only.** A module below 1.27 gets an upgrade recommendation, not a compatibility layer. Do not add pre-1.27 fallbacks.
 - **Framework versions:** `golang-echo` targets Echo v5.5.x; `golang-cobra` targets Cobra v1.10.x. Both require the companion `golang` skill and reference it by skill name.
-- **Flat, routed references.** Every topic reference is named in `SKILL.md`; `golang` catalog entries are routed as a group; keep framework references directly under `references/` with no index or nested tree.
-- **Budgets:** `SKILL.md` 7,000–9,500 characters; references 3,500–9,000 characters; `golang` catalog entries 1,500–3,500 characters.
-- **Reference contract:** start with `## Read this when`, include a `**Version:**` line, and end with `## Sources`. Every `golang` topic reference and every `golang-echo` reference also needs `## Bad to good` with paired generic bad/good Go examples, a `## Checklist` or `## Verify`, and a compact `## Related references` section (1–2 essential links) before `## Sources`. `golang` catalog entries stay compact tables with related links and sources.
+- **Flat, routed references.** Every topic reference is named in `SKILL.md`; `golang` catalog entries are routed through `popular-libraries.md`; keep framework references directly under `references/` with no index or nested tree.
+- **Budgets:** `SKILL.md` 7,000–9,500 characters; topic references 3,500–9,000 characters; `golang` catalog entries and the `popular-libraries.md` catalog router 1,500–3,500 characters.
+- **Reference contract:** start with `## Read this when`, include a `**Version:**` line, and end with `## Sources`. Every `golang` topic reference (except the `popular-libraries.md` catalog router) and every `golang-echo` reference also needs `## Bad to good` with paired generic bad/good Go examples, a `## Checklist` or `## Verify`, and a compact `## Related references` section (1–2 essential links) before `## Sources`. `popular-libraries.md` is a compact router to the six catalog files; catalog entries stay compact tables with related links and sources.
 - **One source of truth.** Put a rule in the file that owns it and link from elsewhere instead of copying it.
 - **No secrets or private data.** Use `<redacted>` in examples. Keep examples domain-neutral and compile-checkable.
 

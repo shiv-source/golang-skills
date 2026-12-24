@@ -54,8 +54,8 @@ produce a usable value. Do not make callers remember a hidden `Init`.
 
 ## Slices
 
-- Test emptiness with `len(s) == 0`, not `s == nil`. A nil slice and an empty
-  slice behave the same for `len`, `cap`, `range`, and `append`.
+- Test emptiness with `len(s) == 0`, not `s == nil`. Nil and empty slices have
+  `len` 0 and behave the same for `range`/`append`; `cap` and backing storage can differ.
 - Use `nil` when the distinction matters for JSON (`null` versus `[]`) and
   document it. Note: `encoding/json/v2` marshals nil slices as `[]`; v1 keeps
   `null`.
@@ -180,7 +180,7 @@ use the restricted delete/add behavior deliberately. Use `slices.All`,
 ## Bad to good
 
 ```go
-// Bad: obsolete loop copy, unsafe retention, and unchecked assertion.
+// Bad: obsolete loop copy and unsafe retention.
 func processItems(items []string, use func(string)) {
 	for _, item := range items {
 		item := item

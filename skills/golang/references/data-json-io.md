@@ -6,7 +6,7 @@ Handling JSON, files, streams, UUIDs, or untrusted input. SQL, transactions,
 pools, migrations, and database drivers are in `database.md`.
 
 **Version:** Go 1.27.x. `encoding/json/v2`, `encoding/json/jsontext`, and `uuid`
-are Go 1.27 APIs; `os.Root`/`os.OpenInRoot` are Go 1.24+.
+are Go 1.27 APIs; `os.Root`/`os.OpenInRoot` Go 1.24+.
 
 ## Hard rules
 
@@ -20,8 +20,8 @@ are Go 1.27 APIs; `os.Root`/`os.OpenInRoot` are Go 1.24+.
 - Never rely on duplicate object names: v1 keeps the last value; v2 rejects the
   document. v2 also rejects invalid UTF-8, matches field names case-sensitively,
   and marshals nil slices/maps as `[]`/`{}` instead of `null`.
-- Confine a user-controlled path with `os.Root` or `os.OpenInRoot`;
-  `filepath.Clean` plus a prefix check does not stop `..` or symlink escapes.
+- Confine a user-controlled path with `os.Root` or `os.OpenInRoot`; clean plus a
+  separator-aware prefix check blocks lexical `..` only, not symlink/TOCTOU escapes.
 - Close what you open, write files atomically when a partial file is dangerous,
   and keep secrets out of logs and error messages.
 

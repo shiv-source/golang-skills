@@ -211,8 +211,9 @@ package sample
 ```
 
 ```go
-// Good: modern build constraint; regenerate instead of editing generated code.
 //go:build linux
+
+// Good: modern build constraint; regenerate instead of editing generated code.
 package sample
 ```
 

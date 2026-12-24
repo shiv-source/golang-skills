@@ -59,12 +59,12 @@ module as part of a review.
 | Build an HTTP client, retries, pagination, proxies, TLS client | `http-operations.md` |
 | Production logs, metrics, traces, health checks, alerts | `observability.md` |
 | Create a module, layout, tooling, `go fix`, build/CI | `modules-and-tooling.md` |
-| Choose a dependency or popular library | `ecosystem-packages.md`, then `popular-libraries.md` (quick picks) or one `catalog/` file (detailed) |
+| Choose a dependency or popular library | `ecosystem-packages.md`, then `popular-libraries.md` (catalog router) → one `catalog/` file |
 | Review code | `review-checklist.md`, then at most one deep dive |
 
 Load one primary reference. Add one secondary only for a boundary: a language
-detail after a style decision, a popular-libraries quick pick or catalog file
-after dependency policy, or a deep dive after the checklist. For a review, load
+detail after a style decision, a catalog route/file after dependency policy, or
+a deep dive after the checklist. For a review, load
 the checklist plus at most one deep dive; a second only when a finding requires
 it. Read named sections, not whole files. Each topic reference has paired
 bad/good Go examples and 1–2 essential related links before Sources.
@@ -106,9 +106,9 @@ ordinary Go and stdlib HTTP.
   `encoding/json/v2` when stricter defaults fit. Test invalid UTF-8/duplicate
   names/nil slice-map/case/`omitempty` behavior. See `data-json-io.md`.
 - Security: current 1.27.x patch, `govulncheck`, parameterized SQL, bounded input,
-  `os.Root`/`os.OpenInRoot` paths, crypto/rand, TLS verification on; do not set
-  `CurvePreferences` by habit in 1.27.x (can disable PQC); use `GOFIPS140=v1.26.0`
-  when regulated FIPS/ML-DSA is required. See `security.md`.
+  `os.Root`/`os.OpenInRoot`, crypto/rand, TLS verification on; do not set
+  `CurvePreferences` by habit (can disable PQC); use `GOFIPS140=v1.26.0` when
+  regulated FIPS/ML-DSA is required. See `security.md`.
 - `go fix` is a review tool: run on a clean branch, use `-diff`/`go tool fix
   help`, keep only test-passing changes, and rerun to a fixed point. See
   `modules-and-tooling.md#go-fix`.
@@ -168,7 +168,7 @@ a command does not exist in the repository, say the check was manual.
 - "It compiles, so it is fine."
 - "The newer API is probably available."
 - "I'll bump the `go` line so this works."
-- "It works on Go 1.26, so keep a fallback."
+- "Keep a Go 1.26 fallback."
 - "The interface might be useful later."
 - "One large function is easier to follow."
 - "I'll put it in `pkg/util` for now."

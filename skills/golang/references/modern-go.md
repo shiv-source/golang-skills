@@ -80,7 +80,7 @@ func newGopher() Gopher {
 
 | Package / feature | Use |
 | --- | --- |
-| `encoding/json/v2`, `encoding/json/jsontext` | Stricter defaults, options, faster unmarshal, true token streaming. v1 still supported and now implemented on v2; choose deliberately. |
+| `encoding/json/v2`, `encoding/json/jsontext` | Stricter defaults, options, faster unmarshal, token streaming. v1 remains supported on v2; choose deliberately. |
 | `uuid` | Standard UUIDs: `New`, `NewV4`, `NewV7`, `Parse`, `MustParse`. Prefer over third-party UUID packages. |
 | `crypto/mldsa` | FIPS 204 ML-DSA; docs say most applications should use `MLDSA44`. |
 | `crypto/tls` | `MLDSA44/65/87` schemes; `MLKEM1024` opt-in; current 1.27.x PQC defaults (below). |
@@ -99,9 +99,9 @@ are experimental (`GOEXPERIMENT=simd`).
 
 Current 1.27.x patches verify Ed25519 + ML-DSA-44 checksum signatures, prefer
 PQ TLS key shares (`X25519MLKEM768`/P-384), ship FIPS module v1.26.0
-(`GOFIPS140=v1.26.0`), and deprecate `tls.Config.Rand` (tests use
-`cryptotest`). Do not set `CurvePreferences` by habit; it can disable PQ, as
-can `go.mod < 1.24`. See `security.md`.
+(`GOFIPS140=v1.26.0`), and deprecate `tls.Config.Rand` (tests use `cryptotest`).
+Do not set `CurvePreferences` by habit; it or `go.mod < 1.24` can disable PQ.
+See `security.md`.
 
 ## Write this, not that
 
@@ -126,10 +126,10 @@ can `go.mod < 1.24`. See `security.md`.
 | `math/rand.Seed` | `math/rand/v2` with a local generator |
 | `github.com/google/uuid` | The standard `uuid` package |
 | Pointer helper functions | `new(expr)` |
-| `omitempty` for `time.Time` and structs | `omitzero` (note v2 redefines `omitempty`) |
+| `omitempty` for `time.Time` and structs | `omitzero` (v2 redefines `omitempty`) |
 | `ReverseProxy.Director` | `ReverseProxy.Rewrite` |
-| Manual response-body drain for HTTP/1 reuse | Close the body; Go 1.27 Transport auto-drains up to 50 ms/256 KB |
-| TLS 1.0/1.1, 3DES, RSA-only key exchange | TLS 1.2+ defaults; PQC defaults in current 1.27.x |
+| Manual response-body drain for HTTP/1 reuse | Close the body; Go 1.27 auto-drains up to 50 ms/256 KB |
+| TLS 1.0/1.1, 3DES, RSA-only key exchange | TLS 1.2+ defaults; current PQC defaults |
 | `asynctimerchan` | Synchronous timer channels |
 | `http.CloseNotifier` | `http.Request.Context` |
 | `t.Fatal` in a spawned goroutine | `t.Error` plus return |
@@ -141,8 +141,10 @@ can `go.mod < 1.24`. See `security.md`.
 - `tls10server`, `tlsrsakex`, `tls3des`, `tlsunsafeekm`, `x509keypairleaf`,
   `gotypesalias`, and `asynctimerchan` `GODEBUG` settings are removed or
   permanently fixed.
-- The `go` command no longer supports `bzr`; `fmtappendf` was removed from
-  `go fix`; the `waitgroup` analyzer was renamed `waitgroupgo`.
+- The `go` command dropped `bzr`; `fmtappendf` left `go fix`; `waitgroup`
+  became `waitgroupgo`.
+- Removed `GODEBUG` settings in `go.mod` (`godebug`) or `//go:debug` are
+  accepted only at their final pre-removal default; an old value fails the build.
 
 ## `go fix`
 
@@ -157,11 +159,10 @@ GOOS=linux GOARCH=amd64 go fix ./...
 ```
 
 Go 1.27 includes `atomictypes`, `embedlit`, `slicesbackward`, and `unsafefuncs`;
-the `waitgroup` analyzer is now `waitgroupgo`. Go 1.26 added the rewritten
-analysis framework and modernizers such as `newexpr`, `forvar`, `mapsloop`,
-`minmax`, `rangeint`, and `stringscut`. `go fix` skips generated files; fix the
-generator instead. Semantic conflicts can require manual cleanup, so rerun until
-the tree reaches a fixed point and tests pass.
+the `waitgroup` analyzer is now `waitgroupgo`. Go 1.26 added modernizers such as
+`newexpr`, `forvar`, `mapsloop`, `minmax`, `rangeint`, and `stringscut`. `go fix`
+skips generated files; fix the generator instead. Semantic conflicts can need
+manual cleanup, so rerun to a fixed point and tests pass.
 
 ## Bad to good
 

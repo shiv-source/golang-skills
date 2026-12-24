@@ -132,11 +132,11 @@ func NewCheckout(d Discount) *Checkout {
 A bounded pool controls concurrency and resource use.
 
 ```go
-type Job interface {
-	Do(ctx context.Context) error
+type Task interface {
+	Execute(ctx context.Context) error
 }
 
-func Process(ctx context.Context, jobs <-chan Job, limit int) error {
+func RunWorkerPool(ctx context.Context, tasks <-chan Task, limit int) error {
 	if limit < 1 {
 		return errors.New("limit must be positive")
 	}
@@ -155,11 +155,11 @@ func Process(ctx context.Context, jobs <-chan Job, limit int) error {
 				return err
 			}
 			return ctx.Err()
-		case job, ok := <-jobs:
+		case task, ok := <-tasks:
 			if !ok {
 				return g.Wait()
 			}
-			g.Go(func() error { return job.Do(ctx) })
+			g.Go(func() error { return task.Execute(ctx) })
 		}
 	}
 }

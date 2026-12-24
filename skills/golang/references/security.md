@@ -6,10 +6,10 @@ Reviewing a change for security, or touching a trust boundary, untrusted input,
 SQL, filesystem paths, secrets, crypto, TLS, headers, body limits, or
 dependencies. Measurement is in `benchmarking.md`.
 
-**Version:** Go 1.27.x. `os.Root` and
-`crypto/mlkem` are Go 1.24+; `crypto/mldsa` and
-`http.Server.MaxHeaderValueCount` are Go 1.27; `runtime/secret` is experimental
-on Linux amd64/arm64 (Go 1.26+); `tls.Config.Rand` is deprecated in Go 1.27.
+**Version:** Go 1.27.x. `os.Root`/`crypto/mlkem` are Go 1.24+;
+`crypto/mldsa`/`http.Server.MaxHeaderValueCount` are Go 1.27; `runtime/secret`
+is experimental on Linux amd64/arm64 (Go 1.26+); `tls.Config.Rand` is
+deprecated in Go 1.27.
 
 ## Hard rules
 
@@ -23,7 +23,7 @@ on Linux amd64/arm64 (Go 1.26+); `tls.Config.Rand` is deprecated in Go 1.27.
 - Use `crypto/rand` for randomness and `crypto/subtle` for secret comparison;
   never `math/rand` for security. No custom crypto; hash passwords with
   `argon2id` or `bcrypt`.
-- Keep verification on; TLS floor is 1.2 (or 1.3 where supported). Never set
+- Keep verification on; TLS floor is 1.2 (or 1.3). Never set
   `InsecureSkipVerify: true` or lower `MinVersion`. Do not set
   `tls.Config.CurvePreferences` by habit: in 1.27.x it can disable PQC
   `X25519MLKEM768`; ensure `go.mod` is at least `go 1.24` for PQ defaults.
@@ -78,8 +78,8 @@ uses lexical checks). Use `os.OpenInRoot` for one file; `filepath.IsLocal` and
 - `crypto/rand.Text` gives a 128-bit-entropy token; `crypto/subtle` compares
   secrets safely. Never use `math/rand`; never invent crypto or reuse a nonce.
 - `crypto/mlkem` covers PQ key establishment; `crypto/mldsa` (Go 1.27) covers
-  FIPS 204 signatures (docs recommend `MLDSA44`; TLS 1.3 accepts
-  `MLDSA65`/`MLDSA87`). Do not mix parameter sets.
+  FIPS 204 signatures (docs recommend `MLDSA44` for most applications). TLS 1.3
+  supports `MLDSA44`/`MLDSA65`/`MLDSA87`; do not mix parameter sets.
 - Current 1.27.x TLS 1.3 clients send only `X25519MLKEM768` and P-384 key shares;
   clients/TLS 1.3 servers prefer P-384/P-521 over X25519/P-256. GODEBUG policy:
   `tlskex=pq`, `tlskex=no256ecc`, `tlsauth=no256ecc`, `tlsauth=pq`;
@@ -124,7 +124,7 @@ respects `SSL_CERT_FILE`/`SSL_CERT_DIR` on Windows/Darwin
 
 - `govulncheck ./...` reports reachable vulnerabilities; update Go patch and
   dependencies (transitive is not a waiver). Current 1.27.x patches verify
-  Ed25519 and ML-DSA-44 checksum signatures; update local/CI toolchains.
+  Ed25519 + ML-DSA-44 checksums; update local/CI toolchains.
 - `go list -m -u all` shows updates to review, not apply blindly (policy:
   `ecosystem-packages.md`). Fuzz every parser
   (`go test -fuzz=FuzzX -fuzztime=30s ./pkg`) and keep seed inputs small.

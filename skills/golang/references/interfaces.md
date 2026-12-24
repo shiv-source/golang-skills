@@ -16,8 +16,8 @@ generic methods cannot implement interface methods.
   implementation. Do not define a producer-side interface for mocking.
 - A pointer receiver's methods belong only to `*T`; value receiver methods are
   available on both `T` and `*T`. Do not mix receiver kinds without a reason.
-- Check satisfaction at compile time: `var _ Interface = (*T)(nil)` (or
-  `T{}` for value methods).
+- Check satisfaction at compile time with `var _ Interface = (*T)(nil)`; use
+  `T{}` only when `T` is a struct/composite value.
 - Use comma-ok assertions on input you did not construct; a bare assertion
   panics. Use `errors.AsType[T]` for typed errors.
 - Embed only when the whole method set is the API you want to expose; otherwise
@@ -80,7 +80,7 @@ var _ userLoader = (*Store)(nil)
 - Do not mix pointer and value receivers for one type without a reason; when in
   doubt, use a pointer receiver.
 - A nil interface is not a typed nil pointer: `var err error = (*MyError)(nil)`
-  is non-nil as an interface. Check `err != nil` before extracting fields.
+  is non-nil as an interface. Guard the extracted concrete pointer before reading fields.
 - Method expressions (`(*T).Method`) can convert a method to a function; a
   generic method cannot implement an interface method.
 

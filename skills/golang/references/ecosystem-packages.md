@@ -22,6 +22,7 @@ maintenance, license, and security on pkg.go.dev before adding.
 - Use Go 1.27 standard packages where they now replace a dependency: `uuid`,
   `encoding/json/v2`/`jsontext`, `crypto/mldsa`, `errors.AsType`, `os.Root`.
   Do not keep a third-party UUID package by habit.
+- Use `popular-libraries.md` to choose one catalog file; never load all six.
 
 ## Dependency versions
 
@@ -102,24 +103,9 @@ Caveats:
 | Synchronization | `sync`, `sync/atomic` |
 | Time | `time` |
 | Rate limiting | `golang.org/x/time/rate` (x, not stdlib) |
-| Retries | `github.com/cenkalti/backoff/v5` or `go-retryablehttp`; own idempotency key |
+| Retries | `github.com/cenkalti/backoff/v6` or `go-retryablehttp`; own idempotency key |
 | Compression | `compress/gzip`, `compress/zlib`, `compress/flate` |
 | Archives | `archive/zip`, `archive/tar` |
-
-## Catalog map
-
-For quick-pick recommendations by category, read `popular-libraries.md`. For
-detailed lists, load only one catalog file after this policy reference; do not
-read all six.
-
-| Category | File |
-| --- | --- |
-| CLI and configuration | [`catalog/cli-and-config.md`](catalog/cli-and-config.md) |
-| HTTP, API, and auth | [`catalog/http-and-auth.md`](catalog/http-and-auth.md) |
-| Data and messaging | [`catalog/data-and-messaging.md`](catalog/data-and-messaging.md) |
-| Observability and testing | [`catalog/observability-and-testing.md`](catalog/observability-and-testing.md) |
-| Language, text, and runtime | [`catalog/language-and-runtime.md`](catalog/language-and-runtime.md) |
-| Files and cloud | [`catalog/files-and-cloud.md`](catalog/files-and-cloud.md) |
 
 ## Prefer or avoid
 
