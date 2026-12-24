@@ -36,6 +36,7 @@ Thanks for helping improve Go Agent Skills. This repository holds version-gated 
 - **Reference contract:** start with `## Read this when`, include a `**Version:**` line, and end with `## Sources`. Every `golang` topic reference (except the `popular-libraries.md` catalog router) and every `golang-echo` reference also needs `## Bad to good` with paired generic bad/good Go examples, a `## Checklist` or `## Verify`, and a compact `## Related references` section (1–2 essential links) before `## Sources`. `popular-libraries.md` is a compact router to the six catalog files; catalog entries stay compact tables with related links and sources.
 - **One source of truth.** Put a rule in the file that owns it and link from elsewhere instead of copying it.
 - **No secrets or private data.** Use `<redacted>` in examples. Keep examples domain-neutral and compile-checkable.
+- **Lint guidance:** `skills/golang/references/lint.md` owns golangci-lint v2 configuration and workflows. This repository still has no tracked gate script or CI workflow.
 
 ## Verify
 

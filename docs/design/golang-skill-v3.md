@@ -24,10 +24,11 @@ depends_on:
 ## Summary
 
 - Keep the flat architecture: `skills/golang/SKILL.md` as the only router,
-  32 focused top-level references (including `interfaces.md`, `naming-conventions.md`,
+  33 focused top-level references (including `interfaces.md`, `naming-conventions.md`,
   `architecture.md`, `api-design.md`, `performance.md`, `auth-and-sessions.md`,
-  `os-and-files.md`, `networking.md`, `streaming-and-realtime.md`, and the compact
-  `popular-libraries.md` catalog router), and six package-catalog entries. No
+  `os-and-files.md`, `networking.md`, `streaming-and-realtime.md`, `lint.md`,
+  and the compact `popular-libraries.md` catalog router), and six package-catalog
+  entries. No
   tree index, no per-framework content, no Go 1.26 compatibility or fallback support.
 - Rewrite every topic reference to a uniform contract: `Read this when`,
   `Version`, `Hard rules`, focused topic sections, `Bad to good` with paired
@@ -49,14 +50,15 @@ depends_on:
 - Add focused `interfaces.md` (interface design, method sets, embedding, type
   assertions, generics boundaries), `naming-conventions.md`, `architecture.md`,
   `api-design.md`, `performance.md`, `auth-and-sessions.md`, `os-and-files.md`,
-  `networking.md`, `streaming-and-realtime.md`, and a compact
+  `networking.md`, `streaming-and-realtime.md`, `lint.md`, and a compact
   `popular-libraries.md` catalog router (task → catalog file + standard-library
   checkpoints), while retaining the six detailed catalog files.
 - Enforce one source of truth: naming lives in `naming-conventions.md`, dependency
   direction in `architecture.md`, public API/compatibility in `api-design.md`,
   file/process mechanics in `os-and-files.md`, auth/session policy in
   `auth-and-sessions.md`, optimization/PGO/GC in `performance.md`, raw sockets in
-  `networking.md`, and streaming/realtime in `streaming-and-realtime.md`.
+  `networking.md`, streaming/realtime in `streaming-and-realtime.md`, and
+  golangci-lint configuration/workflow in `lint.md`.
 - Enforce one canonical reference order everywhere and 1–2 related links per
   topic reference.
 - Keep budgets: `SKILL.md` 7,000–9,500 chars; topic references 3,500–9,000;
@@ -112,7 +114,7 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
 
 ## Decisions
 
-1. **Architecture:** 32 flat topic references + 6 catalog entries; added `interfaces.md`, the eight focused references above, and the compact `popular-libraries.md` catalog router while keeping the six detailed catalog files.
+1. **Architecture:** 33 flat topic references + 6 catalog entries; added `interfaces.md`, the nine focused references above, and the compact `popular-libraries.md` catalog router while keeping the six detailed catalog files.
 2. **Topic contract:** `Read this when` → `Version` → `Hard rules` → topic
    sections → `Bad to good` paired code blocks → `Checklist`/`Verify` →
    `Related references` → `Sources`.
@@ -128,7 +130,7 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
    `testing`, `benchmarking`, `performance`, `troubleshooting`, `security`,
    `auth-and-sessions`, `safety`, `os-and-files`, `data-json-io`, `database`,
    `configuration`, `networking`, `http-services`, `http-operations`,
-   `streaming-and-realtime`, `observability`, `modules-and-tooling`,
+   `streaming-and-realtime`, `observability`, `modules-and-tooling`, `lint`,
    `ecosystem-packages`, `popular-libraries`, `review-checklist`.
 5. **JSON:** existing v1 code stays v1 until tested migration; for new Go 1.27
    code, prefer v2 when stricter defaults/options/`jsontext` fit. Document v2
@@ -150,7 +152,8 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
     `os-and-files.md`; auth/session policy moved from `security.md` and
     `http-operations.md` to `auth-and-sessions.md`; dependency direction moved
     from `style-and-design.md` to `architecture.md`; public API/compatibility
-    rules consolidated in `api-design.md`.
+    rules consolidated in `api-design.md`; golangci-lint v2 config, linter
+    selection, exclusions/nolint, and CI workflow consolidated in `lint.md`.
 
 ## File map and ownership
 
@@ -185,9 +188,10 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
 | `streaming-and-realtime.md` | SSE, WebSocket, chunked/streaming HTTP, flush/deadlines, backpressure, heartbeats, reconnect, tests | new focused reference; ResponseController and origin/auth limits |
 | `observability.md` | slog, correlation, metrics, traces, health, alerts, pprof | verify versions, logger/redaction, Go 1.27 details |
 | `modules-and-tooling.md` | go/toolchain, layout, go fix/vet/fmt/build/doc/deps/CI/generate | current 1.27.x patch, go fix workflow, go doc -ex, gofmt, require merge |
+| `lint.md` | golangci-lint v2 config, linter selection, exclusions/nolint, CI workflow, baseline/ratchet | new focused reference; v2 `version: "2"` config, pinned version, no `default: all` |
 | `ecosystem-packages.md` | Dependency policy, selection, defaults, prefer/avoid | refresh reviewed date, v2 JSON/uuid/mldsa notes |
 | `popular-libraries.md` | Catalog router index (task → catalog file), standard-library checkpoints | 1,500–3,500 chars; no duplicate package tables |
-| `review-checklist.md` | Ordered review, deep dives, evidence, false positives | 28 checks covering every owner including new references and popular libraries |
+| `review-checklist.md` | Ordered review, deep dives, evidence, false positives | 29 checks covering every owner including lint, new references, and popular libraries |
 | `catalog/*.md` | Six package selection lists | refresh reviewed date and version caveats |
 
 ## Interfaces and contracts
@@ -211,6 +215,9 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
   `OpenInRoot`, HTTP server/client, streaming/ResponseController, networking
   (`netip`/timeouts), auth/session helpers, API/architecture examples, security/
   PQC/TLS symbols, interfaces, and representative reference examples.
+  The documented golangci-lint v2 starter config passes
+  `golangci-lint config verify`; `golangci-lint run` executes against the
+  fixture and reports expected findings in its intentionally simple code.
 - Fixture verification commands and observed results on Go 1.27.x:
   `gofmt -l .` → no output (clean); `go vet ./...` → pass; `go test -count=1
   -race ./...` → pass (`ok example.com/golangv3`). Environment/toolchain
@@ -225,6 +232,9 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
   `api-design.md`, `performance.md`, `auth-and-sessions.md`, `os-and-files.md`,
   `networking.md`, `streaming-and-realtime.md`) tightened ownership splits and
   updated the router, review checklist, AGENTS/CONTRIBUTING contracts, and fixture.
+- Added `lint.md` for golangci-lint v2 configuration and best practices, updated
+  the canonical order/router/checklist, and verified the starter config with
+  `golangci-lint config verify`.
 
 ## Risks
 
@@ -236,4 +246,5 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
 | JSON v1/v2 confusion | Explicit decision and migration rule; examples of both behavior differences |
 | PQC/FIPS facts age quickly | Cite current 1.27.x patch guidance + official blog; version line and sources |
 | Catalog versions rot | Refresh reviewed date; verify third-party versions; caveat always verify |
+| Lint tool/config drift | Pin golangci-lint v2, require `config verify`, reuse starter config, review `migrate` output |
 | Agents load all references | Route table + one primary rule; no eager-load instructions |

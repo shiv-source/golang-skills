@@ -43,7 +43,8 @@ Before handing off code or a review.
 25. **Streaming/realtime.** Bounds message/queue/connection/duration; `ResponseController` flush + write deadlines; auth/origin before stream; backpressure; heartbeats; cleanup/shutdown; proxy/compression buffering; bounded reconnect. Ref: `streaming-and-realtime.md`.
 26. **Observability.** Structured `slog` stable keys/levels; validated request ID; no secrets/PII; bounded metric labels; latency histograms; W3C trace context; separate liveness/readiness; internal pprof. Ref: `observability.md`.
 27. **Dependencies/ecosystem.** Stdlib first; `popular-libraries.md` route; latest stable compatible release; maintenance/license/security; one framework per job. Ref: `ecosystem-packages.md`, `popular-libraries.md`.
-28. **Tooling/evidence.** `go`/`toolchain`; layout; `go fix` diff reviewed; `gofmt`/`go vet`/`go build`/`go test`/`go mod verify`/`govulncheck` output recorded; no output = no claim. Ref: `modules-and-tooling.md`, `../SKILL.md#verify`.
+28. **Lint and static analysis.** `.golangci.yml` has `version: "2"` and passes `config verify`; `default: standard` plus explicit high-signal linters (no `default: all` or global disable of errcheck/govet/staticcheck/gosec); v2 binary pinned; truncation off; exclusions/`//nolint` specific with reasons; generated/vendor excluded, tests linted; formatter/fix diffs reviewed; legacy baselined. Ref: `lint.md`.
+29. **Tooling/evidence.** `go`/`toolchain`; layout; `go fix` diff reviewed; `gofmt`/`go vet`/`go build`/`go test`/`go mod verify`/`govulncheck` output recorded; no output = no claim. Ref: `modules-and-tooling.md`, `../SKILL.md#verify`.
 
 ## Bad to good
 

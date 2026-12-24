@@ -66,6 +66,7 @@ changed code against 1.27 without mass-rewriting old code.
 | SSE, WebSocket, streaming HTTP, flush, backpressure | `streaming-and-realtime.md` |
 | Logs, metrics, traces, health checks, alerts | `observability.md` |
 | Module, layout, tooling, `go fix`, build/CI | `modules-and-tooling.md` |
+| Configure golangci-lint or triage lint findings | `lint.md` |
 | Choose a dependency or popular library | `ecosystem-packages.md`, then `popular-libraries.md` (catalog router) → one `catalog/` file |
 | Review code | `review-checklist.md`, then at most one deep dive |
 
@@ -120,7 +121,8 @@ ordinary Go and stdlib HTTP.
   help`, keep only test-passing changes, and rerun to a fixed point. See
   `modules-and-tooling.md#go-fix`.
 - Run `go test -race` on concurrent code. Run `gofmt`, `go vet`, `go build`, and
-  `go test` before handoff. See `testing.md#running`.
+  `go test`; lint with pinned golangci-lint v2 (`version: "2"`, `default:
+  standard`). See `testing.md#running` and `lint.md`.
 - Standard library first; otherwise use a maintained, reputable package at its
   latest stable Go 1.27-compatible release. No pre-release or old familiar pin.
   See `ecosystem-packages.md`. Do not hand-roll JWT, password hashing,

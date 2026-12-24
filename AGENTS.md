@@ -11,7 +11,7 @@ independently.
 
 | Skill | Owns | Shape |
 | --- | --- | --- |
-| `golang` | Ordinary Go 1.27 code, review, stdlib HTTP, configuration, packages | 32 top-level references (including catalog router) and six catalog files |
+| `golang` | Ordinary Go 1.27 code, review, stdlib HTTP, configuration, packages, linting | 33 top-level references (including catalog router) and six catalog files |
 | `golang-echo` | Echo v5 services, architecture, routing, requests, response envelopes/pagination, templates, cookies, middleware, redirects/Auto TLS/Gzip, operations, tests | Thirteen flat references; requires `golang` skill |
 | `golang-cobra` | Cobra CLIs, flags/Viper, completion/docs, CLI UX, tests | Five flat references; requires `golang` skill |
 
@@ -33,6 +33,7 @@ skills/golang/references/performance.md       # allocations, retention, PGO, GC 
 skills/golang/references/auth-and-sessions.md # authn/z, JWT/OIDC, sessions, CSRF/CORS
 skills/golang/references/os-and-files.md      # paths, Root, atomic writes, processes
 skills/golang/references/networking.md        # sockets, netip, DNS, dial timeouts
+skills/golang/references/lint.md              # golangci-lint v2 config and workflow
 skills/golang/references/streaming-and-realtime.md # SSE, WebSocket, streaming HTTP
 skills/golang/references/popular-libraries.md # catalog router index (1.5–3.5K)
 skills/golang/references/catalog/             # six-file package catalog
@@ -130,6 +131,10 @@ supported.
 - Keep detailed package lists in `skills/golang/references/catalog/`; keep the
   catalog router in `popular-libraries.md` and policy/defaults in
   `ecosystem-packages.md`.
+- Lint guidance targets golangci-lint v2 only: committed `.golangci.yml` with
+  `version: "2"`; `default: standard` plus explicit high-signal linters; pinned
+  binary; targeted exclusions/`//nolint` with reasons; no global disable of core
+  linters. Details live in `lint.md`.
 - Keep framework guidance in its dedicated skill: Echo in `skills/golang-echo`,
   Cobra in `skills/golang-cobra`. Both skills keep references flat directly
   under their `references/` directory (no nested directory or index) and name
@@ -172,6 +177,8 @@ the Go 1.27 fixture:
 - Relative links and anchors resolve; each skill installs and links alone.
 - No v4 Echo APIs outside the marked table in `SKILL.md`; no SSE/WebSocket
   content in `golang-echo`.
+- Lint guidance stays on golangci-lint v2 config (`version: "2"`) and never
+  adds a tracked gate script or CI workflow to this repo.
 - Go examples compile with Go 1.27.x; run the fixture (`gofmt -l .`, `go vet
   ./...`, `go test -count=1 -race ./...`) and `git diff --check`.
 

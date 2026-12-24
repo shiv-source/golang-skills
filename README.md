@@ -12,7 +12,7 @@ Version-gated, production-minded Go skills for AI coding agents. Each skill comb
 
 | Skill | What it covers | Supported versions |
 | --- | --- | --- |
-| [`golang`](skills/golang/SKILL.md) | Ordinary Go code, review, refactoring, tests, benchmarks and performance, concurrency, networking, standard-library HTTP and streaming, auth and sessions, files, configuration, packages, API and architecture | Go 1.27.x |
+| [`golang`](skills/golang/SKILL.md) | Ordinary Go code, review, refactoring, tests, benchmarks and performance, concurrency, networking, standard-library HTTP and streaming, auth and sessions, files, configuration, packages, API and architecture, linting | Go 1.27.x |
 | [`golang-echo`](skills/golang-echo/SKILL.md) | Echo v5 services: architecture, routing, binding, responses and errors, JSON envelopes, pagination, templates, cookies, middleware, redirects, Auto TLS, Gzip, operations, tests | Go 1.27.x · Echo v5.5.x |
 | [`golang-cobra`](skills/golang-cobra/SKILL.md) | Cobra CLIs: commands, flags and Viper, completion and docs, CLI UX, exit codes, tests | Go 1.27.x · Cobra v1.10.x |
 
