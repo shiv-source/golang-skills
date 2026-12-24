@@ -1,9 +1,9 @@
 ---
 title: "golang skill v2: dedicated reference architecture"
 kind: design
-status: implemented
+status: superseded
 createdAt: 2026-11-25
-updatedAt: 2026-11-25
+updatedAt: 2026-12-25
 tags:
   - design
   - golang
@@ -14,6 +14,9 @@ depends_on:
 ---
 
 # golang skill v2: dedicated reference architecture
+
+> Superseded by [golang skill v3](golang-skill-v3.md). The architecture and
+> research below describe v2; v3 modernizes content and contract for Go 1.27.5.
 
 - **Owner:** repo maintainer
 - **Reviewers:** implementation review

@@ -1,0 +1,196 @@
+---
+title: "golang skill v3: Go 1.27.x modernization and verified guidance"
+kind: design
+status: implemented
+createdAt: 2026-12-25
+updatedAt: 2026-12-25
+tags:
+  - design
+  - golang
+  - skills
+  - go-1.27
+description: "Modernize the golang skill for Go 1.27.x with official-source verified guidance, paired bad/good examples, related references, and refreshed catalog data."
+depends_on:
+  - design/golang-skill-v2.md
+---
+
+# golang skill v3: Go 1.27.x modernization and verified guidance
+
+- **Owner:** repo maintainer
+- **Research:** `.superpowers/research/golang/` (local, ignored)
+- **Approved:** 2026-12-25
+- **Last verified:** 2026-12-25
+
+## Summary
+
+- Keep the flat architecture: `skills/golang/SKILL.md` as the only router,
+  22 focused top-level references, and six package-catalog entries. No tree
+  index, no per-framework content, no Go 1.26 support.
+- Rewrite every topic reference to a uniform contract: `Read this when`,
+  `Version`, `Hard rules`, focused topic sections, `Bad to good` with paired
+  generic `// Bad` and `// Good` Go code blocks, `Checklist` or `Verify`,
+  `Related references` (1–2 essential links), and `Sources`.
+- Fix Go 1.27.x drift found against official sources:
+  - target the latest 1.27 patch (researched **go1.27.5**, 2026-12-08);
+  - Go 1.27.5 TLS PQC defaults, checksum-database ML-DSA, FIPS module v1.26.0,
+    and security fixes;
+  - `encoding/json/v2` behavior and deliberate v1/v2 policy;
+  - Go 1.27 automatic HTTP/1 response-body draining (remove manual drain law);
+  - `go fix` modernizers and `-diff`/help/targeted/multi-platform workflow;
+  - `goroutineleak` profile scope and limitations;
+  - `os.OpenInRoot`, `filepath.IsLocal`/`Localize`, and `os.Root` caveats;
+  - `http.CrossOriginProtection` server ownership, `ResponseController`, HTTP/2
+    priority behavior, and `httptest.NewTestServer`;
+  - Go 1.27 language features: generic methods, promoted fields in struct
+    literals, generalized function type inference.
+- Enforce one canonical reference order everywhere and 1–2 related links per
+  topic reference.
+- Keep budgets: `SKILL.md` 7,000–9,500 chars; topic references 3,500–9,000;
+  catalog entries 1,500–3,500.
+
+## Context and problem
+
+The v2 skill had the right architecture but needed a full content verification
+and contract pass. Research against the Go 1.27 release notes, point releases,
+package docs, Go blog articles, and Go Code Review Comments found:
+
+- PQC/FIPS/TLS changes shipped in Go 1.27.5 were absent; old 1.27.4 references
+  were stale.
+- `http-operations.md` still told agents to drain response bodies for HTTP/1
+  connection reuse; Go 1.27 does this automatically up to 50 ms or 256 KB.
+- JSON v2 defaults, options, migration behavior, and `jsontext` depth were
+  incomplete, and the v1/v2 default policy conflicted across references.
+- `go fix`, `goroutineleak`, `os.Root`, `synctest`, and `http` guidance missed
+  important Go 1.27 details.
+- `Bad to good` sections were Markdown tables only; there were no paired code
+  examples and no `Related references` sections on `golang` references.
+- Reference order was not consistent between `SKILL.md`, the design table, and
+  docs.
+
+Full evidence is in `.superpowers/research/golang/` (`sources.md`,
+`go1.27-changelog.md`, `best-practices.md`, `article-review.md`,
+`gap-analysis.md`, `coverage-matrix.md`, `brainstorm.md`).
+
+## Goals
+
+- One dedicated owner per concern, with authoritative sources and no drift from
+  Go 1.27.x.
+- Every topic reference has paired generic bad/good Go examples that an agent
+  can apply directly and that compile in the ignored Go fixture. Examples use
+  Go naming conventions: MixedCaps, consistent initialisms (`URL`, `ID`,
+  `HTTP`), short consistent receivers, no `Get` prefix or stutter, and
+  lowercase unpunctuated error strings.
+- Every reference has 1–2 essential related links and a uniform heading order.
+- Every high-value Go 1.27 release-note section and core Go best-practice domain
+  has an owner or an explicit non-goal (`coverage-matrix.md`).
+- Preserve existing strengths: version gate, generated/vendor scope, ownership
+  boundaries, database/HTTP/security/observability depth, official-first
+  sources, no tracked gate script/CI.
+
+## Non-goals
+
+- Supporting Go 1.26 or any pre-1.27 module.
+- Re-adding a nested reference tree or index, or framework APIs (Echo/Cobra have
+  their own skills).
+- Duplicating the exhaustive standard-library API reference or niche compiler
+  package docs.
+- Reintroducing a tracked verification script or CI workflow.
+
+## Decisions
+
+1. **Architecture unchanged:** 22 flat topic references + 6 catalog entries.
+2. **Topic contract:** `Read this when` → `Version` → `Hard rules` → topic
+   sections → `Bad to good` paired code blocks → `Checklist`/`Verify` →
+   `Related references` → `Sources`.
+3. **Catalog contract:** `Read this when` → `Version`/Reviewed date → compact
+   package tables → `Related references` → `Sources`; no artificial code
+   examples.
+4. **Canonical order:**
+   `modern-go`, `style-and-design`, `language-and-idioms`, `design-patterns`,
+   `dependency-injection`, `errors`, `context`, `concurrency`, `testing`,
+   `benchmarking`, `troubleshooting`, `security`, `safety`, `data-json-io`,
+   `database`, `configuration`, `http-services`, `http-operations`,
+   `observability`, `modules-and-tooling`, `ecosystem-packages`,
+   `review-checklist`.
+5. **JSON:** existing v1 code stays v1 until tested migration; for new Go 1.27
+   code, prefer v2 when stricter defaults/options/`jsontext` fit. Document v2
+   differences and compatibility options.
+6. **Latest patch:** recommend latest Go 1.27.x patch; researched baseline
+   go1.27.5 (2026-12-08). No older patch recommendation for new work.
+7. **Security:** include Go 1.27.5 TLS PQC defaults, `CurvePreferences` warning,
+   GODEBUG policy knobs, checksum ML-DSA, FIPS v1.26.0, `tls.Config.Rand`
+   deprecation/`cryptotest`, runtime/secret, MLDSA44 docs guidance.
+8. **HTTP:** remove manual HTTP/1 drain advice; close body only. Server/client
+   ownership: `CrossOriginProtection`, `ResponseController`, HTTP/2 priority,
+   server limits in `http-services.md`; transport/client/TLS in
+   `http-operations.md`.
+9. **Design record:** this v3 record supersedes v2 architecture/records; v2 is
+   marked superseded, keeping historical evidence.
+
+## File map and ownership
+
+| Reference | Owns | Key 1.27 changes |
+| --- | --- | --- |
+| `modern-go.md` | Version gate, Go 1.27 language/tool/runtime/stdlib changes, outdated-to-current table, `go fix` | 1.27.5 PQC/FIPS/checksum summary, generic methods, promoted keys, inference, json/v2, uuid, mldsa, goroutineleak, HTTP/1 drain, simd experiment |
+| `style-and-design.md` | Naming, functions, packages, constructors, comments, dependencies | gofmt alignment note, 1.27 examples |
+| `language-and-idioms.md` | Types, pointers, slices, maps, strings, generics, assertions, embedding, range | generic methods, promoted literal keys, generalized function inference, pointer-to-local clarity |
+| `design-patterns.md` | Interfaces, composition, options, middleware, strategy, worker pool | consumer-side interfaces, panic contract, generic-method boundary |
+| `dependency-injection.md` | Constructor injection, composition root, fakes, Fx/Wire | refresh verified dates/versions |
+| `errors.md` | Wrapping, `%w` pointer rule, `Is`/`AsType`/`Join`, panic/recover, boundaries | Go 1.27 vet `%w` pointer rule |
+| `context.md` | Propagation, cancellation, causes, values, `WithoutCancel`, `AfterFunc` | exception alignment, synctest testing note |
+| `concurrency.md` | Goroutines, channels, sync, atomics, pools, leaks, diagnostics | WaitGroup.Go panic rule, goroutineleak scope/limitations, synctest.Sleep |
+| `testing.md` | Table tests, helpers, fuzzing, time/concurrency, HTTP, golden, doubles | exact synctest.Test rules, SetGlobalRandom, NewTestServer, synctest.Sleep |
+| `benchmarking.md` | B.Loop, benchstat, profiles, trace, PGO, GC | Go 1.27 allocation optimization context, benchstat discipline |
+| `troubleshooting.md` | Diagnosis, triage, profiles, trace, leaks, GODEBUG, version, Delve | goroutineleak limitations, flight recorder, traceback labels, go tool trace loopback |
+| `security.md` | Trust boundaries, input, paths, secrets, crypto, TLS, supply chain | PQC 1.27.5, FIPS v1.26.0, checksum ML-DSA, cryptotest, runtime/secret, JSON stricter defaults, Root/IsLocal |
+| `safety.md` | any/reflection/unsafe/cgo, bounds, aliasing, races, input limits | 1.27 awareness, pointer/local clarity |
+| `data-json-io.md` | Bounded I/O, JSON v1/v2, files, Root, time/money, UUID | v2 behavior/options/migration, MarshalJSONTo/From, OpenInRoot/IsLocal/Localize, uuid |
+| `database.md` | Pool, queries, transactions, sql.Conn, drivers, migrations | keep, refresh fixture/examples |
+| `configuration.md` | Typed config, precedence, Viper optional, validation/secrets/tests | verify versions, Go 1.27 examples |
+| `http-services.md` | ServeMux, server limits, middleware, CrossOriginProtection, shutdown, tests | MaxHeaderValueCount, ResponseController, CrossOriginProtection, HTTP/2 priority, NewTestServer, 499/504 |
+| `http-operations.md` | Client/transport, auth, retries, pagination, proxy, TLS | remove drain law, auto-drain, TLS PQC, URL.Clone, SSRF |
+| `observability.md` | slog, correlation, metrics, traces, health, alerts, pprof | verify versions, logger/redaction, Go 1.27 details |
+| `modules-and-tooling.md` | go/toolchain, layout, go fix/vet/fmt/build/doc/deps/CI/generate | 1.27.5 patch, go fix workflow, go doc -ex, gofmt, require merge |
+| `ecosystem-packages.md` | Dependency policy, selection, defaults, catalog map | refresh reviewed date, v2 JSON/uuid/mldsa notes |
+| `review-checklist.md` | Ordered review, deep dives, evidence, false positives | include 1.27 checks and new owners |
+| `catalog/*.md` | Six package selection lists | refresh reviewed date and version caveats |
+
+## Interfaces and contracts
+
+- **Entry point:** `skills/golang/SKILL.md`; description triggers ordinary Go,
+  review, tests, stdlib HTTP, config, modules, package selection, safety.
+- **Compatibility:** Go 1.27.x only; below 1.27 is an upgrade recommendation.
+- **Loaded per task:** `SKILL.md` + one primary reference; one secondary only
+  for a named boundary, catalog selection, or review deep dive.
+- **Examples:** generic, domain-neutral names; paired `// Bad`/`// Good`;
+  compile-checkable in `.plans/fixtures/golang-v3/` where not marked partial.
+- **Verification:** no tracked gate script/CI; local manual Python checks plus
+  Go fixture `gofmt`, `go vet`, `go test -count=1 -race ./...`.
+
+## Testing and evidence
+
+- Research dossier: `.superpowers/research/golang/`.
+- Ignored fixture: `.plans/fixtures/golang-v3/` with `go.mod` at `go 1.27.0`;
+  verified with `GOTOOLCHAIN=go1.27.5 go test -count=1 -race ./...` plus
+  `go1.27.4` local toolchain. Tests cover language, errors, context,
+  concurrency, synctest, JSON v1/v2 options/streaming, UUID, `os.Root`/
+  `OpenInRoot`, HTTP server/client, security/PQC/TLS symbols, and representative
+  reference examples.
+- Manual checks: SKILL budget 7,000–9,500; refs 3,500–9,000; catalogs
+  1,500–3,500; canonical order; required headings; 1–2 Related refs; paired
+  `// Bad`/`// Good` Go fences; relative links/anchors; no Go 1.26 compat
+  guidance; no retired gate script references.
+- Fresh independent review against the research dossier; fix Critical/Important
+  findings; rerun checks; commit focused changes.
+
+## Risks
+
+| Risk | Mitigation |
+| --- | --- |
+| Content drift from official Go | Source table per ref; coverage matrix; independent review |
+| Budget overflow after adding code examples | Tighten duplicate prose; split only if a real sub-concern; never pad |
+| Overlapping ownership | File map one owner per rule; Related refs link instead of copy |
+| JSON v1/v2 confusion | Explicit decision and migration rule; examples of both behavior differences |
+| PQC/FIPS facts age quickly | Cite 1.27.5 patch + official blog; version line and sources |
+| Catalog versions rot | Refresh reviewed date; verify third-party versions; caveat always verify |
+| Agents load all references | Route table + one primary rule; no eager-load instructions |

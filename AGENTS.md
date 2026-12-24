@@ -72,10 +72,12 @@ be committed.
 - Every reference starts with `## Read this when`, has a `**Version:**` line,
   and ends with `## Sources`. Stay within 3,500–9,000 characters; `golang`
   catalog entries use 1,500–3,500.
-- Every `golang-echo` reference ends with `## Checklist` (or `## Verify`),
-  `## Related references` (1–2 essential boundary links with reasons), and
-  `## Sources`, and has generic paired bad/good Go code under `## Bad to good`;
-  examples stay domain-neutral and compile-checkable.
+- Every `golang` topic reference and every `golang-echo` reference ends with
+  `## Checklist` (or `## Verify`), `## Related references` (1–2 essential
+  boundary links with reasons), and `## Sources`, and has generic paired
+  bad/good Go code under `## Bad to good`; examples stay domain-neutral and
+  compile-checkable. `golang` catalog entries stay compact tables with related
+  links and sources.
 - Every reference is reachable directly from `SKILL.md` (flat layout); a task
   loads one or two files, three only for a cross-layer review.
 - `golang` catalog entries are routed as a group; framework skills have no
@@ -96,7 +98,8 @@ be committed.
 
 ### Go
 
-`skills/golang` targets **Go 1.27.x only**.
+`skills/golang` targets **Go 1.27.x only**; latest patch researched is
+**go1.27.5** (2026-12-08), and no Go 1.26 compatibility is supported.
 
 - A module below 1.27 gets an upgrade recommendation, not a compatibility layer.
   Never add older-version fallbacks or silently bump the `go` line.
