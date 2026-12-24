@@ -76,14 +76,17 @@ same change.
   may stay only while they teach a unique lesson; all other references omit
   `Bad to good`. Never add it to satisfy a template or duplicate prose/another
   reference. Examples stay domain-neutral and compile-checkable. Every
-  `golang-echo` reference still needs `Bad to good`. `popular-libraries.md`
-  routes to the catalog; `modern-go.md` routes to the five `modernize/*.md`
-  topic files; `golang` catalog entries stay compact tables with related links
-  and sources.
+  `golang-echo` reference needs paired `## Bad to good` Go examples; every
+  `golang-cobra` reference uses a `## Common mistakes` table, not
+  `## Bad to good`. Both companion skills end with `## Related references` and
+  `## Sources`. `popular-libraries.md` routes to the catalog; `modern-go.md`
+  routes to the five `modernize/*.md` topic files; `golang` catalog entries stay
+  compact tables with related links and sources.
 - Every top-level reference is reachable directly from `SKILL.md` (flat
   layout); `modernize/*.md` files route through `modern-go.md`, and `catalog/`
   through `popular-libraries.md`. A task loads one router + one topic (or one
-  primary reference), three only for a cross-layer review.
+  primary reference), three only for a cross-layer review or the package-selection
+  path (`ecosystem-packages.md` + `popular-libraries.md` + one catalog file).
 - No other nested reference tree or `index.md` router; framework skills stay
   flat and direct.
 - Relative links resolve; examples are short and compile-checkable; no `TODO`
@@ -165,11 +168,12 @@ A release-quality skill meets all seven gates:
 There is no tracked gate script or CI workflow. Verify changes manually and with
 the Go 1.27 fixture:
 
-- Skill structure, `SKILL.md` frontmatter, reference contracts, heading order,
-  character budgets, `## Related references`, and routing coverage.
-- `## Bad to good` exists only on required or allowed high-impact references and
-  is absent from routers, catalog entries, `modernize/` topics, and all other
-  references.
+- Skill structure, `SKILL.md` frontmatter triggers, reference contracts, heading
+  order, character budgets, `## Related references` (1–2 links, including nested
+  `modernize/`/`catalog/` paths), and routing coverage for all three skills.
+- `## Bad to good` exists only on required/allowed high-impact `golang` refs
+  and all `golang-echo` refs; Cobra uses `## Common mistakes`; it is absent from
+  routers, catalog entries, `modernize/` topics, and all other references.
 - Modernization router/tree coverage: `modern-go.md` route table covers every
   `modernize/*.md` topic, each topic has its checklist/verify/related links and
   no forced bad/good section, and relative references resolve.
@@ -178,8 +182,13 @@ the Go 1.27 fixture:
   content in `golang-echo`.
 - Lint guidance stays on golangci-lint v2 config (`version: "2"`) and never
   adds a tracked gate script or CI workflow to this repo.
-- Go examples compile with Go 1.27.x; run the fixture (`gofmt -l .`, `go vet
-  ./...`, `go test -count=1 -race ./...`) and `git diff --check`.
+- Framework contracts: every `golang-echo` and `golang-cobra` reference is
+  routed from its `SKILL.md`, has 1–2 `## Related references` and `## Sources`;
+  Echo keeps paired `## Bad to good`, Cobra uses `## Common mistakes`.
+- Go examples compile under Go 1.27.x and are gofmt/lint-clean under the starter
+  config. Run the core fixture (`gofmt -l .`, `go vet ./...`,
+  `go test -count=1 -race ./...`, `golangci-lint run ./...`), the Echo/Cobra
+  fixtures (`go test -mod=readonly ./...`), and `git diff --check`.
 
 A verification claim names the command and its observed result. If no command
 exists, say the check was manual.
@@ -199,8 +208,8 @@ exists, say the check was manual.
 - [ ] Routes and references are consistent and on-demand.
 - [ ] Frontmatter, heading order, reference contracts, budgets, links, and
       anchors are valid.
-- [ ] `Bad to good` appears only where required or allowed; modernize router/tree
-      contracts pass.
+- [ ] `Bad to good` appears only where required or allowed; Cobra uses
+      `Common mistakes`; modernize and framework router/tree contracts pass.
 - [ ] Go examples compile where applicable.
 - [ ] `README.md` and contributor contracts reflect the change.
 - [ ] `## Repo Map` is synchronized with added, moved, or retired files.
