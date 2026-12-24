@@ -14,9 +14,9 @@ is Go 1.25+. Verify library versions and maintenance before adding one.
 
 - Never buffer an unbounded stream. Set a maximum message/event size, queue
   depth, connection count, and total request duration or idle timeout.
-- Check `http.ResponseWriter`/`http.Flusher` or use `http.ResponseController`
-  for flush deadlines; never type-assert without `ok`. Use `ResponseController`
-  so wrappers do not hide `Flush`/`Hijack`/`SetWriteDeadline`.
+- Use `http.NewResponseController` for flush, hijack, and write deadlines; check
+  every error and never type-assert optional interfaces such as `http.Flusher`.
+  `ResponseController` unwraps response wrappers instead of hiding the methods.
 - Set explicit read/write deadlines for long-lived connections. Server
   `ReadTimeout`/`WriteTimeout` can kill streaming responses; use per-connection
   deadlines or `ResponseController` where appropriate.
@@ -49,16 +49,20 @@ func events(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
 	w.WriteHeader(http.StatusOK)
-	_ = rc.Flush()
-
-	// send events with id:, event:, and data: fields; end each with \n\n
-	_ = rc.SetWriteDeadline(time.Now().Add(writeTimeout))
+	if err := rc.Flush(); err != nil {
+		return
+	}
+	// Send events with id:, event:, and data: fields; end each with \n\n.
+	if err := rc.SetWriteDeadline(time.Now().Add(writeTimeout)); err != nil {
+		return
+	}
 }
 ```
 
-- Format `data:` lines with escaped newlines (every line prefixed with `data:`),
+- Normalize `\r\n` and `\r` to `\n`, prefix every content line with `data:`,
   emit a blank line per event, and include `id:` for resumable EventSource
-  connections; `retry:` controls reconnect delay.
+  connections; `retry:` controls reconnect delay. Never let untrusted content
+  introduce unprefixed `event:`, `id:`, or `retry:` lines.
 - Handle `Last-Event-ID` from reconnect requests and bound replay buffers.
 - Use `http.MaxBytesReader` on request bodies; limit subscriber count and event
   size; close the stream when the client goes away or the server shuts down.
@@ -131,6 +135,7 @@ func stream(w http.ResponseWriter, r *http.Request) {
 ```go
 // Good: bounded event stream, checked flushing, cancellation, write deadline.
 func stream(w http.ResponseWriter, r *http.Request, events <-chan string) {
+	const maxEventBytes = 64 << 10
 	rc := http.NewResponseController(w)
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
@@ -143,13 +148,15 @@ func stream(w http.ResponseWriter, r *http.Request, events <-chan string) {
 		case <-r.Context().Done():
 			return
 		case msg, ok := <-events:
-			if !ok {
+			if !ok || len(msg) > maxEventBytes {
 				return
 			}
 			if err := rc.SetWriteDeadline(time.Now().Add(writeTimeout)); err != nil {
 				return
 			}
-			for _, line := range strings.Split(msg, "\n") {
+			msg = strings.ReplaceAll(msg, "\r\n", "\n")
+			msg = strings.ReplaceAll(msg, "\r", "\n")
+			for line := range strings.SplitSeq(msg, "\n") {
 				if _, err := fmt.Fprintf(w, "data: %s\n", line); err != nil {
 					return
 				}
@@ -168,7 +175,7 @@ func stream(w http.ResponseWriter, r *http.Request, events <-chan string) {
 ## Checklist
 
 - [ ] Streaming endpoints bound event/message size, queues, connections, and
-      durations.
+      durations; SSE normalizes line endings and prefixes every data line.
 - [ ] Flushing uses `ResponseController` with write deadlines; no unchecked
       `Flusher` assertions.
 - [ ] Authentication/authorization happen before streaming; origin checks for

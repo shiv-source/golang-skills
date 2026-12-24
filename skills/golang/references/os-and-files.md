@@ -8,7 +8,8 @@ running child processes.
 
 **Version:** Go 1.27.x. Go 1.24 added `os.Root`/`os.OpenInRoot`; Go 1.25
 expanded `Root` methods (`ReadFile`, `WriteFile`, `Rename`, `Symlink`, ...),
-all available in Go 1.27.x. `filepath.IsLocal`/`Localize` are Go 1.20+.
+all available in Go 1.27.x. `filepath.IsLocal` is Go 1.20+;
+`filepath.Localize` is Go 1.23+.
 
 ## Hard rules
 
@@ -39,13 +40,13 @@ root, err := os.OpenRoot(uploadDir)
 if err != nil {
 	return err
 }
-defer root.Close()
+defer func() { _ = root.Close() }()
 
 f, err := root.Open(name)
 if err != nil {
 	return err
 }
-defer f.Close()
+defer func() { _ = f.Close() }()
 ```
 
 - `os.Root` blocks `..` and escaping symlink traversal for operations rooted at
@@ -55,8 +56,11 @@ defer f.Close()
   `Root` against symlink races.
 - `os.Root` is not a complete sandbox: it does not block mount points, device
   files, `/proc` special files, or platform limits (`GOOS=js` symlink TOCTOU,
-  Plan 9 lexical semantics). Combine with allowlists, file-type/regular-file
-  checks, and size limits.
+  Plan 9 lexical semantics). On Unix, `Root.Chmod`, `Root.Chown`, and
+  `Root.Chtimes` can race if the target is replaced by a symlink during the
+  operation; prefer descriptor-based operations on an already-open file where
+  supported, or verify the target. Combine with allowlists,
+  file-type/regular-file checks, and size limits.
 - Do not use `Root` for CLI output paths intended to reach anywhere on the
   filesystem; resolve those deliberately with `filepath.Clean`/`Abs`.
 - Use `filepath.Join`/`filepath.Clean` for local paths and `path` for slash
@@ -129,31 +133,42 @@ func convert(dir, name string) error {
 		return err
 	}
 	f, _ := os.Open(filepath.Join(dir, name))
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	return nil
 }
 ```
 
 ```go
-// Good: Root-confined open, argument slice, context timeout, checked errors.
+// Good: Root-confined open/output, descriptor I/O, argument slice, checked errors.
 func convert(ctx context.Context, dir, name string) error {
 	root, err := os.OpenRoot(dir)
 	if err != nil {
 		return err
 	}
-	defer root.Close()
+	defer func() { _ = root.Close() }()
 
 	f, err := root.Open(name)
 	if err != nil {
 		return err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 
-	cmd := exec.CommandContext(ctx, "convert", f.Name(), "out.png")
-	cmd.Stdout = io.Discard
+	out, err := root.OpenFile("out.png", os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = out.Close() }()
+
+	// The child reads stdin and writes stdout; never hand it f.Name().
+	cmd := exec.CommandContext(ctx, "convert", "-", "png:-")
+	cmd.Stdin = f
+	cmd.Stdout = out
 	cmd.Stderr = io.Discard
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("convert %s: %w", name, err)
+	}
+	if err := out.Sync(); err != nil {
+		return fmt.Errorf("sync %s: %w", name, err)
 	}
 	return nil
 }

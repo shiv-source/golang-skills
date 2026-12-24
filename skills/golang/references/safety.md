@@ -111,8 +111,9 @@ Rules:
 - Follow the cgo pointer-passing rules: Go code may pass a Go pointer to C only
   if the memory it points to contains no Go pointers. C must not keep a Go
   pointer after the call returns.
-- Use `runtime.Pinner` when a Go pointer must be passed to C for a bounded
-  period, and `Unpin` when done.
+- `runtime.Pinner` is only for the narrow case where C must retain a Go pointer
+  beyond the call under cgo rules; passing a Go pointer for the duration of a
+  call does not require pinning. `Unpin` when C no longer retains it.
 - Use `cgo.Handle` to give C an opaque handle to a Go value instead of a raw
   pointer.
 - Define who frees C memory. A `C.malloc` without a matching `C.free` is a
@@ -226,7 +227,7 @@ Add a fuzz target for every parser and a negative test for every boundary.
 ## Related references
 
 - Read `security.md` for trust boundaries, crypto, and secret handling.
-- Read `data-json-io.md` for bounded I/O, JSON, and path confinement.
+- Read `os-and-files.md` for path confinement, permissions, and bounded file I/O.
 
 ## Sources
 

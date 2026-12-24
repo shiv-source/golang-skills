@@ -26,7 +26,9 @@ HTTP-layer behavior stays in `http-services.md`/`http-operations.md`.
   or hostnames for authorization.
 - Use `netip.Addr`/`netip.AddrPort` and `net/netip` parsing instead of
   `net.IP` slices or string splitting. Normalize IPv4-mapped IPv6 addresses
-  (`Unmap`) before allow/deny checks.
+  (`Unmap`) before allow/deny checks. `IsGlobalUnicast` alone is not an SSRF
+  check: also reject private, ULA, CGNAT, loopback, link-local, unspecified, and
+  multicast ranges, or use an explicit allowlist.
 - Do not use `net.Dial` without a timeout or `context.Background()` in a request
   path. Propagate the caller's context.
 - Handle `io.EOF`, `net.ErrClosed`, and temporary timeouts explicitly; do not
@@ -39,15 +41,27 @@ HTTP-layer behavior stays in `http-services.md`/`http-operations.md`.
 ## Addr, ports, and DNS
 
 ```go
-addr, err := netip.ParseAddr(raw)
-if err != nil {
-	return err
-}
-addr = addr.Unmap()
-if !addr.IsGlobalUnicast() {
-	return errors.New("address is not globally routable")
+var cgnatPrefix = netip.MustParsePrefix("100.64.0.0/10")
+
+func isBlockedDialAddr(addr netip.Addr) bool {
+	addr = addr.Unmap()
+	if !addr.IsValid() || !addr.IsGlobalUnicast() {
+		return true
+	}
+	return addr.IsPrivate() ||
+		addr.IsUnspecified() ||
+		addr.IsLoopback() ||
+		addr.IsLinkLocalUnicast() ||
+		addr.IsLinkLocalMulticast() ||
+		addr.IsMulticast() ||
+		addr.IsInterfaceLocalMulticast() ||
+		cgnatPrefix.Contains(addr)
 }
 ```
+
+`IsGlobalUnicast` allows RFC1918, ULA, and CGNAT addresses; never use it as the
+only check for an SSRF/egress guard. Apply the deny check (or a stricter
+allowlist) to the resolved IP at dial time, not just the original hostname.
 
 - Keep `netip.Addr` as a value type; zero `netip.Addr` is invalid, use
   `IsValid()` before comparing. Do not compare `net.IP` with `==`.
@@ -109,7 +123,7 @@ conn, err := dialer.DialContext(ctx, "tcp", addr)
 if err != nil {
 	return fmt.Errorf("dial %s: %w", addr, err)
 }
-defer conn.Close()
+defer func() { _ = conn.Close() }()
 
 if err := conn.SetDeadline(time.Now().Add(10 * time.Second)); err != nil {
 	return fmt.Errorf("set deadline: %w", err)

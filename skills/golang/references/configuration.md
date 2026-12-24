@@ -7,21 +7,22 @@ environment variables, files, flags, secrets, or a typed config struct. Cobra
 command trees are owned by the `golang-cobra` skill; secret handling in code is
 in `security.md`.
 
-**Version:** Go 1.27.x only. Viper v1.21.0, verified on 2026-12-25. Viper is
-optional; the standard library is enough for a small configuration.
+**Version:** Go 1.27.x only. Viper v1.21.0 (verified 2026-12-25); optional;
+the standard library suffices for small config.
 
 ## Hard rules
 
 - One typed config struct per binary, never a `map[string]any` threaded through
   the program. Decode once at startup, validate, then inject the struct or a
   sub-struct.
-- Precedence is fixed, documented, and implemented once: explicit override >
-  flag > environment > file > default. A lower source never silently wins.
+- Precedence is fixed and implemented once: explicit override > flag > env >
+  file > default; lower sources never silently win.
 - Defaults live in code next to the field. Every field has a default or is
   required; nothing is implicitly zero. Validate after decoding and before use:
   required, range, enum, duration, URL, and path checks.
 - Secrets come from the environment or a secret manager, never a committed
-  file. Redact them in logs, errors, and `%+v` output.
+  file. Redact them in logs (including JSON `slog`), errors, JSON serialization,
+  and `%+v` output.
 - A missing optional file is not an error; a malformed, unreadable, or
   permission-denied file is.
 - Keep the config struct separate from the service. Pass each component only the
@@ -34,7 +35,12 @@ type Secret string
 
 func (s Secret) String() string   { return "[redacted]" }
 func (s Secret) GoString() string { return "[redacted]" }
-func (s Secret) Reveal() string   { return string(s) }
+func (s Secret) LogValue() slog.Value {
+	return slog.StringValue("[redacted]")
+}
+func (s Secret) MarshalText() ([]byte, error) { return []byte("[redacted]"), nil }
+func (s Secret) MarshalJSON() ([]byte, error) { return []byte(`"[redacted]"`), nil }
+func (s Secret) Reveal() string               { return string(s) }
 
 type Config struct {
 	Addr     string        `mapstructure:"addr"`
@@ -62,10 +68,12 @@ func (c Config) Validate() error {
 }
 ```
 
-- `mapstructure` tags are what Viper's decoder reads; match them to documented
-  file and environment names.
-- `Secret` implements `fmt.Stringer` and `fmt.GoStringer` so accidental logging
-  never prints the value; `Reveal` is the one explicit use site.
+- `mapstructure` tags are what Viper reads; match documented file/env names.
+- `Secret` implements `fmt.Stringer`, `fmt.GoStringer`, `slog.LogValuer`,
+  `encoding.TextMarshaler`, and `json.Marshaler`, so `%v`, `%+v`, `%#v`, text or
+  JSON `slog` handlers, and `encoding/json` redact it; `Reveal` is the one
+  explicit use site. Test that the raw value never appears in serialized config
+  or captured logs.
 
 ## Precedence
 
@@ -77,13 +85,12 @@ func (c Config) Validate() error {
 | 4 | file | YAML, JSON, or TOML; missing optional file is allowed |
 | 5 | default | in code, documented |
 
-- Flags express one run's intent; environment configures a deployment; the file
-  is the baseline; defaults belong to the code. Only a changed flag wins: a flag
-  sitting at its default must not beat an environment variable.
-- A zero value cannot mean both "unset" and "zero". Use a pointer, a small
-  presence type, or the source's own `IsSet`/`Changed` where it affects
-  behavior. Document and test the order; a stated rule that is not tested is a
-  guess.
+- Flags express one run's intent; env configures a deployment; the file is the
+  baseline; defaults live in code. Only a changed flag wins; a default-valued
+  flag must not beat env.
+- A zero value cannot mean both "unset" and "zero"; use a pointer, presence
+  type, or the source's `IsSet`/`Changed`. Document and test precedence; an
+  untested rule is a guess.
 
 ## Loading with Viper (optional)
 
@@ -108,8 +115,6 @@ func Load(path string, flags *pflag.FlagSet) (Config, error) {
 	v.AddConfigPath(".")
 	if path != "" {
 		v.SetConfigFile(path) // extension selects YAML, JSON, or TOML
-	} else {
-		v.SetConfigType("yaml")
 	}
 	if err := v.ReadInConfig(); err != nil {
 		var notFound viper.ConfigFileNotFoundError
@@ -134,44 +139,43 @@ func Load(path string, flags *pflag.FlagSet) (Config, error) {
 
 - `BindPFlags` makes a changed flag outrank environment and file; the bound
   flag reports its own `Changed` state.
-- Viper precedence is `Set` > flag > env > config > remote key/value > default.
-  Remote stores are out of scope for a normal service.
-- `Unmarshal` only sees keys Viper knows: a default, a bound flag, a `BindEnv`
-  key, or a key from the file. `AutomaticEnv` adds nothing to that set, so give
-  every environment-only key a `SetDefault` or explicit `BindEnv`. A secret has
-  no default, so `api_key` uses `BindEnv`; a secret in the file is forbidden.
-- `SetConfigType` applies only to the search path; with `SetConfigFile`, the
-  extension chooses the parser. A missing optional search-path file is
+- Viper precedence is `Set` > flag > env > config > remote > default; remote
+  stores are out of scope.
+- `Unmarshal` only sees known keys: a default, bound flag, `BindEnv` key, or
+  file key. `AutomaticEnv` adds none, so give environment-only keys a
+  `SetDefault` or `BindEnv`. Secrets use `BindEnv` and never the file.
+- `SetConfigType` forces a parser and can override extension detection; omit it
+  with `SetConfigName` discovery. With `SetConfigFile`, the extension selects
+  the parser. A missing optional discovery file is
   `viper.ConfigFileNotFoundError`; an explicit missing path is `*fs.PathError`.
   Treat either as "no file" only when optional; parse errors always fail.
   `Unmarshal` is weak typing, not validation; keys are case-insensitive.
 - For small stable config, skip Viper: decode JSON with
-  `json.Decoder.DisallowUnknownFields` and apply environment/flag overrides in
-  rank order. Fewer layers is a feature.
+  `json.Decoder.DisallowUnknownFields` and apply env/flag overrides in rank
+  order; fewer layers is a feature.
 
 ## Validation and secrets
 
-- Validate once, after decoding, before the service starts. Name the field, not
-  the value. Cross-field rules belong together: a TLS certificate needs its key;
-  a retry budget needs a positive attempt count; a listen address needs a valid
-  port. Aggregate independent failures with `errors.Join`.
+- Validate once after decoding, before startup. Name the field, not the value.
+  Keep cross-field rules together (TLS cert/key, retry budget/attempts, listen
+  host/port); aggregate independent failures with `errors.Join`.
 - Never log resolved config; log only source and non-secret fields. Do not
-  accept secrets as flags (process listings/shell history expose them); read
-  from environment or mounted secret, wrapped in a redacting `Secret` type with
-  explicit `Reveal()` for one consumer.
-- Errors must not embed a secret or fragment. Validate presence/shape, not
-  content. A committed example file uses placeholders and is never loaded in
+  accept secrets as flags (process listings/shell history); read from env or
+  mounted secret via the redacting `Secret` type, exposing `Reveal()` only to
+  one consumer.
+- Errors must not embed a secret or fragment; validate presence/shape, not
+  content. Committed examples use placeholders and are never loaded in
   production.
 
 ## Tests
 
-- Table-test each rank: default only, then file, then environment, then a
-  changed flag. Assert the expected winner, not just that loading succeeded. Use
-  `t.TempDir` for the file and `t.Setenv` for the environment; `t.Setenv` panics
-  under `t.Parallel`, so keep these tests serial.
-- Build a fresh `viper.New()` and `pflag.FlagSet` per case. Test missing optional
-  file, malformed file, unknown field, invalid value, missing required value,
-  and a secret absent from errors and captured logs.
+- Table-test each rank (default, file, environment, changed flag) and assert the
+  winner. Use `t.TempDir` and `t.Setenv`; keep tests serial because `t.Setenv`
+  panics under `t.Parallel`.
+- Use a fresh `viper.New()` and `pflag.FlagSet` per case. Test missing optional
+  file, YAML/JSON/TOML discovery, malformed file, unknown field, invalid value,
+  missing required value, and a secret absent from errors, JSON logs,
+  serialization, and `%+v`.
 
 ```go
 func TestLoadPrecedence(t *testing.T) {
@@ -181,19 +185,14 @@ func TestLoadPrecedence(t *testing.T) {
 	}
 	t.Setenv("APP_ADDR", ":8000")
 	t.Setenv("APP_API_KEY", "test-key")
-
 	flags := pflag.NewFlagSet("test", pflag.ContinueOnError)
 	flags.String("addr", ":8080", "")
-
 	cfg, err := Load(path, flags)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.Addr != ":8000" {
-		t.Fatalf("env should beat file: %q", cfg.Addr)
-	}
-	if cfg.APIKey != "test-key" {
-		t.Fatal("env should supply api_key")
+	if cfg.Addr != ":8000" || cfg.APIKey != "test-key" {
+		t.Fatalf("want env precedence: %+v", cfg)
 	}
 }
 ```

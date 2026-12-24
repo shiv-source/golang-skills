@@ -13,6 +13,13 @@ library is enough. Dependency policy and version rules are in
 - Standard library first. Go 1.27 provides `encoding/json/v2`, `jsontext`,
   `uuid`, `crypto/mldsa`, `os.Root`, and `errors.AsType`; do not add a package
   for what these cover.
+- IDs: `uuid` (`New`, `NewV4`, `NewV7`, `Parse`, `MustParse`).
+- JSON: `encoding/json/v2` and `jsontext` for new Go 1.27 code when stricter
+  defaults fit; keep existing v1 until a tested migration (`data-json-io.md`).
+- Signatures: `crypto/mldsa`; docs recommend `MLDSA44` for most applications.
+- File confinement: `os.Root`/`os.OpenInRoot`; lexical checks use
+  `filepath.IsLocal`/`Localize`.
+- Errors: `errors.AsType`, `errors.Is`, `errors.Join`. Logging: `log/slog`.
 - This reference is a router, not a package list. Read `ecosystem-packages.md`
   for dependency policy, selection, version, maintenance, license, and security
   rules before adding anything.
@@ -32,17 +39,6 @@ library is enough. Dependency policy and version rules are in
 | Logging, metrics, tracing, assertions, mocks, test containers | [`catalog/observability-and-testing.md`](catalog/observability-and-testing.md) |
 | Serialization, concurrency helpers, retries, templates, Markdown, IDs/dates | [`catalog/language-and-runtime.md`](catalog/language-and-runtime.md) |
 | Watchers, archives, compression, MIME, cloud/S3/Stripe/GitHub SDKs | [`catalog/files-and-cloud.md`](catalog/files-and-cloud.md) |
-
-## Standard-library checkpoints
-
-- IDs: `uuid` (`New`, `NewV4`, `NewV7`, `Parse`, `MustParse`).
-- JSON: `encoding/json/v2` and `jsontext` for new Go 1.27 code when stricter
-  defaults fit; keep existing v1 until a tested migration (`data-json-io.md`).
-- Signatures: `crypto/mldsa`; docs recommend `MLDSA44` for most applications.
-- File confinement: `os.Root`/`os.OpenInRoot`; lexical checks use
-  `filepath.IsLocal`/`Localize`.
-- Errors: `errors.AsType`, `errors.Is`, `errors.Join`.
-- Logging: `log/slog`.
 
 ## Related references
 

@@ -8,22 +8,21 @@ rotation.
 
 **Version:** Go 1.27.x. `http.CrossOriginProtection` is Go 1.25+; `crypto/rand`,
 `crypto/subtle`, and `crypto/hkdf` are standard-library building blocks.
-Libraries: verify the current stable version on pkg.go.dev before adding one.
+Verify versions on pkg.go.dev before adding.
 
 ## Hard rules
 
 - Use a maintained library for password hashing, JWT/JWS/JWE, OAuth2/OIDC, and
   session storage; never hand-roll crypto, token parsing, or password KDFs.
-- Hash passwords with `argon2id` or `bcrypt`; tune cost to the deployment budget
-  and store parameters/salt alongside the hash. Never store or log plaintext
-  passwords, raw tokens, or session IDs.
+- Hash passwords with `argon2id` or `bcrypt`; tune cost and store parameters/salt
+  with the hash. Never store or log plaintext passwords, raw tokens, or raw
+  session IDs; store session IDs hashed server-side, never as cookie values.
 - Validate a JWT's algorithm allowlist (never trust `alg` from the token),
   signature, `iss`, `aud`, `exp`, `nbf`, and clock skew. Fetch keys from the
   issuer's JWKS and cache them with rotation handling.
-- Use opaque random session IDs (at least 128 bits), not user data in cookies.
-  Set `Secure`, `HttpOnly`, and `SameSite=Lax` or `Strict`; use `__Host-` where
-  possible.
-- Rotate the session ID on login and privilege change; set idle and absolute
+- Use opaque random session IDs (>=128 bits), not user data in cookies; set
+  `Secure`, `HttpOnly`, `SameSite=Lax`/`Strict`, and `__Host-` where possible.
+- Rotate the session ID on login/privilege change; enforce idle/absolute
   timeouts; revoke server-side state on logout.
 - Use CSRF tokens for cookie-authenticated state-changing requests; reject
   missing or mismatched tokens before the handler runs. `CrossOriginProtection`
@@ -32,21 +31,21 @@ Libraries: verify the current stable version on pkg.go.dev before adding one.
   not authentication or CSRF protection.
 - Authorize on the server for every object: deny by default, check ownership and
   tenant, and never trust a role or user ID supplied by the client.
-- Do not reveal whether an account exists in login/reset/registration errors.
-- Load secrets from environment/secret manager; rotate at the source and never
-  log tokens, cookies, authorization headers, or PII. Keep errors generic to
-  clients.
+- Load secrets from env/secret manager; rotate at source; never log tokens,
+  cookies, auth headers, or PII. Keep client errors generic.
+- Errors must not reveal account existence or secret fragments.
 
 ## Login and registration
 
-- Normalize identifiers deliberately (email case/whitespace, Unicode); document
-  case sensitivity. Rate-limit login/reset by account and IP; bound bodies.
-- Store password hashes with the KDF parameters and a unique salt. `bcrypt` has
-  a 72-byte input limit (`ErrPasswordTooLong`); reject longer passwords or
+- Normalize identifiers deliberately (email case/whitespace, Unicode) and
+  document it. Rate-limit login/reset by account/IP; bound bodies.
+- Store password hashes with KDF parameters and a unique salt. `bcrypt` has a
+  72-byte input limit (`ErrPasswordTooLong`); reject longer passwords or
   pre-hash with a deliberate scheme.
-- Compare password hashes in constant time; `bcrypt`/`argon2id` libraries do this
-  internally. Use `crypto/subtle.ConstantTimeCompare` for fixed-length secret
-  comparisons.
+- Compare password hashes in constant time. `bcrypt.CompareHashAndPassword`
+  and high-level argon2id libraries compare internally; with `argon2.IDKey`
+  directly, derive using the stored salt/parameters and compare via
+  `crypto/subtle.ConstantTimeCompare`.
 - Return the same response/timing for unknown user vs wrong password; never log
   the password. Verification/reset tokens are single-use, short-lived, random,
   stored hashed.
@@ -55,7 +54,7 @@ Libraries: verify the current stable version on pkg.go.dev before adding one.
 
 ```go
 type Session struct {
-	ID        string
+	ID        string // raw cookie value; never persist/log
 	UserID    string
 	ExpiresAt time.Time
 	CSRFToken string
@@ -71,9 +70,10 @@ func newSession(userID string, now time.Time) Session {
 }
 ```
 
-- Store only the opaque session ID in the cookie and user data server-side. For
-  stateless tokens, use a vetted OIDC/JWT library with short expiry and refresh
-  rotation.
+- Store only the opaque ID in the cookie and user data server-side; session
+  records are keyed by a hash of the ID (for example SHA-256), never the raw
+  value. For stateless tokens, use a vetted OIDC/JWT library with short expiry
+  and refresh rotation.
 - Set cookie flags `Secure`, `HttpOnly`, `SameSite=Lax`/`Strict`, `Path: "/"`,
   and `__Host-` when no domain is set. Enforce idle and absolute timeouts
   server-side; client expiry alone is not security.
@@ -96,10 +96,10 @@ func newSession(userID string, now time.Time) Session {
 
 ## Authorization
 
-- Enforce authorization in the domain/use-case layer, not only in handlers or
-  middleware. Every object lookup checks tenant and ownership; do not trust IDs
-  from the path/body without a scope check.
-- Use explicit roles/permissions/policy checks mapped centrally, not scattered
+- Enforce authorization in the domain/use-case layer, not only handlers or
+  middleware. Every object lookup checks tenant and ownership; never trust
+  path/body IDs without a scope check.
+- Map roles/permissions/policy checks centrally, not scattered
   `if role == "admin"` checks. Default deny when policy, tenant, or role is
   missing.
 - Do not leak existence: return `404`/generic `403` per the API contract; log
@@ -140,10 +140,20 @@ func login(w http.ResponseWriter, r *http.Request) {
 ```
 
 ```go
-// Good: verified token claims, opaque session ID, hardened cookie, server state.
+// Good: verified token claims, bounded POST body, opaque session ID, server state.
 func login(w http.ResponseWriter, r *http.Request, sessions *sessions.Store) {
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<14)
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "invalid credentials", http.StatusBadRequest)
+		return
+	}
+	token := r.PostForm.Get("token")
+	if token == "" {
+		http.Error(w, "invalid credentials", http.StatusUnauthorized)
+		return
+	}
 	// verify token with allowlisted alg, issuer, audience, exp, and JWKS
-	claims, err := verifier.Verify(r.Context(), r.FormValue("token"))
+	claims, err := verifier.Verify(r.Context(), token)
 	if err != nil {
 		http.Error(w, "invalid credentials", http.StatusUnauthorized)
 		return
@@ -170,8 +180,9 @@ func login(w http.ResponseWriter, r *http.Request, sessions *sessions.Store) {
 - [ ] Password hashing uses `argon2id`/`bcrypt` with tuned parameters; no plaintext.
 - [ ] JWT/OIDC verification checks algorithm, signature, issuer, audience, expiry,
       nonce as applicable; JWKS rotation is safe.
-- [ ] Session IDs are opaque, rotated on login/privilege change; cookies are
-      `Secure`, `HttpOnly`, and `SameSite`; idle/absolute timeouts enforced.
+- [ ] Session IDs are opaque, stored hashed server-side, rotated on
+      login/privilege change; cookies are `Secure`, `HttpOnly`, and `SameSite`;
+      idle/absolute timeouts enforced.
 - [ ] CSRF protected for cookie-auth mutations; CORS allowlists exact origins.
 - [ ] Authorization is server-side per object/tenant and denies by default.
 - [ ] Generic auth errors, no secrets/PII in logs; rate limits and bounded bodies.

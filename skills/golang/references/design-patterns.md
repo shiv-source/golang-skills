@@ -50,16 +50,27 @@ type Client struct {
 	timeout time.Duration
 }
 
-type Option func(*Client)
+type Option func(*Client) error
 
 func WithTimeout(d time.Duration) Option {
-	return func(c *Client) { c.timeout = d }
+	return func(c *Client) error {
+		if d <= 0 {
+			return errors.New("timeout must be positive")
+		}
+		c.timeout = d
+		return nil
+	}
 }
 
 func NewClient(addr string, opts ...Option) (*Client, error) {
 	c := &Client{addr: addr, timeout: 5 * time.Second}
 	for _, opt := range opts {
-		opt(c)
+		if opt == nil {
+			continue
+		}
+		if err := opt(c); err != nil {
+			return nil, err
+		}
 	}
 	if c.addr == "" {
 		return nil, errors.New("addr is required")
@@ -68,8 +79,9 @@ func NewClient(addr string, opts ...Option) (*Client, error) {
 }
 ```
 
-- An option sets a field; it does not perform I/O, start a goroutine, or return
-  an error. Validate once after all options are applied.
+- An option sets a field and may return an error for an invalid argument; it
+  does not perform I/O or start a goroutine. Skip nil options, validate all
+  options before use, and fail construction on error.
 - Required values are parameters or configuration-struct fields, never options
   that fail when omitted. Five options at every call site mean a config struct.
 

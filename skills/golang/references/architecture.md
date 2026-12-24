@@ -62,7 +62,7 @@ Adapters (`internal/postgres`, `internal/httpapi`) depend on domain packages
   or global state.
 
 ```go
-// Domain package: no HTTP, SQL, or JSON tags.
+// Domain package: no HTTP, SQL, JSON, logging, or config imports.
 package checkout
 
 type Repository interface {
@@ -70,15 +70,15 @@ type Repository interface {
 }
 
 type Service struct {
-	repo   Repository
-	clock  func() time.Time
-	logger *slog.Logger
+	repo  Repository
+	clock func() time.Time
 }
 ```
 
 The adapter maps its own row/request type to `checkout.Order`. Do not leak HTTP
 status codes, SQL errors, or JSON tags into the domain; map errors at the
-boundary (`errors.md`).
+boundary (`errors.md`). If an application service needs structured logging,
+inject `*slog.Logger` at that layer, not into domain models or rules.
 
 ## Package boundaries
 

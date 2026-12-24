@@ -32,7 +32,7 @@ Choosing a file, archive, or cloud package for a Go 1.27 project.
 
 ## Related references
 
-- Read `data-json-io.md` for bounded I/O, files, and paths.
+- Read `os-and-files.md` for files, paths, and bounded file I/O.
 - Read `ecosystem-packages.md` for dependency policy.
 
 ## Sources

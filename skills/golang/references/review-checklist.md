@@ -54,8 +54,8 @@ Before handing off code or a review.
 
 ## Related references
 
-- Read `modern-go.md` for the Go 1.27 version gate and modernization router;
-  `modernize/go-1.27.md` holds the 1.27 change list.
+- Read `modern-go.md` for the Go 1.27 version gate, modernization router, and
+  1.27 change list.
 - Read `naming-conventions.md` for naming rules and call-site examples.
 
 ## Sources

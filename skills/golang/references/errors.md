@@ -175,9 +175,8 @@ func handle(err error) {
 
 ## Related references
 
-- Read `modern-go.md` for the modernization router; `modernize/go-1.27.md`
-  covers the Go 1.27 vet change and `modernize/versions-1.21-1.26.md` covers
-  `errors.AsType` provenance.
+- Read `modern-go.md` for the modernization router, version gates, and Go 1.27
+  error changes.
 - Read `context.md` for cancellation, deadlines, and cause propagation.
 
 ## Sources

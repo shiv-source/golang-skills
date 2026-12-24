@@ -31,7 +31,11 @@ reverse-proxy behavior. Authentication and sessions are in
 Never use `http.Get` or `http.DefaultClient` in production.
 
 ```go
-transport := http.DefaultTransport.(*http.Transport).Clone()
+base, ok := http.DefaultTransport.(*http.Transport)
+if !ok {
+	return errors.New("default transport is not *http.Transport")
+}
+transport := base.Clone()
 transport.MaxIdleConns = 100
 transport.MaxIdleConnsPerHost = 10
 transport.MaxConnsPerHost = 20
@@ -52,7 +56,7 @@ resp, err := client.Do(req)
 if err != nil {
 	return err
 }
-defer resp.Body.Close()
+defer func() { _ = resp.Body.Close() }()
 ```
 
 - Set a client timeout. A zero timeout can hang forever.
@@ -169,7 +173,7 @@ func fetch(ctx context.Context, client *http.Client, url string) ([]byte, error)
 	if err != nil {
 		return nil, fmt.Errorf("get %s: %w", url, err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return nil, fmt.Errorf("get %s: status %d", url, resp.StatusCode)
 	}

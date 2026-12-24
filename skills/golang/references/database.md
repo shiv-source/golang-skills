@@ -3,8 +3,8 @@
 ## Read this when
 
 Writing, reviewing, or debugging SQL, transactions, pools, migrations, a
-driver, or `sqlc` in Go 1.27. JSON and files are in `data-json-io.md`;
-injection and secrets are in `security.md`.
+driver, or `sqlc` in Go 1.27. JSON is in `data-json-io.md`; files and paths are
+in `os-and-files.md`; injection and secrets are in `security.md`.
 
 **Version:** Go 1.27.x. `sql.Null[T]` is Go 1.22+; `sql.ConvertAssign` and
 `driver.RowsColumnScanner` are Go 1.27.
@@ -43,7 +43,7 @@ rows, err := s.db.QueryContext(ctx,
 if err != nil {
 	return nil, fmt.Errorf("query users: %w", err)
 }
-defer rows.Close()
+defer func() { _ = rows.Close() }()
 
 for rows.Next() {
 	var u User

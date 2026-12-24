@@ -8,7 +8,8 @@ before modernizing code. For Go 1.21–1.26 modernizations, read
 through `../modern-go.md`.
 
 **Version:** Go 1.27.x only. This skill does not write code for older Go
-versions. Use the current 1.27.x patch.
+versions. Use the current 1.27 security patch (as of 2026-12-25) for the
+below baseline; keep `go.mod` on `1.27.x` without a patch pin.
 
 ## Hard rules
 
@@ -74,7 +75,7 @@ func newGopher() Gopher {
 | `encoding/json/v2`, `encoding/json/jsontext` | Stable stricter API, options, faster unmarshal, token streaming. Keep existing v1 until a tested migration (`../data-json-io.md`). |
 | `uuid` | Standard UUIDs: `New`, `NewV4`, `NewV7`, `Parse`, `MustParse`; prefer over third-party packages for new code after checking feature needs. |
 | `crypto/mldsa` | FIPS 204 ML-DSA; docs recommend `MLDSA44` for most applications. |
-| `crypto/tls` | `MLDSA44/65/87` schemes, `MLKEM1024` opt-in, current 1.27.x PQC defaults (`../security.md`). |
+| `crypto/tls` | `MLDSA44/65/87` schemes, `MLKEM1024` opt-in, current-patch PQC defaults (`../security.md`). |
 | `runtime/pprof` | `goroutineleak` profile is GA; reports permanently blocked goroutines. |
 | `httptest.NewTestServer` | In-memory HTTP server for `testing/synctest` and ordinary tests. |
 | `testing/synctest.Sleep` | Virtual-clock sleep plus wait; no real time. |
@@ -91,13 +92,15 @@ Also: `go test -json` adds `OutputType`; tools accept `@file` response files;
 (`GODEBUG=tracebacklabels=0`); `vet` warns on `%w` with `*E`; `simd` /
 `archsimd` are experimental (`GOEXPERIMENT=simd`).
 
-## Go 1.27.x PQC and security baseline
+## Current-patch PQC and security baseline
 
-Current 1.27.x patches verify Ed25519 + ML-DSA-44 checksum signatures, prefer
-PQ TLS key shares (`X25519MLKEM768`/P-384), ship FIPS module v1.26.0
-(`GOFIPS140=v1.26.0`), and deprecate `tls.Config.Rand` (tests use
-`testing/cryptotest.SetGlobalRandom`). Do not set `CurvePreferences` by habit;
-it or `go.mod < 1.24` can disable PQ. See `../security.md`.
+The current 1.27 security patch (as of 2026-12-25) verifies Ed25519 + ML-DSA-44
+checksum signatures, prefers PQ TLS key shares (`X25519MLKEM768`/P-384), ships
+FIPS module v1.26.0 (`GOFIPS140=v1.26.0`), and deprecates `tls.Config.Rand`
+(tests use `testing/cryptotest.SetGlobalRandom`). Earlier 1.27 patches lack
+those security/TLS/FIPS updates; use the current patch while keeping `go.mod`
+on `1.27.x`. Do not set `CurvePreferences` by habit; it or `go.mod < 1.24` can
+disable PQ. See `../security.md`.
 
 ## Write this, not that: Go 1.27
 
@@ -130,6 +133,16 @@ it or `go.mod < 1.24` can disable PQ. See `../security.md`.
 - **Tracebacks.** `go 1.27+` modules include `runtime/pprof` goroutine labels in
   tracebacks by default; disable with `GODEBUG=tracebacklabels=0` if labels leak
   sensitive data (`../troubleshooting.md`).
+- **Compressed output.** The new `compress/flate` encoder can change compressed
+  bytes and hashes across `archive/zip`, `compress/gzip`, `compress/zlib`, and
+  `image/png`; re-baseline golden archives, checksums, and artifacts.
+- **ServeMux redirects.** Trailing-slash redirects changed from `301` to `307`;
+  verify method-preserving behavior.
+- **URL host strictness.** `net/url.Parse` rejects malformed hosts with extra
+  colons such as `http://::1/` and `http://localhost:80:80/`;
+  `GODEBUG=urlstrictcolons=0` restores old parsing for a migration window.
+- **UnixConn EOF.** `net.UnixConn` read methods return `io.EOF` directly instead
+  of wrapping it in `net.OpError`; update error-type assumptions and tests.
 - **Toolchain.** `bzr` support is removed from the `go` command; migrate any
   module dependency still hosted on a bzr server.
 

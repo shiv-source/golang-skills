@@ -14,16 +14,15 @@ owns its APIs. Outbound clients: `http-operations.md`; streaming:
 
 ## Hard rules
 
-- Use `http.NewServeMux()`, never `http.DefaultServeMux`, so tests and multiple
-  servers do not share routes.
+- Use `http.NewServeMux()`, never `http.DefaultServeMux`.
 - Never call `http.ListenAndServe` in production. Build an `http.Server` with
   timeouts and header caps, then `Serve` a listener.
 - Bound every request body with `http.MaxBytesReader` before decoding.
 - Decode into a concrete request type, validate, then call the service; never
   `map[string]any`.
 - Return one stable JSON error shape; log detail, never return it.
-- A canceled request is not a 500: map `context.Canceled` to 499 and a deadline
-  to 504 before the generic 500, matching `errors.md`.
+- Map `context.Canceled` to 499 and deadlines to 504 before generic 500; never
+  return 500 for cancellation (`errors.md`).
 - Shut down from a signal-aware context with `Shutdown` and a bounded timeout.
 - TLS/PQC and header policy belong to `security.md`.
 
@@ -39,13 +38,11 @@ mux.HandleFunc("GET /files/{path...}", serveFile)
 mux.HandleFunc("GET /healthz", health)
 ```
 
-- A method in the pattern restricts the handler: `"POST /orders"`. `{id}`
-  matches one segment; read with `r.PathValue("id")`. `{path...}` matches the
-  rest and must be last. `{$}` matches the end: `/exact/{$}` matches `/exact/`,
-  `/{$}` matches only `/`.
-- Registering `"GET"` also registers `"HEAD"`. More specific pattern wins;
-  registration order does not matter. Conflicts panic at registration time;
-  test the mux at startup.
+- The method restricts the handler; `{id}` matches one segment via
+  `r.PathValue("id")`; `{path...}` matches the rest and must be last; `{$}`
+  matches the end (`/exact/{$}` matches `/exact/`, `/{$}` only `/`).
+- `GET` also registers `HEAD`. More specific patterns win regardless of order;
+  conflicts panic at registration; test the mux at startup.
 
 ## Server
 
@@ -75,9 +72,9 @@ srv := &http.Server{
   cap headers (`security.md`).
 - HTTP/2 honors RFC 9218 client priority by default; set `DisableClientPriority`
   only for a measured old round-robin requirement.
-- For streaming, flushing, hijacking, or response deadlines, use
-  `http.NewResponseController(w)`; check its error instead of asserting optional
-  interfaces. Never use `http.ListenAndServe` in production (no timeouts).
+- For streaming/flushing/hijacking/deadlines use
+  `http.NewResponseController(w)` and check its error; never type-assert optional
+  interfaces.
 
 Graceful shutdown:
 
@@ -106,8 +103,8 @@ if err := srv.Shutdown(shutdownCtx); err != nil {
 ## Cross-origin protection
 
 `http.CrossOriginProtection` rejects unsafe cross-origin browser requests using
-Fetch metadata and Origin/Host comparison. It is not a CSRF-token replacement
-for non-browser clients or state-changing GETs; keep safe-method semantics.
+Fetch metadata and Origin/Host comparison; it is not a CSRF replacement for
+non-browser clients or state-changing GETs.
 
 ```go
 protection := http.NewCrossOriginProtection()
@@ -133,11 +130,11 @@ type requestIDKey struct{}
 
 var requestIDPattern = regexp.MustCompile(`^[A-Za-z0-9._-]{1,128}$`)
 
-func withRequestID(next http.Handler) http.Handler {
+func withRequestID(trustProxy bool, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		id := r.Header.Get("X-Request-ID")
-		if !requestIDPattern.MatchString(id) {
-			id = uuid.New().String()
+		id := uuid.New().String()
+		if c := r.Header.Get("X-Request-ID"); trustProxy && requestIDPattern.MatchString(c) {
+			id = c
 		}
 		ctx := context.WithValue(r.Context(), requestIDKey{}, id)
 		w.Header().Set("X-Request-ID", id)
@@ -147,9 +144,10 @@ func withRequestID(next http.Handler) http.Handler {
 ```
 
 - Keep middleware small and composable. Order: recovery outermost, then request
-  ID, logging, cross-origin protection/auth, body limit, handler.
-- Do not log request bodies or authorization headers; secret handling and
-  redaction are in `security.md`. Use `slog` with the request context.
+  ID, logging, cross-origin protection/auth, body limit, handler. `trustProxy`
+  must come from reviewed configuration; never trust client `X-Request-ID`
+  outside a trusted proxy. Do not log bodies or authorization headers; see
+  `security.md`. Use `slog` with the request context.
 
 ## Requests and responses
 
@@ -164,6 +162,10 @@ func createOrder(w http.ResponseWriter, r *http.Request) {
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	if err := dec.Decode(&struct{}{}); err != io.EOF {
 		writeError(w, http.StatusBadRequest, "invalid JSON")
 		return
 	}
@@ -189,22 +191,21 @@ func createOrder(w http.ResponseWriter, r *http.Request) {
 ```
 
 - Bound the body with `http.MaxBytesReader` (`security.md`); decode into a
-  concrete DTO, not `map[string]any`. Reject trailing JSON when one object is
-  required: `dec.Decode(&struct{}{})` must return `io.EOF`.
-- Validate before calling the service; return a stable JSON error shape; set
-  `Content-Type` before writing. Use `http.NewResponseController(w).Flush()` for
-  streaming and check its error instead of asserting `http.Flusher`. The server
-  closes the request body; clients close response bodies.
-- Example uses v1; new code prefers `encoding/json/v2` with strict options
-  where fitting (`data-json-io.md`).
+  concrete DTO, not `map[string]any`. Reject trailing JSON: the second decode
+  must return `io.EOF`. Validate before calling the service; return a stable
+  JSON error shape; set `Content-Type` before writing.
+- Use `http.NewResponseController(w).Flush()` for streaming and check its error
+  instead of asserting `http.Flusher`. The server closes the request body;
+  clients close response bodies.
+- Example uses v1; new code prefers `encoding/json/v2` where fitting
+  (`data-json-io.md`).
 
 ## Testing
 
 - `httptest.NewTestServer(t, handler)` (1.27) creates an in-memory network for
-  `synctest`; `server.Client().Get("http://example.com/")` works.
-  `httptest.NewServer` is for a real listener; `NewRecorder` for unit tests.
-- Table-test statuses, error bodies, and happy path; test missing/oversized
-  body, invalid JSON, canceled request (assert 499/504).
+  `synctest`; `httptest.NewServer` is for a real listener; `NewRecorder` for unit
+  tests. Table-test statuses, error bodies, happy path, missing/oversized body,
+  invalid JSON, and canceled request (assert 499/504).
 
 ## Bad to good
 
@@ -223,32 +224,37 @@ func main() {
 ```
 
 ```go
-// Good: configured server, bounded body, stable errors.
-func newServer(addr string, handler http.Handler) *http.Server {
-	return &http.Server{
-		Addr:                addr,
-		Handler:             handler,
-		ReadHeaderTimeout:   5 * time.Second,
-		ReadTimeout:         10 * time.Second,
-		WriteTimeout:        10 * time.Second,
-		IdleTimeout:         60 * time.Second,
-		MaxHeaderBytes:      1 << 20,
-		MaxHeaderValueCount: 100,
-	}
-}
-
+// Good: use the configured server from "Server"; bound body, validate, map errors.
 func createOrder(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 	var req CreateOrderRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request")
 		return
 	}
-	if _, err := service.Create(r.Context(), req); err != nil {
-		writeError(w, http.StatusInternalServerError, "internal error")
+	if err := dec.Decode(&struct{}{}); err != io.EOF {
+		writeError(w, http.StatusBadRequest, "invalid request")
 		return
 	}
-	writeJSON(w, http.StatusCreated, req)
+	if err := req.Validate(); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request")
+		return
+	}
+	order, err := service.Create(r.Context(), req)
+	if err != nil {
+		switch {
+		case errors.Is(err, context.Canceled):
+			writeError(w, statusClientClosedRequest, "request canceled")
+		case errors.Is(err, context.DeadlineExceeded):
+			writeError(w, http.StatusGatewayTimeout, "request timed out")
+		default:
+			writeError(w, http.StatusInternalServerError, "internal error")
+		}
+		return
+	}
+	writeJSON(w, http.StatusCreated, order)
 }
 ```
 

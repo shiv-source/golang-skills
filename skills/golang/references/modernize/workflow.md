@@ -19,9 +19,11 @@ across a codebase.
   to review or abandon.
 - Read `go.mod`/`go.work` first. A module below `go 1.27` gets an upgrade
   recommendation, not compatibility shims or a lowered `go` line.
-- Read `.modernize` at the repo root before suggesting; never re-suggest an
-  ignored item unless the developer asks. Add a new line when a suggestion is
-  explicitly ignored.
+- Record deliberate skips with tool-native suppressions: `//nolint:modernize //
+  reason` or `.golangci.yml` exclusions for golangci-lint, and selected analyzer
+  flags for `go fix` (`tooling.md`). Never re-suggest a skipped item unless the
+  developer asks or the skip expires; a `.modernize` memo is not read by Go or
+  golangci-lint and must not be treated as configuration.
 - Verify behavior with `gofmt`, `go vet`, `go test`, `go test -race`, and
   `stdversion`; use `go fix -diff` when applying fixer output. Keep diffs small
   and stage broad sweeps as reviewable PRs.
@@ -38,21 +40,22 @@ across a codebase.
 Never bury an unrelated modernization sweep inside someone else's feature
 change: it makes the real diff unreviewable.
 
-## `.modernize` ignored-suggestion file
+## Suppressing deliberate skips
 
-Use a project-root `.modernize` file to remember deliberately skipped
-suggestions. One line per item, short description:
+Use suppressions the tools actually read:
 
-```text
-# Ignored modernization suggestions
-# Format: <date> <category> <description>
-2026-01-15 slog-migration Team decided to keep zap for now
-2026-02-01 math-rand-v2 Legacy module requires math/rand compatibility
+```go
+//nolint:modernize // Keep legacy math/rand until the wire-format migration lands.
 ```
 
-- Read it before scanning; do not repeat those suggestions.
-- Append only when the developer explicitly ignores an item; do not write it
-  for ordinary pending work.
+- In golangci-lint, prefer config exclusions in `.golangci.yml` for a
+  repository-wide, reviewed exception (`../lint.md`); use a line
+  `//nolint:modernize // reason` only for a narrow, justified case.
+- With `go fix`, select or disable analyzers explicitly (`go tool fix help`,
+  `go fix -diff ./...`, or analyzer flags); do not assume a repository memo
+  disables a fixer.
+- If a team keeps a `.modernize` note for humans, label it as an optional memo;
+  Go and golangci-lint do not read it.
 
 ## Migration priority guide
 
@@ -88,7 +91,8 @@ as separate reviewable changes with explicit tests.
 ## Checklist
 
 - [ ] Scope is inline (current task only) or a deliberate full scan.
-- [ ] `go.mod` is 1.27.x; `.modernize` ignored items were read and not repeated.
+- [ ] `go.mod` is 1.27.x; deliberate skips use tool-native suppressions and are
+      not repeated.
 - [ ] Broad sweep runs on a clean branch/worktree, prioritized by risk.
 - [ ] Dependency updates include changelog review, tests, and tidy diff review.
 - [ ] Changes are small, tested, reviewed, and verified with `gofmt`, `go vet`,

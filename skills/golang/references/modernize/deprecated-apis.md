@@ -76,7 +76,7 @@ and error shapes before deleting old code or dependencies.
 
 ## Related references
 
-- Read `../security.md` for crypto, TLS, UUID, and vulnerability policy.
+- Read `../security.md` for crypto, TLS, and vulnerability policy.
 - Read `../safety.md` for `unsafe`, reflection headers, and cleanup rules.
 
 ## Sources

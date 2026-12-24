@@ -10,7 +10,8 @@ tree.
 ## Hard rules
 
 - The `go` line is `1.27.x`; a `toolchain` line may be newer but grants no newer
-  language features. Use the current 1.27.x patch for security/PQC fixes.
+  language features. Use the current 1.27 security patch for PQC/checksum/FIPS
+  fixes; do not pin a patch in `go.mod`.
 - Place packages by audience: `cmd/` for binaries, `internal/` for private code,
   `pkg/` only for genuinely reusable packages; no `pkg/util` or
   `internal/common`.
@@ -42,8 +43,9 @@ go 1.27
   `go` line to `1.27.x` deliberately.
 - In a workspace, each module keeps its own `go` line. `go.work` does not raise
   a module's floor.
-- Current 1.27.x patches verify Ed25519 and ML-DSA-44 checksum-database
-  signatures; update local/CI toolchains that resolve new modules.
+- The current 1.27 security patch verifies Ed25519 and ML-DSA-44 checksum
+  signatures (earlier patches do not); update local/CI toolchains that resolve
+  new modules.
 
 ## Layout
 
@@ -88,19 +90,21 @@ branch, preview with `-diff`, and keep only what passes tests:
 ```bash
 go fix -diff ./...
 go tool fix help
-go fix -any ./...
+go fix -any ./...            # only the interface{}->any modernizer
 GOOS=linux GOARCH=amd64 go fix ./...
 ```
 
 - Go 1.27 includes `atomictypes`, `embedlit`, `slicesbackward`, and
   `unsafefuncs`; the `waitgroup` analyzer is now `waitgroupgo`.
-- Go 1.26 added the rewritten `go fix` and modernizers such as `newexpr`,
-  `forvar`, `mapsloop`, `minmax`, `rangeint`, and `stringscut`.
+- Go 1.26 added the rewritten `go fix`, source-level `//go:fix inline`
+  (`inline` analyzer), and modernizers such as `newexpr`, `forvar`, `mapsloop`,
+  `minmax`, `rangeint`, and `stringscut`.
 - `go fix` skips generated files; fix the generator instead.
 - Run more than once until fixes reach a fixed point; semantic conflicts can
   require manual cleanup.
-- `go fix` does not replace a version check. It may produce code too new for the
-  `go` line; verify with `go build` and `stdversion`.
+- `go fix` respects the effective per-file Go version for modernizers, but
+  still review the diff and run `go build`, `go test`, and `go vet`
+  (`stdversion`) because fixes can create semantic conflicts or unused code.
 
 ## Vet
 
@@ -215,8 +219,8 @@ git diff --exit-code go.mod go.sum
 
 ## Related references
 
-- Read `modern-go.md` for the modernization router; `modernize/tooling.md`
-  covers `go fix`, `modernize`, and tooling changes.
+- Read `modern-go.md` for the modernization router, `go fix`, and tooling
+  changes.
 - Read `ecosystem-packages.md` for dependency selection and package defaults.
 
 ## Sources

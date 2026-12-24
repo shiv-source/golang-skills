@@ -1,6 +1,6 @@
 ---
 name: golang
-description: Use when writing, reviewing, refactoring, testing, benchmarking, or optimizing ordinary Go 1.27 code, building stdlib HTTP services, clients, streaming or networking code, handling files, auth/sessions, config, API or package architecture, choosing a Go package, or checking type and memory safety in a Go 1.27.x project.
+description: Use when writing, reviewing, refactoring, testing, optimizing, or debugging Go code in a Go 1.27.x project or older module needing an upgrade recommendation, including concurrency/races, errors/context, JSON/UUID, SQL/database, observability, security/TLS/crypto, files, auth/sessions, config, architecture, DI, modules/tooling/go fix/golangci-lint, stdlib HTTP/streaming/networking, package selection, and type/memory safety.
 ---
 
 # Go 1.27
@@ -13,9 +13,9 @@ description: Use when writing, reviewing, refactoring, testing, benchmarking, or
   layer. Go 1.26 is not supported.
 - Never downgrade the `go` line, add version build-tag shims, or keep dual
   implementations for old and new Go.
-- Use the current 1.27.x patch for security, checksum-database ML-DSA, TLS
-  PQC, and FIPS module v1.26.0 updates. Do not pin a specific patch version;
-  target Go 1.27.x.
+- Use the current 1.27 security patch for ML-DSA checksum verification, new
+  TLS PQC defaults, and FIPS v1.26.0 (earlier patches lack these); keep
+  `go.mod` on `1.27.x` without a patch pin and update local/CI toolchains.
 - For review-only tasks, review against 1.27 idioms and label each version-gated
   finding as an upgrade prerequisite. Do not rewrite working old code solely to
   adopt a newer idiom. Existing naming, layout, and style win for untouched
@@ -29,9 +29,6 @@ Before writing:
 2. Read `go.work` if present; it does not raise a module's version.
 3. Read existing package style, naming, error shape, and test patterns.
 4. Find the repository's real commands before claiming a check passed.
-
-For a review, report a below-1.27 module as an upgrade prerequisite and review
-changed code against 1.27 without mass-rewriting old code.
 
 ## Route the task
 
@@ -71,10 +68,10 @@ changed code against 1.27 without mass-rewriting old code.
 | Review code | `review-checklist.md`, then at most one deep dive |
 
 Load one primary reference; modernization uses `modern-go.md` plus one
-`modernize/` file. Add one secondary only for a boundary (language detail,
-catalog route/file, review deep dive), or a third if a finding requires it.
-Read named sections, not whole files; high-impact refs pair bad/good examples;
-every ref links 1–2 related references.
+`modernize/` file. Add a secondary only for a boundary; package selection uses
+`ecosystem-packages.md` + `popular-libraries.md` + one catalog file, and a
+third only if a finding requires it. Read named sections, not whole files;
+high-impact refs pair bad/good examples; refs link 1–2 related references.
 
 For Echo v5 or Cobra, use `golang-echo` or `golang-cobra`; this skill covers
 ordinary Go and stdlib HTTP.

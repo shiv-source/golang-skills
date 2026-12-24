@@ -7,9 +7,9 @@ manual edits, fixing `stdversion` failures, or updating Go tools, docs, and
 dependencies. Configuration rules are in `../lint.md`; module/toolchain rules
 are in `../modules-and-tooling.md`.
 
-**Version:** Go 1.27.x; `golangci-lint` v2.6+ for the `modernize` linter
-(Reviewed 2026-12-25 against the current v2 docs). Verify installed tool
-versions before relying on a fixer.
+**Version:** Go 1.27.x; `golangci-lint` v2.13+ for Go 1.27 support and Go 1.27
+modernizers (`modernize` has existed since v2.6.0; reviewed 2026-12-25 against
+v2.16.0 docs). Verify installed tool versions before relying on a fixer.
 
 ## Hard rules
 
@@ -43,11 +43,14 @@ GOOS=linux GOARCH=amd64 go fix ./...
 - Go 1.27 adds `atomictypes`, `embedlit`, `slicesbackward`, and `unsafefuncs`;
   `waitgroup` is renamed `waitgroupgo`; `fmtappendf` is removed. `go fix`
   coverage evolves with the toolchain: always start with `go tool fix help`.
+- Go 1.26 added source-level inlining: mark a wrapper/replacement with
+  `//go:fix inline`, run `go fix` (or the `inline` analyzer), and review caller
+  diffs as an API migration; `go tool fix help` lists `inline`.
 - Modernizers cover loop/range style, pointer helpers, maps/slices helpers,
   string builder/cut/seq patterns, JSON tags, atomic types, reflection helpers,
-  test context, and more (`any`, `errorsastype`, `forvar`, `mapsloop`, `minmax`,
-  `newexpr`, `omitzero`, `rangeint`, `reflecttypefor`, `slicescontains`,
-  `slicessort`, `stditerators`, `stringsbuilder`, `stringscut`,
+  test context, inlining, and more (`any`, `errorsastype`, `forvar`, `inline`,
+  `mapsloop`, `minmax`, `newexpr`, `omitzero`, `rangeint`, `reflecttypefor`,
+  `slicescontains`, `slicessort`, `stditerators`, `stringsbuilder`, `stringscut`,
   `stringscutprefix`, `stringsseq`, `testingcontext`).
 - Generated files are skipped; keep generated code generated. If a fixer
   produces a semantic conflict, resolve manually, rerun `go fix` to a fixed
@@ -56,8 +59,9 @@ GOOS=linux GOARCH=amd64 go fix ./...
 ## `golangci-lint modernize`
 
 The `modernize` linter (linter suite from `x/tools/go/analysis/passes/modernize`)
-has been in golangci-lint since v2.6.0. It can report and autofix overlapping
-modernizations and is configured by `../lint.md`.
+has been in golangci-lint since v2.6.0, but Go 1.27 support and its Go 1.27
+modernizers require v2.13.0+; use the current v2.16.0+ release. It can report
+and autofix overlapping modernizations and is configured by `../lint.md`.
 
 ```bash
 golangci-lint run --enable-only modernize ./...

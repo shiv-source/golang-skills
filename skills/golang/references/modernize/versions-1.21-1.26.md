@@ -49,9 +49,8 @@ packages are in `deprecated-apis.md`.
 - Loop variables are per-iteration with `go 1.22+`; remove `v := v` shadow
   copies. Do not add them for compatibility.
 - Prefer `math/rand/v2` for new/changed non-security randomness: auto-seeded,
-  `IntN`, `Int64N`, generic `N[T]`, no package-level `Read` (`(*ChaCha8).Read`
-  exists for deterministic byte streams); use `crypto/rand` for secrets. See
-  `deprecated-apis.md` for the full replacement table.
+  `IntN`, `Int64N`, generic `N[T]`, no package-level `Read`; use `crypto/rand`
+  for secrets. See `deprecated-apis.md` for the full replacement table.
 - Use enhanced `net/http` routing methods/patterns (`GET /items/{id}`,
   `r.PathValue`) before adding a router dependency; see `../http-services.md`.
 - Use `reflect.TypeFor[T]()` instead of `reflect.TypeOf((*T)(nil)).Elem()`.
@@ -66,6 +65,9 @@ packages are in `deprecated-apis.md`.
   `maps.Keys`, `maps.Values`, `slices.Chunk`) where they simplify code; see
   `../language-and-idioms.md`.
 - Use `unique.Make` for string/value interning instead of manual mutex maps.
+- Use `(*ChaCha8).Read` (Go 1.23+) for deterministic byte streams.
+- Use `filepath.Localize` (Go 1.23+) for lexical local-path validation, never
+  as a substitute for `os.Root` against symlink races (`../os-and-files.md`).
 - Timer/Ticker changes with `go 1.23+`: timers/tickers are collectible without
   an explicit `Stop`, and timer channels are unbuffered; avoid coupling code to
   the old buffered-channel behavior and use `../concurrency.md` guidance.
@@ -96,8 +98,9 @@ packages are in `deprecated-apis.md`.
 
 - Use `sync.WaitGroup.Go` instead of `Add`/`go`/`Done`; remember its function
   must not panic; see `../concurrency.md`.
-- `testing/synctest.Test`/`Wait`/`Sleep` are stable; do not use the Go 1.24
-  experimental `synctest.Run` API; see `../testing.md`.
+- `testing/synctest.Test` and `Wait` are stable in Go 1.25; Go 1.27 adds
+  `testing/synctest.Sleep`. Do not use the Go 1.24 experimental `synctest.Run`
+  API; see `../testing.md`.
 - Use `runtime/trace.FlightRecorder` for recent production trace capture; see
   `../troubleshooting.md` and `../benchmarking.md`.
 - `GOMAXPROCS` is container-aware by default; remove `automaxprocs` workarounds
@@ -128,7 +131,8 @@ packages are in `deprecated-apis.md`.
   clearer (`../http-operations.md`).
 - The goroutine leak profile is experimental behind
   `GOEXPERIMENT=goroutineleakprofile` in Go 1.26 and GA in Go 1.27; `go doc` is
-  the command (not `go tool doc`); the Go 1.26 release shipped `go fix` modernizers.
+  the command (not `go tool doc`); Go 1.26 shipped the rewritten `go fix`,
+  modernizers, and `//go:fix inline` (`inline` analyzer).
 
 ## Verify
 
