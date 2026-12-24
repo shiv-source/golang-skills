@@ -18,8 +18,19 @@ test "$(find skills/golang/references -maxdepth 1 -name '*.md' | wc -l | tr -d '
   || fail "golang must ship $GOLANG_TOP_LEVEL top-level references"
 test "$(ls skills/golang/references/catalog/*.md | wc -l | tr -d ' ')" = "6" \
   || fail "golang must ship 6 catalog files"
-test -f skills/golang-echo/references/go-baseline.md || fail "missing golang-echo go-baseline.md"
-test -f skills/golang-echo/references/echo/index.md || fail "missing Echo index"
+test ! -e skills/golang-echo/references/go-baseline.md \
+  || fail "golang-echo must use the companion golang skill, not go-baseline.md"
+test ! -e skills/golang-echo/references/echo \
+  || fail "Echo references must stay flat"
+test -z "$(find skills/golang-echo/references -mindepth 1 -type d)" \
+  || fail "golang-echo references must be flat"
+test "$(find skills/golang-echo/references -maxdepth 1 -name '*.md' | wc -l | tr -d ' ')" = "7" \
+  || fail "golang-echo must ship exactly 7 flat references"
+for f in architecture.md routing.md requests.md responses-and-errors.md middleware.md operations.md testing.md; do
+  test -f "skills/golang-echo/references/$f" || fail "missing golang-echo reference: $f"
+done
+grep -q '`golang` skill' skills/golang-echo/SKILL.md \
+  || fail "golang-echo must reference the companion golang skill"
 test ! -e skills/golang-cobra/references/go-baseline.md \
   || fail "golang-cobra must use the companion golang skill, not go-baseline.md"
 test ! -e skills/golang-cobra/references/cobra || fail "Cobra references must stay flat"
@@ -169,7 +180,7 @@ PY
 # --- Echo reference contract -------------------------------------------------
 python3 - <<'PY' || fail "echo reference contract"
 import pathlib, re, sys
-root = pathlib.Path('skills/golang-echo/references/echo')
+root = pathlib.Path('skills/golang-echo/references')
 files = sorted(root.glob('*.md')) if root.is_dir() else []
 req = [
     ('## Read this when', re.compile(r'^## Read this when\b')),
@@ -201,27 +212,19 @@ if bad:
 print(f'echo contract: ok ({len(files)} files)')
 PY
 
-# --- Echo tree shape and budgets ---------------------------------------------
-test "$(find skills/golang-echo/references/echo -maxdepth 1 -name '*.md' | wc -l | tr -d ' ')" = "6" \
-  || fail "echo tree must ship exactly 6 top-level files"
-
+# --- Echo flat shape and budgets ---------------------------------------------
 while IFS= read -r f; do
   n=$(chars "$f")
-  case "$f" in
-    */index.md) lo=1500; hi=3500 ;;
-    *) lo=3500; hi=7500 ;;
-  esac
-  test "$n" -ge "$lo" || fail "echo reference too small: $f ($n)"
-  test "$n" -le "$hi" || fail "echo reference too large: $f ($n)"
-done < <(find skills/golang-echo/references/echo -maxdepth 1 -name '*.md' | sort)
-
-grep -q '^## Tests\b' skills/golang-echo/references/echo/operations.md \
-  || fail "echo operations.md must keep the ## Tests heading for operations.md#tests"
+  test "$n" -ge 3500 || fail "echo reference too small: $f ($n)"
+  test "$n" -le 9000 || fail "echo reference too large: $f ($n)"
+done < <(find skills/golang-echo/references -maxdepth 1 -name '*.md' | sort)
 
 # --- Echo v4 scan ------------------------------------------------------------
 python3 - <<'PY' || fail "echo v4 API outside the marked table"
 import pathlib, re, sys
-root = pathlib.Path('skills/golang-echo/references/echo')
+root = pathlib.Path('skills/golang-echo/references')
+targets = [pathlib.Path('skills/golang-echo/SKILL.md')] + sorted(root.glob('*.md'))
+marker_owner = pathlib.Path('skills/golang-echo/SKILL.md')
 patterns = [
     r'(^|[^*])echo\.Context([^A-Za-z]|$)',
     r'middleware\.Logger\b',
@@ -238,9 +241,9 @@ patterns = [
 ]
 bad = []
 marker = re.compile(r'<!-- v4-do-not-write:start -->.*?<!-- v4-do-not-write:end -->', re.S)
-for p in sorted(root.glob('*.md')):
+for p in targets:
     text = p.read_text()
-    if p.name == 'index.md':
+    if p == marker_owner:
         found = marker.search(text)
         if not found:
             bad.append(f'{p}: missing v4-do-not-write marker')

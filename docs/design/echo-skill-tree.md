@@ -21,6 +21,10 @@ depends_on:
 - **Approved:** 2026-11-26
 - **Last verified:** 2026-11-26 (Echo v5.4.7, Go 1.27.4)
 
+> Update 2026-12-25: `golang-echo` was rewritten as seven flat Echo-only v5.5.x
+> references with no tree `index.md` and no `go-baseline.md`; see
+> [Echo skill v2](echo-skill-v2.md).
+
 ## Summary
 
 - The pre-split `skills/golang/references/echo/index.md` was 8,983 characters

@@ -12,7 +12,7 @@ independently.
 | Skill | Owns | Shape |
 | --- | --- | --- |
 | `golang` | Ordinary Go 1.27 code, review, stdlib HTTP, configuration, packages | 22 top-level references and a six-file package catalog |
-| `golang-echo` | Echo v5 services, routing, requests, middleware, operations | Echo index + five topics and a Go baseline |
+| `golang-echo` | Echo v5 services, architecture, routing, requests, middleware, operations, tests | Seven flat references; requires `golang` skill |
 | `golang-cobra` | Cobra CLIs, flags/Viper, completion/docs, CLI UX, tests | Five flat references; requires `golang` skill |
 
 - **Owner:** `shiv-source`. **License:** Apache 2.0 (`LICENSE`, `NOTICE`).
@@ -27,8 +27,14 @@ skills/golang/SKILL.md                        # core Go judgment layer
 skills/golang/references/                     # core depth, loaded on demand
 skills/golang/references/catalog/             # six-file package catalog
 skills/golang-echo/SKILL.md                   # Echo v5 judgment layer
-skills/golang-echo/references/echo/           # index + five Echo v5 topics
-skills/golang-echo/references/go-baseline.md  # self-contained Go floor
+skills/golang-echo/references/architecture.md # app structure, DI, patterns
+skills/golang-echo/references/routing.md      # routing, context, groups, static
+skills/golang-echo/references/requests.md     # binding, DTOs, validation, uploads
+skills/golang-echo/references/responses-and-errors.md # responses, errors, streams
+skills/golang-echo/references/middleware.md   # order, security, logging, limits
+skills/golang-echo/references/operations.md   # StartConfig, TLS, shutdown, proxies
+skills/golang-echo/references/testing.md      # httptest, echotest, lifecycle
+# golang-echo uses the companion skills/golang references for the Go floor
 skills/golang-cobra/SKILL.md                  # Cobra judgment layer
 skills/golang-cobra/references/commands.md    # architecture, tree, groups, exit codes
 skills/golang-cobra/references/flags-and-config.md # pflag, deprecation, Viper, secrets
@@ -59,12 +65,12 @@ be committed.
 - `SKILL.md` carries judgment and routing, not reference depth. Stay within
   7,000–9,500 characters.
 - Every reference starts with `## Read this when`, has a `**Version:**` line,
-  and ends with `## Sources`. Stay within 3,500–9,000 characters; a tree router
-  `index.md`, catalog entry, and Echo tree topics follow their own budgets.
-- Every reference is reachable from `SKILL.md`, directly or via its tree index;
-  a task loads one or two files, three only for a cross-layer review.
-- A library tree routes through its `index.md`: `SKILL.md` names the index, the
-  index names its subfiles, and a task loads one index plus one topic.
+  and ends with `## Sources`. Stay within 3,500–9,000 characters; `golang`
+  catalog entries use 1,500–3,500.
+- Every reference is reachable directly from `SKILL.md` (flat layout); a task
+  loads one or two files, three only for a cross-layer review.
+- `golang` catalog entries are routed as a group; framework skills have no
+  nested reference tree or `index.md` router.
 - Relative links resolve; examples are short and compile-checkable; no `TODO`
   or placeholder content.
 - One source of truth: put the rule in the file that owns it and link from
@@ -99,12 +105,11 @@ be committed.
 - Keep package lists in `skills/golang/references/catalog/`; keep policy and
   defaults in `ecosystem-packages.md`.
 - Keep framework guidance in its dedicated skill: Echo in `skills/golang-echo`,
-  Cobra in `skills/golang-cobra`. Cobra references stay flat directly under
-  `skills/golang-cobra/references/` (no nested directory or index) and are all
-  named in `SKILL.md`; Echo uses its routed tree. `golang-cobra` requires the
-  `golang` skill installed alongside and references it by skill name (never
-  sibling paths or a local baseline copy); Echo keeps its self-contained
-  `references/go-baseline.md`.
+  Cobra in `skills/golang-cobra`. Both skills keep references flat directly
+  under their `references/` directory (no nested directory or index) and name
+  every reference in `SKILL.md`. Both require the `golang` skill installed
+  alongside and reference it by skill name (never sibling paths or a local
+  baseline copy); neither carries `go-baseline.md`.
 
 ### Docs and plans
 
@@ -126,7 +131,7 @@ A release-quality skill meets all seven gates:
 | Safety | Security rules, least privilege, no secrets, and untrusted input treated as data |
 | Evidence | Claims cite a path, command, SHA, or version and its observed result |
 | Lifecycle | A design record, owner, status, and replacement of stale guidance |
-| Portability | Skills resolve links alone; `golang-cobra` declares `golang` as its required companion skill and references it by skill name |
+| Portability | Skills resolve links alone; `golang-echo` and `golang-cobra` declare `golang` as their required companion skill and reference it by skill name |
 
 ## Verification
 
@@ -139,7 +144,7 @@ bash scripts/verify-skills.sh
 It checks structure, frontmatter, reference contracts and budgets, routing
 coverage, relative links, standalone installation, Echo v5 API rules, anchors,
 and Git hygiene. For Markdown changes, also confirm anchors resolve. For Go
-examples, compile them in a temporary module with `go 1.27.0`.
+examples, compile them in a temporary module with Go 1.27.x.
 
 A verification claim names the command and its observed result. If no command
 exists, say the check was manual.

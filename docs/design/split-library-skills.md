@@ -36,8 +36,9 @@ depends_on:
   alone without a sibling skill.
 - Keep the Go package catalog and general references in `golang`.
 
-> Update 2026-12-25: `golang-cobra` now requires the companion `golang` skill
-> and no longer carries `go-baseline.md`; see [Cobra skill v2](cobra-skill-v2.md).
+> Update 2026-12-25: `golang-cobra` and `golang-echo` now require the companion
+> `golang` skill and no longer carry `go-baseline.md`; see
+> [Cobra skill v2](cobra-skill-v2.md) and [Echo skill v2](echo-skill-v2.md).
 
 ## Context and problem
 
