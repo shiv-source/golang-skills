@@ -1,12 +1,11 @@
 # Contributing
 
-Thanks for helping improve Go Agent Skills. This repository holds version-gated skills for Go 1.27, Echo v5.5, and Cobra v1.10. Contributions can change skill instructions, references, examples, design records, or repository docs.
+Thanks for helping improve Go Agent Skills. This repository holds version-gated skills for Go 1.27, Echo v5.5, and Cobra v1.10. Contributions can change skill instructions, references, examples, or repository docs.
 
 ## Before you start
 
 - Read [README.md](README.md) for the product overview.
 - Read [AGENTS.md](AGENTS.md) for the skill contract, verification rules, and Git workflow.
-- Read the relevant [design record](docs/index.md#documents) before changing skill behavior.
 - Open an issue to discuss larger changes before writing code or docs.
 
 ## Workflow
@@ -16,7 +15,7 @@ Thanks for helping improve Go Agent Skills. This repository holds version-gated 
    git switch -c feat/<short-description> main
    ```
 2. Make a focused change. Follow existing terminology, heading order, and examples.
-3. Update the owning design record when behavior or scope changes. When a tracked document is added, moved, or retired, update [docs/index.md](docs/index.md).
+3. Update `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` when behavior, scope, or repository files change; keep the `AGENTS.md` Repo Map synchronized.
 4. Verify the change (see below).
 5. Commit with a conventional subject:
    ```text

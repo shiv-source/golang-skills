@@ -6,8 +6,8 @@ skill's `SKILL.md`, the skill owns its domain; this file owns repository policy.
 ## Project Overview
 
 Reusable agent skills for Go 1.27.x, maintained as their own repository so Go
-guidance, modernization, framework skills, package catalog, and design records
-can evolve independently.
+guidance, modernization, framework skills, and package catalog can evolve
+independently.
 
 | Skill | Owns | Shape |
 | --- | --- | --- |
@@ -31,8 +31,6 @@ skills/golang-echo/SKILL.md               # Echo v5 judgment layer and router
 skills/golang-echo/references/*.md        # 13 flat Echo v5 references
 skills/golang-cobra/SKILL.md              # Cobra judgment layer and router
 skills/golang-cobra/references/*.md       # 5 flat Cobra references
-docs/index.md                             # documentation index
-docs/design/*.md                          # 7 design records (current: golang-skill-v3.md)
 README.md                                 # product overview
 CONTRIBUTING.md                           # contribution workflow and verification
 AGENTS.md                                 # agent and contributor contract
@@ -141,11 +139,11 @@ supported.
 
 ### Docs and plans
 
-- Product overview: `README.md`. Contributor workflow: `CONTRIBUTING.md`. Design
-  records: `docs/design/<slug>.md`.
+- Product overview: `README.md`. Contributor workflow: `CONTRIBUTING.md`.
+  Agent/repository contract: `AGENTS.md`. Security: `SECURITY.md`. There is no
+  separate `docs/` tree; keep these files current.
 - Local plans: `.plans/YYYY-MM-DD-NNN-<slug>.md`, git-ignored and never linked
   from tracked docs.
-- Update `docs/index.md` when a tracked document is added, moved, or retired.
 - Replace stale content in place; do not leave a superseded copy behind.
 
 ## Skill Quality
@@ -159,7 +157,7 @@ A release-quality skill meets all seven gates:
 | Contract | Frontmatter, reference headers, budgets, related references, bad/good code where required, and relative links are valid |
 | Safety | Security rules, least privilege, no secrets, and untrusted input treated as data |
 | Evidence | Claims cite a path, command, SHA, or version and its observed result |
-| Lifecycle | A design record, owner, status, and replacement of stale guidance |
+| Lifecycle | Owner, status, stale-guidance replacement, and updated repository contracts |
 | Portability | Skills resolve links alone; `golang-echo` and `golang-cobra` declare `golang` as their required companion skill and reference it by skill name |
 
 ## Verification
@@ -204,7 +202,7 @@ exists, say the check was manual.
 - [ ] `Bad to good` appears only where required or allowed; modernize router/tree
       contracts pass.
 - [ ] Go examples compile where applicable.
-- [ ] `README.md` and `docs/index.md` reflect the change.
+- [ ] `README.md` and contributor contracts reflect the change.
 - [ ] `## Repo Map` is synchronized with added, moved, or retired files.
 - [ ] Verification commands and observed results are recorded.
 - [ ] The working tree is clean apart from ignored scratch.

@@ -79,7 +79,6 @@ Use golang-cobra to add a --verbose persistent flag to this Cobra CLI.
 
 ## Documentation
 
-- [Documentation index](docs/index.md) — design records and repository documents
 - [Contributing](CONTRIBUTING.md) — workflow, conventions, and verification
 - [Security policy](SECURITY.md) — trust model and private reporting
 - [AGENTS.md](AGENTS.md) — skill contract and repository rules
@@ -90,7 +89,7 @@ Active. All three skills are maintained on `main` and install from this reposito
 
 ## Contributing
 
-Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request; it covers branch, commit, design-record, and verification expectations.
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request; it covers branch, commit, and verification expectations.
 
 ## Security
 
