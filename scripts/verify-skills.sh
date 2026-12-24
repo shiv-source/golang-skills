@@ -20,13 +20,18 @@ test "$(ls skills/golang/references/catalog/*.md | wc -l | tr -d ' ')" = "6" \
   || fail "golang must ship 6 catalog files"
 test -f skills/golang-echo/references/go-baseline.md || fail "missing golang-echo go-baseline.md"
 test -f skills/golang-echo/references/echo/index.md || fail "missing Echo index"
-test -f skills/golang-cobra/references/go-baseline.md || fail "missing golang-cobra go-baseline.md"
+test ! -e skills/golang-cobra/references/go-baseline.md \
+  || fail "golang-cobra must use the companion golang skill, not go-baseline.md"
 test ! -e skills/golang-cobra/references/cobra || fail "Cobra references must stay flat"
+test -z "$(find skills/golang-cobra/references -mindepth 1 -type d)" \
+  || fail "golang-cobra references must be flat"
+test "$(find skills/golang-cobra/references -maxdepth 1 -name '*.md' | wc -l | tr -d ' ')" = "5" \
+  || fail "golang-cobra must ship exactly 5 flat references"
 for f in commands.md flags-and-config.md completion-and-docs.md testing.md cli-ux.md; do
   test -f "skills/golang-cobra/references/$f" || fail "missing golang-cobra reference: $f"
 done
-cmp -s skills/golang-echo/references/go-baseline.md skills/golang-cobra/references/go-baseline.md \
-  || fail "go-baseline.md copies must match"
+grep -q '`golang` skill' skills/golang-cobra/SKILL.md \
+  || fail "golang-cobra must reference the companion golang skill"
 
 # --- Routing -----------------------------------------------------------------
 for f in skills/*/SKILL.md; do

@@ -7,8 +7,8 @@ config precedence, output, cancellation, exit codes, generated docs, or
 completion without spawning the compiled binary.
 
 **Version:** Go 1.27.x only. Cobra v1.10.2, verified on 2026-12-24. Follow
-existing repository test style; generic Go testing rules live in
-`go-baseline.md#testing`.
+existing repository test style; generic Go testing rules live in the `golang`
+skill's `testing.md`.
 
 ## Hard rules
 

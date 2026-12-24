@@ -7,7 +7,8 @@ flag scopes, shorthands, Viper config/env/precedence, or secret-bearing options.
 
 **Version:** Go 1.27.x, Cobra v1.10.2 (pflag v1.0.9 transitive; v1.1.0 latest
 tested), Viper v1.21.0 optional; verified 2026-12-24.
-Generic config/security rules live in `go-baseline.md#configuration`.
+Config/security rules: `golang` skill's `configuration.md` and
+`security.md`.
 
 ## Hard rules
 

@@ -13,7 +13,7 @@ independently.
 | --- | --- | --- |
 | `golang` | Ordinary Go 1.27 code, review, stdlib HTTP, configuration, packages | 22 top-level references and a six-file package catalog |
 | `golang-echo` | Echo v5 services, routing, requests, middleware, operations | Echo index + five topics and a Go baseline |
-| `golang-cobra` | Cobra CLIs, flags/Viper, completion/docs, CLI UX, tests | Five flat references and a Go baseline |
+| `golang-cobra` | Cobra CLIs, flags/Viper, completion/docs, CLI UX, tests | Five flat references; requires `golang` skill |
 
 - **Owner:** `shiv-source`. **License:** Apache 2.0 (`LICENSE`, `NOTICE`).
 - **Security:** read [SECURITY.md](SECURITY.md) before changing the trust model.
@@ -35,7 +35,7 @@ skills/golang-cobra/references/flags-and-config.md # pflag, deprecation, Viper, 
 skills/golang-cobra/references/completion-and-docs.md # help, completion, cobra/doc
 skills/golang-cobra/references/testing.md     # factory-based in-memory tests
 skills/golang-cobra/references/cli-ux.md      # CLI grammar, output, streams, trust
-skills/golang-cobra/references/go-baseline.md # self-contained Go floor
+# golang-cobra uses the companion skills/golang references for the Go floor
 docs/index.md                                 # documentation index
 docs/design/                                  # design records
 scripts/verify-skills.sh                      # tracked quality gate
@@ -101,9 +101,10 @@ be committed.
 - Keep framework guidance in its dedicated skill: Echo in `skills/golang-echo`,
   Cobra in `skills/golang-cobra`. Cobra references stay flat directly under
   `skills/golang-cobra/references/` (no nested directory or index) and are all
-  named in `SKILL.md`; Echo uses its routed tree. Each split skill owns a copy of
-  `references/go-baseline.md`; update both when the shared Go floor changes, and
-  keep each skill installable alone.
+  named in `SKILL.md`; Echo uses its routed tree. `golang-cobra` requires the
+  `golang` skill installed alongside and references it by skill name (never
+  sibling paths or a local baseline copy); Echo keeps its self-contained
+  `references/go-baseline.md`.
 
 ### Docs and plans
 
@@ -125,7 +126,7 @@ A release-quality skill meets all seven gates:
 | Safety | Security rules, least privilege, no secrets, and untrusted input treated as data |
 | Evidence | Claims cite a path, command, SHA, or version and its observed result |
 | Lifecycle | A design record, owner, status, and replacement of stale guidance |
-| Portability | Each skill installs and resolves every link alone, with no sibling dependency |
+| Portability | Skills resolve links alone; `golang-cobra` declares `golang` as its required companion skill and references it by skill name |
 
 ## Verification
 

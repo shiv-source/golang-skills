@@ -38,14 +38,15 @@ references that an agent loads only for the task at hand:
 | --- | --- |
 | Current by default | Every skill is gated to Go 1.27.x; the module's `go` line is law |
 | Context-efficient | `SKILL.md` carries the decision and the route; depth lives in references and loads on demand |
-| Self-contained | Each skill owns its references and installs without a sibling skill |
+| Self-contained references | Skills own their references; `golang-cobra` requires the `golang` skill as its declared companion |
 | Evidence-led | Guidance comes from official documentation, releases, and measured results, not model memory |
 | Production discipline | Security, error handling, concurrency safety, and verification are gates, not optional advice |
 
 The repository contains three skills. `golang` ships 22 top-level references and
 a six-file package catalog. `golang-echo` ships the six-file Echo v5 tree and a
-self-contained Go baseline. `golang-cobra` ships five flat topic references and
-its own Go baseline copy, routed directly from its `SKILL.md`.
+self-contained Go baseline. `golang-cobra` ships five flat topic references
+routed directly from its `SKILL.md` and requires the core `golang` skill
+installed alongside for Go-level rules.
 
 ## Skill catalog
 
@@ -53,7 +54,7 @@ its own Go baseline copy, routed directly from its `SKILL.md`.
 | --- | --- | --- | --- |
 | [`golang`](skills/golang/SKILL.md) | Ordinary Go code, review, refactoring, tests, benchmarks, standard-library HTTP, configuration, layout, package selection | Go 1.27.x | 22 references and a six-file package catalog |
 | [`golang-echo`](skills/golang-echo/SKILL.md) | Echo v5 services: routing, binding, validation, responses, middleware, shutdown, TLS, proxies, tests | Go 1.27.x, Echo v5.4.7 | Echo index + five topics and a Go baseline |
-| [`golang-cobra`](skills/golang-cobra/SKILL.md) | Cobra CLIs: command architecture, flags/Viper config, completion/docs, CLI UX, exit codes, tests | Go 1.27.x, Cobra v1.10.2 | Five flat references and a Go baseline |
+| [`golang-cobra`](skills/golang-cobra/SKILL.md) | Cobra CLIs: command architecture, flags/Viper config, completion/docs, CLI UX, exit codes, tests | Go 1.27.x, Cobra v1.10.2 | Five flat references; requires `golang` skill |
 
 ### Capability highlights
 
@@ -69,8 +70,9 @@ with a self-contained Go baseline.
 
 **Cobra.** Dedicated Cobra guidance for factory/command architecture, local and
 persistent flags, Viper configuration precedence, completion and generated docs,
-CLI UX/output and exit codes, and in-memory command tests, with a self-contained
-Go baseline. Each topic is lazy-loaded directly from `SKILL.md`.
+CLI UX/output and exit codes, and in-memory command tests. Each topic is
+lazy-loaded directly from `SKILL.md`; Go-level rules are referenced from the
+companion `golang` skill.
 
 ## Getting started
 
@@ -82,6 +84,7 @@ Go baseline. Each topic is lazy-loaded directly from `SKILL.md`.
 - A supported agent. The CLI detects OpenCode, Claude Code, Codex, Cursor,
   Gemini CLI, and others; see the [supported
   agents](https://github.com/vercel-labs/skills/blob/main/docs/agents.md).
+- `golang-cobra` requires the `golang` skill installed alongside it.
 
 ### Install into a project
 
@@ -101,8 +104,9 @@ npx skills add shiv-source/golang-skills \
   --skill golang-echo \
   -a opencode
 
-# Install the Cobra skill
+# Install the Cobra skill with its required companion golang skill
 npx skills add shiv-source/golang-skills \
+  --skill golang \
   --skill golang-cobra \
   -a opencode
 ```
@@ -168,7 +172,7 @@ skills/golang-cobra/references/flags-and-config.md # pflag, deprecation, Viper, 
 skills/golang-cobra/references/completion-and-docs.md # help, completion, cobra/doc
 skills/golang-cobra/references/testing.md     # factory-based in-memory tests
 skills/golang-cobra/references/cli-ux.md      # CLI grammar, output, streams, trust
-skills/golang-cobra/references/go-baseline.md # self-contained Go floor
+# golang-cobra uses the companion skills/golang references for the Go floor
 docs/index.md                                 # documentation index
 docs/design/                                  # design records
 scripts/verify-skills.sh                      # tracked quality gate
@@ -198,8 +202,8 @@ Reference files stay within their character budgets: 3,500–9,000 characters pe
 reference, 1,500–3,500 for a library tree's router `index.md` or catalog entry,
 3,500–7,500 for Echo tree topics, and 7,000–9,500 for `SKILL.md`. Each flat
 Cobra reference is named directly in `SKILL.md`; Echo tree subfiles are reachable
-through the Echo tree index. Each split skill keeps its own copy of
-`references/go-baseline.md`; update both when the Go floor changes.
+through the Echo tree index. Echo keeps its own `references/go-baseline.md`;
+Cobra references the core `golang` skill's references by skill name.
 
 `.plans/`, `.superpowers/`, and `.playwright-mcp/` are local scratch and are
 never published.

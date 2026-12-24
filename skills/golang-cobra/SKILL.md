@@ -49,12 +49,13 @@ Before writing:
 | Help generation, command/flag completion, shell scripts, generated Markdown/Man/ReST docs for humans or LLMs, capability schema | `completion-and-docs.md` |
 | In-memory command tests, factories/fakes, output capture, env isolation, cancellation, exit-code or completion/docs tests | `testing.md` |
 | CLI grammar, help examples, stdout/stderr/output modes, TTY/color/progress, prompts/confirmations, errors, atomicity, deprecation, secrets/telemetry | `cli-ux.md` |
-| Ordinary Go rules: `context`, concurrency, errors, security, testing, layout, configuration floor, verification | `go-baseline.md` |
+| Go-level floor: errors, context, concurrency, security, testing, config, layout, verification | `golang` skill references |
 
-Load the one primary reference for the task. Add `go-baseline.md` only when the
-task crosses into ordinary Go boundaries, or a topic names a baseline section;
-a review may need one topic plus the baseline. Read named sections, not whole
-files. Do not load the whole reference set.
+Requires `golang` skill. Load a primary reference; when the task crosses
+Go-level boundaries, load only the relevant section of the `golang` skill's
+`errors.md`, `context.md`, `concurrency.md`, `security.md`, `testing.md`,
+`configuration.md`, `modern-go.md`, or `modules-and-tooling.md`. Read named
+sections only.
 
 ## Hard rules
 

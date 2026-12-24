@@ -3,7 +3,7 @@ title: "Cobra skill v2: verified, flat, lazy-loaded CLI guidance"
 kind: design
 status: implemented
 createdAt: 2026-12-24
-updatedAt: 2026-12-24
+updatedAt: 2026-12-25
 tags:
   - design
   - golang
@@ -19,15 +19,17 @@ depends_on:
 - **Owner:** repo maintainer
 - **Reviewers:** design discussion, repository gate, and agent evaluation
 - **Approved:** 2026-12-24
-- **Last verified:** 2026-12-24 (`bash scripts/verify-skills.sh` passes; agent eval/compile results recorded below)
+- **Last verified:** 2026-12-25 (`bash scripts/verify-skills.sh` passes; agent eval/compile results recorded below)
 
 ## Summary
 
 - Rewrite `skills/golang-cobra/SKILL.md` as the always-loaded trigger and
-  judgment layer, with direct routes to six flat references.
+  judgment layer, with direct routes to five flat references.
 - Keep every reference directly under `skills/golang-cobra/references/`:
   `commands.md`, `flags-and-config.md`, `completion-and-docs.md`,
-  `testing.md`, `cli-ux.md`, and the existing `go-baseline.md`.
+  `testing.md`, and `cli-ux.md`.
+- Require the companion `golang` skill installed alongside and reference its
+  Go-level references by skill name; remove the local `go-baseline.md` copy.
 - Remove the old single-file `references/cobra/index.md`; do not add a nested
   directory or an `index.md` router.
 - Ground the rewrite in verified 2026 sources: official Cobra docs and API,
@@ -81,11 +83,17 @@ ordinary Go concurrency/stdlib-flag prompts → `golang`, with no double firing.
 | `completion-and-docs.md` | Help generation/groups/examples/topics, completion APIs/directives and v1.9/v1.10 behavior, `cobra/doc` Markdown/Man/ReST for humans and LLMs, optional capability schema |
 | `testing.md` | Factory-based in-memory tests, root execution with `SetArgs`/`SetOut`/`SetErr`/`ExecuteContext`, env/cancellation/exit-code tests, fakes, anti-patterns |
 | `cli-ux.md` | 2026 `cli.style` and CLI Spec practices: grammar, config/outcome, legibility, streams/output, interaction/TTY, failures/exit codes/atomicity, deprecation, trust/secrets |
-| `go-baseline.md` | Existing self-contained Go 1.27 floor; unchanged and byte-identical to the `golang-echo` copy |
 
 `SKILL.md` stays within 7,000–9,500 characters; each reference stays within
-3,500–9,000 characters. All references are named directly in `SKILL.md` per
-the repository contract.
+3,500–9,000 characters. All five references are named directly in `SKILL.md`
+per the repository contract.
+
+`golang-cobra` requires the companion `golang` skill installed alongside.
+There is no local `go-baseline.md`: the Go 1.27 floor (errors, context,
+concurrency, security, configuration, testing, layout, verification) is
+referenced by skill name from `golang`'s `references/*.md`. The skill's own
+links remain self-contained; dependency is declared in `SKILL.md` rather than
+encoded as sibling file paths.
 
 ## Sources and verified versions
 
@@ -188,11 +196,14 @@ primary guidance.
   `golang-cobra`; Cmd-with-RunE-only prompts route to `golang-cobra`; Echo
   prompts route to `golang-echo`; ordinary Go prompts route to `golang`.
   Descriptions avoid workflow summaries and overlapping primary triggers.
-- `bash scripts/verify-skills.sh` observed: `tree pointers: ok`, `echo contract:
-  ok (6 files)`, `echo v4 scan: ok`, `anchors ok: 48 links`, `links ok: 52
-  files`, all three `alone: links resolve`, `verify: pass`.
+- `bash scripts/verify-skills.sh` observed after removing `go-baseline.md`:
+  `tree pointers: ok`, `echo contract: ok (6 files)`, `echo v4 scan: ok`,
+  `anchors ok: 46 links`, `links ok: 51 files`, all three `alone: links resolve`,
+  `verify: pass`. The gate asserts five flat Cobra references, no Cobra
+  `go-baseline.md`, and that `SKILL.md` names the companion `golang` skill.
 - Repository docs (`README.md`, `AGENTS.md`) and gate structure checks reflect
-  the flat layout; no nested Cobra directory or index remains.
+  the flat layout and the `golang` companion dependency; no nested Cobra
+  directory or index remains.
 - Representative Go snippets compile and pass in a temporary module with Go
   1.27.4, Cobra v1.10.2, and Viper v1.21.0: `go vet ./...` pass, `go test ./...`
   passed 4 tests (including testable `run()` exit-code mapping), `go test -race
@@ -203,9 +214,10 @@ primary guidance.
 
 - Cobra tasks load a focused `SKILL.md` plus one topic instead of a single
   near-cap reference; the always-loaded layer stays trigger- and rule-focused.
-- Five topic files plus the existing baseline add maintenance surface but are
-  independently editable and each has a clear owner.
-- `go-baseline.md` remains a duplicated copy shared with `golang-echo`;
-  the gate keeps copies identical.
+- Five topic files add maintenance surface but are independently editable and
+  each has a clear owner.
+- `golang-cobra` depends on the companion `golang` skill for Go-level rules;
+  removing the duplicated baseline avoids drift, while `golang-echo` keeps its
+  self-contained baseline.
 - Future work can deepen individual topics (for example, adding compiled
   fixtures) without changing the skill layout.
