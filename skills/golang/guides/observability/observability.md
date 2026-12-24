@@ -63,7 +63,7 @@ failure a human must act on.
   check; otherwise generate one (`uuid` or `crypto/rand.Text()`). Keep it in an
   unexported context key (`../context/context.md`), echo it, log it on every line, and never
   use it as a metric label or in SQL, HTML, or a shell.
-  Middleware: [`../http-services/http-services.md#middleware`](../http-services/http-services.md#middleware).
+  Middleware: [`../http-services/middleware.md`](../http-services/middleware.md).
 - Log both request ID and trace ID, and send only `traceparent`/`tracestate`
   between services.
 

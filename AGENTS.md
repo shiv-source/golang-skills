@@ -79,7 +79,7 @@ same change.
   `safety/safety.md`, `security/trust-boundaries.md`, and
   `streaming-and-realtime/streaming-and-realtime.md`. Existing useful examples
   in `configuration/configuration.md`, `data-json-io/data-json-io.md`,
-  `http-services/http-services.md`, `observability/observability.md`, and
+  `http-services/requests-and-responses.md`, `observability/observability.md`, and
   `testing/testing.md` may stay only while they teach a unique lesson; all
   other guides omit `Bad to good`. Never add it to satisfy a template or
   duplicate prose/another guide. Examples stay domain-neutral and

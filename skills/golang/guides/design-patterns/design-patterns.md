@@ -109,7 +109,7 @@ func withLogging(log *slog.Logger, next Handler) Handler {
   response body.
 - Derive the context and pass it down; never use `context.Background()` in the
   middle of a request.
-- HTTP registration, order, and request IDs are in `../http-services/http-services.md#middleware`.
+- HTTP registration, order, and request IDs are in `../http-services/middleware.md`.
   A non-HTTP decorator keeps the wrapped signature.
 
 ## Strategy
