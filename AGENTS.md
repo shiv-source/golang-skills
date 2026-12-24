@@ -76,7 +76,7 @@ same change.
   Go examples is required only for high-impact guides: `auth-and-sessions/auth-and-sessions.md`,
   `concurrency/concurrency.md`, `context/context.md`, `errors/errors.md`,
   `http-operations/http-operations.md`, `os-and-files/os-and-files.md`,
-  `safety/safety.md`, `security/security.md`, and
+  `safety/safety.md`, `security/trust-boundaries.md`, and
   `streaming-and-realtime/streaming-and-realtime.md`. Existing useful examples
   in `configuration/configuration.md`, `data-json-io/data-json-io.md`,
   `http-services/http-services.md`, `observability/observability.md`, and
