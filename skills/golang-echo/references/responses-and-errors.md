@@ -30,7 +30,7 @@ module declares `go 1.25.0`).
 
 - `c.JSON` encodes JSON; `JSONBlob` writes pre-encoded bytes; `JSONPretty`/
   `XMLPretty` indent; `String`/`HTML`/`XML` are text helpers; `Stream` copies a
-  reader; `Blob` sends arbitrary bytes/content type.
+  reader; `Blob` sends bytes/content type.
 - `File`/`FileFS` use `http.ServeContent`; `Attachment`/`Inline` set
   `Content-Disposition` and escape filenames.
 - `NoContent` writes status only; `Redirect` accepts only 300–308 (else
@@ -72,7 +72,7 @@ module declares `go 1.25.0`).
 ## Errors and the central handler
 
 ```go
-func newErrorHandler(logger *slog.Logger) echo.HTTPErrorHandler {
+func newSimpleErrorHandler(logger *slog.Logger) echo.HTTPErrorHandler {
 	return func(c *echo.Context, err error) {
 		resp, uErr := echo.UnwrapResponse(c.Response())
 		if uErr == nil && resp.Committed {
@@ -106,9 +106,8 @@ func newErrorHandler(logger *slog.Logger) echo.HTTPErrorHandler {
 }
 ```
 
-- The example writes a minimal `{"error": msg}` body. APIs using the standard
-  JSON envelope emit `error` + `meta` from the same central writer instead
-  (`response-envelope.md`).
+- `newSimpleErrorHandler` writes a minimal `{"error": msg}` body. APIs using the
+  standard JSON envelope use `newErrorHandler` from `response-envelope.md`.
 - `echo.NewHTTPError(code, safeMessage).Wrap(cause)` preserves causes for logs
   and `errors.Is`. `echo.StatusCode` resolves wrapped `HTTPStatusCoder` errors;
   0 means none.
@@ -122,10 +121,10 @@ func newErrorHandler(logger *slog.Logger) echo.HTTPErrorHandler {
 - Unknown errors are 500; 502/503 are upstream/deliberate. Log 5xx once with
   request ID/path; return safe messages.
 - RFC 9457: `ProblemDetailsHTTPErrorHandler(false)` sends
-  `application/problem+json`; use `*echo.ProblemError` or `ProblemErrorer`.
+  `application/problem+json`; use `*echo.ProblemError`/`ProblemErrorer`.
   `false` hides wrapped/raw causes but uses `HTTPError.Message` as `Detail`;
   keep messages safe. It does not log; wrap it; 404/405 use status text. Pick one
-  envelope per API: the standard JSON envelope or Problem Details.
+  envelope per API: JSON envelope or Problem Details.
 
 ## Cancellation and timeouts
 
@@ -147,16 +146,36 @@ e.Use(middleware.ContextTimeoutWithConfig(middleware.ContextTimeoutConfig{
 - `ContextTimeout` bounds auth/handler work; do not register it globally on
   long-lived streams. Pass `c.Request().Context()` downstream.
 
+## Related references
+
+- Read `response-envelope.md` for the JSON API envelope and pagination.
+- Read `operations.md` for stream `WriteTimeout` semantics.
+
 ## Bad to good
 
-| Do not write | Write |
-| --- | --- |
-| `c.JSON(200, v)` then another write in middleware | One commit, guarded by `Committed` |
-| `err.(*echo.HTTPError)` for status | `echo.StatusCode(err)` or `errors.AsType` |
-| `echo.NewHTTPError(500, err.Error())` | Client-safe message + `.Wrap(err)` |
-| `http.Error` after a partial JSON write | Return error; handler checks `Committed` |
-| Custom error handler without clearing old encoding/length/disposition | Clear representation headers, then write |
-| Deadline 500 or ContextTimeout silently 503 | Override ErrorHandler; map 499/504 |
+```go
+// Bad: writes an error body and returns the error for a second response.
+func (h *ResourceHandler) Show(c *echo.Context) error {
+	resource, err := h.svc.Find(c.Request().Context(), c.Param("id"))
+	if err != nil {
+		_ = c.JSON(http.StatusNotFound, map[string]string{"error": err.Error()})
+		return err // central handler writes again
+	}
+	return c.JSON(http.StatusOK, resource)
+}
+```
+
+```go
+// Good: return the error; the central handler commits once with a safe message.
+func (h *ResourceHandler) Show(c *echo.Context) error {
+	resource, err := h.svc.Find(c.Request().Context(), c.Param("id"))
+	if err != nil {
+		return err // mapped by HTTPErrorHandler
+	}
+	return respondData(c, http.StatusOK, toResourceResponse(resource))
+}
+```
+
 
 ## Checklist
 

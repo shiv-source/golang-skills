@@ -2,38 +2,30 @@
 
 ## Read this when
 
-Defining or reviewing JSON success and error shapes, request metadata,
-page/offset list pagination, or the single writer that emits `data`, `meta`, and
-`error`.
+Defining or reviewing JSON success/error shapes, request metadata, page/offset
+pagination, or the single writer for `data`, `meta`, and `error`.
 
 **Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0 on 2026-12-25;
 module declares `go 1.25.0`).
 
 ## Hard rules
 
-- One envelope for every JSON body: success `{"data": ..., "meta": {...}}`,
-  errors `{"error": {...}, "meta": {...}}` with no `data`. Pick this envelope or
-  RFC 9457 Problem Details per API, never both (`responses-and-errors.md`).
-- HTTP status is authoritative: no `success` boolean or duplicated status.
-  `meta` has `request_id`, plus `pagination` only on list responses.
-- 204, 304, HEAD, files, streams, and HTML templates stay outside the envelope.
-  A 201 puts the created resource in `data` and sets `Location`.
-- One writer: handlers call a responder or return an error; the central
-  `HTTPErrorHandler` emits client-safe `message`/`details` and the error
-  envelope. Never call `c.JSON` directly or write error bodies in middleware.
-- Pagination is page/offset: `page` (default 1), `per_page` (default 20, max
-  100). Missing or empty values take defaults; malformed or out-of-range values
-  return 400, never silently clamped. Bound `page`/offset before SQL; use it for
-  bounded lists, not unbounded feeds.
-- `total_pages` is ceiling division (`0` when `total_items` is `0`); a page
-  past the end is 200 `data: []` with real totals. Empty lists are `[]`, never
-  `null`. JSON names stay stable and additive.
-- Hide 5xx causes, log them once with request ID, and never return internal
-  error text.
+- One JSON envelope: success `{"data": ..., "meta": {...}}`, errors
+  `{"error": {...}, "meta": {...}}` with no `data`; choose this or RFC 9457
+  Problem Details, never both (`responses-and-errors.md`).
+- HTTP status is authoritative (no `success` bool/duplicated status). `meta` has
+  `request_id` + list-only `pagination`; 204/304/HEAD/files/streams/HTML stay
+  outside; 201 returns `data` + `Location`.
+- One writer: responders for success, central `HTTPErrorHandler` for errors; no
+  direct `c.JSON` or error bodies in middleware.
+- Page/offset: `page` default 1, `per_page` default 20 max 100; missing/empty use
+  defaults, invalid return 400 (never clamp); bound offset before SQL.
+- `total_pages` ceiling division (`0` empty); past-end 200 `data: []` with real
+  totals; empty lists `[]`; hide 5xx causes, log once with request ID.
 
 ## Shapes
 
-Single resource (200/201):
+Single (200/201):
 
 ```json
 {"data": {"id": "r_123", "name": "Sample"}, "meta": {"request_id": "01J..."}}
@@ -42,41 +34,27 @@ Single resource (200/201):
 List (`?page=2&per_page=20`):
 
 ```json
-{
-  "data": [{"id": "r_123", "name": "Sample"}],
-  "meta": {
-    "request_id": "01J...",
-    "pagination": {"page": 2, "per_page": 20, "total_items": 145, "total_pages": 8}
-  }
-}
+{"data": [{"id": "r_123", "name": "Sample"}],
+ "meta": {"request_id": "01J...", "pagination": {
+   "page": 2, "per_page": 20, "total_items": 145, "total_pages": 8}}}
 ```
 
-Error (422; omit `details` when there are no field errors):
+Error (422; `details` optional):
 
 ```json
-{
-  "error": {
-    "code": "validation_failed",
-    "message": "Request validation failed.",
-    "details": [{"field": "name", "code": "required", "message": "Name is required."}]
-  },
-  "meta": {"request_id": "01J..."}
-}
+{"error": {"code": "validation_failed", "message": "Request validation failed.",
+  "details": [{"field": "name", "code": "required", "message": "Name is required."}]},
+ "meta": {"request_id": "01J..."}}
 ```
 
-- `error.code` is a stable snake_case code derived from status or error kind
-  (`bad_request`, `not_found`, `validation_failed`, `rate_limited`,
-  `internal_error`); `message` is safe text; `details` lists safe field errors
-  (`field`, `code`, `message`). Use `validation_failed` for validation failures
-  whether the contract uses 400 or 422.
-- `meta.request_id` comes from the response header set by RequestID middleware
-  before handlers run (`middleware.md`); it is omitted without that middleware.
-  `pagination` is omitted on single-resource responses.
+- `error.code` is stable snake_case; `message` is safe; `details` lists safe
+  field errors (`validation_failed` for 400/422). `meta.request_id` copies the
+  RequestID response header (`middleware.md`); `pagination` is list-only.
 
 ## Go types and writers
 
 ```go
-// Partial: shared response types used by handlers and the error handler.
+// Partial: shared types.
 type Envelope[T any] struct {
 	Data T    `json:"data"`
 	Meta Meta `json:"meta"`
@@ -113,7 +91,7 @@ type FieldDetail struct {
 ```
 
 ```go
-// Partial: requestMeta reads the request ID header set by RequestID middleware.
+// Partial.
 func requestMeta(c *echo.Context) Meta {
 	return Meta{RequestID: c.Response().Header().Get(echo.HeaderXRequestID)}
 }
@@ -122,23 +100,21 @@ func respondData[T any](c *echo.Context, code int, data T) error {
 	return c.JSON(code, Envelope[T]{Data: data, Meta: requestMeta(c)})
 }
 
-func respondList[T any](c *echo.Context, items []T, q PageQuery, totalItems int) error {
+func respondList[T any](c *echo.Context, items []T, q PageQuery, total int) error {
 	if items == nil {
 		items = []T{}
 	}
 	meta := requestMeta(c)
 	meta.Pagination = &Pagination{
 		Page: q.Page, PerPage: q.PerPage,
-		TotalItems: totalItems, TotalPages: totalPages(totalItems, q.PerPage),
+		TotalItems: total, TotalPages: totalPages(total, q.PerPage),
 	}
 	return c.JSON(http.StatusOK, Envelope[[]T]{Data: items, Meta: meta})
 }
 ```
 
-- Separate success and error types omit `data` on errors instead of encoding
-  `"data": null`. A create handler sets `Location` before
-  `respondData(c, http.StatusCreated, resource)`; DELETE returns
-  `c.NoContent(http.StatusNoContent)` with no body.
+- Separate types omit `data` on errors. Set `Location` before
+  `respondData(c, http.StatusCreated, resource)`; DELETE uses `NoContent`.
 
 ## Page/offset pagination
 
@@ -153,21 +129,15 @@ type PageQuery struct {
 	PerPage int
 }
 
-// Partial: c is the handler context; return err to HTTPErrorHandler.
+// Partial.
 func parsePageQuery(c *echo.Context) (PageQuery, error) {
 	page, err := echo.QueryParamOr(c, "page", defaultPage)
-	if err != nil {
+	if err != nil || page < 1 || page > maxPage {
 		return PageQuery{}, echo.NewHTTPError(http.StatusBadRequest, "invalid page").Wrap(err)
 	}
 	perPage, err := echo.QueryParamOr(c, "per_page", defaultPerPage)
-	if err != nil {
+	if err != nil || perPage < 1 || perPage > maxPerPage {
 		return PageQuery{}, echo.NewHTTPError(http.StatusBadRequest, "invalid per_page").Wrap(err)
-	}
-	if page < 1 || page > maxPage {
-		return PageQuery{}, echo.NewHTTPError(http.StatusBadRequest, "invalid page")
-	}
-	if perPage < 1 || perPage > maxPerPage {
-		return PageQuery{}, echo.NewHTTPError(http.StatusBadRequest, "invalid per_page")
 	}
 	return PageQuery{Page: page, PerPage: perPage}, nil
 }
@@ -180,60 +150,135 @@ func totalPages(totalItems, perPage int) int {
 }
 ```
 
-- Parse before querying; invalid values return a 400 error envelope.
-  `echo.QueryParamOr` treats missing or empty parameters as defaults. Do not
-  bind pagination into a DTO whose zero values become page 0 or unlimited rows.
-- Compute `offset := (q.Page - 1) * q.PerPage` with a bounded `maxPage` (shown
-  as 10,000; tune per API) or offset cap to prevent overflow and deep scans. Parameterize `LIMIT`/`OFFSET`
-  and share filters between count and page queries. If `total_items` is
-  expensive or data changes rapidly, page/offset is the wrong contract.
+- Parse first; missing/empty use defaults. Bound
+  `offset := (q.Page - 1) * q.PerPage` via `maxPage` (10,000 shown; tune) to
+  prevent overflow/deep scans; parameterize `LIMIT`/`OFFSET` and share filters.
+  Expensive counts or fast-changing data need another contract.
 
-## Error envelope writer
+## Error handler and helpers
 
 ```go
-// Partial: called by the central HTTPErrorHandler after the Committed guard,
-// header cleanup, and 5xx logging (responses-and-errors.md).
-func writeErrorEnvelope(c *echo.Context, status int, err error) {
-	if c.Request().Method == http.MethodHead {
-		_ = c.NoContent(status)
-		return
+// Partial: central envelope HTTPErrorHandler.
+func newErrorHandler(logger *slog.Logger) echo.HTTPErrorHandler {
+	return func(c *echo.Context, err error) {
+		if resp, _ := echo.UnwrapResponse(c.Response()); resp != nil && resp.Committed {
+			return
+		}
+		if _, ok := errors.AsType[validator.ValidationErrors](err); ok {
+			err = echo.NewHTTPError(http.StatusUnprocessableEntity, "validation failed").Wrap(err)
+		}
+		status := echo.StatusCode(err)
+		if status == 0 {
+			status = http.StatusInternalServerError
+		}
+		h := c.Response().Header()
+		h.Del(echo.HeaderContentEncoding)
+		h.Del(echo.HeaderContentLength)
+		h.Del(echo.HeaderContentDisposition)
+		if status >= http.StatusInternalServerError {
+			logger.Error("request failed", "status", status, "error", err,
+				"path", c.Request().URL.Path,
+				"request_id", c.Response().Header().Get(echo.HeaderXRequestID))
+		}
+		if c.Request().Method == http.MethodHead {
+			_ = c.NoContent(status)
+			return
+		}
+		body := ErrorBody{Code: errorCode(status), Message: safeMessage(status, err)}
+		if details := validationDetails(err); len(details) > 0 {
+			body.Code = "validation_failed"
+			body.Details = details
+		}
+		_ = c.JSON(status, ErrorEnvelope{Error: body, Meta: requestMeta(c)})
 	}
-	body := ErrorBody{Code: errorCode(status), Message: safeMessage(status, err)}
-	if details := validationDetails(err); len(details) > 0 {
-		body.Code = "validation_failed"
-		body.Details = details
+}
+
+var errorCodeByStatus = map[int]string{
+	http.StatusBadRequest: "bad_request", http.StatusUnauthorized: "unauthenticated",
+	http.StatusForbidden: "forbidden", http.StatusNotFound: "not_found",
+	http.StatusMethodNotAllowed: "method_not_allowed", http.StatusConflict: "conflict",
+	http.StatusRequestEntityTooLarge: "payload_too_large",
+	http.StatusUnprocessableEntity: "validation_failed",
+	http.StatusTooManyRequests: "rate_limited",
+}
+
+func errorCode(status int) string {
+	if code, ok := errorCodeByStatus[status]; ok {
+		return code
 	}
-	_ = c.JSON(status, ErrorEnvelope{Error: body, Meta: requestMeta(c)})
+	if status >= http.StatusInternalServerError {
+		return "internal_error"
+	}
+	return "request_failed"
+}
+
+func safeMessage(status int, err error) string {
+	if status >= http.StatusInternalServerError {
+		return http.StatusText(status)
+	}
+	if he, ok := errors.AsType[*echo.HTTPError](err); ok && he.Message != "" {
+		return he.Message
+	}
+	return http.StatusText(status)
+}
+
+func validationDetails(err error) []FieldDetail {
+	failures, ok := errors.AsType[validator.ValidationErrors](err)
+	if !ok {
+		return nil
+	}
+	details := make([]FieldDetail, 0, len(failures))
+	for _, f := range failures {
+		details = append(details, FieldDetail{
+			Field: f.Field(), Code: f.Tag(), Message: "invalid value",
+		})
+	}
+	return details
 }
 ```
 
-- `safeMessage` returns `http.StatusText` for 5xx (never wrapped causes) and
-  safe `HTTPError.Message` for 4xx. `validationDetails` maps
-  `validator.ValidationErrors` to safe `[]FieldDetail` (`requests.md`);
-  `errorCode` maps statuses to the stable codes; never use Go error text.
-- Keep the handler's `Committed` guard and HEAD branch.
+- `safeMessage` hides 5xx and uses `http.StatusText` for 404/405 sentinels;
+  `validationDetails` maps validator errors via JSON-tag names (`requests.md`).
+
+## Related references
+
+- Read `requests.md` for validation and JSON field names.
+- Read `responses-and-errors.md` for low-level response and error rules.
 
 ## Bad to good
 
-| Do not write | Write |
-| --- | --- |
-| `c.JSON(200, resource)` | `respondData(c, http.StatusOK, resource)` |
-| Bare array or `null` for an empty list | `data: []` with `total_pages: 0` |
-| Unbounded `page`/`per_page` in SQL or silent clamping | Defaults, 400 on invalid values, bounded offset |
-| Handler-written error JSON or mixed Problem Details | One central writer emitting `error` + `meta` |
-| `err.Error()` in a 500 body | Generic `internal_error`; cause logged once |
+```go
+// Bad: raw JSON, bare array, unvalidated pagination.
+func (h *ResourceHandler) List(c *echo.Context) error {
+	items, _ := h.svc.List(c.Request().Context(), 0, 0)
+	return c.JSON(http.StatusOK, items)
+}
+```
+
+```go
+// Good: validated page query, one responder, [] for empty lists.
+func (h *ResourceHandler) List(c *echo.Context) error {
+	q, err := parsePageQuery(c)
+	if err != nil {
+		return err
+	}
+	items, total, err := h.svc.List(c.Request().Context(), q.Page, q.PerPage)
+	if err != nil {
+		return err
+	}
+	return respondList(c, items, q, total)
+}
+```
 
 ## Checklist
 
-- [ ] Success uses `data` + `meta`; errors use `error` + `meta` without `data`;
-      HTTP status is authoritative; 5xx detail is hidden and logged once.
-- [ ] One success responder and one central error writer; handlers never call
-      `c.JSON`; `Committed`/HEAD guards remain.
-- [ ] `meta.request_id` matches the response header; `pagination` is list-only.
-- [ ] Tests cover defaults, `page=2`, `per_page=100`, invalid/over-limit values
-      (400 error envelope), empty results (`data: []`, `total_pages: 0`),
-      past-end pages (200 empty), ceiling totals, and 201 `Location`.
-- [ ] 204/HEAD/304/files/streams/templates stay outside the envelope.
+- [ ] Success = `data` + `meta`; errors = `error` + `meta` without `data`;
+      status authoritative; 5xx hidden/logged once.
+- [ ] One responder + central error writer; no direct `c.JSON`; `Committed`/HEAD
+      guards; `meta.request_id` matches header; `pagination` list-only.
+- [ ] Tests cover defaults, `page=2`, `per_page=100`, invalid (400), empty
+      (`data: []`, `total_pages: 0`), past-end 200 empty, totals, 201 `Location`.
+- [ ] 204/HEAD/304/files/streams/templates stay outside.
 
 ## Sources
 
@@ -241,4 +286,3 @@ func writeErrorEnvelope(c *echo.Context, status int, err error) {
 - [Echo v5 error handling guide](https://echo.labstack.com/guide/error-handling/)
 - [Echo v5.5.0 source binder_generic.go](https://github.com/labstack/echo/blob/v5.5.0/binder_generic.go)
 - [Echo v5.5.0 RequestID middleware](https://github.com/labstack/echo/blob/v5.5.0/middleware/request_id.go)
-- [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457)

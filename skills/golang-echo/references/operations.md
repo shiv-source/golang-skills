@@ -14,20 +14,20 @@ module declares `go 1.25.0`).
 - Serve production with `StartConfig.Start(ctx, e)` from a signal context;
   `e.Start` is a shortcut, not full operations.
 - Set server timeouts/max headers in `BeforeServeFunc`; leave `WriteTimeout` 0
-  or long enough for long-lived streams. Use a non-negative `GracefulTimeout` shorter
-  than orchestrator termination grace; report drain failures via
+  or long enough for long-lived streams. Use a non-negative `GracefulTimeout`
+  shorter than orchestrator termination grace; report drain failures via
   `OnShutdownError`.
-- `StartTLS` uses TLS 1.2 floor only when `TLSConfig` is nil; supplied configs
+- `StartTLS` uses a TLS 1.2 floor only when `TLSConfig` is nil; supplied configs
   set `MinVersion`. v5.5.0 clones non-nil `TLSConfig`.
-- `RealIP` defaults to the direct peer; forwarded IP/scheme need separate
-  extractors and trusted proxy CIDRs. Never use legacy extractors in production;
-  the edge must overwrite headers. Forwarded-scheme tests need a trusted
-  `RemoteAddr`.
+- `RealIP` defaults to the direct peer and forwarded IP needs an opt-in
+  extractor; `Context.Scheme()` defaults to headers from trusted
+  loopback/link-local/private/Unix peers. Add `TrustIPRange` for public proxy
+  CIDRs; never use legacy extractors; the edge must overwrite headers.
 
 ## StartConfig and server timeouts
 
 ```go
-// Partial: newRouter, Service, and service are application-owned.
+// Partial: newRouter and service are application-owned.
 func run(ctx context.Context, service Service) error {
 	cfg := echo.StartConfig{
 		Address:         ":8080",
@@ -53,16 +53,16 @@ func run(ctx context.Context, service Service) error {
   `ReadHeaderTimeout`, `WriteTimeout`, `IdleTimeout`, and `MaxHeaderBytes` are
   zero unless `BeforeServeFunc` sets them. `BeforeServeFunc` runs after listener
   creation and before Serve; an error closes the listener.
-- `ListenerAddrFunc` receives the actual bound address; tests set `Address: "127.0.0.1:0"`.
-  `Start` returns Serve's error except `http.ErrServerClosed`; `HideBanner`/
-  `HidePort` suppress startup lines. For a custom `http.Server`, start a
-  goroutine, wait for the signal context, then `s.Shutdown` with a timeout;
-  treat `http.ErrServerClosed` as normal.
+- `ListenerAddrFunc` receives the actual bound address; tests set
+  `Address: "127.0.0.1:0"`. `Start` returns Serve's error except
+  `http.ErrServerClosed`; `HideBanner`/`HidePort` suppress startup lines. For a
+  custom `http.Server`, start a goroutine, wait for the signal context, then
+  `s.Shutdown` with a timeout; treat `http.ErrServerClosed` as normal.
 
 ## Signals and graceful shutdown
 
 ```go
-// Partial: run and service are defined by the application.
+// Partial: app-defined run/service.
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	err := run(ctx, service)
@@ -74,15 +74,15 @@ func main() {
 }
 ```
 
-- With `GracefulTimeout >= 0`, Echo starts a shutdown goroutine waiting for
-  `ctx.Done()`, calls `server.Shutdown`, and drains in-flight requests. Zero
-  uses 10 s; negative disables the goroutine (no shutdown on context cancel).
+- With `GracefulTimeout >= 0`, Echo waits for `ctx.Done()`, calls
+  `server.Shutdown`, and drains requests. Zero uses 10 s; negative disables the
+  goroutine (no shutdown on context cancel).
 - `OnShutdownError` runs when `Shutdown` exceeds the timeout; otherwise Echo
   logs it. Set drain shorter than orchestrator termination grace; handlers need
   their own deadlines so they do not run past drain.
-- SIGINT/SIGTERM cancel via `signal.NotifyContext` (both collapse into
-  `context.Canceled`; exit-code distinctions need an explicit channel).
-  Shutdown does not force-cancel handlers: observe `c.Request().Context()`.
+- SIGINT/SIGTERM cancel via `signal.NotifyContext`; exit-code distinctions need
+  an explicit channel. Shutdown does not force-cancel handlers: observe
+  `c.Request().Context()`.
 
 ## TLS
 
@@ -90,15 +90,15 @@ func main() {
 // Partial: e is the router; ctx and certificate paths come from main.
 cfg := echo.StartConfig{
 	Address:   ":8443",
-	TLSConfig: &tls.Config{MinVersion: tls.VersionTLS13},
+	TLSConfig: &tls.Config{MinVersion: tls.VersionTLS13, NextProtos: []string{"h2"}},
 }
 err := cfg.StartTLS(ctx, e, "cert.pem", "key.pem")
 ```
 
 - `StartTLS(ctx, h, certFile, keyFile)` takes path strings or `[]byte`;
-  `CertFilesystem` resolves paths from an `fs.FS` (including embedded files).
-  Nil `TLSConfig` becomes TLS 1.2 with h2; a supplied config keeps its
-  `MinVersion` and is cloned in v5.5.0.
+  `CertFilesystem` resolves paths from `fs.FS` (including embedded files). Nil
+  `TLSConfig` becomes TLS 1.2 with h2; supplied configs keep `MinVersion` and
+  are cloned in v5.5.0.
 - v5.5.0 clones non-nil `TLSConfig` and sets a fresh `Certificates` slice
   instead of mutating caller config. Setups sharing one config with
   `tls.NewListener`/`GetConfigForClient` no longer get Echo's certificate
@@ -136,36 +136,60 @@ e.SchemeExtractor = echo.ExtractSchemeFromHeaders(echo.TrustIPRange(proxyNet))
   Never use `LegacyIPExtractor`/`LegacySchemeExtractor` in production.
 - Address and scheme are independent; rate limits, logs, auth, HSTS, redirects,
   cookies must use the same trust configuration.
-- `httptest.NewRequest` sets untrusted `RemoteAddr` `192.0.2.1:1234`, so
-  forwarded proto appears `http`. Set `req.RemoteAddr = "10.0.0.1:1234"` for a
-  trusted private proxy; legacy extractor only for legacy tests.
+- `httptest.NewRequest` sets untrusted `RemoteAddr` `192.0.2.1:1234`; set
+  `req.RemoteAddr = "10.0.0.1:1234"` for a trusted private proxy test
+  (`testing.md`, `redirect.md`).
 
 ## Logging, health, and deployment checks
 
 - Use structured `slog` in production; attach request ID/path/latency via
   RequestLogger, never tokens/bodies/queries. Log startup/shutdown errors once;
-  use `HideBanner`/`HidePort` if a single structured startup line is preferred.
+  `HideBanner`/`HidePort` keep startup to one line.
 - Expose liveness/readiness separately; skip rate limits/CSRF for health checks
-  with a skipper. Run `gofmt`, `go vet`, `go build`, `go test`, and
-  `go test -race` in CI; verify shutdown/readiness with lifecycle tests
-  (`testing.md`) and `GracefulTimeout <` orchestrator grace.
+  with a skipper. Run `gofmt`, `go vet`, `go build`, `go test`, and `go test
+  -race` in CI; verify shutdown with lifecycle tests (`testing.md`) and
+  `GracefulTimeout` shorter than orchestrator grace.
+
+## Related references
+
+- Read `redirect.md` for HTTP→HTTPS and canonical redirects.
+- Read `auto-tls.md` for autocert and HTTP-01.
 
 ## Bad to good
 
-| Do not write | Write |
-| --- | --- |
-| `e.Start(":8080")` in production | `StartConfig.Start(ctx, e)` with timeouts/drain |
-| `http.Server{Handler: e}` with zero timeouts | Set timeouts in `BeforeServeFunc` |
-| Global `WriteTimeout` too short for long-lived streams | `WriteTimeout: 0` or long per deployment |
-| Ignore `Start` errors or `OnShutdownError` | Log/return once; handle drain failure |
-| `TLSConfig: &tls.Config{}` | Set `MinVersion` explicitly |
-| Share `TLSConfig` expecting StartTLS mutation | Set `Certificates` yourself; v5.5.0 clones |
-| Trust forwarded headers from any peer / legacy extractor | `TrustIPRange` actual proxy CIDRs + default extractor |
-| `httptest.NewRequest` + forwarded proto expecting https | Trusted `RemoteAddr` (legacy only for legacy tests) |
+```go
+// Bad: e.Start, zero timeouts, no signal shutdown.
+func main() {
+	e := echo.New()
+	log.Fatal(e.Start(":8080"))
+}
+```
+
+```go
+// Good: signal context, timeouts, drain, and one error report.
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	cfg := echo.StartConfig{
+		Address:         ":8080",
+		GracefulTimeout: 10 * time.Second,
+		OnShutdownError: func(err error) { slog.Error("shutdown", "error", err) },
+		BeforeServeFunc: func(s *http.Server) error {
+			s.ReadHeaderTimeout = 5 * time.Second
+			s.ReadTimeout = 30 * time.Second
+			s.IdleTimeout = 60 * time.Second
+			return nil
+		},
+	}
+	if err := cfg.Start(ctx, echo.New()); err != nil {
+		slog.Error("server", "error", err)
+		os.Exit(1)
+	}
+}
+```
 
 ## Verify
 
-- [ ] `bash scripts/verify-skills.sh` or repository checks pass.
 - [ ] Server timeouts set; long-lived stream `WriteTimeout` policy documented.
 - [ ] Signal context cancels `Start`, drain completes within `GracefulTimeout`,
       and `OnShutdownError` is handled.

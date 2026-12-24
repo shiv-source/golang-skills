@@ -12,8 +12,8 @@ module declares `go 1.25.0`).
 ## Hard rules
 
 - `echo.HandlerFunc` is `func(c *echo.Context) error`; return errors and never
-  retain a pooled `*echo.Context`. Copy needed values and pass
-  `c.Request().Context()` to background work.
+  retain a pooled `*echo.Context`. In-request goroutines get copied values +
+  request context; detached work uses `context.WithoutCancel` + own timeout.
 - Build routes and middleware before serving; never mutate `Echo` after start.
 - `echo.New()` sets `AllowOverwritingRoute: true`; set an explicit
   `RouterConfig` with `false` when a duplicate method+path must fail.
@@ -46,20 +46,20 @@ e := echo.NewWithConfig(echo.Config{
 - With overwrite false, `DefaultRouter.Add` returns `AddRouteError`; `e.Add`
   panics and `e.AddRoute` returns it. `Config` owns
   `NoGroupAutoRegister404Routes` and `EnablePathUnescapingStaticFiles`.
-- `OnAddRoute` can validate route policy (such as explicit `HEAD` registration)
-  at registration time without mutating request state.
+- `OnAddRoute func(Route) error` runs before insertion and can reject route
+  policy at registration time without mutating request state.
 
 ## Paths, params, and precedence
 
 - `:name` matches one segment; `*` matches the rest; read with `c.Param`,
-  `c.ParamOr`, `PathValues()`, or `echo.PathParam[T](c, "id")`. Priority is static → param → wildcard with backtracking (`/resources/featured` beats `/resources/:id`).
+  `c.ParamOr`, `PathValues()`, or `echo.PathParam[T](c, "id")`. Priority is
+  static → param → wildcard with backtracking.
 - Trailing slash is distinct; normalize in `Pre` with `AddTrailingSlash`/
   `RemoveTrailingSlash`. Path match without method is 405 + `Allow`; no match
-  is 404. `RouteNotFound` installs a prefix 404; RouterConfig handlers replace
-  defaults.
-- `e.Any(path, h)` registers one `RouteAny` route for all methods;
-  specific routes win. `e.Match` registers specific methods. `e.QUERY`
-  is first-class (`echo.QUERY`, RFC 10008).
+  is 404. `RouteNotFound` registers special 404 handler routes; RouterConfig
+  handlers replace defaults.
+- `e.Any` registers one `RouteAny` route; specific routes win. `e.Match`
+  registers specific methods. `e.QUERY` is first-class (RFC 10008).
 
 ## Route metadata and reversal
 
@@ -101,13 +101,14 @@ admin.GET("/resources/:id", getResource)
 
 - `ServeHTTP` pools and resets a `*Context`; a retained pointer is reused by
   another request. Capture values and `c.Request().Context()` first, then hand
-  those values to a goroutine.
+  those values to an in-request goroutine; detached jobs need their own
+  cancelable context and timeout.
 - `e.NewContext(r, w)` allocates a standalone test context;
   `AcquireContext`/`ReleaseContext` belong to custom server loops.
 - `c.Set`/`c.Get` are request-scoped and cleared by `Reset`, not a cache; use
   `echo.ContextGet[T]`/`ContextGetOr` across middleware/handler.
 - `WrapHandler`/`WrapMiddleware` adapt `net/http` and copy route pattern/path
-  values. A panic without recover middleware can drop the connection.
+  values. An unrecovered panic can drop the connection.
 
 ## Static files and embedded assets
 
@@ -119,21 +120,20 @@ e.StaticFS("/static", echo.MustSubFS(embedded, "dist"))
 ```
 
 - `Echo.Filesystem` defaults to `os.DirFS(".")`; set it once before serving.
-  `e.Static` serves GET routes.
-- A mount without a trailing slash registers a prefix redirect plus
-  `prefix+"/*"`, so `/assetsadmin` cannot reach `<root>/admin`; directories
-  serve `index.html` when present.
-- `middleware.Static` registered with `Echo.Use` or `Group.Use` runs before
-  route/group middleware, so files it serves never reach route guards. Use
-  `Echo.Static`/`StaticFS` or a guarded group variant for protected assets.
-- Off-by-default knobs: `StaticConfig.EnablePathUnescaping`,
-  `Config.EnablePathUnescapingStaticFiles`, `RouterConfig.UnescapePathParamValues`.
-  Unescaping changes the resolved file, not route matching; encoded separators
-  can bypass route guards. `UseEscapedPathForMatching` is not a fix.
-- Static paths reject `.`, `..`, and empty segments; HTML5 mode may still serve
-  `index.html` for router 404s. Keep protected files outside middleware root;
-  decide access in serving middleware; never combine unescaping with route ACLs.
-  Use relative paths with `fs.FS`; leading `/` fails most implementations.
+  `e.Static` serves GET routes. Mounts without a trailing slash register a
+  prefix redirect plus `prefix+"/*"`, preventing `/assetsadmin` from reaching
+  `<root>/admin`; directories serve `index.html` when present.
+- `middleware.Static` under `Echo.Use`/`Group.Use` runs before route guards;
+  use `Echo.Static`/`StaticFS` or a guarded group variant for protected assets.
+- Keep `StaticConfig.EnablePathUnescaping`,
+  `Config.EnablePathUnescapingStaticFiles`, and `UnescapePathParamValues` off:
+  unescaping changes the resolved file and can bypass route guards.
+- `UseEscapedPathForMatching`: default `false` prefers `URL.RawPath`; `true`
+  selects decoded `URL.Path`, makes static unescaping config irrelevant, and
+  risks guarded-file bypass. Do not enable it as an unescaping fix.
+- Static paths reject `.`, `..`, and empty segments; HTML5 mode may serve
+  `index.html` for router 404s. Keep protected files outside middleware roots;
+  use relative `fs.FS` paths; never combine unescaping with route ACLs.
 
 ## AutoHandleHEAD and explicit HEAD routes
 
@@ -146,16 +146,25 @@ e.StaticFS("/static", echo.MustSubFS(embedded, "dist"))
 - Prefer explicit `e.HEAD` for public/cheap metadata or use `OnAddRoute` to add
   HEAD routes deliberately; do not enable globally on costly/mutating GETs.
 
+## Related references
+
+- Read `responses-and-errors.md` for HEAD/405 response behavior.
+- Read `middleware.md` for middleware order and `Pre`/`Use` placement.
+
 ## Bad to good
 
-| Do not write | Write |
-| --- | --- |
-| `e.GET("resources", h)` inside `e.Group("/api")` | `g.GET("/resources", h)` |
-| Relying on `echo.New()` silently replacing duplicate routes | Explicit `AllowOverwritingRoute: false` |
-| `e.Use(middleware.Static(...))` behind route/group guards | `e.Static`/`StaticFS`/`Group.Static` or guarded route |
-| Enabling path unescaping because a filename 404s | Fix the filename/mount; keep guard boundaries |
-| Retaining `c` in a goroutine | Copy values and pass `c.Request().Context()` |
-| Global AutoHandleHEAD over expensive/mutating GETs | Explicit HEAD routes or safe/cheap GETs only |
+```go
+// Bad: static middleware runs in Use before route guards.
+e.Use(middleware.Static("assets"))
+guard := e.Group("/admin", requireAuth)
+guard.GET("/files/*", serveFiles)
+```
+
+```go
+// Good: guarded static routes on the group that owns access.
+guard := e.Group("/admin", requireAuth)
+guard.Static("/files", "assets")
+```
 
 ## Checklist
 
@@ -163,7 +172,7 @@ e.StaticFS("/static", echo.MustSubFS(embedded, "dist"))
 - [ ] Params, wildcards, precedence, trailing slashes, 404/405, and `Allow`
       have tests.
 - [ ] Group paths start with `/`; auth/404 middleware behavior is intentional.
-- [ ] Context is never retained; goroutines use copied values + request context.
+- [ ] Context is never retained; goroutines use the right context policy.
 - [ ] Static mounts carry their guards; unescaping stays off; embed paths are
       relative.
 - [ ] HEAD behavior is explicit and safe.

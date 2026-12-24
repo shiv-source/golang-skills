@@ -51,7 +51,7 @@ That was correct for the migration, but the file is at its ceiling:
 | Evidence | Observed |
 | --- | --- |
 | `skills/golang/references/echo/index.md` | 8,983 characters pre-split; cap 9,000 |
-| `scripts/verify-skills.sh` | every reference 3,500–9,000; no tree-subfile category |
+| Former gate script (removed 2026-12-25) | every reference 3,500–9,000; no tree-subfile category |
 | Echo module | v5.4.7, `GoVersion: 1.25.0`, published 2026-11-20 |
 | Official docs | v5.4.4 pages, last updated 2026-11-20; they lag the module |
 | Current Echo fixtures | 11 tests in `.plans/fixtures/golang-v2/echo` |
@@ -214,7 +214,7 @@ only v4 material and carries a marker comment for the retired-term scan.
 
 ### Gate contract
 
-`scripts/verify-skills.sh` changes:
+Former gate script (removed 2026-12-25) changes:
 
 1. **Routing:** keep the existing "every reference named in `SKILL.md`" check
    for all trees that have no sibling files. For a tree with an `index.md` plus
@@ -338,13 +338,13 @@ rule, a bad-to-good row, or a checklist item.
    the checks pass.
 
 Rollback is one revert of the content, gate, and docs commit, followed by
-`bash scripts/verify-skills.sh`.
+the former gate script (removed 2026-12-25).
 
 ## Testing and evidence
 
 | Check | Command | Expected |
 | --- | --- | --- |
-| Gate | `bash scripts/verify-skills.sh` | `verify: pass`; tree links resolve |
+| Gate | former gate script (removed 2026-12-25) | historical `verify: pass`; tree links resolve |
 | Budgets | Python length check over `references/echo/*.md` | index 1,500–3,500; topics 3,500–7,500 |
 | Routing | Python assertion over `SKILL.md` and `echo/index.md` | `SKILL.md` contains no Echo path except `echo/index.md`; index names all five |
 | Signatures | `go doc` per symbol in `.plans/fixtures/golang-v2` | every symbol exists with the stated signature |

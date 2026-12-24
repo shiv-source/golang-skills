@@ -15,9 +15,10 @@ module declares `go 1.25.0`).
 - Redirect decisions use `Context.Scheme()`. Configure trusted proxy ranges
   (`SchemeExtractor`/`TrustIPRange`) and ensure the edge overwrites
   `X-Forwarded-Proto`; otherwise HTTPS redirects can loop or be bypassed.
-- Echo v5.4.5+ validates redirect hosts and returns 400 for empty, malformed,
-  `%`-containing, or reduced-to-empty `www.` hosts; never construct redirect
-  hosts from untrusted input or bypass this validation.
+- Echo v5.4.5+ validates redirect hosts and returns 400 for an empty host, a
+  host starting with `:` or `.`, a `%`-containing host, or a host emptied after
+  stripping `www.`; never construct redirect hosts from untrusted input or
+  bypass this validation.
 - Do not redirect `OPTIONS *`; Echo skips path `*`. Avoid redirecting health,
   ACME challenge, or API preflight endpoints unless the contract requires it.
 - Use `RedirectConfig.Skipper` for deliberate exclusions; never skip broadly.
@@ -26,15 +27,15 @@ module declares `go 1.25.0`).
 
 ## Middleware functions and behavior
 
-The core package exposes five canonical redirects:
+The `middleware` package exposes five canonical redirects:
 
 | Function | Target |
 | --- | --- |
-| `HTTPSRedirect()` | Any non-`https` request → `https://<host><uri>` |
-| `HTTPSWWWRedirect()` | Forces `https://www.<host><uri>` |
-| `HTTPSNonWWWRedirect()` | Forces `https://<host><uri>` without `www.` |
-| `WWWRedirect()` | Adds `www.` on the current scheme |
-| `NonWWWRedirect()` | Removes `www.` on the current scheme |
+| `middleware.HTTPSRedirect()` | Any non-`https` request → `https://<host><uri>` |
+| `middleware.HTTPSWWWRedirect()` | Forces `https://www.<host><uri>` |
+| `middleware.HTTPSNonWWWRedirect()` | Forces `https://<host><uri>` without `www.` |
+| `middleware.WWWRedirect()` | Adds `www.` on the current scheme |
+| `middleware.NonWWWRedirect()` | Removes `www.` on the current scheme |
 
 Each has a `WithConfig` variant (`HTTPSRedirectWithConfig`, etc.) accepting
 `middleware.RedirectConfig`. `ws` and `wss` schemes map to `http`/`https` when
@@ -66,10 +67,13 @@ e.Pre(middleware.HTTPSRedirectWithConfig(middleware.RedirectConfig{
 
 ## Trusted scheme configuration
 
-- `Context.Scheme()` defaults to `ExtractSchemeFromHeaders()`, trusting
-  forwarded scheme headers only from loopback, link-local, private, or
-  Unix-socket peers. Public proxies/CDNs (Cloudflare, CloudFront, Azure Front
-  Door, GCP external LB/GKE Ingress, `100.64.0.0/10`) require parsed CIDRs:
+`Context.Scheme()` defaults to `ExtractSchemeFromHeaders()`, trusting forwarded
+scheme headers only from loopback, link-local, private, or Unix-socket peers.
+Public proxies/CDNs need parsed CIDRs, and the outermost proxy must overwrite
+`X-Forwarded-Proto`. An untrusted proxy makes `Context.Scheme()` return `http`,
+causing `HTTPSRedirect` loops and missing HSTS/secure cookies. Configure
+extractors, proxy ranges, edge header overwrite, and `httptest` `RemoteAddr`
+details in `operations.md`; redirect code only needs:
 
 ```go
 // Partial: e is the router and proxyNet is the parsed proxy/load-balancer CIDR.
@@ -77,21 +81,16 @@ e.SchemeExtractor = echo.ExtractSchemeFromHeaders(echo.TrustIPRange(proxyNet))
 e.Pre(middleware.HTTPSRedirect())
 ```
 
-- The outermost proxy must overwrite client-supplied `X-Forwarded-Proto` (nginx:
-  `proxy_set_header X-Forwarded-Proto $scheme;`); never trust client-supplied
-  values or use `LegacySchemeExtractor()` in production.
-- If the proxy's address is not trusted, `Context.Scheme()` returns `http`,
-  causing `HTTPSRedirect` loops; HSTS/secure cookies fail for the same reason.
-  Trust only your deployment's proxy ranges.
-- `httptest.NewRequest` uses untrusted `RemoteAddr` (`192.0.2.1:1234`); tests
-  exercising forwarded scheme must set a trusted private address such as
-  `req.RemoteAddr = "10.0.0.1:1234"` or configure `TrustIPRange`.
+- Trust only your deployment's proxy ranges; never use `LegacySchemeExtractor()`
+  in production. `httptest.NewRequest` uses an untrusted `RemoteAddr`; set a
+  trusted private address for scheme tests (`testing.md`).
 
 ## Security and testing
 
 - Host validation (v5.4.5): empty host, host starting with `:` or `.`, host
   containing `%`, or a host that becomes empty after stripping `www.` returns
-  `400 Bad Request` instead of redirecting.
+  `400 Bad Request` instead of redirecting. This is the complete middleware
+  check; net/http still validates request authority syntax.
 - `RedirectConfig.Code` should match cache semantics (301/308 permanent vs
   302/307 temporary); don't use redirects for state-changing POST bodies.
 - Test status and `Location` for HTTP→HTTPS, www/non-www branches, query/escaped
@@ -104,7 +103,23 @@ e.Pre(middleware.HTTPSRedirect())
 - Add HSTS at the TLS/security layer (`middleware.Secure`) after scheme trust is
   correct; do not rely on redirects alone.
 
+## Related references
+
+- Read `auto-tls.md` for ACME/HTTP-01 and port 80 handling.
+- Read `operations.md` for scheme/IP trust and deployment details.
+
 ## Bad to good
+
+```go
+// Bad: post-routing redirect with no trusted proxy scheme configured.
+e.Use(middleware.HTTPSRedirect())
+```
+
+```go
+// Good: pre-routing redirect and an explicit trusted proxy scheme extractor.
+e.SchemeExtractor = echo.ExtractSchemeFromHeaders(echo.TrustIPRange(proxyNet))
+e.Pre(middleware.HTTPSRedirect())
+```
 
 | Do not write | Write |
 | --- | --- |

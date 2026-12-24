@@ -33,7 +33,7 @@ skill as code you are about to run:
 
 In scope: skill instructions that could cause secret exposure, destructive
 commands, unsafe generated code, dependency confusion, or an authorization
-bypass; and repository scripts that run in CI.
+bypass; and repository tooling or automation that runs scripts locally or in CI.
 
 Out of scope: vulnerabilities in the coding agent, the `skills` CLI, or a
 third-party package the skills recommend. Report those to the owning project.

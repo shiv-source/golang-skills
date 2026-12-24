@@ -4,7 +4,7 @@
 
 Writing or reviewing Echo tests: `httptest`/`ServeHTTP` route tests,
 `echotest` handler helpers, table tests, middleware/security/proxy/stream
-tests, lifecycle/shutdown tests, fakes/DI, or race/verification checks.
+tests, lifecycle/shutdown, fakes/DI, or race checks.
 
 **Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0 on 2026-12-25;
 module declares `go 1.25.0`).
@@ -18,7 +18,7 @@ module declares `go 1.25.0`).
   routing/global/group middleware; use `ServeHTTP` for auth/CORS/order/404.
 - Assert public behavior: status, headers (including `Allow`, CORS, request ID),
   and decoded body; include negative/security cases, not just happy paths.
-- Test cancellation/timeouts through context propagation; test lifecycle with a
+- Test cancellation/timeouts through context propagation; lifecycle tests use a
   listener channel (`127.0.0.1:0`) and cancellation, never `time.Sleep`.
 - Run `go vet`, `go test`, and `go test -race` for concurrency; report results.
 
@@ -26,7 +26,7 @@ module declares `go 1.25.0`).
 
 ```go
 // Partial: newTestServer builds a fresh router.
-func TestCreateResourceRejectsBadJSON(t *testing.T) {
+func TestCreateResource_RejectsBadJSON(t *testing.T) {
 	e := newTestServer(t) // fresh constructor with fake service/logger
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/resources",
 		strings.NewReader(`{"name":`))
@@ -44,15 +44,15 @@ func TestCreateResourceRejectsBadJSON(t *testing.T) {
 - `e.ServeHTTP` runs the same routing, middleware, binding, and error handler
   without opening a socket. Use it for 404/405 + `Allow`, CORS, CSRF, rate
   limits, auth, proxy trust, and static guards.
-- Decode JSON with `json.NewDecoder(rec.Body).Decode(&got)` and assert fields;
-  assert `Content-Type`, cache/security headers, and `Allow`. For handler tests
-  use `e.NewContext(req, rec)` or `echotest`; assert returned error and response.
+- Decode JSON with `json.NewDecoder(rec.Body).Decode(&got)` and assert fields,
+  `Content-Type`, cache/security headers, and `Allow`. For handler tests use
+  `e.NewContext(req, rec)` or `echotest`; assert error and response.
 
 ## echotest helpers
 
 ```go
 // Partial: app handler/fakes/validatorAdapter; echotest starts a bare echo.New.
-func TestCreateResourceHandler(t *testing.T) {
+func TestCreateResource_Handler(t *testing.T) {
 	c, rec := echotest.ContextConfig{
 		Headers: map[string][]string{
 			echo.HeaderContentType: {echo.MIMEApplicationJSON},
@@ -82,7 +82,7 @@ func TestCreateResourceHandler(t *testing.T) {
 
 ```go
 // Partial: newTestServer is an app test helper.
-func TestPathParamValidation(t *testing.T) {
+func TestPathParam_InvalidID(t *testing.T) {
 	tests := []struct {
 		name   string
 		path   string
@@ -94,9 +94,8 @@ func TestPathParamValidation(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			e := newTestServer(t)
-			req := httptest.NewRequest(http.MethodGet, tc.path, nil)
 			rec := httptest.NewRecorder()
-			e.ServeHTTP(rec, req)
+			e.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, tc.path, nil))
 			if rec.Code != tc.status {
 				t.Fatalf("status = %d, want %d", rec.Code, tc.status)
 			}
@@ -115,26 +114,27 @@ func TestPathParamValidation(t *testing.T) {
 ## Security and middleware tests
 
 - **Order:** append markers/headers in middleware; assert order and that an
-  inner handler never runs when auth/rate limit rejects.
-- **CORS:** allowed preflight returns CORS headers and 204/200; disallowed
-  origin gets no allow header; wildcard+credentials rejected by `ToMiddleware`
-  error/constructor panic.
-- **CSRF:** test `Sec-Fetch-Site` same-origin/cross-site, missing header/token
-  lookup, cookie flags, and custom `ErrorHandler` nil -> empty 200.
-- **Rate limit:** inject a small store/clock or assert 429 + identity; configure
-  `IPExtractor` and verify spoofed `X-Forwarded-For` does not change buckets.
-- **Proxy/scheme:** `httptest.NewRequest` sets untrusted `RemoteAddr`; set
-  `req.RemoteAddr = "10.0.0.1:1234"` or configure `TrustIPRange` and assert
-  `/`/`X-Forwarded-Proto` behavior; add a direct/untrusted test that headers are
-  ignored. Use `LegacySchemeExtractor()` only to pin legacy behavior.
+  inner handler never runs when auth/rate limit rejects (`middleware.md`).
+- **CORS/CSRF:** test allowed/disallowed origins, preflight 204 + `Vary: Origin`,
+  `Sec-Fetch-Site` same-origin/cross-site, token fallback, cookie flags, and
+  custom CSRF `ErrorHandler`. Default nil handler returns 403; a custom handler
+  returning nil without writing yields empty 200.
+- **Rate limit/proxy:** inject a small store/clock or assert 429 + identity;
+  configure `IPExtractor`; spoofed `X-Forwarded-For` must not change buckets.
+  `httptest.NewRequest` sets untrusted `RemoteAddr`; set a private address or
+  `TrustIPRange` and add an untrusted-peer test (`operations.md`).
 - **Static/path safety:** assert encoded separators/dot segments do not reach
-  guarded files; test `middleware.Static` versus guarded `Echo.Static` boundary.
+  guarded files; test `middleware.Static` versus guarded `Echo.Static` boundary
+  (`routing.md`).
+- **Streaming:** test `Context.Stream` read errors before the first chunk reach
+  `HTTPErrorHandler` and verify first-write status/flush timing
+  (`responses-and-errors.md`).
 
 ## Lifecycle and shutdown tests
 
 ```go
-// Partial: newTestServer builds a fresh router.
-func TestStartAndGracefulShutdown(t *testing.T) {
+// Partial: newTestServer builds a fresh router with /healthz.
+func TestStart_GracefulShutdown(t *testing.T) {
 	e := newTestServer(t)
 	ctx, cancel := context.WithCancel(t.Context())
 	t.Cleanup(cancel)
@@ -181,9 +181,8 @@ func TestStartAndGracefulShutdown(t *testing.T) {
 }
 ```
 
-- Use a client timeout, close bodies, and bound startup/shutdown waits with
-  channels/timeouts; never sleep. Use `OnShutdownError` for drain failures and
-  test cancellation/499/504 where documented.
+- Use a client timeout, close bodies, and bound startup/shutdown waits; never
+  sleep. Use `OnShutdownError` for drain failures and test cancellation/499/504.
 
 ## Verification commands and traps
 
@@ -195,36 +194,57 @@ go test ./...
 go test -race ./...
 ```
 
-- A recorder may retain a HEAD body even though production `net/http` drops it;
-  assert the handler writes no body for HEAD/204/304.
-- `echotest` bypassing middleware is the most common false confidence: use
-  `ServeHTTP` when auth/CORS/order matters.
-- `httptest.NewRequest`'s default `RemoteAddr` is untrusted; set a private
-  address for forwarded scheme tests. Never call `t.Fatal` in a goroutine; send
-  errors on channels. Run `-race` for lifecycle/concurrency tests.
+- A recorder may retain a HEAD body; assert the handler writes no body for
+  HEAD/204/304.
+- `echotest` bypassing middleware is a common false confidence: use `ServeHTTP`
+  for auth/CORS/order.
+- `httptest.NewRequest`'s `RemoteAddr` is untrusted. Never call `t.Fatal` in a
+  goroutine; send errors on channels. Run `-race` for concurrency.
+
+## Related references
+
+- Read `middleware.md` for middleware/security behavior.
+- Read `operations.md` for lifecycle, shutdown, and proxy behavior.
 
 ## Bad to good
 
-| Do not write | Write |
-| --- | --- |
-| One shared package-level router mutated by tests | Fresh constructor per test |
-| Only `echotest` handler test for auth/CORS changes | `ServeHTTP` full-stack test |
-| Assert only status, not body/headers | Assert status, headers (`Allow`, CORS), decoded body |
-| `time.Sleep` waiting for server start | `ListenerAddrFunc` channel + client timeout |
-| Test forwarded headers with default `RemoteAddr` | Trusted private peer or explicit extractor test |
-| Skip race tests around server shutdown/goroutines | `go test -race ./...` and channel-based lifecycle test |
+```go
+// Bad: shared global router; only a handler test for auth middleware.
+var router = echo.New()
+
+func TestPrivate_HandlerOnly(t *testing.T) {
+	router.GET("/private", listPrivate)
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/private", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatal("expected 200")
+	}
+}
+```
+
+```go
+// Good: fresh constructor per test, full stack, negative path asserted.
+func TestPrivate_RequiresAuth(t *testing.T) {
+	e := newTestServer(t)
+	req := httptest.NewRequest(http.MethodGet, "/private", nil)
+	rec := httptest.NewRecorder()
+	e.ServeHTTP(rec, req)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("status = %d, want 401", rec.Code)
+	}
+}
+```
 
 ## Checklist
 
 - [ ] Fresh app/handler per test; small fakes satisfy interfaces.
-- [ ] Route tests use `ServeHTTP`; handler helpers use `echotest` appropriately.
-- [ ] 400/413/415, validation contract, 404/405/Allow, HEAD/204/304, and
-      central error envelope tested.
-- [ ] Middleware order, CORS/CSRF branches, rate identity, trusted proxy/scheme,
-      and static safety tested.
-- [ ] Lifecycle/shutdown test uses listener channel + cancellation, no sleeps.
-- [ ] `gofmt`, `go vet`, `go build`, `go test`, `go test -race` observed and
-      reported.
+- [ ] Route tests use `ServeHTTP`; handler tests use `echotest` appropriately.
+- [ ] 400/413/415, validation, 404/405/Allow, HEAD/204/304, and central errors
+      tested.
+- [ ] Middleware order, CORS/CSRF, rate identity, trusted proxy/scheme, and
+      static safety tested.
+- [ ] Lifecycle test uses listener channel + cancellation, no sleeps.
+- [ ] `gofmt`, `go vet`, `go build`, `go test`, `go test -race` reported.
 
 ## Sources
 

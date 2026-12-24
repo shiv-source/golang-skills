@@ -38,18 +38,26 @@ m := &autocert.Manager{
 	HostPolicy: autocert.HostWhitelist("example.com", "www.example.com"),
 	Cache:      autocert.DirCache("/var/cache/acme"),
 }
+tlsConfig := m.TLSConfig() // GetCertificate + NextProtos (h2, http/1.1, ACME ALPN)
+tlsConfig.MinVersion = tls.VersionTLS12
 cfg := echo.StartConfig{
 	Address:   ":443",
-	TLSConfig: m.TLSConfig(),
+	TLSConfig: tlsConfig,
 }
 err := cfg.Start(ctx, e)
 ```
 
-- `Address: ":443"` (or the edge's configured port) serves HTTPS with
-  certificates provided by `autocert`. Use a persistent `DirCache`/custom cache
-  so restarts do not re-request certificates.
+- `m.TLSConfig()` does not set `MinVersion`; set it explicitly (TLS 1.2 floor
+  or 1.3 where clients allow). `Address: ":443"` (or the edge's configured
+  port) serves HTTPS with certificates provided by `autocert`. Use a persistent
+  `DirCache`/custom cache so restarts do not re-request certificates.
 - `HostWhitelist` restricts issuance to expected hostnames; dynamic multi-tenant
   deployments need a deliberate host policy rather than an open manager.
+- `m.TLSConfig()` enables TLS-ALPN-01. For HTTP-01, serve `m.HTTPHandler(fallback)`
+  on port 80: it answers `/.well-known/acme-challenge/` and delegates other
+  paths to `fallback`. A nil fallback makes autocert redirect GET/HEAD to HTTPS
+  and return 400 for other methods; pass a fallback that redirects non-challenge
+  traffic if requests can arrive on port 80.
 - `HTTPSRedirect` (and an HTTP listener on port 80 if needed) should canonicalize
   traffic. `Context.Scheme()` behind a proxy/CDN needs explicit
   `TrustIPRange`/`SchemeExtractor` setup (see `redirect.md` and
@@ -63,7 +71,7 @@ err := cfg.Start(ctx, e)
 
 ```go
 // Partial: e is the router; replace example.com and cache path.
-auto := &autocert.Manager{
+manager := &autocert.Manager{
 	Prompt:     autocert.AcceptTOS,
 	HostPolicy: autocert.HostWhitelist("example.com"),
 	Cache:      autocert.DirCache("/var/cache/acme"),
@@ -72,16 +80,20 @@ s := &http.Server{
 	Addr:    ":443",
 	Handler: e,
 	TLSConfig: &tls.Config{
-		GetCertificate: auto.GetCertificate,
+		GetCertificate: manager.GetCertificate,
 		NextProtos:     []string{acme.ALPNProto},
+		MinVersion:     tls.VersionTLS12,
 	},
-	// ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, ...
+	ReadHeaderTimeout: 5 * time.Second,
+	ReadTimeout:       30 * time.Second,
+	IdleTimeout:       60 * time.Second,
 }
 err := s.ListenAndServeTLS("", "")
 ```
 
 - Use a custom server when you need full timeout/HTTP2/connection control.
-  `ListenAndServeTLS("", "")` uses certificates from `TLSConfig.GetCertificate`.
+  `ListenAndServeTLS("", "")` uses certificates from `TLSConfig.GetCertificate`;
+  set explicit timeouts and a TLS `MinVersion`.
 - `http.ErrServerClosed` is normal on graceful shutdown; use `s.Shutdown(ctx)`
   with a timeout from the signal context. Echo's `StartConfig` handles this for
   the managed path with `GracefulTimeout`.
@@ -90,51 +102,77 @@ err := s.ListenAndServeTLS("", "")
 
 ## Static TLS vs Auto TLS
 
-- `StartConfig.StartTLS(ctx, e, "cert.pem", "key.pem")` loads static certificate
-  files/content; a nil `TLSConfig` becomes TLS 1.2 with HTTP/2
-  (`NextProtos: []string{"h2"}`). A supplied config keeps its `MinVersion` and
-  is cloned in v5.5.0 with a fresh `Certificates` slice.
-- Setups relying on `StartTLS` mutating a shared caller `TLSConfig` break in
-  v5.5.0 (`tls: unrecognized name` handshakes for `tls.NewListener` or
-  `GetConfigForClient` clones); set `Certificates` on that config yourself.
-- Autocert path uses `Start` with `m.TLSConfig()` (which supplies
-  `GetCertificate`/ALPN) or the custom server; don't combine `StartTLS`'s
-  static certificate loading with an autocert config expecting mutation.
-- HTTP/2 is negotiated automatically over TLS with Go's server; verify with a
-  TLS deployment rather than assuming h2c/plaintext HTTP/2.
-- For edge TLS termination (load balancer handles certificates), do not run
-  autocert in the app; use `Start` behind the proxy with correct
-  `SchemeExtractor`/`IPExtractor` trust.
+- `StartConfig.StartTLS(ctx, e, "cert.pem", "key.pem")` is for static
+  certificate files/content, not the autocert path. The managed autocert path is
+  `StartConfig{TLSConfig: m.TLSConfig()}.Start(ctx, e)`.
+- Static `StartTLS` uses TLS 1.2 + h2 only when `TLSConfig` is nil; a non-nil
+  `TLSConfig` keeps its `MinVersion` and is cloned in v5.5.0 with a fresh
+  `Certificates` slice. Custom listeners are not wrapped by Echo; full server
+  TLS semantics are in `operations.md`.
+- Do not mix static certificate loading with autocert's `GetCertificate`/ALPN
+  config, and do not rely on `StartTLS` mutating a shared caller `TLSConfig`.
+- HTTP/2 is negotiated over TLS when `NextProtos` includes `h2` (as
+  `m.TLSConfig()` does); verify with a TLS deployment, not h2c/plaintext. For edge TLS
+  termination, do not run autocert in the app; use `Start` behind the proxy with
+  correct `SchemeExtractor`/`IPExtractor` trust.
 
 ## Operations and testing
 
-- Use a signal-aware context (`signal.NotifyContext`) and a drain timeout
-  shorter than orchestrator termination grace; log `Start`/`ListenAndServeTLS`
-  errors once.
-- Test certificate issuance logic without hitting Let's Encrypt: verify
-  `m.TLSConfig()` is non-nil and compile the custom server shape with
-  `GetCertificate`/`acme.ALPNProto`; in integration/staging test TLS handshake
-  and HTTP→HTTPS redirect with trusted proxy headers.
-- Check host policy rejects unknown hosts and cache directory is writable before
-  deployment. Never disable TLS verification or log certificate contents.
-- Configure `middleware.Secure` HSTS only when scheme trust is correct;
-  `HTTPSRedirect`/HSTS depend on `Context.Scheme()` (`redirect.md`).
+- Use a signal-aware context and `GracefulTimeout`/`OnShutdownError` per
+  `operations.md`; log startup/shutdown errors once and never commit or log
+  private keys/certificates.
+- Test issuance logic without Let's Encrypt: assert `m.TLSConfig()` has
+  `GetCertificate` and `acme.ALPNProto`, set and assert `MinVersion`, compile the
+  custom server shape, and check host policy rejects unknown hosts and cache
+  directory is writable.
+- In staging, test the TLS handshake and HTTP→HTTPS redirect with trusted proxy
+  headers; never disable TLS verification.
+- `middleware.Secure` HSTS and `HTTPSRedirect`/secure cookies depend on
+  `Context.Scheme()` (`redirect.md`).
+
+## Related references
+
+- Read `redirect.md` for HTTP→HTTPS and ACME HTTP-01 exclusions.
+- Read `operations.md` for `StartConfig`, static TLS, timeouts, and shutdown.
 
 ## Bad to good
 
+```go
+// Bad: open manager, no cache or MinVersion, and no server timeouts.
+m := &autocert.Manager{Prompt: autocert.AcceptTOS}
+s := &http.Server{Addr: ":443", Handler: e, TLSConfig: m.TLSConfig()}
+```
+
+```go
+// Good: host allowlist, persistent cache, explicit TLS floor and timeouts.
+m := &autocert.Manager{
+	Prompt:     autocert.AcceptTOS,
+	HostPolicy: autocert.HostWhitelist("example.com"),
+	Cache:      autocert.DirCache("/var/cache/acme"),
+}
+tlsConfig := m.TLSConfig()
+tlsConfig.MinVersion = tls.VersionTLS12
+s := &http.Server{
+	Addr: ":443", Handler: e, TLSConfig: tlsConfig,
+	ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second,
+	IdleTimeout: 60 * time.Second,
+}
+```
+
 | Do not write | Write |
 | --- | --- |
-| Removed v4 auto-TLS start API or per-request cert loading | `StartConfig{TLSConfig: autocert.Manager.TLSConfig()}` |
+| Removed v4 auto-TLS start API or per-request cert loading | `tlsConfig := m.TLSConfig(); tlsConfig.MinVersion = tls.VersionTLS12` then `StartConfig{TLSConfig: tlsConfig}` |
 | Autocert with no host policy/cache | `HostWhitelist` + persistent cache + TOS prompt |
 | `GetCertificate` without `acme.ALPNProto` | `NextProtos: []string{acme.ALPNProto}` |
 | Sharing mutable `TLSConfig` expecting `StartTLS` mutation | Set certificates explicitly; v5.5.0 clones config |
-| `TLSConfig: &tls.Config{}` | Set `MinVersion` explicitly |
+| `TLSConfig` without `MinVersion` | Set `MinVersion` explicitly after `m.TLSConfig()` |
 | Plaintext HTTP without redirect/trust plan | `HTTPSRedirect` + trusted proxy scheme config |
 
 ## Checklist
 
 - [ ] Autocert manager has TOS prompt, host allowlist, and persistent cache.
-- [ ] Managed path uses `StartConfig{TLSConfig: m.TLSConfig()}.Start(ctx, e)`.
+- [ ] Managed path uses `StartConfig{TLSConfig: m.TLSConfig()}.Start(ctx, e)`
+      with explicit `MinVersion`.
 - [ ] Custom server wires `GetCertificate` + `acme.ALPNProto`, timeouts, and
       `http.ErrServerClosed`/`Shutdown` handling.
 - [ ] TLS `MinVersion` explicit; no private keys committed or logged.

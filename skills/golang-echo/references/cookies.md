@@ -78,8 +78,9 @@ func readSessionCookie(c *echo.Context) error {
 
 - `c.Cookie(name)` parses one request cookie and returns `http.ErrNoCookie` when
   it is absent. Map that to the route's expected outcome.
-- `c.Cookies()` returns all request cookies (name/value/attributes). Use it
-  only for explicit bounded processing; never log the slice or echo raw values.
+- `c.Cookies()` returns all request cookies (request cookies contain name/value
+  pairs, not response attributes). Use it only for explicit bounded processing;
+  never log the slice or echo raw values.
 - Validate cookie values as untrusted input: verify signatures, look up
   server-side session IDs, reject unknown/expired IDs, and bound lengths.
 - Do not expose cookie parsing internals in client error messages. A missing or
@@ -106,9 +107,9 @@ func clearSessionCookie(c *echo.Context) {
 - Deletion requires matching `Path`/`Domain` attributes; otherwise browsers
   retain the original cookie.
 - Test creation by asserting `Set-Cookie` attributes (`Secure`, `HttpOnly`,
-  `SameSite`, `Path`, `MaxAge`/`Expires`), then read it back with `c.Cookie` or
-  `c.Cookies`. Test missing cookies (`http.ErrNoCookie`), invalid values, and
-  expired/deleted cookies.
+  `SameSite`, `Path`, `MaxAge`/`Expires`), then send the cookie on a subsequent
+  request and read it with `c.Cookie`/`c.Cookies`. Test missing cookies
+  (`http.ErrNoCookie`), invalid values, and expired/deleted cookies.
 - In tests, use `httptest.NewRequest` with a `Cookie` header or
   `req.AddCookie(&http.Cookie{...})`; assert `rec.Result().Cookies()` rather
   than parsing raw headers manually.
@@ -116,7 +117,33 @@ func clearSessionCookie(c *echo.Context) {
   with the configured flags and that the token lookup source matches the
   client. Never log CSRF tokens.
 
+## Related references
+
+- Read `templates.md` for rendering CSRF tokens in forms.
+- Read `middleware.md` for CSRF cookie flags and `SameSite` behavior.
+
 ## Bad to good
+
+```go
+// Bad: client-controlled value and insecure/default cookie attributes.
+func setSessionCookieFromQuery(c *echo.Context) error {
+	c.SetCookie(&http.Cookie{
+		Name: "session_id", Value: c.QueryParam("id"), Path: "/", MaxAge: 86400,
+	})
+	return c.NoContent(http.StatusOK)
+}
+```
+
+```go
+// Good: server-issued opaque ID with explicit, safe attributes.
+func setSessionCookie(c *echo.Context, id string) error {
+	c.SetCookie(&http.Cookie{
+		Name: "session_id", Value: id, Path: "/", MaxAge: 3600,
+		Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode,
+	})
+	return c.NoContent(http.StatusNoContent)
+}
+```
 
 | Do not write | Write |
 | --- | --- |

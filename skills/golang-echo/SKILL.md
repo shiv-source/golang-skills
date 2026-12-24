@@ -34,9 +34,9 @@ description: Use when building, modifying, or reviewing an Echo v5 web service o
 | Binding, DTOs, validation, generic/fluent/custom binders, limits, uploads | `requests.md` |
 | Responses, HEAD/no-body, hooks, streaming/JSONP, HTTPError, central handler, Problem Details, cancellation | `responses-and-errors.md` |
 | JSON response envelope (`data`/`meta`/`error`), page/offset pagination | `response-envelope.md` |
-| Middleware order, Recover, RequestID/Logger, CORS, CSRF, Secure, rate limits, BodyLimit/proxy/static, auth | `middleware.md` |
 | Templates (`Renderer`, `c.Render`, escaping) | `templates.md` |
 | Cookies (`SetCookie`/`Cookie`/`Cookies`, flags) | `cookies.md` |
+| Middleware order, Recover, RequestID/Logger, CORS, CSRF, Secure, rate limits, BodyLimit/proxy/static, auth | `middleware.md` |
 | Redirect middleware (HTTPS/www redirects) | `redirect.md` |
 | Auto TLS (`autocert`, TLSConfig) | `auto-tls.md` |
 | Gzip/Decompress (config, Vary) | `gzip.md` |
@@ -59,12 +59,13 @@ Load one primary reference; add a second only for a named boundary. The
   entities (mass assignment).
 - A handler is `func(c *echo.Context) error`; return errors, write no second
   error response, and never retain a pooled `*echo.Context` in a goroutine or
-  struct: copy values and pass `c.Request().Context()`.
+  struct. In-request goroutines get copied values + `c.Request().Context()`;
+  detached work uses `context.WithoutCancel` + its own bounded timeout.
 - Configure routes/middleware before serving; never mutate `Echo` after start.
   `echo.New()` sets `AllowOverwritingRoute: true`; use `NewWithConfig` with an
   explicit router when duplicates must fail.
-- One central `HTTPErrorHandler` maps errors to one envelope
-  (`response-envelope.md`); status comes from `echo.StatusCode`/`HTTPStatusCoder`
+- One central `HTTPErrorHandler` owns one error contract (JSON envelope or
+  Problem Details); status comes from `echo.StatusCode`/`HTTPStatusCoder`
   (404/405 are sentinels, not `*HTTPError`). Write once, check `Committed` via
   `echo.UnwrapResponse`, clear stale representation headers in custom handlers.
 
@@ -82,28 +83,27 @@ Load one primary reference; add a second only for a named boundary. The
 - Static files behind guards use `Echo.Static`/`Group.Static`, never
   `middleware.Static` with `Use`/`Group.Use`. `AutoHandleHEAD` runs GET handlers
   in full for HEAD; enable only for safe, cheap GETs or use explicit HEAD routes.
-- Default middleware order: `Recover` first; `RequestID`; `RequestLogger`;
-  `Secure`; `CORS`; rate/body limits; auth on protected groups; `Gzip` inner.
-  Cheap rejects precede expensive auth.
-- `CORS` uses explicit origins and `Use`, never `Pre`; never wildcard origins
-  with credentials. Configure CSRF cookie flags/`Sec-Fetch-Site`; `Secure`
-  needs explicit HSTS/CSP. Rate-limit identity follows trusted proxy config;
-  shared store across instances. Log allowlisted fields only; never
-  credentials, cookies, tokens, queries, or bodies.
-- Echo core has no JWT middleware. Use `echo-jwt/v5` or owned middleware;
-  verify signature/algorithm allowlist/issuer/audience/expiry, never accept
-  `none`, and load keys from secrets.
+- Order: `Recover`, `RequestID`, `RequestLogger`, `Secure`, `CORS`, cheap
+  limits, auth on protected groups, `Gzip` inner; cheap rejects precede auth.
+- `CORS` uses explicit origins and `Use`, never `Pre` or wildcard+credentials.
+  Configure CSRF cookie flags/`Sec-Fetch-Site`; `Secure` needs explicit HSTS/CSP.
+  Rate-limit identity follows trusted proxy config and a shared store. Log
+  allowlisted fields only; never credentials, cookies, tokens, queries, or
+  bodies.
+- Echo core has no JWT middleware. Use `echo-jwt/v5` or strict owned middleware:
+  signature/algorithm allowlist/issuer/audience/expiry, never `none`, keys from
+  secrets.
 
 ### Operations and trust
 
 - Serve with `StartConfig.Start(ctx, e)` and a `signal.NotifyContext`; set
   server timeouts in `BeforeServeFunc` and a `GracefulTimeout` shorter than
   orchestrator termination grace. Report drain failures with `OnShutdownError`.
-- `RealIP` defaults to the direct peer; forwarded IP and scheme headers are
-  separate opt-in extractors. Trust only configured proxy CIDRs via
-  `TrustIPRange`; public/cloud/CDN proxies need explicit ranges. Never use
-  legacy extractors in production; the edge must overwrite forwarded headers.
-- `StartTLS` uses a TLS 1.2 floor only when `TLSConfig` is nil; supplied configs
+- `RealIP` defaults to the direct peer; forwarded IP needs an opt-in extractor,
+  while `Context.Scheme()` defaults to forwarded headers from trusted
+  loopback/link-local/private/Unix peers. Add `TrustIPRange` for public
+  proxy/CDN CIDRs; never use legacy extractors; the edge overwrites headers.
+- `StartTLS` sets a TLS 1.2 floor only when `TLSConfig` is nil; supplied configs
   set `MinVersion`. Since v5.5.0 it clones a non-nil config before adding the
   certificate; custom listeners are not wrapped by Echo.
 

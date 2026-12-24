@@ -19,7 +19,7 @@ depends_on:
 - **Owner:** repo maintainer
 - **Reviewers:** design discussion, repository gate, and agent evaluation
 - **Approved:** 2026-12-24
-- **Last verified:** 2026-12-25 (`bash scripts/verify-skills.sh` passes; agent eval/compile results recorded below)
+- **Last verified:** 2026-12-25 (compile fixture and agent evaluation results recorded below; the former gate script was removed on 2026-12-25)
 
 ## Summary
 
@@ -56,7 +56,7 @@ depth.
    indirection without a lazy-loading benefit.
 3. **Flat references directly under `references/`.** Chosen: `SKILL.md` names
    every reference directly; an agent loads one topic; no router overhead;
-   existing gate already validates flat references.
+   existing reference contract already validated flat references.
 4. **Separate overlapping skills (`cobra-flags`, `cobra-viper`, `cobra-ux`).**
    Rejected: trigger ambiguity, duplicate baseline rules, and violation of
    standalone skill boundaries.
@@ -197,12 +197,12 @@ primary guidance.
   `golang-cobra`; Cmd-with-RunE-only prompts route to `golang-cobra`; Echo
   prompts route to `golang-echo`; ordinary Go prompts route to `golang`.
   Descriptions avoid workflow summaries and overlapping primary triggers.
-- `bash scripts/verify-skills.sh` observed after removing `go-baseline.md`:
+- Historical gate output after removing `go-baseline.md` (former gate script removed 2026-12-25):
   `tree pointers: ok`, `echo contract: ok (6 files)`, `echo v4 scan: ok`,
   `anchors ok: 46 links`, `links ok: 51 files`, all three `alone: links resolve`,
-  `verify: pass`. The gate asserts five flat Cobra references, no Cobra
+  `verify: pass`. The former gate asserted five flat Cobra references, no Cobra
   `go-baseline.md`, and that `SKILL.md` names the companion `golang` skill.
-- Repository docs (`README.md`, `AGENTS.md`) and gate structure checks reflect
+- Repository docs (`README.md`, `AGENTS.md`) and former gate structure checks reflected
   the flat layout and the `golang` companion dependency; no nested Cobra
   directory or index remains.
 - Representative Go snippets compile and pass in a temporary module with Go

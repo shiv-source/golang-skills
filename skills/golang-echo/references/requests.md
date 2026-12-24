@@ -11,18 +11,16 @@ module declares `go 1.25.0`).
 
 ## Hard rules
 
-- Bind once into a request DTO separate from domain/DB structs. Never bind a
-  business entity or map sensitive fields later; use an explicit mapping.
-- `c.Bind` order is path, query, then body; headers are never included. Use
-  single-source binders or `echo.BindHeaders` explicitly to isolate a source.
-- Return bind errors unchanged: they carry 400 (malformed/type), 413 (limit),
-  or 415 (media type). Do not flatten to 400 or decode twice.
-- Register one validator at startup; a missing validator is a 500. Map only
-  validation failures as validation errors; decide the API contract: 400 (Echo
-  examples) or 422 (semantic validation convention) and apply it consistently.
-- Put `middleware.BodyLimit` before binding, set `FormParseMaxMemory` for
-  multipart, bound per-file size, and stream uploads.
-- Pass `c.Request().Context()` to validators, services, and downstream calls.
+- Bind once into a request DTO separate from domain/DB structs; never bind a
+  business entity or map sensitive fields later.
+- `c.Bind` order is path, query, then body; headers only via `echo.BindHeaders`
+  or a single-source binder.
+- Return bind errors unchanged: 400 (malformed/type), 413 (limit), 415 (media
+  type); never flatten or decode twice.
+- Register one validator at startup; a missing validator is 500. Decide 400
+  (Echo examples) or 422 (semantic validation) for validation failures only.
+- Put `middleware.BodyLimit` before binding, set `FormParseMaxMemory`, bound
+  per-file size, and stream uploads. Pass `c.Request().Context()` downstream.
 
 ## Binding order and APIs
 
@@ -37,23 +35,21 @@ if err := c.Bind(&req); err != nil {
 }
 ```
 
-- Path uses `param`, query `query`, form `form`, header `header`; those sources
-  require explicit tags. JSON/XML honor `json`/`xml`
-  tags and fall back to exported field names.
+- Path uses `param`, query `query`, form `form`, header `header` (explicit tags
+  required); JSON/XML honor `json`/`xml` and fall back to exported field names.
 - Later sources overwrite earlier ones: a body field wins over a path or query
   field with the same destination. Do not reuse names across sources.
 - Headers are excluded from `c.Bind`. The single-source functions are
   `echo.BindPathValues`, `echo.BindQueryParams`, `echo.BindBody`, and
   `echo.BindHeaders`.
-- In Echo v5.5.0 `BindBody` matches media types case-insensitively (for
-  example `Application/JSON` binds as JSON instead of 415). Nil embedded scalar
-  pointers such as `*Identifier` with tags are allocated during binding; map
-  values support only `string`, `[]string`, or `any` and other map types return
-  a 400 bind error.
+- In Echo v5.5.0 `BindBody` matches media types case-insensitively; nil
+  embedded scalar pointers with tags are allocated during binding; map values
+  support only `string`, `[]string`, or `any` (other map types return 400).
 - Repeated query/param/form/header values bind to slice fields. A pointer DTO
   field (`*bool`, `*string`) distinguishes absent from zero.
-- `BindUnmarshaler.UnmarshalParam(string) error` customizes scalar binding;
-  Text/JSON unmarshalers are supported. A custom `Binder` implements
+- Struct fields honor `BindUnmarshaler.UnmarshalParam(string) error` and
+  `encoding.TextUnmarshaler`; generic `ParseValue`/`ValueBinder` also support
+  `json.Unmarshaler`. A custom `Binder` implements
   `Bind(c *echo.Context, target any) error`; set `e.Binder` once at startup.
 
 ## DTOs, JSON, and mass assignment
@@ -80,6 +76,18 @@ type createResourceRequest struct {
 ```go
 type validatorAdapter struct{ v *validator.Validate }
 
+func newValidator() *validator.Validate {
+	v := validator.New()
+	v.RegisterTagNameFunc(func(f reflect.StructField) string {
+		name, _, _ := strings.Cut(f.Tag.Get("json"), ",")
+		if name == "" || name == "-" {
+			return f.Name
+		}
+		return name
+	})
+	return v
+}
+
 func (a validatorAdapter) Validate(i any) error { return a.v.Struct(i) }
 
 func (a validatorAdapter) ValidateCtx(ctx context.Context, i any) error {
@@ -87,12 +95,12 @@ func (a validatorAdapter) ValidateCtx(ctx context.Context, i any) error {
 }
 ```
 
-- Register once: `e.Validator = validatorAdapter{v: validator.New()}`.
+- Register once: `e.Validator = validatorAdapter{v: newValidator()}`.
+  `newValidator` maps JSON tags so field errors use API names, not Go names.
   `c.ValidateCtx(&req)` uses the request context when the adapter implements
   `ValidateCtx(context.Context, any) error`; otherwise it calls `Validate`.
-- Document validation status: 400 is Echo's example default; 422 fits when the
-  contract distinguishes syntactic binding (400) from semantic validation. Map
-  field errors to a stable client-safe shape in one place.
+- Choose 400 (Echo examples) or 422 (semantic validation) per contract; map
+  field errors to a stable client-safe shape in one place (`response-envelope.md`).
 - Return non-validation errors unchanged; only validation errors map as
   validation failures. Missing validator is `echo.ErrValidatorNotRegistered`
   (500). Map validation once in the central `HTTPErrorHandler`:
@@ -108,8 +116,6 @@ if _, ok := errors.AsType[validator.ValidationErrors](err); ok {
 	err = echo.NewHTTPError(http.StatusUnprocessableEntity, "validation failed").Wrap(err)
 }
 ```
-
-Use 400 in that line when the contract uses 400.
 
 ## Generic and fluent binders
 
@@ -147,18 +153,16 @@ if err := echo.QueryParamsBinder(c).
 
 ## Limits and uploads
 
-- `middleware.BodyLimit(limitBytes)` rejects an oversized `Content-Length`
-  before reading and wraps the body so chunked/lying requests fail with 413
-  when crossed. It takes bytes in v5 and must run before binding; default JSON buffers
-  the body, so this is the memory guard.
+- `middleware.BodyLimit(limitBytes)` rejects oversized `Content-Length` early
+  and wraps reads so chunked/lying requests fail with 413 when crossed; it
+  takes bytes in v5 and must run before binding (default JSON buffers the body).
 - `FormParseMaxMemory` is the multipart memory allowance (default 32 MB;
-  `Config.FormParseMaxMemory` overrides when > 0).
-  Beyond it, net/http spills parts to temporary files; it is not a per-file cap.
+  `Config.FormParseMaxMemory` overrides when > 0); net/http spills parts beyond
+  it to temporary files, so it is not a per-file cap.
 - `c.MultipartForm()`/`FormValues()` pass the configured memory limit;
   `FormFile` uses net/http's default unless already parsed. Parse once and call
-  `r.MultipartForm.RemoveAll()` when tests parse directly (the server cleans up
-  after handlers). Check `FileHeader.Size` and stream with `fh.Open()`; never
-  `ReadAll` an upload:
+  `r.MultipartForm.RemoveAll()` in direct tests (the server cleans up after
+  handlers). Check `FileHeader.Size` and stream with `fh.Open()`, never `ReadAll`:
 
 ```go
 // Partial: c is the handler context and maxUploadBytes is a configured cap.
@@ -176,21 +180,43 @@ if err != nil {
 defer src.Close() // stream from src; do not ReadAll
 ```
 
-- Return 413 for per-file overage consistent with `BodyLimit`; validate content
-  type separately and never trust filenames for storage paths.
+- Return 413 for per-file overage; validate content type separately; never trust
+  filenames for storage paths.
+
+## Related references
+
+- Read `response-envelope.md` for the validation error shape.
+- Read `middleware.md` for `BodyLimit` ordering and request limits.
 
 ## Bad to good
 
-| Do not write | Write |
-| --- | --- |
-| `c.Bind(&domainModel)` into a DB/domain model | Request DTO + explicit field mapping |
-| `if err := c.Bind(&req); err != nil { return echo.ErrBadRequest }` | `return err` to preserve 400/413/415 |
-| `json.NewDecoder(r.Body).Decode(&req)` after `Bind` | One bind per request |
-| `c.QueryParam("id")` + manual `strconv` everywhere | Typed DTO or `echo.QueryParam[T]` |
-| `validator.New()` per request | One `e.Validator` registered at startup |
-| Mapping every validation error to 400 without a contract | Document 400 or 422; only validation failures use it |
-| `BodyLimit` after binding or unbounded uploads | `BodyLimit` before bind; memory + per-file caps; stream |
-| `ReadAll(fh)` / trusting the upload filename | Stream `fh.Open()`; generate safe storage names |
+```go
+// Bad (partial): binds a domain model and validates with a new validator.
+func (h *ResourceHandler) Create(c *echo.Context) error {
+	var model Resource
+	if err := c.Bind(&model); err != nil {
+		return echo.ErrBadRequest
+	}
+	if err := validator.New().Struct(model); err != nil {
+		return echo.ErrBadRequest
+	}
+	return h.svc.Save(c.Request().Context(), model)
+}
+```
+
+```go
+// Good (partial): bind a request DTO, validate via the registered validator.
+func (h *ResourceHandler) Create(c *echo.Context) error {
+	var req createResourceRequest
+	if err := c.Bind(&req); err != nil {
+		return err
+	}
+	if err := c.ValidateCtx(&req); err != nil {
+		return err
+	}
+	return h.createResource(c, req)
+}
+```
 
 ## Checklist
 

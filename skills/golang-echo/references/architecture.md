@@ -34,12 +34,11 @@ HTTP request
   -> handler: Bind DTO -> Validate -> call Service(ctx, input)
   -> service/use case -> repository/domain (no Echo imports)
   -> handler maps result to response DTO or returns a domain error
-  -> one HTTPErrorHandler maps errors to one response envelope
+  -> one HTTPErrorHandler maps errors to one response contract
 ```
 
-Use `main.go` at module root for one binary, `cmd/server/main.go` for several.
-Keep features under `internal/<feature>/` (handler, service, repository) or thin
-transport/service/store packages aligned with ownership.
+Use `main.go` for one binary and `cmd/server/main.go` for several; keep features
+under `internal/<feature>/` or aligned transport/service/store packages.
 
 ```text
 cmd/server/main.go             wiring, signal context, StartConfig
@@ -52,7 +51,7 @@ internal/platform/             DB, telemetry, logger setup
 ## Constructors and dependency injection
 
 ```go
-// Partial: domain types and dependencies are injected.
+// Partial: domain types/dependencies are app-owned; helpers are in response-envelope.md.
 type ResourceService interface {
 	Create(ctx context.Context, in CreateResourceInput) (Resource, error)
 }
@@ -63,8 +62,9 @@ type ResourceHandler struct {
 
 func NewServer(resources ResourceService, logger *slog.Logger, validator echo.Validator) *echo.Echo {
 	e := echo.NewWithConfig(echo.Config{
-		Logger:    logger,
-		Validator: validator,
+		Logger:           logger,
+		Validator:        validator,
+		HTTPErrorHandler: newErrorHandler(logger),
 		Router: echo.NewRouter(echo.RouterConfig{
 			AllowOverwritingRoute: false,
 		}),
@@ -83,13 +83,13 @@ func NewServer(resources ResourceService, logger *slog.Logger, validator echo.Va
 - Use `e.Group` for privilege/version boundaries (public, auth, admin); apply
   auth to the protected group, not globally with handler exclusions.
 - `main` builds dependencies, loads typed config, creates the router, runs
-  `StartConfig.Start(ctx, e)`, and handles errors.
+  `StartConfig.Start(ctx, e)`, and handles errors (`operations.md`).
 
 ## Handler and DTO boundary
 
 ```go
-// Partial: ResourceHandler, CreateResourceInput, and toResourceResponse are
-// application types; c is the request context.
+// Partial: ResourceHandler, CreateResourceInput, toResourceResponse, and
+// respondData are application/shared response types.
 type CreateResourceRequest struct {
 	Name string   `json:"name" validate:"required"`
 	Tags []string `json:"tags" validate:"required,min=1,dive,required"`
@@ -104,13 +104,12 @@ func (h *ResourceHandler) Create(c *echo.Context) error {
 		return err
 	}
 	resource, err := h.svc.Create(c.Request().Context(), CreateResourceInput{
-		Name: req.Name,
-		Tags: req.Tags,
+		Name: req.Name, Tags: req.Tags,
 	})
 	if err != nil {
 		return err
 	}
-	return c.JSON(http.StatusCreated, toResourceResponse(resource))
+	return respondData(c, http.StatusCreated, toResourceResponse(resource))
 }
 ```
 
@@ -118,8 +117,11 @@ func (h *ResourceHandler) Create(c *echo.Context) error {
   response in the handler. Register one validator at startup (`requests.md`).
 - Handlers may return `*echo.HTTPError` for transport-only failures; map
   application/domain errors in `HTTPErrorHandler` (`responses-and-errors.md`).
-- For background work copy values and the request context first; never capture
-  or access `c` after the handler returns.
+  Handlers use the shared success responder so success/error shapes match
+  (`response-envelope.md`); do not write JSON or error bodies ad hoc.
+- In-request goroutines may receive copied values + `c.Request().Context()` and
+  must stop on cancellation; detached work uses `context.WithoutCancel` plus its
+  own bounded timeout. Never retain or access a pooled `c` after return.
 
 ## Configuration, logging, and customization
 
@@ -136,40 +138,54 @@ func (h *ResourceHandler) Create(c *echo.Context) error {
 - Customization points are replaceable interfaces: a custom `Binder` for a
   vendor content type, a `Validator` adapter for `go-playground/validator`, a
   custom `Renderer` for templates, a `JSONSerializer` for strict JSON, and an
-  `HTTPErrorHandler` for the API error envelope. Keep them small and tested.
-- `OnAddRoute` runs for each registration; use it to validate route policy
-  (for example, reject unexpected methods or record route names) rather than
-  to mutate request state. It is not a middleware hook.
+  `HTTPErrorHandler` for the API error contract. Keep them small and tested.
+- `OnAddRoute` receives `Route` before insertion and can return an error to
+  reject policy (for example, require explicit HEAD routes or record names); it
+  is not a middleware hook.
+- Observability: structured `slog` fields, request ID/path/latency, bounded
+  metric labels, context-propagated traces, and separate liveness/readiness.
+  Never log bodies, tokens, cookies, or query strings (`golang` observability).
 
-## Design patterns and anti-patterns
+## Related references
 
-- **Ports at boundaries:** repository/cache/queue interfaces live where they
-  are consumed; concrete implementations live in platform packages. Wire them
-  in `main`/constructors, not global singletons.
-- **Context and transactions:** pass `context.Context` to
-  services/repositories; never store it in a struct or use
-  `context.Background()` for request work. Domain code does not know HTTP statuses.
-- **One error vocabulary:** define sentinel/typed domain errors and map them to
-  HTTP statuses/client-safe messages in one place; avoid scattering
-  `echo.NewHTTPError` through services.
-- **Small interfaces and observability:** keep handler dependencies small,
-  fakes trivial, attach a request ID, log structured fields once, and propagate
-  context downstream; never log bodies or tokens.
-- **Testing seam:** a fresh `NewServer(fakeService, logger)` plus `e.ServeHTTP`
-  exercises routing, middleware, binding, validation, and error mapping without
-  a network or global state.
+- Read `requests.md` for DTO binding, validation, and limits.
+- Read `response-envelope.md` for success/error shapes and responders.
 
 ## Bad to good
 
-| Do not write | Write |
-| --- | --- |
-| Package-level `var router = echo.New()` mutated by tests | `NewServer(deps)` returning a fresh router per test |
-| Handler opens SQL and shapes the response | Thin handler + service/repository with context |
-| `c.Bind(&domainModel)` then `db.Save` | Bind request DTO, map explicit input, save domain model |
-| Service returns `echo.NewHTTPError` everywhere | Domain errors mapped once at HTTP boundary |
-| Reading env vars or creating logger per request | Typed config + startup logger injected into constructors |
-| One giant handler/test that only tests happy path over TCP | Handler/service unit tests + `ServeHTTP`/`echotest` route tests |
-| Logging full request/body to debug | Request ID + allowlisted structured fields, 5xx cause logged once |
+```go
+// Bad: binds a domain model, mixes persistence in the handler, leaks errors.
+func (h *ResourceHandler) Create(c *echo.Context) error {
+	var model Resource
+	if err := c.Bind(&model); err != nil {
+		return c.JSON(http.StatusBadRequest, map[string]string{"error": err.Error()})
+	}
+	if err := h.store.Save(c.Request().Context(), model); err != nil {
+		return c.JSON(http.StatusInternalServerError, map[string]string{"error": err.Error()})
+	}
+	return c.JSON(http.StatusCreated, model)
+}
+```
+
+```go
+// Good: bind DTO, validate, call service, one shared responder.
+func (h *ResourceHandler) Create(c *echo.Context) error {
+	var req CreateResourceRequest
+	if err := c.Bind(&req); err != nil {
+		return err
+	}
+	if err := c.ValidateCtx(&req); err != nil {
+		return err
+	}
+	resource, err := h.svc.Create(c.Request().Context(), CreateResourceInput{
+		Name: req.Name, Tags: req.Tags,
+	})
+	if err != nil {
+		return err
+	}
+	return respondData(c, http.StatusCreated, toResourceResponse(resource))
+}
+```
 
 ## Checklist
 

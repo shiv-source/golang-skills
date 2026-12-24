@@ -82,7 +82,7 @@ type PageData struct {
 func renderPage(c *echo.Context) error {
 	data := PageData{
 		Title: "Example",
-		URL:   c.RouteInfo().Reverse("item", "42"),
+		URL:   c.RouteInfo().Reverse("42"),
 	}
 	return c.Render(http.StatusOK, "page.html", data)
 }
@@ -91,7 +91,8 @@ func renderPage(c *echo.Context) error {
 - `c.Render(code, name, data)` calls the registered renderer, buffers output,
   and writes it as `text/html` with `code`. A render failure returns the error
   before committing the response.
-- For links, use `c.RouteInfo().Reverse(...)` for the matched route or
+- For links, use `c.RouteInfo().Reverse(values...)` for the matched route
+  (positional path values only; e.g. `Reverse("42")`) or
   `Routes.Reverse(name, values...)` (which returns `(string, error)`) for named
   routes. Do not hardcode paths or rely on the old router-wide reverse helper
   that is not part of the v5 API; some docs text still names it.
@@ -117,7 +118,30 @@ func renderPage(c *echo.Context) error {
 - Test CSRF form rendering includes the configured token field when CSRF
   middleware is enabled.
 
+## Related references
+
+- Read `routing.md` for `RouteInfo`/`Routes.Reverse` and route names.
+- Read `middleware.md` for CSRF configuration and context keys.
+
 ## Bad to good
+
+```go
+// Bad: reparse per request, trust a user-provided template name/markup.
+func renderPage(c *echo.Context) error {
+	tmpl := template.Must(template.ParseFiles(c.QueryParam("template") + ".html"))
+	return c.Render(http.StatusOK, c.QueryParam("template"), map[string]any{
+		"Body": template.HTML(c.QueryParam("body")),
+	})
+}
+```
+
+```go
+// Good: precompiled html/template, fixed name, escaped data.
+func (h *PageHandler) Render(c *echo.Context) error {
+	data := PageData{Title: "Example", URL: c.RouteInfo().Reverse("42")}
+	return c.Render(http.StatusOK, "page.html", data)
+}
+```
 
 | Do not write | Write |
 | --- | --- |

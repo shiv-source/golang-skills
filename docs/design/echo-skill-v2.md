@@ -18,7 +18,7 @@ depends_on:
 # Echo skill v2: verified, flat, Echo-only v5.5.x guidance
 
 - **Owner:** repo maintainer
-- **Reviewers:** design discussion, repository gate, compile fixture, and fresh-agent evaluation
+- **Reviewers:** design discussion, compile fixture, fresh-agent evaluation, and independent review
 - **Approved:** 2026-12-25
 - **Last verified:** 2026-12-25 (details in Testing and verification below)
 
@@ -41,7 +41,10 @@ depends_on:
 - Focus on code quality and design patterns: thin handlers, DTO/domain
   boundaries, constructor/DI architecture, centralized error handling, a
   consistent JSON response envelope with page/offset pagination, explicit
-  security/proxy trust, testable lifecycle, and compiled examples.
+  security/proxy trust, testable lifecycle, and compiled generic examples.
+- Every reference carries a compact `## Related references` section and paired
+  generic bad/good Go code under `## Bad to good`; ownership is deduplicated so
+  each rule has one authoritative reference.
 
 ## Context and problem
 
@@ -120,7 +123,8 @@ characters. All thirteen references are named directly in `SKILL.md`.
 is no local `go-baseline.md`; Go-level rules are referenced by skill name
 (`golang` skill sections such as errors, context, concurrency, security,
 testing, configuration, modern Go, modules/tooling, layout). Skill-local
-Markdown links remain self-contained and resolve when installed alone.
+Markdown links and `## Related references` boundary links remain self-contained
+and resolve when installed alone.
 
 ## Sources and verified versions
 
@@ -184,7 +188,8 @@ Rejected API guidance:
   the HTTP error handler; services do not import Echo; app builds routes and
   middleware before serving; explicit config/logging with `slog`.
 - **Routing/context:** `func(c *echo.Context) error`; return errors; never
-  retain pooled context; pass `c.Request().Context()`; explicit router config
+  retain pooled context; in-request goroutines pass copied values + request
+  context, detached work uses `context.WithoutCancel` + timeout; explicit router config
   with `AllowOverwritingRoute: false`; literal group prefix rules; static files
   behind guarded routes with unescaping off; default AutoHandleHEAD off.
 - **Request quality:** bind once into DTO; reject mass assignment; return bind
@@ -199,7 +204,8 @@ Rejected API guidance:
 - **Response envelope/pagination:** one JSON shape for every JSON body:
   success `data` + `meta` (`request_id`, list-only `pagination`), errors
   `error` (`code`, safe `message`, optional `details`) + `meta` without `data`;
-  HTTP status authoritative; one responder plus central error writer; 204/304/
+  HTTP status authoritative; one responder plus central error writer with
+  complete `safeMessage`/`errorCode`/`validationDetails` helpers; 204/304/
   HEAD/files/streams/templates stay outside; page/offset defaults `page=1`,
   `per_page=20`, max 100, malformed/out-of-range 400, bounded offset, ceiling
   `total_pages` with 0 for empty, past-end page 200 empty, empty lists `[]`;
@@ -216,11 +222,11 @@ Rejected API guidance:
   IP and scheme extractors configured independently from trusted proxy CIDRs;
   never legacy extractors in production; test `httptest.NewRequest` proxy
   RemoteAddr.
-- **Examples/Go floor:** examples use neutral `Resource`/`Name`/`Tags`
-  placeholders rather than project-specific e-commerce domains; partial
-  snippets explicitly label external application types/context; Go 1.27 idioms
-  (`errors.AsType`, `testing.T.Context`, `any`) are used instead of older
-  forms.
+- **Examples/Go floor:** examples use neutral `Resource`/`Item`/`Name`/`Tags`
+  placeholders rather than service-specific domains; each reference includes a
+  paired `// Bad` / `// Good` generic Go example; partial snippets label
+  external application types/context; Go 1.27 idioms (`errors.AsType`,
+  `testing.T.Context`, `any`) are used instead of older forms.
 - **Testing:** full-stack `ServeHTTP` tests for routing/middleware/errors,
   `echotest` for handler-focused tests, fresh constructor per test, table
   tests, race, listener-address channel lifecycle tests (no sleeps), compiled
@@ -264,12 +270,12 @@ Rejected API guidance:
 - Scope expansion split Templates, Cookies, Redirects, Auto TLS, and
   Gzip/Decompress into dedicated flat references (`templates.md`, `cookies.md`,
   `redirect.md`, `auto-tls.md`, `gzip.md`); SSE and WebSocket were explicitly
-  kept out of `golang-echo` and the gate rejects those terms in Echo files.
+  kept out of `golang-echo`; manual checks reject those terms in Echo files.
   Route and documentation counts were updated, and the fixture grew to 26
   tests.
 - Response-envelope expansion added the 13th reference
   `response-envelope.md` for the `data`/`meta`/`error` JSON contract and
-  page/offset pagination; the gate requires 13 flat Echo references, and the
+  page/offset pagination; the layout contract requires 13 flat Echo references, and the
   compile fixture covers envelope shapes, pagination defaults/bounds, empty and
   past-end pages, central error output, and body-less responses. A fresh-agent
   retrieval check answered the envelope, error, pagination, and test questions
@@ -282,10 +288,26 @@ Rejected API guidance:
   exposure, distinguished scalar generics from plural value helpers, fixed
   `Routes.Reverse` signature/error handling, bounded lifecycle test waits, and
   clarified `ListenerAddrFunc` reports the bound address.
-- `bash scripts/verify-skills.sh` observed after the response-envelope
-  expansion: `tree pointers: ok`, `echo contract: ok (13 files)`,
-  `echo v4 scan: ok`, `anchors ok: 28 links`, `links ok: 58 files`, all three
-  `alone: links resolve`, `verify: pass`.
+- Review-fix pass (2026-12-25) fixed CSRF `ErrorHandler` semantics (nil handler
+  returns 403; custom nil-return yields empty 200), auto TLS explicit
+  `MinVersion` and HTTP-01 `m.HTTPHandler`, Decompress malformed-body mapping
+  and Decompressor caveat, background-context guidance, architecture/envelope
+  consistency, and minor accuracy fixes; deduplicated overlapping ownership and
+  added `## Related references` plus paired generic bad/good Go code to all 13
+  references. The former gate script and CI workflow were removed on 2026-12-25;
+  verification now uses manual structure/link/budget/v4 checks and the compile
+  fixture.
+- Independent review found no critical issues; its important fixes were applied:
+  corrected proxy/scheme trust wording, fixed `RouteInfo.Reverse` examples, added
+  full envelope `newErrorHandler` wiring, and registered validator JSON-tag names
+  so validation details use API field names. Minor accuracy, related-reference
+  ordering, docs hygiene, and fixture coverage gaps were also fixed.
+- Final verification after the review-fix pass: fixture `.plans/fixtures/echo-v2/`
+  has 37 top-level tests (plus subtests), `gofmt -l .` clean, `go vet ./...`
+  pass, `go test -count=1 -race ./...` pass, `git diff --check` clean; manual
+  checks confirm 13 flat references, budgets, heading order, 2–3 related links in
+  canonical order, bad/good code blocks, no v4 Echo APIs, and no SSE/WebSocket
+  content.
 
 ## Consequences
 
@@ -294,6 +316,7 @@ Rejected API guidance:
 - `golang-echo` depends on the companion `golang` skill for Go-level rules,
   eliminating a duplicated baseline and its drift risk.
 - Thirteen topic files add maintenance surface but each owns a distinct concern
-  and stays within the 3,500–9,000 character budget.
+  and stays within the 3,500–9,000 character budget; related-reference sections
+  and paired bad/good examples make boundaries and review patterns explicit.
 - Future Echo updates can be applied to the owning reference without changing
   the flat layout or routing contract.

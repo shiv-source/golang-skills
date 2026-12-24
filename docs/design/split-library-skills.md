@@ -21,7 +21,7 @@ depends_on:
 - **Owner:** repo maintainer
 - **Reviewers:** design discussion and repository gate
 - **Approved:** 2026-12-24
-- **Last verified:** 2026-12-24 (`bash scripts/verify-skills.sh`)
+- **Last verified:** 2026-12-24 (former gate script; removed 2026-12-25)
 
 ## Summary
 
@@ -84,8 +84,9 @@ The split skills cannot reference parent files from `golang` because each skill
 must install alone. Both new skills therefore own a copy of
 `references/go-baseline.md` covering version policy, errors, context,
 concurrency, security, observability, HTTP server basics, configuration,
-testing, troubleshooting, style, verification, and sources. The repository gate
-checks that every link inside each skill resolves standalone. The tradeoff is
+testing, troubleshooting, style, verification, and sources. The former repository
+gate checked that every link inside each skill resolves standalone; manual link
+checks continue. The tradeoff is
 two copies of the baseline; the rule is to update both together.
 
 ## Consequences
@@ -101,9 +102,9 @@ two copies of the baseline; the rule is to update both together.
 
 ## Verification
 
-`bash scripts/verify-skills.sh` checks three skills, route coverage, reference
-budgets, tree pointers, the Echo contract and v5 scan, anchors, links, and
-standalone installation for each skill.
+the former gate script (removed 2026-12-25) checked three skills, route coverage,
+reference budgets, tree pointers, the Echo contract and v5 scan, anchors, links,
+and standalone installation for each skill.
 
 ## Sources
 

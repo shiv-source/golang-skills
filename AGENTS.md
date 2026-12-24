@@ -50,8 +50,6 @@ skills/golang-cobra/references/cli-ux.md      # CLI grammar, output, streams, tr
 # golang-cobra uses the companion skills/golang references for the Go floor
 docs/index.md                                 # documentation index
 docs/design/                                  # design records
-scripts/verify-skills.sh                      # tracked quality gate
-.github/workflows/verify.yml                  # CI quality gate
 SECURITY.md                                   # trust model and reporting
 LICENSE, NOTICE                               # Apache 2.0 and attribution
 .plans/                                       # local plans and evidence (ignored)
@@ -73,6 +71,9 @@ be committed.
 - Every reference starts with `## Read this when`, has a `**Version:**` line,
   and ends with `## Sources`. Stay within 3,500–9,000 characters; `golang`
   catalog entries use 1,500–3,500.
+- Every `golang-echo` reference has a compact `## Related references` section
+  (2–3 boundary links with reasons) and generic paired bad/good Go code under
+  `## Bad to good`; examples stay domain-neutral and compile-checkable.
 - Every reference is reachable directly from `SKILL.md` (flat layout); a task
   loads one or two files, three only for a cross-layer review.
 - `golang` catalog entries are routed as a group; framework skills have no
@@ -135,7 +136,7 @@ A release-quality skill meets all seven gates:
 | --- | --- |
 | Routing | `SKILL.md` has a route table; every reference is routed; the router loads one or two files |
 | Version | An explicit version floor and an outdated-to-current table; below the floor is an upgrade recommendation |
-| Contract | Frontmatter, reference headers, budgets, and relative links pass the gate |
+| Contract | Frontmatter, reference headers, budgets, related references, bad/good code, and relative links are valid |
 | Safety | Security rules, least privilege, no secrets, and untrusted input treated as data |
 | Evidence | Claims cite a path, command, SHA, or version and its observed result |
 | Lifecycle | A design record, owner, status, and replacement of stale guidance |
@@ -143,16 +144,16 @@ A release-quality skill meets all seven gates:
 
 ## Verification
 
-Run the tracked quality gate:
+There is no tracked gate script or CI workflow. Verify changes manually and with
+the Go 1.27 fixture:
 
-```bash
-bash scripts/verify-skills.sh
-```
-
-It checks structure, frontmatter, reference contracts and budgets, routing
-coverage, relative links, standalone installation, Echo v5 API rules, anchors,
-and Git hygiene. For Markdown changes, also confirm anchors resolve. For Go
-examples, compile them in a temporary module with Go 1.27.x.
+- Skill structure, `SKILL.md` frontmatter, reference contracts and character
+  budgets, `## Related references`, bad/good code blocks, and routing coverage.
+- Relative links and anchors resolve; each skill installs and links alone.
+- No v4 Echo APIs outside the marked table in `SKILL.md`; no SSE/WebSocket
+  content in `golang-echo`.
+- Go examples compile with Go 1.27.x; run the fixture (`gofmt -l .`, `go vet
+  ./...`, `go test -count=1 -race ./...`) and `git diff --check`.
 
 A verification claim names the command and its observed result. If no command
 exists, say the check was manual.
@@ -170,8 +171,7 @@ exists, say the check was manual.
 ## Definition of Done
 
 - [ ] Routes and references are consistent and on-demand.
-- [ ] `bash scripts/verify-skills.sh` passes.
-- [ ] Frontmatter, links, and anchors are valid.
+- [ ] Frontmatter, reference contracts, budgets, links, and anchors are valid.
 - [ ] Go examples compile where applicable.
 - [ ] `README.md` and `docs/index.md` reflect the change.
 - [ ] The working tree is clean apart from ignored scratch.

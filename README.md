@@ -66,8 +66,10 @@ Cobra for CLI, and Viper for configuration.
 **Echo v5.** Dedicated Echo guidance for architecture/design patterns, handlers,
 routing, DTO binding and validation, templates, cookies, responses and errors,
 JSON response envelopes with page/offset pagination, middleware, redirects,
-Gzip/decompression, Auto TLS, graceful shutdown, proxy trust, and Echo tests. Each topic is lazy-loaded directly from `SKILL.md`;
-Go-level rules are referenced from the companion `golang` skill.
+Gzip/decompression, Auto TLS, graceful shutdown, proxy trust, and Echo tests.
+Each topic is lazy-loaded directly from `SKILL.md`; every reference has
+related-reference links and paired generic bad/good Go examples. Go-level rules
+are referenced from the companion `golang` skill.
 
 **Cobra.** Dedicated Cobra guidance for factory/command architecture, local and
 persistent flags, Viper configuration precedence, completion and generated docs,
@@ -189,7 +191,6 @@ skills/golang-cobra/references/cli-ux.md      # CLI grammar, output, streams, tr
 # golang-cobra uses the companion skills/golang references for the Go floor
 docs/index.md                                 # documentation index
 docs/design/                                  # design records
-scripts/verify-skills.sh                      # tracked quality gate
 .plans/                                       # local plans and evidence (ignored)
 AGENTS.md                                     # contributor and agent instructions
 ```
@@ -205,18 +206,20 @@ and reference contracts, the Git workflow, and the verification commands.
 Before handing off a change:
 
 ```bash
-bash scripts/verify-skills.sh
+git diff --check
 git status --short
 ```
 
-The script checks skill structure, `SKILL.md` frontmatter, reference contracts
+Also manually check skill structure, `SKILL.md` frontmatter, reference contracts
 and character budgets, relative links, standalone installation, Echo v5 API
 rules, anchors, and Git hygiene. Go examples should compile with Go 1.27.
 Reference files stay within their character budgets: 3,500–9,000 characters per
 reference, 1,500–3,500 for a catalog entry, and 7,000–9,500 for `SKILL.md`.
 Each Echo and Cobra reference is named directly in `SKILL.md`; both framework
 skills reference the core `golang` skill's references by skill name instead of
-carrying a local baseline.
+carrying a local baseline. Every `golang-echo` reference also has a
+`## Related references` section and paired generic bad/good Go code under
+`## Bad to good`.
 
 `.plans/`, `.superpowers/`, and `.playwright-mcp/` are local scratch and are
 never published.

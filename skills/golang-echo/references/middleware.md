@@ -2,41 +2,40 @@
 
 ## Read this when
 
-Ordering or configuring Echo middleware: levels, custom middleware, Recover,
-RequestID/RequestLogger, CORS, CSRF, Secure headers, rate limits, BodyLimit,
-Gzip/Proxy/Static cautions, KeyAuth, or JWT integration.
+Ordering/configuring Echo middleware: levels, custom middleware, Recover,
+RequestID/RequestLogger, CORS, CSRF, Secure headers, rate limits, Gzip/Proxy/
+Static cautions, KeyAuth, or JWT integration.
 
 **Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0 on 2026-12-25;
 module declares `go 1.25.0`).
 
 ## Hard rules
 
-- Registration order is chain order; first registered is outermost. `Pre`
-  runs before routing; `Use`, group, and route middleware run after routing.
+- Registration order is chain order; first registered is outermost. `Pre` runs
+  before routing; `Use`/group/route middleware run after routing.
 - `Recover` first; cheap rejects (CORS preflight, CSRF, rate/body limits)
   precede expensive auth; RequestID precedes RequestLogger; auth on protected
   groups.
 - `CORS` uses explicit origins and `Use`, never `Pre` or wildcard+credentials.
   `CSRF` needs cookie flags plus `Sec-Fetch-Site`/token tests; `Secure` needs
   explicit HSTS/CSP (defaults off).
-- Log allowlisted fields only; never credentials, cookies, tokens, queries, or
-  bodies. `LogValuesFunc` is required for RequestLogger config.
-- Rate-limit identity follows trusted `c.RealIP()`; use a shared store across
-  instances. JWT is external `echo-jwt/v5` or owned strict middleware.
+- Log allowlisted fields only, never credentials/cookies/tokens/queries/bodies;
+  `LogValuesFunc` is required.
+- Rate-limit identity follows trusted `c.RealIP()`; use a shared store. JWT is
+  external `echo-jwt/v5` or strict owned middleware.
 
 ## Levels, order, and custom middleware
 
 - `e.Pre(mw...)` wraps routing; use only `Rewrite`, `MethodOverride`, or
-  trailing-slash middleware that changes what the router sees.
-- `Use` runs after routing; `Group.Use` covers its prefix and implicit group
-  404 routes; route middleware runs after group middleware. A→B→handler→B→A.
-- Defensible order: `Recover`, `RequestID`,
-  `RequestLogger`, `Secure`, `CORS`, `RateLimiter`, `BodyLimit`, protected-group
-  auth, `ContextTimeout` where safe, `Gzip` inner. Per-user rate limits follow
-  auth; auth sits on the group owning private data.
+  trailing-slash middleware.
+- `Use` runs after routing; `Group.Use` covers its prefix and implicit 404
+  routes; route middleware runs after group middleware. A→B→handler→B→A.
+- Defensible order: `Recover`, `RequestID`, `RequestLogger`, `Secure`, `CORS`,
+  `RateLimiter`, `BodyLimit`, protected-group auth, `ContextTimeout` where safe,
+  `Gzip` inner. Per-user limits follow auth; auth sits on the owning group.
 - `Skipper` is `func(*echo.Context) bool`; use it for health/metrics, never to
-  broadly skip CSRF/auth. Custom middleware returns `next`'s error once and
-  injects dependencies through closures; test order with counters/headers:
+  skip CSRF/auth. Custom middleware returns `next`'s error once and injects
+  dependencies through closures; test order with counters/headers:
 
 ```go
 func tagResponse(next echo.HandlerFunc) echo.HandlerFunc {
@@ -49,22 +48,24 @@ func tagResponse(next echo.HandlerFunc) echo.HandlerFunc {
 
 ## Recover, RequestID, and RequestLogger
 
-- `Recover()` recovers panics anywhere in the chain, logs stack info
-  (`StackSize` default 4 KB), and delegates to `HTTPErrorHandler`. v5.5.0
-  rejects negative `StackSize`.
+- `Recover()` recovers panics; with stack capture enabled (default) it returns a
+  `PanicStackError` (`StackSize` default 4 KB; v5.5.0 rejects negative), while
+  `DisablePrintStack: true` returns the recovered error unwrapped. It does not
+  log: the central logger must log the error/stack; clients see only safe 5xx.
 - `RequestID()` copies an inbound ID or generates one and sets the response
   header; `RequestIDHandler` can attach a logger. Trust inbound IDs only behind
   an overwriting proxy; otherwise generate crypto-random/UUIDv7.
-- `RequestLoggerWithConfig` requires `LogValuesFunc` (`ToMiddleware` errors and
-  the wrapper panics without it). Choose allowlisted fields (`LogMethod`,
-  `LogStatus`, `LogLatency`, `LogURIPath`, `LogRequestID`); avoid
-  `LogHeaders`/`LogQueryParams`/`LogFormValues`/`LogURI` unless non-sensitive.
-  `RequestLoggerValues.Error` is always populated; log it only when safe.
+- `RequestLoggerWithConfig` requires `LogValuesFunc` (`ToMiddleware` errors;
+  wrapper panics without it). Choose allowlisted fields (`LogMethod`,
+  `LogStatus`, `LogLatency`, `LogURIPath`, `LogRequestID`); avoid `LogHeaders`/
+  `LogQueryParams`/`LogFormValues`/`LogURI` unless non-sensitive.
+  `RequestLoggerValues.Error` is set automatically when the chain returns an
+  error; log it only when safe.
 
 ```go
-// Partial: e is the router; logger and newRequestID are app-supplied.
+// Partial: e, logger, and newRequestID are app-supplied.
 e.Use(middleware.RequestIDWithConfig(middleware.RequestIDConfig{
-	Generator: newRequestID, // app crypto-random/UUIDv7 generator
+	Generator: newRequestID,
 }))
 e.Use(middleware.RequestLoggerWithConfig(middleware.RequestLoggerConfig{
 	LogMethod: true, LogURIPath: true, LogStatus: true, LogLatency: true,
@@ -76,82 +77,95 @@ e.Use(middleware.RequestLoggerWithConfig(middleware.RequestLoggerConfig{
 }))
 ```
 
-`HandleError: true` calls `HTTPErrorHandler` before `LogValuesFunc` and commits
-the response, so later middleware cannot change status/body; without it errors
-bubble later. Decide which layer owns error rendering before enabling.
+`HandleError: true` calls `HTTPErrorHandler` before `LogValuesFunc`; the error
+handler commits the response, so later middleware cannot change status/body.
 
 ## CORS
 
 - Use `CORS("https://app.example.com", ...)` or `CORSWithConfig`; `AllowOrigins`
   is mandatory unless `UnsafeAllowOriginFunc` replaces it. Zero origins fail
   `ToMiddleware` and panic in the constructor.
-- Any `*` entry makes the origin wildcard; Echo refuses `*` with
-  `AllowCredentials` (`ToMiddleware` error; `CORSWithConfig` panics). List
-  trusted origins or validate full scheme/host/port dynamically; attackers
-  register look-alike domains.
-- Register before auth/CSRF so preflight succeeds. Empty `AllowMethods` uses
-  the router's `Allow` header. Disallowed origins get no CORS headers; preflight
-  returns 204 with `Vary: Origin`. v5.5.0 echoes request-origin spelling.
+- Any `*` makes the origin wildcard; Echo refuses `*` with `AllowCredentials`
+  (`ToMiddleware` error; `CORSWithConfig` panics). List trusted origins or
+  validate full scheme/host/port dynamically; beware look-alike domains.
+- Register before auth/CSRF so preflight succeeds. Empty `AllowMethods` uses the
+  router's `Allow` header. Disallowed preflight origins get no CORS allow
+  headers (only `Vary: Origin`) and return 204; allowed preflight adds
+  `Vary: Origin`/`Access-Control-Request-*`. v5.5.0 echoes origin spelling.
 
 ## CSRF and secure headers
 
-- `middleware.CSRF()` uses `Sec-Fetch-Site`: `same-origin`/`none` pass on
-  unsafe methods; `same-site`/`cross-site` reject unless `TrustedOrigins` match
+- `middleware.CSRF()` uses `Sec-Fetch-Site`: `same-origin`/`none` pass on unsafe
+  methods; `same-site`/`cross-site` reject unless `TrustedOrigins` match
   `Origin` or `AllowSecFetchSiteFunc` allows/blocks. Safe methods (`GET`,
   `HEAD`, `OPTIONS`, `TRACE`) bypass token validation.
 - Token fallback runs when `Sec-Fetch-Site` is absent or the custom function
   falls back. Default `TokenLookup` is `header:X-CSRF-Token`; set cookie
   flags/path/domain deliberately (defaults false/false/SameSiteDefaultMode/no
-  path). In v5.5.0 a `Sec-Fetch-Site` rejection calls `ErrorHandler`; nil gives
-  an empty 200 OK—prefer a custom 403.
+  path). A `Sec-Fetch-Site` rejection with nil `ErrorHandler` returns the error
+  (default 403). A custom `ErrorHandler` returning nil without writing yields an
+  empty 200 OK; write/return a deliberate 403 instead.
 - `DefaultSecureConfig` sets `X-XSS-Protection`, `nosniff`, and `SAMEORIGIN`;
   HSTS/CSP are off. `SecureWithConfig` replaces defaults: start from
-  `DefaultSecureConfig` and override or set every field. HSTS sends only when
-  `HSTSMaxAge != 0` and `c.Scheme()` is `https` (trusted scheme needed). Set CSP
-  for HTML, starting from `default-src 'self'`.
+  `DefaultSecureConfig` and set every field. HSTS sends only when
+  `HSTSMaxAge != 0` and `c.Scheme()` is `https`; set CSP starting from
+  `default-src 'self'`.
 
 ## Rate limiting, body, compression, proxy, static
 
 - `RateLimiterWithConfig` requires a `Store`; `NewRateLimiterMemoryStore` is
   per-instance, not shared across replicas. Default identity is `c.RealIP()`;
-  set trusted identity (`RealIP` after `IPExtractor`, API key, auth subject) and
-  place per-IP limits before auth/per-user after auth. Extractor errors map to
-  403; `DenyHandler` returns 429.
-- `BodyLimit(bytes)` in v5 rejects oversized `Content-Length` early and wraps
-  body reads; place before binding. Gzip/Decompress defaults, `Vary`, and limits
-  are in `gzip.md`.
-- After routing, `Proxy`/`Rewrite` reject `.`/`..` segments and absolute/relative
-  rewrite targets (v5.4.7 fix); use `Pre` for `Rewrite` before routing. Proxy
-  preserves derived `X-Real-IP`/`X-Forwarded-Proto` and strips other forwarded
-  scheme headers; configure upstream trust (`operations.md`).
-- Never rely on `middleware.Static` under `Use`/`Group.Use` for guarded files;
-  use `Echo.Static`/group static and keep unescaping off (`routing.md`).
-- `BodyDump` copies bodies (5 MB cap each) and can persist credentials; keep out
-  of production or redact. `MethodOverride` goes in `Pre` before CSRF and cannot
-  override POST to GET/HEAD/OPTIONS/TRACE/CONNECT.
+  use trusted identity (`RealIP` after `IPExtractor`, API key, auth subject) and
+  put per-IP limits before auth, per-user after. Default extractor errors map
+  to 403; default `DenyHandler` returns 429.
+- `BodyLimit` belongs before binding; limits/uploads are in `requests.md`
+  (`gzip.md` covers `Decompress` order).
+- `Proxy`/`Rewrite` after routing reject `.`/`..` segments and absolute/relative
+  rewrite targets; use `Pre` for `Rewrite`. `Proxy` overwrites derived
+  `X-Real-IP`/`X-Forwarded-Proto`, strips other forwarded scheme headers and
+  unvalidated `Forwarded`; configure upstream trust in `operations.md`.
+- Never rely on `middleware.Static` under `Use`/`Group.Use`; use
+  `Echo.Static`/group static and keep unescaping off (`routing.md`).
+- `BodyDump` captures bodies (5 MB cap each) and can persist credentials; keep
+  out of production or redact. `MethodOverride` belongs in `Pre` before CSRF and
+  cannot override POST to GET/HEAD/OPTIONS/TRACE/CONNECT (`routing.md`).
 
 ## Auth middleware
 
 - `KeyAuthWithConfig` validator is
   `func(c *echo.Context, key string, source middleware.ExtractorSource) (bool, error)`;
   `KeyLookup` supports header/query/form/cookie plus prefix stripping. Use
-  constant-time comparisons; missing/invalid keys default 401;
-  load keys from secrets.
+  constant-time comparisons; missing/invalid keys default 401; load keys from
+  secrets. Apply auth after Recover/logging/CORS/cheap guards and check
+  ownership where the data lives.
 - JWT is external `github.com/labstack/echo-jwt/v5`: verify algorithm allowlist,
   keys, issuer, audience, expiry; never accept `none`; map failures to 401
   without leaking parser detail; keep tokens out of logs.
-- Apply auth after `Recover`, logging, CORS preflight, and cheap guards; put
-  ownership/authorization checks where the data lives, not only globally.
+
+## Related references
+
+- Read `routing.md` for `Pre`, static guards, and HEAD.
+- Read `requests.md` for BodyLimit and upload limits.
+- Read `operations.md` for proxy/scheme trust.
 
 ## Bad to good
 
-| Do not write | Write |
-| --- | --- |
-| `e.Pre(middleware.CORS(...))` or wildcard `*` + credentials | `e.Use` explicit origins / validated origin func |
-| `Recover` last or omitted | `Recover` first |
-| RequestLogger without `LogValuesFunc` / logging headers/URI | Allowlisted fields + callback |
-| Default rate identity behind proxy / memory store across replicas | Trusted `IPExtractor` + shared store |
-| Auth before cheap rate/body/CORS rejects | Cheap rejects first; auth on protected groups |
+```go
+// Bad: CORS in Pre, auth first, Recover last.
+e.Pre(middleware.CORS("https://app.example.com"))
+e.Use(middleware.KeyAuth(validateKey))
+e.Use(middleware.Recover())
+```
+
+```go
+// Good: Recover first, cheap guards before auth, origins via Use.
+e.Use(middleware.Recover())
+e.Use(middleware.RequestID())
+e.Use(middleware.CORS("https://app.example.com"))
+e.Use(middleware.RateLimiter(limiterStore))
+api := e.Group("/api", middleware.KeyAuth(validateKey))
+api.GET("/resources", listResources)
+```
 
 ## Checklist
 

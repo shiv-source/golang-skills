@@ -139,7 +139,7 @@ examples found in this review:
   generated code.
 - API provenance for Go 1.24, 1.25, or 1.26 is informational only. It shows the
   API is available in 1.27; it does not authorize a lower target.
-- The quality gate fails on lower-version compatibility guidance.
+- The former quality gate rejected lower-version compatibility guidance; it is a manual check now.
 
 ## Research findings
 
@@ -352,7 +352,7 @@ skills/golang/references/
 - `configuration.md` stays framework-neutral; `references/cobra/index.md` owns
   Cobra.
 - If a library index exceeds 9,000 characters, add sibling topic files and turn
-  `index.md` into a 1,500–3,500 router. Update the route and the gate.
+  `index.md` into a 1,500–3,500 router. Update the route and the checks.
 - Do not create one tree per dependency.
 
 ## Reference briefs
@@ -398,8 +398,8 @@ concern. The last column is the boundary that keeps routing and tokens honest.
   recommendation, not a compatibility branch.
 - **Reference paths:** relative to `skills/golang/`; no absolute paths.
 - **Sources:** official first; community links are labeled and verified.
-- **Budgets:** enforced by `scripts/verify-skills.sh`; a file over budget is a
-  release blocker.
+- **Budgets:** formerly enforced by the gate script (removed 2026-12-25); a
+  file over budget remains a release blocker.
 - **Review checklist:** renumbered to cover every dedicated reference; the table
   remains the only route list.
 - **Documentation:** `README.md`, `docs/index.md`, and this record name the new
@@ -500,11 +500,11 @@ topic file, which is navigation, not a counted second reference.
 
 ## Testing and evidence
 
-Acceptance is a set of executable gates, not a prose claim:
+Acceptance was historically a set of executable gates; current verification uses manual checks and fixtures:
 
 | Gate | Command or fixture | Expected |
 | --- | --- | --- |
-| Structure | `bash scripts/verify-skills.sh` | 22 top-level references, two library trees, six catalog files |
+| Structure | former gate script (removed 2026-12-25); manual checks now | 22 top-level references, two library trees, six catalog files |
 | Library trees | same | `cobra/index.md` and `echo/index.md` exist, one routed entry each, and satisfy the reference contract |
 | Contract | same | headers, version line, sources, budgets |
 | Routing | same | every top-level reference appears in `SKILL.md`; a tree subfile appears in its tree index |
@@ -526,19 +526,19 @@ Acceptance is a set of executable gates, not a prose claim:
 | CLI fixture | `ExecuteContext` and `ExecuteC` | exit code, output, error |
 | Echo fixture | HEAD 405, bind errors, committed response, middleware order, shutdown | status, body, and defaults |
 
-The design is verified when the gate passes and the fixtures compile and run on
-Go 1.27.
+The design was verified when the former gate passed and the fixtures compiled and
+ran on Go 1.27; verification is now manual plus fixtures.
 
 ## Migration phases (executed)
 
-All twelve phases shipped as of 2026-11-25; each ended with the gate and a
+All twelve phases shipped as of 2026-11-25; each ended with the former gate and a
 focused commit. The final shape is 22 top-level references, two library trees
 (`cobra/`, `echo/`), and six catalog files, with `SKILL.md` at roughly 8,500
 characters. The phase list is the executed order of work; the retired filenames
 it names (`errors-and-context.md`, `testing-and-benchmarks.md`,
 `performance-and-security.md`, `cli-and-config.md`) no longer exist.
 
-1. **Baseline.** Recorded current sizes and routes; ran the gate; fixed stale
+1. **Baseline.** Recorded current sizes and routes; ran the former gate; fixed stale
    counts in `README.md` and `golang-skill.md`.
 2. **Errors and context.** Split; corrected the `%w` pointer rule and
    `panic(nil)`; updated checklist rows.
@@ -560,7 +560,7 @@ it names (`errors-and-context.md`, `testing-and-benchmarks.md`,
     budget.
 11. **Docs and evidence.** Updated the review checklist, README count,
     `docs/index.md`, and this record; added the fixtures.
-12. **Final gate.** Ran links, budgets, routing, compile, and fixtures.
+12. **Final gate (historical).** Ran links, budgets, routing, compile, and fixtures.
 
 ## Risks
 
@@ -571,11 +571,11 @@ it names (`errors-and-context.md`, `testing-and-benchmarks.md`,
 | Agents load everything | Route fixtures, load budget, no duplicate index, red-flag review |
 | Reference bloat returns | Budget report and the merge/split rule |
 | Duplication across files | One owner per rule; link from the rest |
-| `SKILL.md` over budget | Remove the duplicate index; move the outdated table; enforce the gate |
+| `SKILL.md` over budget | Remove the duplicate index; move the outdated table; keep manual checks current |
 | Maintenance load | Small owned files; design record maps every file |
 | Community sources age or mislead | Official sources first; community links verified and optional |
 | Echo/Cobra version drift | Version line and release links; re-check before editing |
-| Migration disrupts reviews | One phase per commit; gate after each |
+| Migration disrupts reviews | One phase per commit; verification after each |
 | Legacy guidance leaks in | Pre-1.27 patterns only in the prohibition table; verifier rejects lower-version targets |
 | Stale documentation | README, docs index, and design record updated in the final phase |
 
