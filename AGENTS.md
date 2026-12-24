@@ -6,12 +6,12 @@ skill's `SKILL.md`, the skill owns its domain; this file owns repository policy.
 ## Project Overview
 
 Reusable agent skills for Go 1.27.x, maintained as their own repository so Go
-guidance, framework skills, package catalog, and design records can evolve
-independently.
+guidance, modernization, framework skills, package catalog, and design records
+can evolve independently.
 
 | Skill | Owns | Shape |
 | --- | --- | --- |
-| `golang` | Ordinary Go 1.27 code, review, stdlib HTTP, configuration, packages, linting | 33 top-level references (including the `modern-go.md` and `popular-libraries.md` routers), five `modernize/` topic files, and six catalog files |
+| `golang` | Ordinary Go 1.27 code, review, stdlib HTTP, configuration, packages, modernization, linting | 33 top-level references (including the `modern-go.md` and `popular-libraries.md` routers), five `modernize/` topic files, and six catalog files |
 | `golang-echo` | Echo v5 services, architecture, routing, requests, response envelopes/pagination, templates, cookies, middleware, redirects/Auto TLS/Gzip, operations, tests | Thirteen flat references; requires `golang` skill |
 | `golang-cobra` | Cobra CLIs, flags/Viper, completion/docs, CLI UX, tests | Five flat references; requires `golang` skill |
 
@@ -26,7 +26,7 @@ independently.
 skills/golang/SKILL.md                        # core Go judgment layer
 skills/golang/references/                     # core depth, loaded on demand
 skills/golang/references/modern-go.md        # modernization router (1.5–3.5K)
-skills/golang/references/modernize/          # five modernization topic files
+skills/golang/references/modernize/          # go-1.27, versions-1.21-1.26, deprecated-apis, tooling, workflow
 skills/golang/references/interfaces.md        # interface design, method sets, embedding
 skills/golang/references/naming-conventions.md # package, identifier, receiver names
 skills/golang/references/architecture.md      # boundaries, layers, ports/adapters
@@ -86,6 +86,11 @@ be committed.
   and ends with `## Sources`. Stay within 3,500–9,000 characters; `golang`
   catalog entries and routers (`modern-go.md`, `popular-libraries.md`) use
   1,500–3,500.
+- Topic reference heading order is `## Read this when` → `**Version:**` →
+  `## Hard rules` → topic sections → required/optional `## Bad to good` →
+  `## Checklist` or `## Verify` → `## Related references` → `## Sources`.
+  Routers use `Read this when` → `Version` → `Hard rules` → route table →
+  `Related references` → `Sources`; catalogs use their compact table form.
 - Every `golang` topic reference (except routers `modern-go.md` and
   `popular-libraries.md`) ends with `## Checklist` (or `## Verify`),
   `## Related references` (1–2 essential boundary links with reasons), and
@@ -187,12 +192,14 @@ A release-quality skill meets all seven gates:
 There is no tracked gate script or CI workflow. Verify changes manually and with
 the Go 1.27 fixture:
 
-- Skill structure, `SKILL.md` frontmatter, reference contracts and character
-  budgets, `## Related references`, bad/good code blocks where required, and
-  routing coverage.
+- Skill structure, `SKILL.md` frontmatter, reference contracts, heading order,
+  character budgets, `## Related references`, and routing coverage.
+- `## Bad to good` exists only on required or allowed high-impact references and
+  is absent from routers, catalog entries, `modernize/` topics, and all other
+  references.
 - Modernization router/tree coverage: `modern-go.md` route table covers every
-  `modernize/*.md` topic, each topic has its checklist/verify/related links, and
-  relative references resolve.
+  `modernize/*.md` topic, each topic has its checklist/verify/related links and
+  no forced bad/good section, and relative references resolve.
 - Relative links and anchors resolve; each skill installs and links alone.
 - No v4 Echo APIs outside the marked table in `SKILL.md`; no SSE/WebSocket
   content in `golang-echo`.
@@ -217,7 +224,11 @@ exists, say the check was manual.
 ## Definition of Done
 
 - [ ] Routes and references are consistent and on-demand.
-- [ ] Frontmatter, reference contracts, budgets, links, and anchors are valid.
+- [ ] Frontmatter, heading order, reference contracts, budgets, links, and
+      anchors are valid.
+- [ ] `Bad to good` appears only where required or allowed; modernize router/tree
+      contracts pass.
 - [ ] Go examples compile where applicable.
 - [ ] `README.md` and `docs/index.md` reflect the change.
+- [ ] Verification commands and observed results are recorded.
 - [ ] The working tree is clean apart from ignored scratch.
