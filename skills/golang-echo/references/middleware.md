@@ -41,7 +41,7 @@ module declares `go 1.25.0`).
 ```go
 func tagResponse(next echo.HandlerFunc) echo.HandlerFunc {
 	return func(c *echo.Context) error {
-		c.Response().Header().Set("X-App", "orders")
+		c.Response().Header().Set("X-App", "api")
 		return next(c)
 	}
 }
@@ -62,6 +62,7 @@ func tagResponse(next echo.HandlerFunc) echo.HandlerFunc {
   unless known non-sensitive.
 
 ```go
+// Partial: e is the router; logger and newRequestID are app-supplied.
 e.Use(middleware.RequestIDWithConfig(middleware.RequestIDConfig{
 	Generator: newRequestID, // app crypto-random/UUIDv7 generator
 }))
@@ -149,7 +150,6 @@ bubble later. Decide which layer owns error rendering before enabling.
 | `e.Pre(middleware.CORS(...))` or wildcard `*` + credentials | `e.Use` explicit origins / validated origin func |
 | `Recover` last or omitted | `Recover` first |
 | RequestLogger without `LogValuesFunc` / logging headers/URI | Allowlisted fields + callback |
-| `SecureWithConfig` partial config losing defaults | Start from `DefaultSecureConfig` |
 | Default rate identity behind proxy / memory store across replicas | Trusted `IPExtractor` + shared store |
 | Auth before cheap rate/body/CORS rejects | Cheap rejects first; auth on protected groups |
 
@@ -157,7 +157,6 @@ bubble later. Decide which layer owns error rendering before enabling.
 
 - [ ] Order tested; Recover outermost; auth on owning groups.
 - [ ] CORS explicit origins/Use; CSRF same-origin/cross-site/token/cookie tests.
-- [ ] HSTS/CSP explicit; Secure defaults preserved.
 - [ ] Rate identity trusted/shared store; Retry-After tested.
 - [ ] Logger fields allowlisted; no secrets; HandleError semantics clear.
 

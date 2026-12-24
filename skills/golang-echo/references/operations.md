@@ -27,7 +27,7 @@ module declares `go 1.25.0`).
 ## StartConfig and server timeouts
 
 ```go
-// Partial: newRouter and service are application constructors.
+// Partial: newRouter, Service, and service are application-owned.
 func run(ctx context.Context, service Service) error {
 	cfg := echo.StartConfig{
 		Address:         ":8080",
@@ -62,10 +62,12 @@ func run(ctx context.Context, service Service) error {
 ## Signals and graceful shutdown
 
 ```go
+// Partial: run and service are defined by the application.
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-	if err := run(ctx, service); err != nil {
+	err := run(ctx, service)
+	stop()
+	if err != nil {
 		slog.Error("server", "error", err)
 		os.Exit(1)
 	}
@@ -108,7 +110,8 @@ err := cfg.StartTLS(ctx, e, "cert.pem", "key.pem")
 ## Client IP and request scheme trust
 
 ```go
-// Partial: proxyNet is the parsed *net.IPNet for your proxy/LB CIDR.
+// Partial: e is the router and proxyNet is the parsed *net.IPNet for your
+// proxy/load-balancer CIDR.
 e.IPExtractor = echo.ExtractIPFromXFFHeader(echo.TrustIPRange(proxyNet))
 e.SchemeExtractor = echo.ExtractSchemeFromHeaders(echo.TrustIPRange(proxyNet))
 ```

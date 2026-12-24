@@ -198,6 +198,11 @@ Rejected API guidance:
   IP and scheme extractors configured independently from trusted proxy CIDRs;
   never legacy extractors in production; test `httptest.NewRequest` proxy
   RemoteAddr.
+- **Examples/Go floor:** examples use neutral `Resource`/`Name`/`Tags`
+  placeholders rather than project-specific e-commerce domains; partial
+  snippets explicitly label external application types/context; Go 1.27 idioms
+  (`errors.AsType`, `testing.T.Context`, `any`) are used instead of older
+  forms.
 - **Testing:** full-stack `ServeHTTP` tests for routing/middleware/errors,
   `echotest` for handler-focused tests, fresh constructor per test, table
   tests, race, listener-address channel lifecycle tests (no sleeps), compiled

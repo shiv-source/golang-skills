@@ -40,9 +40,9 @@ e := echo.NewWithConfig(echo.Config{
 
 - `echo.New()` builds `*DefaultRouter` with overwrite **true**,
   `AutoHandleHEAD: false`, default 404/405/OPTIONS handlers, and JSON slog.
-- `RouterConfig` also owns `UnescapePathParamValues`,
-  `UseEscapedPathForMatching`, `NotFoundHandler`, `MethodNotAllowedHandler`,
-  `OptionsMethodHandler`; zero-value switches are off.
+- `RouterConfig` owns `UnescapePathParamValues`, `UseEscapedPathForMatching`,
+  `NotFoundHandler`, `MethodNotAllowedHandler`, `OptionsMethodHandler`; zero
+  switches are off.
 - With overwrite false, `DefaultRouter.Add` returns `AddRouteError`; `e.Add`
   panics and `e.AddRoute` returns it. `Config` owns
   `NoGroupAutoRegister404Routes` and `EnablePathUnescapingStaticFiles`.
@@ -52,8 +52,7 @@ e := echo.NewWithConfig(echo.Config{
 ## Paths, params, and precedence
 
 - `:name` matches one segment; `*` matches the rest; read with `c.Param`,
-  `c.ParamOr`, `PathValues()`, or `echo.PathParam[T](c, "id")`. Priority is
-  static → param → wildcard with backtracking (`/users/me` beats `/users/:id`).
+  `c.ParamOr`, `PathValues()`, or `echo.PathParam[T](c, "id")`. Priority is static → param → wildcard with backtracking (`/resources/featured` beats `/resources/:id`).
 - Trailing slash is distinct; normalize in `Pre` with `AddTrailingSlash`/
   `RemoveTrailingSlash`. Path match without method is 405 + `Allow`; no match
   is 404. `RouteNotFound` installs a prefix 404; RouterConfig handlers replace
@@ -70,19 +69,20 @@ e := echo.NewWithConfig(echo.Config{
   plain `e.GET`). 404/405 without `RouteNotFound` report sentinel names
   `echo_route_not_found_name`/`echo_route_method_not_allowed_name`.
 - `Routes()` includes group `RouteNotFound` entries; take it after registration
-  before serving (live slice, not snapshot). `Routes.Reverse("order", id)`
+  before serving (live slice, not snapshot). `Routes.Reverse("resource", id)`
   returns a path; missing params stay `:name`/labels; values are not escaped.
 
 ## Groups and middleware placement
 
 ```go
+// Partial: e, auth middleware, and handlers are app-owned.
 api := e.Group("/api", requireAuth)
-api.GET("/orders", listOrders)
+api.GET("/resources", listResources)
 admin := api.Group("/admin", requireAdmin) // /api/admin
-admin.GET("/users/:id", getUser)
+admin.GET("/resources/:id", getResource)
 ```
 
-- Prefixes concatenate literally (`api.GET("orders", h)` -> `/apiorders`);
+- Prefixes concatenate literally (`api.GET("resources", h)` -> `/apiresources`);
   always use a leading `/`.
 - Group middleware runs before route middleware and can answer early, skipping
   route guards; put access checks on the group owning the data.
@@ -111,7 +111,8 @@ admin.GET("/users/:id", getUser)
 ## Static files and embedded assets
 
 ```go
-// Partial: embedded is an embed.FS; public is a directory under Filesystem.
+// Partial: e is the router, embedded is an embed.FS, and public is a
+// directory under Filesystem.
 e.Static("/assets", "public")
 e.StaticFS("/static", echo.MustSubFS(embedded, "dist"))
 ```
@@ -148,7 +149,7 @@ e.StaticFS("/static", echo.MustSubFS(embedded, "dist"))
 
 | Do not write | Write |
 | --- | --- |
-| `e.GET("orders", h)` inside `e.Group("/api")` | `g.GET("/orders", h)` |
+| `e.GET("resources", h)` inside `e.Group("/api")` | `g.GET("/resources", h)` |
 | Relying on `echo.New()` silently replacing duplicate routes | Explicit `AllowOverwritingRoute: false` |
 | `e.Use(middleware.Static(...))` behind route/group guards | `e.Static`/`StaticFS`/`Group.Static` or guarded route |
 | Enabling path unescaping because a filename 404s | Fix the filename/mount; keep guard boundaries |
@@ -168,8 +169,8 @@ e.StaticFS("/static", echo.MustSubFS(embedded, "dist"))
 
 ## Sources
 
-- [Echo v5 routing guide](https://echo.labstack.com/guide/routing/)
-- [Echo v5 context guide](https://echo.labstack.com/guide/context/)
+- [Echo v5 routing](https://echo.labstack.com/guide/routing/)
+- [Echo v5 context](https://echo.labstack.com/guide/context/)
 - [Serving static files](https://echo.labstack.com/guide/static-files/)
 - [Echo v5.5.0 source router.go](https://github.com/labstack/echo/blob/v5.5.0/router.go)
 - [Echo v5.5.0 source echo.go](https://github.com/labstack/echo/blob/v5.5.0/echo.go)

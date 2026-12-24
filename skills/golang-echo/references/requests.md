@@ -14,8 +14,7 @@ module declares `go 1.25.0`).
 - Bind once into a request DTO separate from domain/DB structs. Never bind a
   business entity or map sensitive fields later; use an explicit mapping.
 - `c.Bind` order is path, query, then body; headers are never included. Use
-  single-source binders or `echo.BindHeaders` explicitly when a source must be
-  isolated.
+  single-source binders or `echo.BindHeaders` explicitly to isolate a source.
 - Return bind errors unchanged: they carry 400 (malformed/type), 413 (limit),
   or 415 (media type). Do not flatten them to 400 or decode the body again.
 - Register one validator at startup; a missing validator is a 500. Map only
@@ -31,14 +30,15 @@ module declares `go 1.25.0`).
 bodyless semantics (`GET`, `DELETE`, `HEAD`, `QUERY`), then `BindBody`:
 
 ```go
-var req createOrderRequest
+// Partial: c is the handler context.
+var req createResourceRequest
 if err := c.Bind(&req); err != nil {
 	return err // preserves 400, 413, or 415
 }
 ```
 
-- Path values use `param`, query uses `query`, form uses `form`, headers use
-  `header`; those sources require explicit tags. JSON/XML honor `json`/`xml`
+- Path uses `param`, query `query`, form `form`, header `header`; those sources
+  require explicit tags. JSON/XML honor `json`/`xml`
   tags and fall back to exported field names.
 - Later sources overwrite earlier ones: a body field wins over a path or query
   field with the same destination. Do not reuse names across sources.
@@ -52,17 +52,17 @@ if err := c.Bind(&req); err != nil {
   a 400 bind error.
 - Repeated query/param/form/header values bind to slice fields. A pointer DTO
   field (`*bool`, `*string`) distinguishes absent from zero.
-- `BindUnmarshaler.UnmarshalParam(src string) error` customizes scalar binding;
-  TextUnmarshaler/JSON unmarshalers are supported. A custom `Binder` implements
+- `BindUnmarshaler.UnmarshalParam(string) error` customizes scalar binding;
+  Text/JSON unmarshalers are supported. A custom `Binder` implements
   `Bind(c *echo.Context, target any) error`; set `e.Binder` once at startup.
 
 ## DTOs, JSON, and mass assignment
 
 ```go
-type createOrderRequest struct {
-	Customer string   `json:"customer" validate:"required"`
-	Items    []string `json:"items" validate:"required,min=1,dive,required"`
-	DryRun   *bool    `json:"dry_run"`
+type createResourceRequest struct {
+	Name   string   `json:"name" validate:"required"`
+	Tags   []string `json:"tags" validate:"required,min=1,dive,required"`
+	DryRun *bool    `json:"dry_run"`
 }
 ```
 
@@ -90,69 +90,70 @@ func (a validatorAdapter) ValidateCtx(ctx context.Context, i any) error {
 
 - Register once: `e.Validator = validatorAdapter{v: validator.New()}`.
   `c.ValidateCtx(&req)` uses the request context when the adapter implements
-  `ValidateCtx(context.Context, any) error`; otherwise use `c.Validate`.
-- Decide and document validation status: 400 is the default in Echo examples;
-  422 is valid when the API contract distinguishes syntactic binding (400)
-  from semantic validation. Both must map field errors to a stable client-safe
-  shape in one place, never raw validator text.
-- Return every non-validation error unchanged; only `validator.ValidationErrors`
-  (or the project's validation error type) maps as validation failure. A
-  missing validator is `echo.ErrValidatorNotRegistered` (500).
-- Put validation mapping in the central `HTTPErrorHandler` (see
-  `responses-and-errors.md`), not per handler. Example classification:
+  `ValidateCtx(context.Context, any) error`; otherwise it calls `Validate`.
+- Document validation status: 400 is Echo's example default; 422 fits when the
+  contract distinguishes syntactic binding (400) from semantic validation. Map
+  field errors to a stable client-safe shape in one place.
+- Return non-validation errors unchanged; only validation errors map as
+  validation failures. Missing validator is `echo.ErrValidatorNotRegistered`
+  (500). Map validation once in the central `HTTPErrorHandler`:
 
 ```go
+// Partial: c is the handler context and req is the bound DTO.
 if err := c.ValidateCtx(&req); err != nil {
-	var invalid validator.ValidationErrors
-	if errors.As(err, &invalid) {
-		return echo.NewHTTPError(http.StatusUnprocessableEntity, "validation failed").Wrap(err)
-	}
 	return err
+}
+
+// In the central HTTPErrorHandler, classify before writing the response:
+if _, ok := errors.AsType[validator.ValidationErrors](err); ok {
+	err = echo.NewHTTPError(http.StatusUnprocessableEntity, "validation failed").Wrap(err)
 }
 ```
 
-Use 400 instead of 422 in that line when the repository's contract uses 400.
+Use 400 in that line when the contract uses 400.
 
 ## Generic and fluent binders
 
 ```go
+// Partial: c is the handler context.
 id, err := echo.PathParam[int64](c, "id")
 if err != nil {
 	return echo.NewHTTPError(http.StatusBadRequest, "invalid id")
 }
-active, err := echo.QueryParam[bool](c, "active") // 400 on conversion failure
 ```
 
 - Generics support bool, string, numbers, `time.Duration`, `time.Time`,
-  slices, and custom unmarshalers; conversion failures map client-safely.
+  slices, and custom unmarshalers; `QueryParam[bool]` behaves like
+  `PathParam`, with conversion errors mapped client-safely.
 - For single-source multi-field parsing use `QueryParamsBinder(c)`,
   `PathValuesBinder(c)`, or `FormFieldBinder(c)`:
 
 ```go
+// Partial: c is the handler context.
 var opts struct {
 	IDs    []int64
 	Active bool
 }
-err := echo.QueryParamsBinder(c).
+if err := echo.QueryParamsBinder(c).
 	Int64s("id", &opts.IDs).
 	Bool("active", &opts.Active).
-	BindError() // BindErrors() for all; FailFast(false) to continue
+	BindError(); err != nil { // BindErrors() for all; FailFast(false) continues
+	return echo.NewHTTPError(http.StatusBadRequest, "invalid query")
+}
 ```
 
-- Optional methods (`Int64`, `String`, ...) leave missing values untouched;
-  `Must*` methods error when absent; plural methods collect repeated values;
-  `BindWithDelimiter` splits one value.
+- Optional methods leave missing values; `Must*` error when absent; plural
+  methods collect repeats; `BindWithDelimiter` splits one value.
 
 ## Limits and uploads
 
 - `middleware.BodyLimit(limitBytes)` rejects an oversized `Content-Length`
   before reading and wraps the body so chunked/lying requests fail with 413
-  when crossed. It takes bytes in v5, and must run before binding. The default
-  JSON serializer buffers the whole body, so this is the main memory guard.
-- `FormParseMaxMemory` is the multipart memory allowance (default 32 MB in
-  `context.go`; `Config.FormParseMaxMemory` overrides when greater than zero).
-  Beyond it, net/http spills parts to temporary files; it is not a per-file
-  cap.
+  when crossed. It takes bytes in v5 and must run before binding; default JSON buffers
+  the body, so this is the memory guard.
+- `FormParseMaxMemory` is the multipart memory allowance (default 32 MB;
+  `Config.FormParseMaxMemory` overrides when > 0).
+  Beyond it, net/http spills parts to temporary files; it is not a per-file cap.
 - `c.MultipartForm()`/`FormValues()` pass the configured memory limit;
   `FormFile` uses net/http's default unless already parsed. Parse once and call
   `r.MultipartForm.RemoveAll()` when tests parse directly (the server cleans up
@@ -160,7 +161,7 @@ err := echo.QueryParamsBinder(c).
   `ReadAll` an upload:
 
 ```go
-// Partial: maxUploadBytes is a configured cap.
+// Partial: c is the handler context and maxUploadBytes is a configured cap.
 fh, err := c.FormFile("file")
 if err != nil {
 	return err
@@ -168,17 +169,21 @@ if err != nil {
 if fh.Size > maxUploadBytes {
 	return echo.ErrStatusRequestEntityTooLarge
 }
-src, err := fh.Open() // defer Close; stream from src
+src, err := fh.Open()
+if err != nil {
+	return err
+}
+defer src.Close() // stream from src; do not ReadAll
 ```
 
-- Return a 413 for per-file overage consistent with `BodyLimit`; validate
-  content type/extension separately and never trust filenames for storage paths.
+- Return 413 for per-file overage consistent with `BodyLimit`; validate content
+  type/extension separately and never trust filenames for storage paths.
 
 ## Bad to good
 
 | Do not write | Write |
 | --- | --- |
-| `c.Bind(&order)` into a DB/domain model | Request DTO + explicit field mapping |
+| `c.Bind(&domainModel)` into a DB/domain model | Request DTO + explicit field mapping |
 | `if err := c.Bind(&req); err != nil { return echo.ErrBadRequest }` | `return err` to preserve 400/413/415 |
 | `json.NewDecoder(r.Body).Decode(&req)` after `Bind` | One bind per request |
 | `c.QueryParam("id")` + manual `strconv` everywhere | Typed DTO or `echo.QueryParam[T]` |

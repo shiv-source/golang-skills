@@ -21,11 +21,10 @@ skill.
   explicitly at the boundary and return domain/application errors.
 - Input DTOs, domain models, and output DTOs are separate. Never bind DB/domain
   entities; never expose sensitive fields in output DTOs.
-- Configure `Echo` fields, routes, middleware, and validators once before
-  serving; never mutate an `Echo` instance or route tree concurrently after
-  start.
+- Configure fields, routes, middleware, and validators before serving; never
+  mutate an `Echo` instance or route tree concurrently after start.
 - Use `slog` with request IDs and allowlisted attributes; never log secrets,
-  cookies, auth headers, query strings, or full bodies.
+  cookies, auth headers, queries, or bodies.
 
 ## Request and dependency flow
 
@@ -38,14 +37,13 @@ HTTP request
   -> one HTTPErrorHandler maps errors to one response envelope
 ```
 
-Use `main.go` at module root for one binary; use `cmd/server/main.go` for
-several. Keep feature packages under `internal/<feature>/` (handler, service,
-repository) or thin transport/service/store packages. Align packages with
-ownership; do not split a small service into layers to imitate a large app.
+Use `main.go` at module root for one binary, `cmd/server/main.go` for several.
+Keep features under `internal/<feature>/` (handler, service, repository) or thin
+transport/service/store packages aligned with ownership.
 
 ```text
 cmd/server/main.go             wiring, signal context, StartConfig
-internal/orders/               feature: handler + service + repository
+internal/resources/            feature: handler + service + repository
 internal/http/                 shared middleware, error envelope, request ID
 internal/config/               typed env/config loading and validation
 internal/platform/             DB, telemetry, logger setup
@@ -54,30 +52,30 @@ internal/platform/             DB, telemetry, logger setup
 ## Constructors and dependency injection
 
 ```go
-// Partial: OrderService, logger, and config come from the application.
-type OrderService interface {
-	Create(ctx context.Context, in CreateOrderInput) (Order, error)
+// Partial: Resource and CreateResourceInput are domain types; logger is injected.
+type ResourceService interface {
+	Create(ctx context.Context, in CreateResourceInput) (Resource, error)
 }
 
-type OrderHandler struct {
-	svc OrderService
+type ResourceHandler struct {
+	svc ResourceService
 }
 
-func NewServer(orders OrderService, logger *slog.Logger) *echo.Echo {
+func NewServer(resources ResourceService, logger *slog.Logger) *echo.Echo {
 	e := echo.NewWithConfig(echo.Config{
 		Logger: logger,
 		Router: echo.NewRouter(echo.RouterConfig{
 			AllowOverwritingRoute: false,
 		}),
 	})
-	h := &OrderHandler{svc: orders}
+	h := &ResourceHandler{svc: resources}
 	api := e.Group("/api/v1")
-	api.POST("/orders", h.Create)
+	api.POST("/resources", h.Create)
 	return e
 }
 ```
 
-- Prefer consumer-side interfaces (`OrderHandler` only needs `Create`, tests
+- Prefer consumer-side interfaces (`ResourceHandler` only needs `Create`, tests
   use a fake). Do not create one giant `Store` interface for every type.
 - Constructors return fresh routers with closed-over dependencies; avoid
   package variables for routes, validators, or loggers.
@@ -89,27 +87,29 @@ func NewServer(orders OrderService, logger *slog.Logger) *echo.Echo {
 ## Handler and DTO boundary
 
 ```go
-type CreateOrderRequest struct {
-	CustomerID string   `json:"customer_id" validate:"required"`
-	Items      []string `json:"items" validate:"required,min=1,dive,required"`
+// Partial: ResourceHandler, CreateResourceInput, and toResourceResponse are
+// application types; c is the request context.
+type CreateResourceRequest struct {
+	Name string   `json:"name" validate:"required"`
+	Tags []string `json:"tags" validate:"required,min=1,dive,required"`
 }
 
-func (h *OrderHandler) Create(c *echo.Context) error {
-	var req CreateOrderRequest
+func (h *ResourceHandler) Create(c *echo.Context) error {
+	var req CreateResourceRequest
 	if err := c.Bind(&req); err != nil {
 		return err // preserves 400/413/415
 	}
 	if err := c.ValidateCtx(&req); err != nil {
 		return err
 	}
-	order, err := h.svc.Create(c.Request().Context(), CreateOrderInput{
-		CustomerID: req.CustomerID,
-		Items:      req.Items,
+	resource, err := h.svc.Create(c.Request().Context(), CreateResourceInput{
+		Name: req.Name,
+		Tags: req.Tags,
 	})
 	if err != nil {
 		return err
 	}
-	return c.JSON(http.StatusCreated, toOrderResponse(order))
+	return c.JSON(http.StatusCreated, toResourceResponse(resource))
 }
 ```
 
@@ -128,12 +128,11 @@ func (h *OrderHandler) Create(c *echo.Context) error {
 - Configure `slog` once (`slog.NewJSONHandler` in production) and pass a logger
   or derive request-scoped fields through RequestID/RequestLogger. See
   `middleware.md` and `operations.md`.
-- `echo.Config` fields (`Logger`, `HTTPErrorHandler`, `Router`, `OnAddRoute`,
+- `echo.Config` (`Logger`, `HTTPErrorHandler`, `Router`, `OnAddRoute`,
   `Filesystem`, `Binder`, `Validator`, `Renderer`, `JSONSerializer`,
   `IPExtractor`, `SchemeExtractor`, `FormParseMaxMemory`,
-  `EnablePathUnescapingStaticFiles`, `NoGroupAutoRegister404Routes`) are
-  startup configuration. Set them in `NewWithConfig` or immediately after
-  `New`, before serving.
+  `EnablePathUnescapingStaticFiles`, `NoGroupAutoRegister404Routes`) is startup
+  configuration; set it before serving.
 - Customization points are replaceable interfaces: a custom `Binder` for a
   vendor content type, a `Validator` adapter for `go-playground/validator`, a
   custom `Renderer` for templates, a `JSONSerializer` for strict JSON, and an
@@ -153,9 +152,9 @@ func (h *OrderHandler) Create(c *echo.Context) error {
 - **One error vocabulary:** define sentinel/typed domain errors and map them to
   HTTP statuses/client-safe messages in one place; avoid scattering
   `echo.NewHTTPError` through services.
-- **Small interfaces and observability:** keep handler dependencies small and
-  fakes trivial; attach a request ID, log structured fields once, and propagate
-  context downstream. Do not log bodies or tokens.
+- **Small interfaces and observability:** keep handler dependencies small,
+  fakes trivial, attach a request ID, log structured fields once, and propagate
+  context downstream; never log bodies or tokens.
 - **Testing seam:** a fresh `NewServer(fakeService, logger)` plus `e.ServeHTTP`
   exercises routing, middleware, binding, validation, and error mapping without
   a network or global state.
@@ -166,7 +165,7 @@ func (h *OrderHandler) Create(c *echo.Context) error {
 | --- | --- |
 | Package-level `var router = echo.New()` mutated by tests | `NewServer(deps)` returning a fresh router per test |
 | Handler opens SQL and shapes the response | Thin handler + service/repository with context |
-| `c.Bind(&dbUser)` then `db.Save` | Bind request DTO, map explicit input, save domain model |
+| `c.Bind(&domainModel)` then `db.Save` | Bind request DTO, map explicit input, save domain model |
 | Service returns `echo.NewHTTPError` everywhere | Domain errors mapped once at HTTP boundary |
 | Reading env vars or creating logger per request | Typed config + startup logger injected into constructors |
 | One giant handler/test that only tests happy path over TCP | Handler/service unit tests + `ServeHTTP`/`echotest` route tests |

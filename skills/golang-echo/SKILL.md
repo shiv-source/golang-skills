@@ -13,13 +13,12 @@ description: Use when building, modifying, or reviewing an Echo v5 web service o
   layer; never downgrade the `go` line or add shims.
 - **Echo v5.5.x only.** Verified against **v5.5.0** (released 2026-12-12;
   module `go 1.25.0`); docs lag at v5.4.4, so verify the pinned tag.
-- Do not copy v4 patterns from tutorials or memory; the v4 table below is the
-  only place v4 shapes may appear.
+- Never copy v4 patterns; only the v4 table below may show them.
 - Requires the companion `golang` skill installed alongside for ordinary Go
   rules (errors, context, concurrency, security, tests, config, layout,
   packages); reference it by skill name, not paths.
-- On review, report a below-1.27 module or behavior contradicting the pinned
-  tag; existing repository conventions win for untouched code.
+- In review, report a below-1.27 module or behavior contradicting the pinned
+  Echo tag; repository conventions win for untouched code.
 
 ## Project check
 

@@ -14,9 +14,8 @@ module declares `go 1.25.0`).
 - Construct a fresh app (or handler) per test via the production constructor;
   never share mutable routers, validators, middleware state, or globals.
 - Prefer `e.ServeHTTP(rec, req)` for routing, middleware, binding, validation,
-  and central error mapping; use `echotest` for handler-focused tests without a
-  router. `echotest` skips routing/global/group middleware, so use `ServeHTTP`
-  for auth, CORS, middleware order, and 404 behavior.
+  and error mapping; use `echotest` for handler tests. `echotest` skips
+  routing/global/group middleware; use `ServeHTTP` for auth/CORS/order/404.
 - Assert public behavior: status, headers (including `Allow`, CORS, request ID),
   and decoded body; include negative/security cases, not just happy paths.
 - Test cancellation/timeouts through context propagation; test lifecycle with a
@@ -27,10 +26,11 @@ module declares `go 1.25.0`).
 ## Full-stack handler tests with ServeHTTP
 
 ```go
-func TestCreateOrderRejectsBadJSON(t *testing.T) {
+// Partial: newTestServer builds a fresh router with fakes.
+func TestCreateResourceRejectsBadJSON(t *testing.T) {
 	e := newTestServer(t) // fresh constructor with fake service/logger
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/orders",
-		strings.NewReader(`{"customer":`))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/resources",
+		strings.NewReader(`{"name":`))
 	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 	rec := httptest.NewRecorder()
 
@@ -52,15 +52,16 @@ func TestCreateOrderRejectsBadJSON(t *testing.T) {
 ## echotest helpers
 
 ```go
-func TestCreateOrderHandler(t *testing.T) {
+// Partial: ResourceHandler and fakeResourceService are app test types.
+func TestCreateResourceHandler(t *testing.T) {
 	c, rec := echotest.ContextConfig{
 		Headers: map[string][]string{
 			echo.HeaderContentType: {echo.MIMEApplicationJSON},
 		},
-		JSONBody: []byte(`{"customer":"c-1","items":["a"]}`),
+		JSONBody: []byte(`{"name":"example","tags":["a"]}`),
 	}.ToContextRecorder(t)
 
-	h := &OrderHandler{svc: fakeOrderService{}}
+	h := &ResourceHandler{svc: &fakeResourceService{}}
 	if err := h.Create(c); err != nil {
 		t.Fatal(err)
 	}
@@ -80,14 +81,15 @@ func TestCreateOrderHandler(t *testing.T) {
 ## Table tests and fakes
 
 ```go
+// Partial: newTestServer is an app test helper.
 func TestPathParamValidation(t *testing.T) {
 	tests := []struct {
 		name   string
 		path   string
 		status int
 	}{
-		{name: "valid", path: "/orders/42", status: http.StatusOK},
-		{name: "bad id", path: "/orders/nope", status: http.StatusBadRequest},
+		{name: "valid", path: "/resources/42", status: http.StatusOK},
+		{name: "bad id", path: "/resources/nope", status: http.StatusBadRequest},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -105,11 +107,10 @@ func TestPathParamValidation(t *testing.T) {
 
 - Use interfaces at service/repository boundaries and small fakes; assert the
   handler passes `c.Request().Context()` and request DTO values to the fake.
-- Test error mapping separately: fake returns a domain error; central handler
-  maps documented status/envelope; 5xx hides detail while logs contain the
-  cause (capture slog with handler/buffer). Keep fixtures deterministic; no real
-  network/DB unless scoped as integration. Use `t.Setenv`; `t.Parallel` only
-  with isolated state/files.
+- Test error mapping separately: central handler maps status/envelope; 5xx
+  hides detail while logs contain the cause (capture slog). Keep fixtures
+  deterministic; no real network/DB unless integration-scoped; `t.Parallel`
+  only with isolated state/files.
 
 ## Security and middleware tests
 
@@ -118,9 +119,8 @@ func TestPathParamValidation(t *testing.T) {
 - **CORS:** allowed preflight returns CORS headers and 204/200; disallowed
   origin gets no allow header; wildcard+credentials rejected by `ToMiddleware`
   error/constructor panic.
-- **CSRF:** unsafe request with `Sec-Fetch-Site: same-origin` passes; `cross-site`
-  is rejected; absent header exercises token lookup; verify cookie flags and
-  that a custom `ErrorHandler` returning nil produces documented empty 200.
+- **CSRF:** test `Sec-Fetch-Site` same-origin/cross-site, missing header/token
+  lookup, cookie flags, and custom `ErrorHandler` nil -> empty 200.
 - **Rate limit:** inject a small store/clock or assert 429 + identity; configure
   `IPExtractor` and verify spoofed `X-Forwarded-For` does not change buckets.
 - **Proxy/scheme:** `httptest.NewRequest` sets untrusted `RemoteAddr`; set
@@ -133,9 +133,10 @@ func TestPathParamValidation(t *testing.T) {
 ## Lifecycle and shutdown tests
 
 ```go
+// Partial: newTestServer builds a fresh router with fakes.
 func TestStartAndGracefulShutdown(t *testing.T) {
 	e := newTestServer(t)
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(t.Context())
 	addr := make(chan string, 1)
 	done := make(chan error, 1)
 	cfg := echo.StartConfig{
@@ -145,9 +146,23 @@ func TestStartAndGracefulShutdown(t *testing.T) {
 	}
 	go func() { done <- cfg.Start(ctx, e) }()
 
-	req, _ := http.NewRequestWithContext(context.Background(),
-		http.MethodGet, "http://"+<-addr+"/healthz", nil)
-	resp, err := http.DefaultClient.Do(req)
+	var base string
+	select {
+	case base = <-addr:
+	case err := <-done:
+		t.Fatalf("start failed: %v", err)
+	case <-time.After(2 * time.Second):
+		cancel()
+		t.Fatal("server did not start")
+	}
+	req, err := http.NewRequestWithContext(t.Context(),
+		http.MethodGet, "http://"+base+"/healthz", nil)
+	if err != nil {
+		cancel()
+		t.Fatal(err)
+	}
+	client := &http.Client{Timeout: 2 * time.Second}
+	resp, err := client.Do(req)
 	if err != nil {
 		cancel()
 		t.Fatal(err)
@@ -196,12 +211,12 @@ go test -race ./...
 
 ## Checklist
 
-- [ ] Fresh app/handler per test; fakes satisfy small interfaces.
+- [ ] Fresh app/handler per test; small fakes satisfy interfaces.
 - [ ] Route tests use `ServeHTTP`; handler helpers use `echotest` appropriately.
 - [ ] 400/413/415, validation contract, 404/405/Allow, HEAD/204/304, and
       central error envelope tested.
-- [ ] Middleware order, CORS, CSRF branches, rate identity, trusted proxy/scheme,
-      and static path safety tested.
+- [ ] Middleware order, CORS/CSRF branches, rate identity, trusted proxy/scheme,
+      and static safety tested.
 - [ ] Lifecycle/shutdown test uses listener channel + cancellation, no sleeps.
 - [ ] `gofmt`, `go vet`, `go build`, `go test`, `go test -race` observed and
       reported.

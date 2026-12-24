@@ -43,13 +43,13 @@ module declares `go 1.25.0`).
   unless explicitly registered or enabled (see `routing.md`). With it enabled,
   GET handlers run fully and only the body is suppressed.
 - `Response.Before(fn)` runs once before the first final `WriteHeader`; 1xx
-  informational statuses do not commit and do not run hooks. `After(fn)` runs
+  informational codes (except 101) do not commit or run hooks. `After(fn)` runs
   after each `Write`; `NoContent` writes no bytes so `After` may never run.
 - Since v5.5.0, `Flush` from a `Before` callback no longer reruns `Before`
   callbacks; the flush runs once after the header write. Since v5.4.7, `Flush`
-  commits an uncommitted response and `WriteHeader` passes 1xx through without
-  committing. `Before` is for headers; central error handling/metrics own
-  status/error accounting. Hooks clear on `Reset`; never use package globals.
+  commits an uncommitted response and passes informational 1xx (except 101)
+  through without committing. `Before` is for headers; central error handling
+  owns status/accounting. Hooks clear on `Reset`; never use package globals.
 
 ## Streaming, SSE, and JSONP
 
@@ -73,7 +73,10 @@ for {
 	select {
 	case <-c.Request().Context().Done():
 		return nil
-	case event := <-events:
+	case event, ok := <-events:
+		if !ok {
+			return nil
+		}
 		if _, err := fmt.Fprintf(c.Response(), "data: %s\n\n", event); err != nil {
 			return nil
 		}
@@ -111,15 +114,15 @@ func newErrorHandler(logger *slog.Logger) echo.HTTPErrorHandler {
 		h.Del(echo.HeaderContentDisposition)
 		if code >= http.StatusInternalServerError {
 			logger.Error("request failed", "status", code, "error", err,
-				"path", c.Request().URL.Path)
+				"path", c.Request().URL.Path,
+				"request_id", c.Response().Header().Get(echo.HeaderXRequestID))
 		}
 		if c.Request().Method == http.MethodHead {
 			_ = c.NoContent(code)
 			return
 		}
 		msg := http.StatusText(code)
-		var he *echo.HTTPError
-		if errors.As(err, &he) && he.Message != "" {
+		if he, ok := errors.AsType[*echo.HTTPError](err); ok && he.Message != "" {
 			msg = he.Message
 		}
 		_ = c.JSON(code, map[string]string{"error": msg})
@@ -127,10 +130,9 @@ func newErrorHandler(logger *slog.Logger) echo.HTTPErrorHandler {
 }
 ```
 
-- `echo.NewHTTPError(code, message)` takes a client-safe string; `.Wrap(cause)`
-  preserves the cause for logs/`errors.Is`. `echo.StatusCode` uses `errors.As`
-  on `HTTPStatusCoder`, sees wrapped errors, and returns 0 when none is
-  attached.
+- `echo.NewHTTPError(code, safeMessage).Wrap(cause)` preserves causes for logs
+  and `errors.Is`. `echo.StatusCode` resolves wrapped `HTTPStatusCoder` errors;
+  0 means none.
 - 404/405 from the router are immutable sentinels implementing
   `HTTPStatusCoder`, not `*HTTPError`; a v4-style type assertion makes them 500.
   The 405 path sets `Allow`.
@@ -152,6 +154,7 @@ func newErrorHandler(logger *slog.Logger) echo.HTTPErrorHandler {
   `ErrorHandler` rewrites `DeadlineExceeded` to 503. Override to preserve 504:
 
 ```go
+// Partial: e is the router.
 e.Use(middleware.ContextTimeoutWithConfig(middleware.ContextTimeoutConfig{
 	Timeout: 5 * time.Second,
 	ErrorHandler: func(c *echo.Context, err error) error { return err },
@@ -169,10 +172,9 @@ e.Use(middleware.ContextTimeoutWithConfig(middleware.ContextTimeoutConfig{
 | Do not write | Write |
 | --- | --- |
 | `c.JSON(200, v)` then another write in middleware | One commit, guarded by `Committed` |
-| `err.(*echo.HTTPError)` for status | `echo.StatusCode(err)` or `errors.As` |
+| `err.(*echo.HTTPError)` for status | `echo.StatusCode(err)` or `errors.AsType` |
 | `echo.NewHTTPError(500, err.Error())` | Client-safe message + `.Wrap(err)` |
 | `http.Error` after a partial JSON write | Return error; handler checks `Committed` |
-| `c.JSON(204, v)` or HEAD body | `c.NoContent(http.StatusNoContent)` |
 | Custom error handler without clearing old encoding/length/disposition | Clear representation headers, then write |
 | Deadline 500 or ContextTimeout silently 503 | Override ErrorHandler; map 499/504 |
 
