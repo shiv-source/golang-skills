@@ -11,7 +11,7 @@ independently.
 
 | Skill | Owns | Shape |
 | --- | --- | --- |
-| `golang` | Ordinary Go 1.27 code, review, stdlib HTTP, configuration, packages, modernization, linting | 33 topic entries under `guides/<topic>/<topic>.md` (including the `modern-go.md` and `popular-libraries.md` hubs) plus routed sibling guides |
+| `golang` | Ordinary Go 1.27 code, review, stdlib HTTP, configuration, packages, modernization, linting | 33 topic entries under `guides/<topic>/<topic>.md` (including the `modern-go.md` and `popular-libraries.md` hubs) plus 26 routed sibling guides |
 | `golang-echo` | Echo v5 services, architecture, routing, requests, response envelopes/pagination, templates, cookies, middleware, redirects/Auto TLS/Gzip, operations, tests | Thirteen flat references; requires `golang` skill |
 | `golang-cobra` | Cobra CLIs, flags/Viper, completion/docs, CLI UX, tests | Five flat references; requires `golang` skill |
 
@@ -24,9 +24,10 @@ independently.
 
 ```text
 skills/golang/SKILL.md                    # Go 1.27 judgment layer and router
-skills/golang/guides/<topic>/<topic>.md   # 33 topic entries; hubs route sibling guides
+skills/golang/guides/<topic>/<topic>.md   # 33 topic entries; hubs route 26 sibling guides
 skills/golang/guides/modern-go/*.md       # modern-go.md hub + 5 modernization guides
 skills/golang/guides/popular-libraries/*.md # popular-libraries.md hub + 6 catalog guides
+# Split hubs: security (3 leaves), http-services (4), configuration (3), testing (5)
 skills/golang-echo/SKILL.md               # Echo v5 judgment layer and router
 skills/golang-echo/references/*.md        # 13 flat Echo v5 references
 skills/golang-cobra/SKILL.md              # Cobra judgment layer and router
