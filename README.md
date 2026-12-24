@@ -54,7 +54,7 @@ installed alongside for Go-level rules.
 | --- | --- | --- | --- |
 | [`golang`](skills/golang/SKILL.md) | Ordinary Go code, review, refactoring, tests, benchmarks, standard-library HTTP, configuration, layout, package selection | Go 1.27.x | 22 references and a six-file package catalog |
 | [`golang-echo`](skills/golang-echo/SKILL.md) | Echo v5 services: routing, binding, validation, responses, middleware, shutdown, TLS, proxies, tests | Go 1.27.x, Echo v5.4.7 | Echo index + five topics and a Go baseline |
-| [`golang-cobra`](skills/golang-cobra/SKILL.md) | Cobra CLIs: command architecture, flags/Viper config, completion/docs, CLI UX, exit codes, tests | Go 1.27.x, Cobra v1.10.2 | Five flat references; requires `golang` skill |
+| [`golang-cobra`](skills/golang-cobra/SKILL.md) | Cobra CLIs: command architecture, flags/Viper config, completion/docs, CLI UX, exit codes, tests | Go 1.27.x, Cobra v1.10.x | Five flat references; requires `golang` skill |
 
 ### Capability highlights
 

@@ -6,7 +6,7 @@ Designing/reviewing user-facing CLI behavior: grammar, help/version/errors,
 stdout/stderr modes, TTY/color/progress, prompts, exit codes, idempotence,
 secrets/telemetry, or CLI evolution.
 
-**Version:** Go 1.27.x, Cobra v1.10.2, verified 2026-12-24. Adapted from
+**Version:** Go 1.27.x, Cobra v1.10.x (verified 2026-12-25). Adapted from
 `cli.style` 56 principles (2026), CLI Spec Go, and Unix conventions. Defaults
 only where the repository has no convention.
 
@@ -103,8 +103,8 @@ only where the repository has no convention.
   print equivalent non-interactive command afterward.
 - CI/agents (no TTY, `TERM=dumb`) fail fast exit `2` naming missing flag; never
   block on stdin.
-- Interrupt/Ctrl-C: clean temp/partial/raw terminal, exit `130`; honor first
-  interrupt.
+- Interrupt/Ctrl-C (SIGINT): clean temp/partial/raw terminal, exit `130`; honor
+  first interrupt. Use `143` for SIGTERM when distinguished.
 
 ## Failure, time, and trust
 

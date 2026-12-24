@@ -97,20 +97,21 @@ encoded as sibling file paths.
 
 ## Sources and verified versions
 
-Verified 2026-12-24:
+Verified 2026-12-25:
 
 - Go baseline: **Go 1.27.x** (repository policy; `errors.AsType`, module `go`
   line is law).
-- **Cobra v1.10.2**, latest on pkg.go.dev (published 2025-12-03); its
-  `go.mod` pins `github.com/spf13/pflag v1.0.9`.
+- **Cobra v1.10.x**, current release line (verified against the latest v1.10
+  patch on 2026-12-25); its `go.mod` pins `github.com/spf13/pflag v1.0.9`, while
+  adding Viper v1.21.0 resolves pflag v1.0.10 via MVS.
 - **pflag v1.1.0**, latest on pkg.go.dev (published 2026-10-29) — direct
-  users must verify compatibility against Cobra's pinned v1.0.9; v1.0.8
+  users must verify compatibility against the resolved pflag version; v1.0.8
   introduced the `ParseErrorsWhitelist` → `ParseErrorsAllowlist` break and
   v1.0.9 restored deprecated compatibility.
 - **Viper v1.21.0**, latest on pkg.go.dev (published 2025-09-08); optional
   Cobra companion.
 
-Primary sources (all accessed 2026-12-24):
+Primary sources (all accessed 2026-12-25):
 
 - [Cobra package documentation](https://pkg.go.dev/github.com/spf13/cobra)
 - [Cobra releases](https://github.com/spf13/cobra/releases)
@@ -205,10 +206,15 @@ primary guidance.
   the flat layout and the `golang` companion dependency; no nested Cobra
   directory or index remains.
 - Representative Go snippets compile and pass in a temporary module with Go
-  1.27.4, Cobra v1.10.2, and Viper v1.21.0: `go vet ./...` pass, `go test ./...`
-  passed 4 tests (including testable `run()` exit-code mapping), `go test -race
-  ./...` pass; local evidence recorded in `.plans/evidence-cobra-v2.md`
-  (ignored scratch).
+  1.27.4, Cobra v1.10.x, and Viper v1.21.0: `go vet ./...` pass, `go test ./...`
+  passed 5 tests (testable `run()` success/usage/cancellation exit mapping,
+  single-command completion visibility, config precedence, completions, and
+  Markdown/YAML doc generation), `go test -race ./...` pass; local evidence in
+  `.plans/evidence-cobra-v2.md` (ignored scratch).
+- Hardening follow-up corrected hook-shadow/PreRunE ordering, single-command
+  completion visibility, `ShellCompDirectiveNoSpace` semantics, help-topic API
+  naming, YAML doc generators, flag-group panic behavior, pflag/Viper MVS notes,
+  cancellation exit handling, and removed stale baseline wording.
 
 ## Consequences
 

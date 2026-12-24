@@ -6,7 +6,7 @@ Designing, building, refactoring, or reviewing a Cobra command tree: package
 layout, command factories, subcommands, groups, aliases, hooks, context
 propagation, version output, errors, exit codes, or deprecation lifecycle.
 
-**Version:** Go 1.27.x only. Cobra v1.10.2, verified 2026-12-24. Repository
+**Version:** Go 1.27.x only. Cobra v1.10.x (verified 2026-12-25). Repository
 conventions win; rules are defaults for new code.
 
 ## Hard rules
@@ -50,6 +50,10 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, deps cmd.
 		fmt.Fprintln(stderr, "app:", err)
 		return exitCode(err)
 	}
+	if err := ctx.Err(); err != nil { // signal arrived while RunE ignored ctx
+		fmt.Fprintln(stderr, "app:", err)
+		return exitCode(err)
+	}
 	return 0
 }
 ```
@@ -84,8 +88,8 @@ func NewServeCmd(deps Deps) (*cobra.Command, error) {
 - A single-binary CLI keeps `main.go` at module root and commands in bare
   `cmd/`; domain logic stays in sibling packages. Large apps may use feature
   packages exposing `NewCommand() *cobra.Command`.
-- Shared setup (config, auth, logger) belongs on root `PersistentPreRunE`; avoid
-  package-level flags and `init()` registration (leaks test state, blocks DI).
+- Shared setup belongs on root `PersistentPreRunE`; avoid package-level flags
+  and `init()` registration (leaks test state, blocks DI).
 
 ## Command tree
 
@@ -106,20 +110,18 @@ func NewServeCmd(deps Deps) (*cobra.Command, error) {
 
 ## Hooks and context
 
-- `PersistentPreRunE` runs after flags/args parse and before subcommand `RunE`;
-  use it for shared setup. A child's `PersistentPreRunE`/`PreRunE` replaces the
-  parent hook by default: call the parent explicitly or set
-  `cobra.EnableTraverseRunHooks = true` deliberately (Cobra 1.8+).
-- `--help` and flag/arg errors do not run the command's `RunE`;
-  `PersistentPreRunE` is not guaranteed for help output. Do not rely on hooks
-  for validation that must run on `--help`.
-- Context carries cancellation, deadlines, and tracing: call
-  `ExecuteContext(ctx)` with `signal.NotifyContext` in `run`, pass `cmd.Context()`
-  into every work function, never store `context.Context` in a struct. Use
-  `ExecuteContextC(ctx)` in tests when you need both failing command and context.
-- For tracing, start spans from `cmd.Context()` in `RunE` (or a wrapper), pass
-  returned context downstream, record errors and set span status, then return
-  the original error.
+- `PersistentPreRunE` runs after flag/arg parsing and before `RunE`; use it for
+  shared setup. A child's own `PersistentPreRunE` shadows the parent's
+  persistent hook by default (call the parent or set
+  `cobra.EnableTraverseRunHooks = true`); `PreRunE` always runs after the
+  persistent hook. Required-flag/group validation runs after these hooks.
+- `--help` and flag/arg errors skip `RunE`; hooks and required-flag validation
+  are not guaranteed for `--help`. Do not rely on hooks for help-time validation.
+- Context carries cancellation/deadlines/tracing: call `ExecuteContext(ctx)` with
+  `signal.NotifyContext` in `run`; pass `cmd.Context()` into work; never store a
+  context in a struct. Use `ExecuteContextC` in tests needing failed cmd+context.
+- For tracing, start spans from `cmd.Context()` in `RunE`/wrapper, pass context
+  downstream, record errors/status, and return the original error.
 
 ## Version
 
@@ -130,10 +132,8 @@ func NewServeCmd(deps Deps) (*cobra.Command, error) {
 var version, commit, date = "dev", "none", "unknown"
 
 func NewRootCmd() *cobra.Command {
-	return &cobra.Command{
-		Use:     "app",
-		Version: fmt.Sprintf("%s (commit:%s %s)", version, commit, date),
-	}
+	return &cobra.Command{Use: "app",
+		Version: fmt.Sprintf("%s (commit:%s %s)", version, commit, date)}
 }
 ```
 
@@ -147,15 +147,17 @@ func NewRootCmd() *cobra.Command {
   with `errors.Is` or Go 1.27 `errors.AsType[T]`, never string matching.
 - Set `SilenceUsage: true` and `SilenceErrors: true` on root when `run` prints.
   Print usage for malformed commands if desired, but keep runtime errors short.
-- Define one documented error-kind → exit-code table for text and machine
-  output. Common contract: `0` success, `1` runtime failure, `2` usage/flag,
-  `3` authentication/permission, `4` not found, `5` conflict/precondition;
-  `128+N` for signals (`130` = SIGINT). Follow existing repo conventions.
+- Document one error-kind → exit-code table: `0` success, `1` runtime, `2` usage/
+  flag, `3` auth/permission, `4` not found, `5` conflict/precondition. Use `130`
+  for SIGINT/cancelled contexts and `143` for SIGTERM when distinguished;
+  `signal.NotifyContext` collapses both, so map `context.Canceled` to `130` and
+  document it (or use explicit signal channels for `128+N`). Check `ctx.Err()`
+  after `ExecuteContext`.
 - Classify Cobra flag errors as usage errors via `SetFlagErrorFunc`; wrap `Args`
   errors or typed error kinds so unknown flags do not fall through to exit `1`.
   Customize `SetHelpFunc`/`SetUsageFunc` only when repository style requires.
-- Cancellation exits promptly with `130` and cleanup; `os.Exit` in `main` after
-  `run` returned ensures signal-stop/telemetry/flush defers ran.
+- Cancellation exits promptly with cleanup; `os.Exit` in `main` after `run`
+  returned ensures signal-stop/flush defers ran.
 - Machine mode (`--json`) writes a stable error envelope to stderr; stdout stays
   empty. See `cli-ux.md`.
 
@@ -176,7 +178,6 @@ func NewRootCmd() *cobra.Command {
 | Package-level `var rootCmd` + `init()` registration | `NewRootCmd()` constructors; explicit `AddCommand` |
 | `os.Exit(1)` inside a command or `Run` | Return error from `RunE`; `run() int`; `main` exits once |
 | `fmt.Println`/`fmt.Printf` in commands | `cmd.OutOrStdout()`/`cmd.ErrOrStderr()` or injected writers |
-| Two entry points (`Execute()` wrapper and test path) | One `ExecuteContext` path; tests call `NewRootCmd()` |
 | `log.Fatal` or `panic` for user errors | Return wrapped error; handle exit code in `run` |
 
 ## Checklist
@@ -197,4 +198,3 @@ func NewRootCmd() *cobra.Command {
 - [Working with Commands](https://cobra.dev/docs/how-to-guides/working-with-commands/)
 - [Context and Tracing](https://cobra.dev/docs/how-to-guides/context-and-tracing/)
 - [spf13/go-skills cobra-viper](https://github.com/spf13/go-skills/blob/main/cobra-viper/SKILL.md)
-- [GitHub CLI root](https://github.com/cli/cli/blob/trunk/pkg/cmd/root/root.go)

@@ -5,17 +5,17 @@
 Adding, binding, validating, hiding, or deprecating Cobra flags; designing
 flag scopes, shorthands, Viper config/env/precedence, or secret-bearing options.
 
-**Version:** Go 1.27.x, Cobra v1.10.2 (pflag v1.0.9 transitive; v1.1.0 latest
-tested), Viper v1.21.0 optional; verified 2026-12-24.
-Config/security rules: `golang` skill's `configuration.md` and
-`security.md`.
+**Version:** Go 1.27.x, Cobra v1.10.x (verified 2026-12-25; Cobra alone pins
+pflag v1.0.9; adding Viper v1.21.0 resolves pflag v1.0.10 via MVS; v1.1.0 latest
+must be tested), Viper v1.21.0 optional. Config/security rules: `golang` skill's
+`configuration.md` and `security.md`.
 
 ## Hard rules
 
-- Local flags (`Flags()`) by default; persistent flags (`PersistentFlags()`)
-  only for global concerns. Bind typed values once (`StringVar`, `IntVar`, etc.).
-- Use `Flags().Changed(name)` to tell “set by user” from “default”; never use
-  an empty string as an omitted-flag sentinel.
+- Local flags (`Flags()`) by default; persistent flags only for global concerns.
+  Bind typed values once (`StringVar`, `IntVar`, etc.).
+- `Flags().Changed(name)` separates “set by user” from default; never use an
+  empty string as an omitted-flag sentinel.
 - Never read config in `init()`/package vars; use `viper.New()` in
   constructors/`PersistentPreRunE` and pass typed config downward.
 - Secrets never come from arguments; hidden flags are not secret storage.
@@ -25,22 +25,22 @@ Config/security rules: `golang` skill's `configuration.md` and
 - `Flags()` is local; `PersistentFlags()` is inherited; `InheritedFlags()`
   views ancestors. Bind typed values once; avoid repeated `GetString` reads.
 - Shorthands are scarce: reserve `-h`, follow Unix conventions (`-v`, `-q`,
-  `-y`, `-o`), and avoid different meanings across siblings.
-- Prefer positive boolean names (`--verbose`, `--overwrite`); allow
-  `--verbose=false`. Avoid `--no-*` unless the negative is dominant.
+  `-y`, `-o`); avoid different meanings across siblings.
+- Prefer positive booleans (`--verbose`, `--overwrite`); allow `--verbose=false`.
+  Avoid `--no-*` unless the negative is dominant.
 - `StringSlice` splits commas; `StringArray` preserves each occurrence.
-- Honor `--`: everything after it is positional data, even starting with `-`.
-  Validate counts with `Args`, not manual checks.
-- One flag, one meaning across app (`--json`, `--preview`, `--yes`/`-y`,
+- Honor `--`: everything after it is positional data, even `-`. Validate counts
+  with `Args`, not manual checks.
+- One flag, one meaning app-wide (`--json`, `--preview`, `--yes`/`-y`,
   `--quiet`/`-q`, `--verbose`/`-v`, `--help`/`-h`); avoid near-synonyms.
 
 ## Required and conflicting flags
 
-- Declare constraints with annotations: `MarkFlagRequired`,
-  `MarkPersistentFlagRequired`, `MarkFlagsMutuallyExclusive`,
-  `MarkFlagsRequiredTogether`, `MarkFlagsOneRequired`. Only
-  `MarkFlagRequired`/`MarkPersistentFlagRequired` return `error` (misspelled
-  flag; return from constructors); group methods return no value.
+- Declare constraints: `MarkFlagRequired`, `MarkPersistentFlagRequired`,
+  `MarkFlagsMutuallyExclusive`, `MarkFlagsRequiredTogether`,
+  `MarkFlagsOneRequired`. Required/persistent, filename/dirname/custom, hidden,
+  and deprecated markers return `error`; group methods return nothing and panic
+  on missing flag names—define flags first and test constructors.
 - Validate enums/ranges/cross-field rules in `PreRunE`/`PersistentPreRunE` or
   an options `Validate()`; keep `RunE` focused.
 - `Args` validators (`NoArgs`, `ExactArgs`, `MinimumNArgs`, `MaximumNArgs`,
@@ -55,14 +55,15 @@ Config/security rules: `golang` skill's `configuration.md` and
   help/usage while still parsing it, and prints the migration message on use;
   always name the replacement. Add explicit help text/annotation if a visible
   notice is required.
-- `MarkShorthandDeprecated("verbose", "use --verbose")` deprecates only the
-  shorthand while keeping the long form alive.
+- `MarkShorthandDeprecated("verbose", "use --verbose")` hides the shorthand
+  from help/usage while keeping the long form alive.
 - `MarkHidden("debug-mode")` removes a flag from help/completion while it still
   parses. Use for internal/debug escape hatches, never security; hidden flags
   remain visible to users who know them and in shell history.
-- Never discard `Mark*` errors. Keep deprecated flags parsing at least one
-  minor release with a dated migration before removal in the next major; same
-  for `Command.Deprecated`.
+- Check error-returning `Mark*` helpers; pflag rejects empty
+  deprecation messages. Keep deprecated flags parsing at least one minor release
+  with a dated migration before removal in the next major; same for
+  `Command.Deprecated`.
 
 ## Custom flag types
 
@@ -77,14 +78,13 @@ config in `PersistentPreRunE` and pass a config struct to child commands. Never
 use global `viper.Get*` in business code.
 
 ```go
-// Construct one viper.New() per root; inject it or resolve typed config in
-// PersistentPreRunE. Root sets flags before calling loadConfig.
+// One viper.New() per root; root sets flags before calling loadConfig.
 func loadConfig(v *viper.Viper, cmd *cobra.Command) error {
 	v.SetEnvPrefix("APP")
 	v.SetEnvKeyReplacer(strings.NewReplacer("-", "_", ".", "_"))
 	v.AutomaticEnv()
 	v.SetDefault("port", 8080)        // register every config key:
-	v.SetDefault("log-level", "info") // Unmarshal ignores unknown env keys.
+	v.SetDefault("log-level", "info") // Unmarshal ignores unregistered env keys.
 	if err := v.BindPFlags(cmd.Flags()); err != nil {
 		return err
 	}
@@ -106,9 +106,8 @@ func loadConfig(v *viper.Viper, cmd *cobra.Command) error {
 ```
 
 - **Precedence:** explicit `Set()` → bound flags (`BindPFlag`/`BindPFlags`) →
-  environment (`APP_PORT`) → config file → defaults; document and test it.
-  `SetDefault` supplies defaults; an unchanged flag default must not beat
-  env/file input.
+  env (`APP_PORT`) → config file → defaults; document and test it. `SetDefault`
+  supplies defaults; an unchanged flag default must not beat env/file.
 - **Env mapping:** prefix `APP` + `AutomaticEnv()` + `SetEnvKeyReplacer`:
   `port` → `APP_PORT`, `log-level`/`serve.addr` → `APP_LOG_LEVEL`/`APP_SERVE_ADDR`.
 - **Critical gotcha:** `AutomaticEnv` does not register keys for `Unmarshal`.
@@ -119,15 +118,14 @@ func loadConfig(v *viper.Viper, cmd *cobra.Command) error {
   missing `--config` or malformed config errors via Go 1.27
   `errors.AsType[viper.ConfigFileNotFoundError]`.
 - Unmarshal once into a typed config struct (`mapstructure` tags), validate
-  after decode, pass it to domain packages; never pass `*viper.Viper` into
-  business logic.
-- Use platform paths (`XDG_CONFIG_HOME`, macOS Application Support, `%APPDATA%`);
-  support running with no config. Lifespan: flag=run, env=shell/CI,
-  project=repo, user=person, system=machine.
+  after decode, pass it to domain packages; never pass `*viper.Viper` inward.
+- Use platform config dirs (XDG, macOS Application Support, `%APPDATA%`) and
+  allow no config. Lifespan: flag=run, env=shell/CI, project=repo,
+  user=person, system=machine.
 - **Writing config:** never write on a read path (`PersistentPreRunE`,
   `serve`). Dedicated `init`/`config set` commands resolve an explicit path and
   use `SafeWriteConfigAs`/`WriteConfigAs`; `WriteConfig`/`SafeWriteConfig` fail
-  on first run with no discovered file. Re-encoding loses comments/order.
+  on first run with no discovered file.
 - Go 1.27 JSON keeps v1 `encoding/json` semantics (duplicate keys last-wins,
   invalid UTF-8 replaced); strict rejection needs `encoding/json/v2` validation
   before `ReadConfig`. `v.Unmarshal` uses `mapstructure` tags. Check missing

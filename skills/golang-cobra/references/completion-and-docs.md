@@ -6,10 +6,10 @@ Adding or reviewing help text, command/flag completion, shell installation
 instructions, generated CLI documentation for humans or LLMs, or a capability
 introspection command for a Cobra CLI.
 
-**Version:** Go 1.27.x only. Cobra v1.10.2, verified on 2026-12-24. Completion
-behavior differs across versions: the default completion command exists even
-without subcommands since v1.9; per-command default directives and SetHelpFunc
-context arrived in v1.10.
+**Version:** Go 1.27.x only. Cobra v1.10.x (verified 2026-12-25). Completion
+behavior differs across versions: since v1.9 a single-command root handles
+`completion` when invoked/completed but lists it only with subcommands;
+per-command default directives and SetHelpFunc context arrived in v1.10.
 
 ## Hard rules
 
@@ -42,9 +42,9 @@ cmd.Example = `  # copy one file
 ```
 
 - `--help`/`-h` are generated at every level. Use `AddGroup` + `GroupID` and
-  `SetHelpCommandGroupID`/`SetCompletionCommandGroupID` when categories make
-  help easier to scan; help topics (`AdditionalHelpTopicCommand`) carry prose
-  reference such as auth or config when command help is not enough.
+  `SetHelpCommandGroupID`/`SetCompletionCommandGroupID` for scannable categories;
+  help-topic commands (non-runnable with no runnable children;
+  `IsAdditionalHelpTopicCommand`) carry prose reference such as auth or config.
 - Set `root.CompletionOptions.DisableDefaultCmd = true` to remove the default
   `completion` command; use `HiddenDefaultCmd = true` to keep it usable but
   hidden. Do not create your own completion command unless you need a
@@ -56,9 +56,9 @@ cmd.Example = `  # copy one file
 
 ## Completion
 
-Cobra generates bash, zsh, fish, and PowerShell completion automatically. Since
-Cobra v1.9 the default `completion` command is added even if the root has no
-subcommands. Users generate/install it themselves; do not edit shell profiles.
+Cobra generates bash/zsh/fish/PowerShell completion. Since v1.9 a single-command
+root handles `completion` when invoked/completed, but lists it in help only with
+subcommands. Users install scripts; never edit shell profiles.
 
 - Command/positional completion: set `ValidArgs` for static choices and
   `ValidArgsFunction` for dynamic choices:
@@ -86,13 +86,13 @@ cmd.ValidArgsFunction = func(cmd *cobra.Command, args []string, toComplete strin
   prefer `RegisterFlagCompletionFunc` for cross-shell completion.
 - Use directives deliberately: `ShellCompDirectiveNoFileComp` stops filesystem
   fallback for enum/list values; `ShellCompDirectiveError` reports a real
-  lookup failure; `ShellCompDirectiveNoSpace` for options that expect a value;
-  `NoFileCompletions` prevents file completion for positional args. Cobra v1.10
-  adds `cmd.CompletionOptions.SetDefaultShellCompDirective(...)` per command/
-  subtree; use it when arguments are never files.
-- Do not hide required completion dependencies behind long network timeouts;
-  use a short bounded context, cache if possible, and never call
-  `os.Exit`/`log.Fatal` in a completion function.
+  lookup failure; `ShellCompDirectiveNoSpace` suppresses the trailing space
+  after a single completion (prefix/continuation completions); `NoFileCompletions`
+  prevents file completion for positional args. Cobra v1.10 adds
+  `cmd.CompletionOptions.SetDefaultShellCompDirective(...)` per command/subtree;
+  use it when arguments are never files.
+- Keep completion fast: short bounded context, cache if possible, no
+  `os.Exit`/`log.Fatal`; never block on long network work.
 - Completion only shows visible commands/flags; hidden/deprecated entries stay
   hidden by design. Test completion functions directly with table cases and
   call `cmd.GenBashCompletionV2`/`GenZshCompletion`/`GenFishCompletion`/
@@ -110,10 +110,10 @@ if err := doc.GenMarkdownTree(root, "docs/cli"); err != nil {
 }
 ```
 
-- Available generators: `GenMarkdownTree`, `GenMarkdownTreeCustom` (front
-  matter/link handler), `GenManTree` (with `GenManHeader`), and
-  `GenReSTTree`. Emit one file per command; Cobra writes usage, synopsis,
-  examples, local and inherited flags.
+- Generators: `GenMarkdownTree`, `GenMarkdownTreeCustom` (front matter/link
+  handler), `GenManTree` (with `GenManHeader`), `GenReSTTree`, and
+  `GenYamlTree`/`GenYaml`/`GenYamlCustom`. Emit one file per command; Cobra
+  writes usage, synopsis, examples, local and inherited flags.
 - For static sites/LLM indexes, `GenMarkdownTreeCustom` can add YAML front
   matter (`title`, `slug`, `description`) and lowercase slugs. Keep filenames
   stable and predictable; regenerate in CI and fail on drift.
@@ -128,14 +128,11 @@ if err := doc.GenMarkdownTree(root, "docs/cli"); err != nil {
 
 ## Capability introspection
 
-For agent-facing CLIs, consider a small `schema --json` command that walks the
-command tree (via `root.Commands()`/`VisitParents`) and prints a stable
-document of invocable commands, args, global flags, and error/exit-code
-contract. Keep a declarations table mapping each command path to effects
-(`read_only`, `idempotent`, `non_idempotent`), cardinality, and output kind;
-test that every visible runnable command has a declaration. This is optional
-and only useful when a machine consumer needs it; do not replace help/docs with
-a private schema unless the repository has a consumer.
+For agent CLIs, optionally add `schema --json` walking the tree
+(`root.Commands()`/`VisitParents`) with invocable commands, args, global flags,
+and error/exit codes. Keep a declarations table (effects, cardinality, output
+kind) and test every visible runnable command is declared; use only with a
+machine consumer.
 
 ## Bad to good
 
@@ -166,7 +163,7 @@ a private schema unless the repository has a consumer.
 - [Working with Commands](https://cobra.dev/docs/how-to-guides/working-with-commands/)
 - [Shell Completion](https://cobra.dev/docs/how-to-guides/shell-completion/)
 - [Generate LLM-Ready CLI Docs](https://cobra.dev/docs/how-to-guides/clis-for-llms/)
-- [Cobra v1.10.2 release](https://github.com/spf13/cobra/releases/tag/v1.10.2)
+- [Cobra releases](https://github.com/spf13/cobra/releases)
 - [spf13/go-skills cobra-viper advanced reference](https://github.com/spf13/go-skills/blob/main/cobra-viper/references/cobra-advanced.md)
 - [The CLI Spec: Go (cobra)](https://clispec.dev/guide/go/)
 - [CLI Style](https://cli.style/)

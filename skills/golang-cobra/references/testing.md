@@ -6,7 +6,7 @@ Writing or reviewing tests for a Cobra command tree, flags/args validation,
 config precedence, output, cancellation, exit codes, generated docs, or
 completion without spawning the compiled binary.
 
-**Version:** Go 1.27.x only. Cobra v1.10.2, verified on 2026-12-24. Follow
+**Version:** Go 1.27.x only. Cobra v1.10.x (verified 2026-12-25). Follow
 existing repository test style; generic Go testing rules live in the `golang`
 skill's `testing.md`.
 
@@ -21,8 +21,9 @@ skill's `testing.md`.
   tests can capture output; assert behavior, not exact help formatting.
 - Use `t.Setenv` for environment variables and fresh temp dirs for files;
   never mutate global environment/flags.
-- Test errors, cancellation, and exit-code mapping at the `run() int` boundary;
-  do not call `os.Exit` from code under test.
+- Test errors, cancellation, and exit-code mapping at the testable
+  `run(ctx, args, stdout, stderr, deps) int` boundary; never call `os.Exit` from
+  code under test.
 
 ## In-memory command tests
 
@@ -86,8 +87,9 @@ func TestPushRejectsExtraArgs(t *testing.T) {
 
 - Assert `cmd.Context()` cancellation: cancel the context passed to
   `ExecuteContext`, verify the command returns promptly and returns the context
-  error. Never sleep for synchronization; use channels/`testing/synctest` where
-  appropriate.
+  error. Test a canceled context through `run` and assert the mapped code (`130`
+  by convention); document SIGTERM policy. Never sleep for synchronization; use
+  channels/`testing/synctest` where appropriate.
 - Test flag/arg failures (unknown flag, missing required flag, mutually
   exclusive flags, extra positionals) and assert they are classified as usage
   errors (`2` by convention) at the `run`/exit-mapping layer.
