@@ -2,11 +2,12 @@
 
 ## Read this when
 
-Handling JSON, files, streams, UUIDs, or untrusted input. SQL, transactions,
-pools, migrations, and database drivers are in `database.md`.
+Handling JSON, UUIDs, streaming decoders, or untrusted input. Files, paths,
+and process execution are in `os-and-files.md`; SQL, transactions, pools,
+migrations, and database drivers are in `database.md`.
 
 **Version:** Go 1.27.x. `encoding/json/v2`, `encoding/json/jsontext`, and `uuid`
-are Go 1.27 APIs; `os.Root`/`os.OpenInRoot` Go 1.24+.
+are Go 1.27 APIs.
 
 ## Hard rules
 
@@ -20,10 +21,8 @@ are Go 1.27 APIs; `os.Root`/`os.OpenInRoot` Go 1.24+.
 - Never rely on duplicate object names: v1 keeps the last value; v2 rejects the
   document. v2 also rejects invalid UTF-8, matches field names case-sensitively,
   and marshals nil slices/maps as `[]`/`{}` instead of `null`.
-- Confine a user-controlled path with `os.Root` or `os.OpenInRoot`; clean plus a
-  separator-aware prefix check blocks lexical `..` only, not symlink/TOCTOU escapes.
-- Close what you open, write files atomically when a partial file is dangerous,
-  and keep secrets out of logs and error messages.
+- Close what you open, keep secrets out of logs and error messages, and route
+  file/path work through `os-and-files.md` and `security.md`.
 
 ## I/O
 
@@ -123,38 +122,10 @@ v2 behavior changes to check before migrating:
 
 ## Files and paths
 
-- Use `os.ReadFile` and `os.WriteFile` for whole-file operations.
-- Write atomically when a partial file would be dangerous: write a temp file in
-  the same directory, `Sync`, `Close`, then `Rename`.
-- Use `os.Root` or `os.OpenInRoot` for a user-controlled path:
-
-```go
-root, err := os.OpenRoot(uploadDir)
-if err != nil {
-	return err
-}
-defer root.Close()
-
-f, err := root.Open(name)
-if err != nil {
-	return err
-}
-defer f.Close()
-```
-
-`os.Root` blocks `..` and escaping symlink traversal. `os.OpenInRoot(dir,
-name)` opens one file in a root. `filepath.IsLocal`/`Localize` are lexical
-validation only: useful when local filesystem attackers are out of scope, never
-a substitute for `Root` against symlink races. `Root` is not a complete sandbox:
-it does not block mount points, device files, `/proc` special files, or platform
-limits (`GOOS=js` symlink TOCTOU, Plan 9 lexical semantics). Combine with an
-allowlist, file-type check, and size limit. Do not use `Root` for a CLI output
-path intended to reach anywhere on the filesystem.
-
-- Use `fs.WalkDir` and `io/fs` for tree traversal.
-- Use `embed` for build-time assets, not runtime file reads.
-- Set file permissions deliberately: `0600` for secrets, `0644` for public
-  files.
+File operations, `os.Root`/`os.OpenInRoot` confinement, permissions, atomic
+writes, and process execution are owned by `os-and-files.md`. For JSON payloads
+written to disk, still bound size, close files on every path, and use `0600`
+for secret-bearing files (`security.md`).
 
 ## Time, money, and UUID
 
@@ -179,28 +150,26 @@ for constants/tests. Prefer standard `uuid` for new/changed 1.27 code; remove
 ## Bad to good
 
 ```go
-// Bad: unbounded JSON into a map and a path join.
-func load(dir, name string) (map[string]any, error) {
-	data, _ := io.ReadAll(os.Stdin)
+// Bad: unbounded JSON into a map, ignored body size, loose decode contract.
+func decode(r io.Reader) (map[string]any, error) {
+	data, _ := io.ReadAll(r)
 	var v map[string]any
 	err := json.Unmarshal(data, &v)
-	f, _ := os.Open(filepath.Join(dir, name))
-	defer f.Close()
 	return v, err
 }
 ```
 
 ```go
-// Good: bounded v2 decode into a typed DTO and traversal-resistant path.
-func load(dir, name string) (Sample, error) {
+// Good: bounded v2 decode into a typed DTO with strict unknown-member policy.
+const maxBytes = 1 << 20
+
+func decode(r io.Reader) (Sample, error) {
 	var sample Sample
-	if err := jsonv2.UnmarshalRead(io.LimitReader(os.Stdin, maxBytes+1), &sample,
-		jsonv2.RejectUnknownMembers(true)); err != nil {
+	err := jsonv2.UnmarshalRead(io.LimitReader(r, maxBytes+1), &sample,
+		jsonv2.RejectUnknownMembers(true))
+	if err != nil {
 		return Sample{}, fmt.Errorf("decode sample: %w", err)
 	}
-	f, err := os.OpenInRoot(dir, name)
-	if err != nil { return Sample{}, err }
-	defer f.Close()
 	return sample, nil
 }
 ```
@@ -213,14 +182,15 @@ go test ./...
 go test -race ./...
 ```
 
-Add negative tests for path traversal, oversized bodies, duplicate JSON names,
-invalid UTF-8, and malformed JSON. For a v2 migration, add wire-format tests
-covering nil slices/maps, `omitempty`/`omitzero`, field case, and durations.
+Add negative tests for oversized bodies, duplicate JSON names, invalid UTF-8,
+and malformed JSON. For a v2 migration, add wire-format tests covering nil
+slices/maps, `omitempty`/`omitzero`, field case, and durations. Path traversal
+tests belong to `os-and-files.md`.
 
 ## Related references
 
-- Read `security.md` for trust boundaries, input limits, and path/crypto rules.
-- Read `database.md` for SQL, transactions, pools, and driver choices.
+- Read `security.md` for trust boundaries, input limits, and crypto rules.
+- Read `os-and-files.md` for path confinement, atomic writes, and file permissions.
 
 ## Sources
 
@@ -229,7 +199,5 @@ covering nil slices/maps, `omitempty`/`omitzero`, field case, and durations.
 - [`encoding/json/jsontext`](https://pkg.go.dev/encoding/json/jsontext)
 - [A new Go API for JSON](https://go.dev/blog/jsonv2)
 - [Migrating to encoding/json/v2](https://go.dev/doc/jsonv2-migration)
-- [`os.Root`](https://pkg.go.dev/os#Root), [`os.OpenInRoot`](https://pkg.go.dev/os#OpenInRoot)
-- [Traversal-resistant file APIs](https://go.dev/blog/osroot)
 - [`uuid`](https://pkg.go.dev/uuid)
 - [Go 1.27 release notes](https://go.dev/doc/go1.27)

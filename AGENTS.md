@@ -11,7 +11,7 @@ independently.
 
 | Skill | Owns | Shape |
 | --- | --- | --- |
-| `golang` | Ordinary Go 1.27 code, review, stdlib HTTP, configuration, packages | 24 top-level references (including catalog router) and six catalog files |
+| `golang` | Ordinary Go 1.27 code, review, stdlib HTTP, configuration, packages | 32 top-level references (including catalog router) and six catalog files |
 | `golang-echo` | Echo v5 services, architecture, routing, requests, response envelopes/pagination, templates, cookies, middleware, redirects/Auto TLS/Gzip, operations, tests | Thirteen flat references; requires `golang` skill |
 | `golang-cobra` | Cobra CLIs, flags/Viper, completion/docs, CLI UX, tests | Five flat references; requires `golang` skill |
 
@@ -26,6 +26,14 @@ independently.
 skills/golang/SKILL.md                        # core Go judgment layer
 skills/golang/references/                     # core depth, loaded on demand
 skills/golang/references/interfaces.md        # interface design, method sets, embedding
+skills/golang/references/naming-conventions.md # package, identifier, receiver names
+skills/golang/references/architecture.md      # boundaries, layers, ports/adapters
+skills/golang/references/api-design.md        # public API, compatibility, deprecation
+skills/golang/references/performance.md       # allocations, retention, PGO, GC tuning
+skills/golang/references/auth-and-sessions.md # authn/z, JWT/OIDC, sessions, CSRF/CORS
+skills/golang/references/os-and-files.md      # paths, Root, atomic writes, processes
+skills/golang/references/networking.md        # sockets, netip, DNS, dial timeouts
+skills/golang/references/streaming-and-realtime.md # SSE, WebSocket, streaming HTTP
 skills/golang/references/popular-libraries.md # catalog router index (1.5–3.5K)
 skills/golang/references/catalog/             # six-file package catalog
 skills/golang-echo/SKILL.md                   # Echo v5 judgment layer
@@ -128,8 +136,8 @@ supported.
   every reference in `SKILL.md`. Both require the `golang` skill installed
   alongside and reference it by skill name (never sibling paths or a local
   baseline copy); neither carries `go-baseline.md`. SSE and WebSocket
-  integration stay out of `golang-echo` (generic realtime HTTP belongs to the
-  `golang` skill if added).
+  integration stay out of `golang-echo` (generic realtime HTTP belongs to
+  `skills/golang/references/streaming-and-realtime.md`).
 
 ### Docs and plans
 

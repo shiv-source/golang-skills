@@ -2,10 +2,12 @@
 
 ## Read this when
 
-Building or reviewing an HTTP client, authenticating requests, adding retries,
-pagination, or reverse-proxy behavior. Production telemetry is in
+Building or reviewing an HTTP client, adding retries, pagination, or
+reverse-proxy behavior. Authentication and sessions are in
+`auth-and-sessions.md`; production telemetry is in
 [`observability.md`](observability.md); server handlers are in
-[`http-services.md`](http-services.md).
+[`http-services.md`](http-services.md); streaming is in
+`streaming-and-realtime.md`.
 
 **Version:** Go 1.27.x, standard library only.
 
@@ -75,27 +77,25 @@ defer resp.Body.Close()
   on every response body (client).
 - TLS 1.2 is the floor; prefer TLS 1.3 where clients support it. Keep
   verification on and do not lower `MinVersion` or enable 3DES/RSA-only
-  exchange.
-- Current 1.27.x TLS 1.3 clients send only `X25519MLKEM768` and P-384 key shares;
-  custom `CurvePreferences` can disable PQ key exchange. See `security.md` for
-  PQC/FIPS GODEBUGs and ML-DSA certificates.
+  exchange. See `security.md` for PQC/FIPS GODEBUGs and ML-DSA certificates;
+  custom `CurvePreferences` can disable PQ key exchange.
 - Set security headers at the edge or in server middleware; limit upload size
   and multipart memory and delete temporary files.
 
 ## Auth and sessions
 
-- Use a maintained library; do not hand-roll JWT or password hashing.
-- Validate a JWT's algorithm allowlist, `iss`, `aud`, `exp`, `nbf`, and clock
-  skew. Fetch keys from the issuer's JWKS and cache them with rotation.
-- Store a session as an opaque random ID, not as user data in the cookie.
-  Set cookies with `Secure`, `HttpOnly`, and `SameSite=Lax` or `Strict`; use
-  `__Host-` where possible.
-- Rotate the session ID on login and privilege change. Set idle and absolute
-  timeouts.
-- Use CSRF tokens for cookie-authenticated state-changing requests; reject a
-  missing or mismatched token before the handler runs.
-- For CORS with credentials, return an explicit origin; never `*`.
-- Do not reveal whether an account exists in a login error.
+Cookie, CSRF, JWT/OIDC, session, and authorization rules are owned by
+`auth-and-sessions.md`. At the client layer:
+
+- Do not put long-lived tokens in query strings or logs; send bearer tokens in
+  headers over TLS and redact them from errors/traces.
+- Do not follow redirects across origins with credentials; configure
+  `CheckRedirect` to strip sensitive headers or stop when the origin changes.
+- Validate a token's issuer/audience and expiry with a vetted library; do not
+  decode-unverified tokens to make authorization decisions.
+- Use `http.CrossOriginProtection` on the server side (see `http-services.md`)
+  and CSRF tokens where cookie-auth mutations cross origins
+  (`auth-and-sessions.md`).
 
 ## Retries, idempotency, and rate limits
 
@@ -200,7 +200,7 @@ context and assert `errors.Is(err, context.Canceled)`.
 ## Related references
 
 - Read `security.md` for TLS/PQC, SSRF, secrets, and trust boundaries.
-- Read `http-services.md` for server handlers, limits, and middleware.
+- Read `auth-and-sessions.md` for JWT/OIDC, cookies, CSRF, and session rules.
 
 ## Sources
 

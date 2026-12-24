@@ -5,7 +5,8 @@
 Building or reviewing a `net/http` service: routing, handlers, middleware,
 request limits, shutdown, cross-origin protection, or handler tests. Framework
 and package selection is in `ecosystem-packages.md`; a framework's own reference
-owns its APIs. Outbound clients are in `http-operations.md`.
+owns its APIs. Outbound clients: `http-operations.md`; streaming:
+`streaming-and-realtime.md`.
 
 **Version:** Go 1.27.x. `http.CrossOriginProtection` is Go 1.25+;
 `http.Server.MaxHeaderValueCount`, HTTP/2 priority handling, and
@@ -20,11 +21,11 @@ owns its APIs. Outbound clients are in `http-operations.md`.
 - Bound every request body with `http.MaxBytesReader` before decoding.
 - Decode into a concrete request type, validate, then call the service; never
   `map[string]any`.
-- Return one stable JSON error shape. Log internal detail; never return it.
+- Return one stable JSON error shape; log detail, never return it.
 - A canceled request is not a 500: map `context.Canceled` to 499 and a deadline
   to 504 before the generic 500, matching `errors.md`.
 - Shut down from a signal-aware context with `Shutdown` and a bounded timeout.
-- TLS, certificate verification, PQC, and header policy belong to `security.md`.
+- TLS/PQC and header policy belong to `security.md`.
 
 ## Routing
 

@@ -1,6 +1,6 @@
 ---
 name: golang
-description: Use when writing, reviewing, refactoring, testing, benchmarking, or upgrading ordinary Go 1.27 code, building a standard-library net/http service or client, loading configuration, choosing a Go package, designing packages and module layout, or checking type and memory safety in a Go 1.27.x project.
+description: Use when writing, reviewing, refactoring, testing, benchmarking, or optimizing ordinary Go 1.27 code, building stdlib HTTP services, clients, streaming or networking code, handling files, auth/sessions, config, API or package architecture, choosing a Go package, or checking type and memory safety in a Go 1.27.x project.
 ---
 
 # Go 1.27
@@ -30,63 +30,68 @@ Before writing:
 3. Read existing package style, naming, error shape, and test patterns.
 4. Find the repository's real commands before claiming a check passed.
 
-For a review, state the review mode: report a below-1.27 module as an upgrade
-prerequisite, then review changed code against 1.27. Do not mass-rewrite an old
-module as part of a review.
+For a review, report a below-1.27 module as an upgrade prerequisite and review
+changed code against 1.27 without mass-rewriting old code.
 
 ## Route the task
 
 | Request | Read |
 | --- | --- |
 | The code may be old, or the 1.27 idiom is unclear | `modern-go.md` |
-| Write ordinary Go; naming, functions, constructors, layout | `style-and-design.md` |
+| Write ordinary Go; functions, constructors, comments, layout | `style-and-design.md` |
+| Name packages, identifiers, receivers, errors, tests | `naming-conventions.md` |
 | Types, pointers, slices, maps, strings, generics, range | `language-and-idioms.md` |
-| Interfaces, method sets, embedding, type assertions, consumer seams | `interfaces.md` |
-| Choose a design or pattern; composition, options, worker pools | `design-patterns.md` |
+| Interfaces, method sets, embedding, assertions, seams | `interfaces.md` |
+| Design or pattern; composition, options, worker pools | `design-patterns.md` |
+| Package boundaries, layers, ports/adapters, import cycles | `architecture.md` |
+| Design exported API; options, errors, compatibility, deprecation | `api-design.md` |
 | Wire dependencies; composition root, fakes, Fx/Wire | `dependency-injection.md` |
 | Return, wrap, inspect, or map an error | `errors.md` |
 | Accept, pass, cancel, or time out a context | `context.md` |
 | Use a goroutine, channel, lock, or background job | `concurrency.md` |
 | Write or fix tests; fuzzing, synctest, HTTP tests | `testing.md` |
 | Benchmark, profile, or make a performance claim | `benchmarking.md` |
+| Optimize allocations, retention, batching, PGO, or GC | `performance.md` |
 | A hang, leak, deadlock, crash, or slow path | `troubleshooting.md` |
-| Security review or sensitive code: auth, crypto, TLS/PQC, secrets, paths | `security.md` |
-| Use `any`, `reflect`, `unsafe`, cgo, or parse binary input | `safety.md` |
-| JSON, files, streams, paths, UUID | `data-json-io.md` |
+| Security review: trust boundaries, crypto, TLS/PQC, secrets | `security.md` |
+| Login, password, JWT/OIDC, sessions, CSRF, authorization | `auth-and-sessions.md` |
+| `any`, `reflect`, `unsafe`, cgo, binary parsing | `safety.md` |
+| Files, paths, permissions, atomic writes, env, child processes | `os-and-files.md` |
+| JSON, streams, UUID | `data-json-io.md` |
 | SQL, transactions, pools, migrations, drivers | `database.md` |
 | Load or validate configuration | `configuration.md` |
+| Raw TCP/UDP/Unix sockets, `netip`, DNS, dial timeouts | `networking.md` |
 | Build a standard-library HTTP service | `http-services.md` |
-| Build an HTTP client, retries, pagination, proxies, TLS client | `http-operations.md` |
-| Production logs, metrics, traces, health checks, alerts | `observability.md` |
-| Create a module, layout, tooling, `go fix`, build/CI | `modules-and-tooling.md` |
+| HTTP client, retries, pagination, proxies, TLS | `http-operations.md` |
+| SSE, WebSocket, streaming HTTP, flush, backpressure | `streaming-and-realtime.md` |
+| Logs, metrics, traces, health checks, alerts | `observability.md` |
+| Module, layout, tooling, `go fix`, build/CI | `modules-and-tooling.md` |
 | Choose a dependency or popular library | `ecosystem-packages.md`, then `popular-libraries.md` (catalog router) → one `catalog/` file |
 | Review code | `review-checklist.md`, then at most one deep dive |
 
-Load one primary reference. Add one secondary only for a boundary: a language
-detail after a style decision, a catalog route/file after dependency policy, or
-a deep dive after the checklist. For a review, load
-the checklist plus at most one deep dive; a second only when a finding requires
-it. Read named sections, not whole files. Each topic reference has paired
-bad/good Go examples and 1–2 essential related links before Sources.
+Load one primary reference; add one secondary only for a boundary (language
+detail, catalog route/file, review deep dive), or a third only when a finding
+requires it. Read named sections, not whole files. Each topic reference has
+paired bad/good Go examples and 1–2 essential related links before Sources.
 
 For Echo v5 or Cobra, use `golang-echo` or `golang-cobra`; this skill covers
 ordinary Go and stdlib HTTP.
 
 ## Hard rules
 
-- No magic values. Name timeouts, limits, status codes, header names, and domain
-  values; turn related settings into a validated typed config struct. See
-  `style-and-design.md#magic-values`.
-- Functions do one thing. Split parse, validate, persist, and format; avoid
-  boolean mode flags. See `style-and-design.md#functions-and-modularity`.
-- Packages are cohesive and placed by audience: `cmd/`, `internal/`, `pkg/` only
-  for reusable packages. No `pkg/util`. See `modules-and-tooling.md#layout`.
+- Name timeouts, limits, status codes, headers, and domain values; validate
+  grouped settings in a typed config struct. Functions do one thing; split
+  parse/validate/persist/format and avoid boolean mode flags. See
+  `style-and-design.md`.
+- Packages are cohesive, dependencies point inward, and placement follows
+  audience: `cmd/`, `internal/`, `pkg/` only when reusable. See
+  `architecture.md` and `modules-and-tooling.md#layout`.
 - Interfaces are consumer-side, small, and based on a real seam or second
   implementation. See `interfaces.md`.
 - Names follow Go: MixedCaps, consistent initialisms (`URL`, `ID`, `HTTP`), short
   consistent receivers, no `Get` prefix, no stutter, lowercase error strings.
-  Constructors validate; zero values are useful where possible. See
-  `style-and-design.md#naming`.
+  See `naming-conventions.md`. Constructors validate; zero values are useful
+  where possible. See `style-and-design.md`.
 - Errors are wrapped with `%w` and inspected with `errors.Is`/`errors.AsType`;
   never wrap `*E` where value `E` implements `error` (Go 1.27 vet check). See
   `errors.md`.
@@ -94,7 +99,8 @@ ordinary Go and stdlib HTTP.
   struct (except required interface compatibility). See `context.md`.
 - Every goroutine has cancellation and a wait path. Close channels from the
   sender; do not hold a lock across I/O; `WaitGroup.Go` functions must not panic.
-  See `concurrency.md`.
+  See `concurrency.md`. Measure optimization claims with `benchmarking.md` and
+  `performance.md`.
 - Servers set read, write, idle, and header timeouts/caps and bound bodies;
   clients set timeouts and bound responses. See `http-services.md` and
   `http-operations.md`.
@@ -105,39 +111,35 @@ ordinary Go and stdlib HTTP.
 - JSON: keep existing v1 code until a tested migration; for new 1.27 code prefer
   `encoding/json/v2` when stricter defaults fit. Test invalid UTF-8/duplicate
   names/nil slice-map/case/`omitempty` behavior. See `data-json-io.md`.
-- Security: current 1.27.x patch, `govulncheck`, parameterized SQL, bounded input,
-  `os.Root`/`os.OpenInRoot`, crypto/rand, TLS verification on; do not set
-  `CurvePreferences` by habit (can disable PQC); use `GOFIPS140=v1.26.0` when
-  regulated FIPS/ML-DSA is required. See `security.md`.
+- Security: current patch, `govulncheck`, parameterized SQL, bounded input,
+  `os.Root`/`os.OpenInRoot`, crypto/rand, TLS verification; do not set
+  `CurvePreferences` (can disable PQC); `GOFIPS140=v1.26.0` for FIPS/ML-DSA.
+  See `security.md`, `auth-and-sessions.md`, `os-and-files.md`,
+  `streaming-and-realtime.md`.
 - `go fix` is a review tool: run on a clean branch, use `-diff`/`go tool fix
   help`, keep only test-passing changes, and rerun to a fixed point. See
   `modules-and-tooling.md#go-fix`.
 - Run `go test -race` on concurrent code. Run `gofmt`, `go vet`, `go build`, and
   `go test` before handoff. See `testing.md#running`.
-- Prefer the standard library when it fits. Otherwise use a maintained, reputable
-  package; latest stable release compatible with Go 1.27.x; no pre-release or old
-  familiar pin by default. See `ecosystem-packages.md`.
-- Do not hand-roll JWT, password hashing, validation, migrations, CLI parsing,
-  retries, WebSocket, or JSON Schema when a reputable package exists. Do not add
-  a dependency for a trivial helper. Framework defaults for new projects are
-  Echo v5 for web, Cobra for CLI, Viper for config; follow an existing repo
-  choice and never add a second framework for the same job.
+- Standard library first; otherwise use a maintained, reputable package at its
+  latest stable Go 1.27-compatible release. No pre-release or old familiar pin.
+  See `ecosystem-packages.md`. Do not hand-roll JWT, password hashing,
+  validation, migrations, CLI parsing, retries, WebSocket, or JSON Schema, or add
+  a dependency for a trivial helper. Defaults for new projects: Echo v5, Cobra,
+  Viper; follow an existing repo choice, never a second framework for one job.
 
 ## Top outdated patterns
 
-These are the highest-risk rows. The full `## Write this, not that` table and
-1.27 feature list are in `modern-go.md`.
+Highest-risk rows; the full table and 1.27 feature list are in `modern-go.md`.
 
 | Do not write | Write in Go 1.27 |
 | --- | --- |
-| `errors.As` for a concrete target | `errors.AsType[T]` |
 | `for i := 0; i < b.N; i++` | `for b.Loop()` |
 | `wg.Add(1)` + `go func(){ defer wg.Done() }` | `wg.Go(func(){})` |
 | `time.Sleep` in concurrent tests | `testing/synctest` |
 | `os.Open` + path cleaning for confinement | `os.Root` / `os.OpenInRoot` |
-| Manual HTTP/1 response-body drain | Close the body; Go 1.27 auto-drains |
 | `github.com/google/uuid` in new code | Standard `uuid` package |
-| Blind v1-to-v2 JSON import swap | Tested migration or v1 compatibility options |
+| Blind v1-to-v2 JSON import swap | Tested migration or v1 options |
 
 ## Workflow
 
@@ -159,22 +161,15 @@ go test ./...
 go test -race ./...   # when the change touches goroutines, channels, or shared state
 ```
 
-Run `go fix -diff ./...` on a branch when modernizing; read the diff and keep
-only changes that pass tests. Never claim a command passed without its output. If
-a command does not exist in the repository, say the check was manual.
+Run `go fix -diff ./...` on a branch when modernizing; keep only test-passing
+changes. Never claim a command passed without output; if a command does not
+exist, say the check was manual.
 
 ## Red flags
 
-- "It compiles, so it is fine."
-- "The newer API is probably available."
-- "I'll bump the `go` line so this works."
-- "Keep a Go 1.26 fallback."
-- "The interface might be useful later."
-- "One large function is easier to follow."
+- "It compiles, so it is fine." / "The newer API is probably available."
+- "I'll bump the `go` line" or "Keep a Go 1.26 fallback."
+- "The interface might be useful later." / "One large function is easier."
 - "I'll put it in `pkg/util` for now."
-- "I'll write my own JWT/validator/migration tool" when a reputable package exists.
-- "It is popular, so it must be well maintained" without checking releases,
-  license, and security.
+- "I'll write my own JWT/validator/migration tool" when a package exists.
 - "This is safe because it is Go" while using `unsafe`, cgo, or a data race.
-- "I'll manually drain the HTTP body" in new Go 1.27 code.
-- "I'll set `CurvePreferences` for TLS performance" and disable PQC defaults.

@@ -179,7 +179,7 @@ blocks the addition.
 ## Related references
 
 - Read `security.md` for supply-chain, trust-boundary, and vulnerability rules.
-- Read `popular-libraries.md` for quick-pick library categories and caveats.
+- Read `popular-libraries.md` for the catalog router and stdlib checkpoints.
 
 ## Sources
 

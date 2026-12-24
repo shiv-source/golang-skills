@@ -8,145 +8,60 @@ Before handing off code or a review.
 
 ## Hard rules
 
-- Review hand-written first-party code. Generated/vendored/module-cache scope is
-  owned by `style-and-design.md#scope`; report to the generator/upstream owner,
-  do not edit it.
-- Every finding names severity, `path:line`, observed problem, consequence,
-  fix, and proof; no evidence means no claim.
+- Review hand-written first-party code; generated/vendored/module-cache scope is
+  owned by `style-and-design.md#scope`; report to the generator/upstream owner.
+- Every finding names severity, `path:line`, problem, consequence, fix, and
+  proof; no evidence means no claim.
 - Ignore style preferences, missing abstraction as a defect, unmeasured
   micro-optimizations, and duplicate findings.
 
 ## Order
-
-1. **Version gate.** The module's `go` line is 1.27.x. If older, recommend an
-   upgrade; in review-only mode label it an upgrade prerequisite and review
-   changed code against 1.27 without mass-rewriting untouched code. Run
-   `go vet`/`go test` so `stdversion` checks symbols; use a current 1.27.x patch.
-2. **Scope and layout.** Apply generated/vendor boundaries; `cmd/`, `internal/`,
-   and `pkg/` are used by audience; no `pkg/util` or `internal/common`; existing
-   deliberate layout wins.
-3. **Naming and comments.** MixedCaps, consistent initialisms (`URL`, `ID`,
-   `HTTP`), short consistent receivers, no `Get` prefix, no package stutter,
-   lowercase unpunctuated error strings. Exported identifiers have
-   behavior-focused doc comments starting with the name; package comment is
-   adjacent to `package`; concurrency safety and units are documented.
-4. **Language and idioms.** Values, pointers, zero values, slices, maps,
-   strings, generics, range use 1.27 idiom (generic methods, promoted literal
-   fields, generalized inference); no pre-1.27 workaround. Nil map write,
-   retained subslice, or `x := x` loop copy is a finding.
-5. **Design and functions.** Magic values named, functions do one thing,
-   constructors validate, zero values useful, dependencies point inward.
-   Boolean mode flags and long parameter lists are findings.
-6. **Interfaces and patterns.** Consumer-side small interfaces, method sets,
-   embedding, assertions/switches; composition over inheritance; optional
-   options; middleware calls `next` once; strategy chosen once; bounded,
-   canceled, waited worker pool; panic policy checked.
-7. **Dependency injection.** Constructors take dependencies, one composition
-   root wires the graph, resources have one owner and close in reverse order,
-   no context dependency lookup or package global.
-8. **Errors.** Wrapped with `%w`, operation context, no `%w` operand `*E` when
-   value `E` implements `error`, inspected with `errors.Is`/`AsType`; no panic
-   for expected failures; boundary maps sentinels without leaking details.
-9. **Context.** First parameter `ctx`, not stored in a struct (except interface
-   compatibility), never nil, canceled on every derived path, values only for
-   request-scoped cross-API data with typed keys.
-10. **Concurrency.** Every goroutine has owner, cancellation, and wait;
-    channels closed by sender once; locks not held across I/O; `WaitGroup.Go`
-    panic contract respected; bounded fan-out; no goroutine leak.
-11. **Testing.** Named table tests/subtests, `t.Helper`, `t.Cleanup`,
-    `t.TempDir`, no sleep synchronization, `synctest` rules, parser fuzzing,
-    race/shuffle runs, clean output, no leaked goroutine, `NewTestServer` where
-    appropriate.
-12. **Benchmarks.** `B.Loop` with setup outside, `b.ReportAllocs`/`b.SetBytes`
-    when relevant, `-count=10` plus `benchstat` before/after, profile matches
-    question, PGO/GOGC/GOMEMLIMIT re-measured, environment recorded; no claim
-    without evidence.
-13. **Troubleshooting.** Reproduction and metric first; profiles/traces match
-    symptom; `goroutineleak` limits respected; FlightRecorder/GODEBUG/Delve
-    evidence recorded; no guessed fixes.
-14. **Observability.** Structured `slog` with stable keys/levels, validated
-    request ID, no secrets/PII, bounded metric labels, latency histograms, W3C
-    trace context, separate liveness/readiness, pprof internal only.
-15. **HTTP server.** Explicit `ServeMux`, `http.Server` timeouts, `MaxHeaderBytes`,
-    `MaxHeaderValueCount` (1.27 default 500), body limits, graceful shutdown,
-    stable error shape, `CrossOriginProtection`, `ResponseController`, HTTP/2
-    priority default; 499/504 mapping for cancellation/timeout.
-16. **HTTP client.** Shared timeout client/transport, response body closed,
-    Go 1.27 automatic HTTP/1 drain (no manual drain loop), status checked before
-    decode, bounded body, caller context, idempotent retries with jitter/deadline/
-    `Retry-After`, SSRF validation at dial time and redirects, `ReverseProxy.
-    Rewrite`, TLS PQC/verification preserved.
-17. **Database.** Context-aware queries, `rows.Close`/`rows.Err`, `sql.ErrNoRows`
-    mapped, pool sized/closed, transactions with deferred rollback and checked
-    commit, `sql.Conn` session state reset, immutable locked migrations.
-18. **Data, JSON, and paths.** Bounded I/O; v1/v2 JSON policy deliberate and
-    tested (invalid UTF-8, duplicate names, nil slice/map, case sensitivity,
-    `omitzero`/`omitempty`, duration); `os.Root`/`OpenInRoot` paths;
-    `filepath.IsLocal` lexical-only distinction; atomic writes; `uuid` standard.
-19. **Safety.** Typed values over `any`, checked assertions/reflection, no
-    `unsafe` without isolation/documentation/tests, bounds and integer
-    conversions checked, no cgo pointer violations, no slice/string retention
-    leak, input limits on every boundary.
-20. **Dependencies and security.** Standard library first; `popular-libraries.md`
-    quick-pick/catalog route checked; latest stable compatible release;
-    maintenance/license/security checked; one framework per job; PQC TLS
-    defaults preserved, FIPS choice recorded, secrets redacted, `govulncheck`
-    clean, parsers fuzzed.
-21. **Configuration.** One typed config struct, fixed documented precedence,
-    validation after decode, optional missing file allowed, malformed file
-    error, secrets from env/secret manager, redacted errors/logs.
-22. **Tooling and evidence.** `go`/`toolchain` correct, layout follows
-    convention, `go fix` diff reviewed, `gofmt`/`go vet`/`go build`/`go test`/
-    `go mod verify`/`govulncheck` outputs recorded; a claim without output is not
-    evidence.
-
-## Deep dives
-
-Load the checklist plus at most one deep dive; a second only when needed. Two
-or three links mark boundary checks.
-
-| Check | Reference |
-| --- | --- |
-| 1 Version gate | `modern-go.md` |
-| 2 Scope and layout | `style-and-design.md#scope`, `modules-and-tooling.md#layout` |
-| 3 Naming and comments | `style-and-design.md#naming` |
-| 4 Language and idioms | `language-and-idioms.md` |
-| 5 Design and functions | `style-and-design.md` |
-| 6 Interfaces and patterns | `interfaces.md`, `design-patterns.md` |
-| 7 Dependency injection | `dependency-injection.md` |
-| 8 Errors | `errors.md` |
-| 9 Context | `context.md` |
-| 10 Concurrency | `concurrency.md` |
-| 11 Testing | `testing.md` |
-| 12 Benchmarks | `benchmarking.md` |
-| 13 Troubleshooting | `troubleshooting.md` |
-| 14 Observability | `observability.md` |
-| 15 HTTP server | `http-services.md` |
-| 16 HTTP client | `http-operations.md` |
-| 17 Database | `database.md` |
-| 18 Data/JSON/paths | `data-json-io.md` |
-| 19 Safety | `safety.md` |
-| 20 Dependencies/security | `security.md`, `ecosystem-packages.md`, `popular-libraries.md` |
-| 21 Configuration | `configuration.md` |
-| 22 Tooling/evidence | `modules-and-tooling.md`, `../SKILL.md#verify` |
+1. **Version gate.** `go` 1.27.x; older module is an upgrade prerequisite; current patch; review changed code against 1.27; run `go vet`/`go test` for `stdversion`. Ref: `modern-go.md`.
+2. **Scope/layout.** Generated/vendor boundary; `cmd/`/`internal/`/`pkg/` by audience; existing layout wins. Ref: `style-and-design.md#scope`, `modules-and-tooling.md#layout`.
+3. **Naming/comments.** Follow `naming-conventions.md`; doc comments start with the name; package comment adjacent; document units and concurrency. Ref: `naming-conventions.md`, `style-and-design.md`.
+4. **Language/idioms.** 1.27 values, pointers, slices, maps, strings, generics, range; no pre-1.27 shims; flag nil map write, retained subslice, `x := x`. Ref: `language-and-idioms.md`.
+5. **Design/functions.** Named magic values; one job per function; validating constructors; useful zero values; no mode flags or long parameter lists. Ref: `style-and-design.md`.
+6. **Interfaces/patterns.** Consumer-side small interfaces; method sets, embedding, assertions; composition, options, middleware `next` once, strategy once, bounded/canceled/waited pool, panic policy. Ref: `interfaces.md`, `design-patterns.md`.
+7. **Architecture/API.** Dependencies inward and acyclic; domain free of transport/DB/framework; consumer ports; minimal public API; docs/error contracts; semver/deprecation. Ref: `architecture.md`, `api-design.md`.
+8. **DI.** Constructor injection; one composition root; one resource owner; reverse-order close; no global/context lookup. Ref: `dependency-injection.md`.
+9. **Errors.** `%w` + operation; no `%w` `*E` when value `E` implements error; `Is`/`AsType`; no panic for expected failures; boundary mapping. Ref: `errors.md`.
+10. **Context.** `ctx` first; not stored (except interface compatibility); never nil; canceled derived paths; typed request-scoped values. Ref: `context.md`.
+11. **Concurrency.** Owner/cancel/wait per goroutine; sender closes channels once; no lock across I/O; `WaitGroup.Go` panic contract; bounded fan-out; no leak. Ref: `concurrency.md`.
+12. **Testing.** Table/subtests; `t.Helper`/`t.Cleanup`/`t.TempDir`; no sleep sync; `synctest`; fuzz parsers; race/shuffle; `NewTestServer`. Ref: `testing.md`.
+13. **Benchmarks/performance.** `B.Loop`, setup outside, `ReportAllocs`/`SetBytes`, `-count=10` + `benchstat`, profile matches question, environment recorded; optimization measured; PGO/GC re-measured. Ref: `benchmarking.md`, `performance.md`.
+14. **Troubleshooting.** Repro/metric first; profiles/traces match symptom; `goroutineleak` limits; FlightRecorder/GODEBUG/Delve evidence; no guessed fix. Ref: `troubleshooting.md`.
+15. **Security.** Trust boundary; bounded input; parameterized SQL; `os.Root`; `rand`/`subtle`; TLS verification, PQC defaults, FIPS choice; redacted secrets; `govulncheck`; parser fuzzing. Ref: `security.md`.
+16. **Auth/sessions.** `argon2id`/`bcrypt`; JWT/OIDC validates alg/signature/iss/aud/exp; opaque rotated timed-out sessions; cookie flags; CSRF tokens; CORS allowlist; per-object authz; generic errors. Ref: `auth-and-sessions.md`.
+17. **Safety.** Typed values over `any`; checked assertions/reflection; isolated/documented/tested `unsafe`; bounds/integer conversions; cgo pointers; no retention leak; input limits. Ref: `safety.md`.
+18. **OS/files/processes.** Close FDs; bounded reads; atomic writes; explicit perms; `os.Root`; `exec.CommandContext` with arg slices/bounded output; graceful signals. Ref: `os-and-files.md`.
+19. **Data/JSON.** v1/v2 policy tested (UTF-8, duplicate names, nil slice/map, case, `omitzero`/`omitempty`, duration); bounded decode; standard `uuid` in new code. Ref: `data-json-io.md`.
+20. **Database.** Context queries; `rows.Close`/`Err`; `ErrNoRows`; sized/closed pool; tx rollback/commit; `sql.Conn` reset; locked migrations. Ref: `database.md`.
+21. **Configuration.** One typed struct; documented precedence; validate after decode; optional missing file; malformed error; secrets env/manager; redacted logs. Ref: `configuration.md`.
+22. **Networking.** Context/deadlines for dial/listen/I/O; close listener/conn; bounded connections/goroutines/buffers; partial I/O/`ErrClosed`; `netip`/`JoinHostPort`; dial-time DNS/SSRF; verified TLS. Ref: `networking.md`.
+23. **HTTP server.** Explicit `ServeMux`; server timeouts; `MaxHeaderBytes`; `MaxHeaderValueCount`; body limits; graceful shutdown; stable errors; `CrossOriginProtection`; `ResponseController`; HTTP/2 priority; 499/504. Ref: `http-services.md`.
+24. **HTTP client.** Shared timeout client/transport; body close; no manual drain (1.27 auto); status before decode; bounded body; caller ctx; idempotent retry with jitter/deadline/`Retry-After`; SSRF; `Rewrite`; TLS preserved. Ref: `http-operations.md`.
+25. **Streaming/realtime.** Bounds message/queue/connection/duration; `ResponseController` flush + write deadlines; auth/origin before stream; backpressure; heartbeats; cleanup/shutdown; proxy/compression buffering; bounded reconnect. Ref: `streaming-and-realtime.md`.
+26. **Observability.** Structured `slog` stable keys/levels; validated request ID; no secrets/PII; bounded metric labels; latency histograms; W3C trace context; separate liveness/readiness; internal pprof. Ref: `observability.md`.
+27. **Dependencies/ecosystem.** Stdlib first; `popular-libraries.md` route; latest stable compatible release; maintenance/license/security; one framework per job. Ref: `ecosystem-packages.md`, `popular-libraries.md`.
+28. **Tooling/evidence.** `go`/`toolchain`; layout; `go fix` diff reviewed; `gofmt`/`go vet`/`go build`/`go test`/`go mod verify`/`govulncheck` output recorded; no output = no claim. Ref: `modules-and-tooling.md`, `../SKILL.md#verify`.
 
 ## Bad to good
 
 ```go
-// Bad: Get prefix, no context, ignored wrapping, and non-idiomatic name.
+// Bad: Get prefix, no context, ignored wrapping.
 func (service *Service) GetUser(id string) (*User, error) {
 	var u User
-	err := service.db.QueryRow("SELECT id, name FROM users WHERE id = $1", id).Scan(&u.ID, &u.Name)
+	err := service.db.QueryRow("SELECT id FROM users WHERE id = $1", id).Scan(&u.ID)
 	return &u, err
 }
 ```
 
 ```go
-// Good: idiomatic name, first context parameter, checked query, wrapped error.
+// Good: idiomatic name, context first, checked query, wrapped error.
 func (s *Service) User(ctx context.Context, id string) (*User, error) {
 	var u User
 	err := s.db.QueryRowContext(ctx,
-		"SELECT id, name FROM users WHERE id = $1", id).Scan(&u.ID, &u.Name)
+		"SELECT id FROM users WHERE id = $1", id).Scan(&u.ID)
 	if err != nil {
 		return nil, fmt.Errorf("get user %q: %w", id, err)
 	}
@@ -157,15 +72,13 @@ func (s *Service) User(ctx context.Context, id string) (*User, error) {
 ## Checklist
 
 - [ ] Version 1.27.x, current patch, and scope/layout verified.
-- [ ] Naming, language, design, errors, context, concurrency, tests, HTTP,
-      database, data/safety, security, config, and tooling reviewed.
-- [ ] Findings ordered by severity/file with `path:line`, fix, evidence, and
-      commands/output recorded.
+- [ ] All owners reviewed; findings ordered by severity/file with `path:line`,
+      fix, evidence, and commands/output recorded.
 
 ## Related references
 
 - Read `modern-go.md` for the Go 1.27 version gate and change table.
-- Read `style-and-design.md` for scope, naming, comments, and design rules.
+- Read `naming-conventions.md` for naming rules and call-site examples.
 
 ## Sources
 

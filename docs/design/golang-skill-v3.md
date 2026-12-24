@@ -9,7 +9,7 @@ tags:
   - golang
   - skills
   - go-1.27
-description: "Modernize the golang skill for Go 1.27.x with official-source verified guidance, paired bad/good examples, related references, focused interfaces guidance, a compact catalog router, and refreshed catalog data."
+description: "Modernize the golang skill for Go 1.27.x with official-source verified guidance, paired bad/good examples, related references, focused topic references (including naming, architecture, API, performance, auth, OS/files, networking, streaming), a compact catalog router, and refreshed catalog data."
 depends_on:
   - design/golang-skill-v2.md
 ---
@@ -24,9 +24,11 @@ depends_on:
 ## Summary
 
 - Keep the flat architecture: `skills/golang/SKILL.md` as the only router,
-  24 focused top-level references (including `interfaces.md` and the compact
+  32 focused top-level references (including `interfaces.md`, `naming-conventions.md`,
+  `architecture.md`, `api-design.md`, `performance.md`, `auth-and-sessions.md`,
+  `os-and-files.md`, `networking.md`, `streaming-and-realtime.md`, and the compact
   `popular-libraries.md` catalog router), and six package-catalog entries. No
-  tree index, no per-framework content, no Go 1.26 support.
+  tree index, no per-framework content, no Go 1.26 compatibility or fallback support.
 - Rewrite every topic reference to a uniform contract: `Read this when`,
   `Version`, `Hard rules`, focused topic sections, `Bad to good` with paired
   generic `// Bad` and `// Good` Go code blocks, `Checklist` or `Verify`,
@@ -45,9 +47,16 @@ depends_on:
   - Go 1.27 language features: generic methods, promoted fields in struct
     literals, generalized function type inference.
 - Add focused `interfaces.md` (interface design, method sets, embedding, type
-  assertions, generics boundaries) and a compact `popular-libraries.md` catalog
-  router (task → catalog file + standard-library checkpoints), while retaining
-  the six detailed catalog files.
+  assertions, generics boundaries), `naming-conventions.md`, `architecture.md`,
+  `api-design.md`, `performance.md`, `auth-and-sessions.md`, `os-and-files.md`,
+  `networking.md`, `streaming-and-realtime.md`, and a compact
+  `popular-libraries.md` catalog router (task → catalog file + standard-library
+  checkpoints), while retaining the six detailed catalog files.
+- Enforce one source of truth: naming lives in `naming-conventions.md`, dependency
+  direction in `architecture.md`, public API/compatibility in `api-design.md`,
+  file/process mechanics in `os-and-files.md`, auth/session policy in
+  `auth-and-sessions.md`, optimization/PGO/GC in `performance.md`, raw sockets in
+  `networking.md`, and streaming/realtime in `streaming-and-realtime.md`.
 - Enforce one canonical reference order everywhere and 1–2 related links per
   topic reference.
 - Keep budgets: `SKILL.md` 7,000–9,500 chars; topic references 3,500–9,000;
@@ -103,7 +112,7 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
 
 ## Decisions
 
-1. **Architecture:** 24 flat topic references + 6 catalog entries; added `interfaces.md` and the compact `popular-libraries.md` catalog router while keeping the six detailed catalog files.
+1. **Architecture:** 32 flat topic references + 6 catalog entries; added `interfaces.md`, the eight focused references above, and the compact `popular-libraries.md` catalog router while keeping the six detailed catalog files.
 2. **Topic contract:** `Read this when` → `Version` → `Hard rules` → topic
    sections → `Bad to good` paired code blocks → `Checklist`/`Verify` →
    `Related references` → `Sources`.
@@ -113,11 +122,13 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
    the six catalog files stay the detailed lists and no package table is
    duplicated in the router.
 4. **Canonical order:**
-   `modern-go`, `style-and-design`, `language-and-idioms`, `interfaces`,
-   `design-patterns`, `dependency-injection`, `errors`, `context`,
-   `concurrency`, `testing`, `benchmarking`, `troubleshooting`, `security`,
-   `safety`, `data-json-io`, `database`, `configuration`, `http-services`,
-   `http-operations`, `observability`, `modules-and-tooling`,
+   `modern-go`, `style-and-design`, `naming-conventions`,
+   `language-and-idioms`, `interfaces`, `design-patterns`, `architecture`,
+   `api-design`, `dependency-injection`, `errors`, `context`, `concurrency`,
+   `testing`, `benchmarking`, `performance`, `troubleshooting`, `security`,
+   `auth-and-sessions`, `safety`, `os-and-files`, `data-json-io`, `database`,
+   `configuration`, `networking`, `http-services`, `http-operations`,
+   `streaming-and-realtime`, `observability`, `modules-and-tooling`,
    `ecosystem-packages`, `popular-libraries`, `review-checklist`.
 5. **JSON:** existing v1 code stays v1 until tested migration; for new Go 1.27
    code, prefer v2 when stricter defaults/options/`jsontext` fit. Document v2
@@ -133,35 +144,50 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
    `http-operations.md`.
 9. **Design record:** this v3 record supersedes v2 architecture/records; v2 is
    marked superseded, keeping historical evidence.
+10. **Split ownership:** naming moved out of `style-and-design.md`;
+    measurement vs optimization split between `benchmarking.md` and
+    `performance.md`; files/paths moved from `data-json-io.md` to
+    `os-and-files.md`; auth/session policy moved from `security.md` and
+    `http-operations.md` to `auth-and-sessions.md`; dependency direction moved
+    from `style-and-design.md` to `architecture.md`; public API/compatibility
+    rules consolidated in `api-design.md`.
 
 ## File map and ownership
 
 | Reference | Owns | Key 1.27 changes |
 | --- | --- | --- |
 | `modern-go.md` | Version gate, Go 1.27 language/tool/runtime/stdlib changes, outdated-to-current table, `go fix` | current 1.27.x PQC/FIPS/checksum summary, generic methods, promoted keys, inference, json/v2, uuid, mldsa, goroutineleak, HTTP/1 drain, simd experiment |
-| `style-and-design.md` | Naming, functions, packages, constructors, comments, dependencies | gofmt alignment note, 1.27 examples |
+| `style-and-design.md` | Functions, constructors, comments, package-level style; links naming/architecture | gofmt alignment note, 1.27 examples, one source of truth pointers |
+| `naming-conventions.md` | Package, identifier, initialism, receiver, getter, error, boolean, test naming | new focused reference; call-site naming rules |
 | `language-and-idioms.md` | Types, pointers, slices, maps, strings, generics, range | generic methods, promoted literal keys, generalized function inference, pointer-to-local clarity |
 | `interfaces.md` | Consumer interfaces, method sets/receivers, embedding, assertions/switches, generics boundaries | Go 1.27 generic-method/interface limits, consumer seams, checked assertions |
 | `design-patterns.md` | Composition, options, middleware, strategy, worker pool | options/config validation, panic contract, generic-method boundary |
+| `architecture.md` | Dependency direction, package boundaries, ports/adapters, modules/monorepos | new focused reference; Mermaid dependency graph |
+| `api-design.md` | Public API, constructors/options, error contracts, compatibility, deprecation, generics boundaries | new focused reference; semver/major version rules |
 | `dependency-injection.md` | Constructor injection, composition root, fakes, Fx/Wire | refresh verified dates/versions |
 | `errors.md` | Wrapping, `%w` pointer rule, `Is`/`AsType`/`Join`, panic/recover, boundaries | Go 1.27 vet `%w` pointer rule |
 | `context.md` | Propagation, cancellation, causes, values, `WithoutCancel`, `AfterFunc` | exception alignment, synctest testing note |
 | `concurrency.md` | Goroutines, channels, sync, atomics, pools, leaks, diagnostics | WaitGroup.Go panic rule, goroutineleak scope/limitations, synctest.Sleep |
 | `testing.md` | Table tests, helpers, fuzzing, time/concurrency, HTTP, golden, doubles | exact synctest.Test rules, SetGlobalRandom, NewTestServer, synctest.Sleep |
-| `benchmarking.md` | B.Loop, benchstat, profiles, trace, PGO, GC | Go 1.27 allocation optimization context, benchstat discipline |
+| `benchmarking.md` | B.Loop, benchstat, profiles, trace, measurement evidence | Go 1.27 measurement context, benchstat discipline; PGO/GC/allocations routed to `performance.md` |
+| `performance.md` | Allocations, escape analysis, retention, pooling, data layout, GC tuning, PGO | new focused reference; measure-before/after discipline |
 | `troubleshooting.md` | Diagnosis, triage, profiles, trace, leaks, GODEBUG, version, Delve | goroutineleak limitations, flight recorder, traceback labels, go tool trace loopback |
-| `security.md` | Trust boundaries, input, paths, secrets, crypto, TLS, supply chain | PQC 1.27.x, FIPS v1.26.0, checksum ML-DSA, cryptotest, runtime/secret, JSON stricter defaults, Root/IsLocal |
+| `security.md` | Trust boundaries, input, paths, secrets, crypto, TLS, supply chain | PQC 1.27.x, FIPS v1.26.0, checksum ML-DSA, cryptotest, runtime/secret, JSON stricter defaults, Root/IsLocal; auth/session policy routed to `auth-and-sessions.md` |
+| `auth-and-sessions.md` | Authn/authz, password hashing, JWT/OIDC/OAuth2, sessions, cookies, CSRF/CORS, key rotation | new focused reference; OWASP/RFC/library sources |
 | `safety.md` | any/reflection/unsafe/cgo, bounds, aliasing, races, input limits | 1.27 awareness, pointer/local clarity |
-| `data-json-io.md` | Bounded I/O, JSON v1/v2, files, Root, time/money, UUID | v2 behavior/options/migration, MarshalJSONTo/From, OpenInRoot/IsLocal/Localize, uuid |
+| `os-and-files.md` | Files/paths, Root/OpenInRoot, permissions, atomic writes, env/signals, child processes | new focused reference; moved file/path/process rules from `data-json-io.md` |
+| `data-json-io.md` | Bounded I/O, JSON v1/v2, time/money, UUID | v2 behavior/options/migration, streaming decoders, uuid; file/path work routed to `os-and-files.md` |
 | `database.md` | Pool, queries, transactions, sql.Conn, drivers, migrations | keep, refresh fixture/examples |
 | `configuration.md` | Typed config, precedence, Viper optional, validation/secrets/tests | verify versions, Go 1.27 examples |
+| `networking.md` | net/netip, TCP/UDP/Unix sockets, DNS, dial/listen timeouts, keepalive, connection limits, socket lifecycle | new focused reference; context/deadline/bounded-accept rules |
 | `http-services.md` | ServeMux, server limits, middleware, CrossOriginProtection, shutdown, tests | MaxHeaderValueCount, ResponseController, CrossOriginProtection, HTTP/2 priority, NewTestServer, 499/504 |
-| `http-operations.md` | Client/transport, auth, retries, pagination, proxy, TLS | remove drain law, auto-drain, TLS PQC, URL.Clone, SSRF |
+| `http-operations.md` | Client/transport, retries, pagination, proxy, TLS; links auth/streaming | remove drain law, auto-drain, TLS PQC, URL.Clone, SSRF; auth moved to `auth-and-sessions.md` |
+| `streaming-and-realtime.md` | SSE, WebSocket, chunked/streaming HTTP, flush/deadlines, backpressure, heartbeats, reconnect, tests | new focused reference; ResponseController and origin/auth limits |
 | `observability.md` | slog, correlation, metrics, traces, health, alerts, pprof | verify versions, logger/redaction, Go 1.27 details |
 | `modules-and-tooling.md` | go/toolchain, layout, go fix/vet/fmt/build/doc/deps/CI/generate | current 1.27.x patch, go fix workflow, go doc -ex, gofmt, require merge |
 | `ecosystem-packages.md` | Dependency policy, selection, defaults, prefer/avoid | refresh reviewed date, v2 JSON/uuid/mldsa notes |
 | `popular-libraries.md` | Catalog router index (task → catalog file), standard-library checkpoints | 1,500–3,500 chars; no duplicate package tables |
-| `review-checklist.md` | Ordered review, deep dives, evidence, false positives | include 1.27 checks, interfaces, popular libraries |
+| `review-checklist.md` | Ordered review, deep dives, evidence, false positives | 28 checks covering every owner including new references and popular libraries |
 | `catalog/*.md` | Six package selection lists | refresh reviewed date and version caveats |
 
 ## Interfaces and contracts
@@ -182,8 +208,9 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
 - Ignored fixture: `.plans/fixtures/golang-v3/` with `go.mod` at `go 1.27`;
   verified on Go 1.27.x. Tests cover language, errors, context,
   concurrency, synctest, JSON v1/v2 options/streaming, UUID, `os.Root`/
-  `OpenInRoot`, HTTP server/client, security/PQC/TLS symbols, interfaces, and
-  representative reference examples.
+  `OpenInRoot`, HTTP server/client, streaming/ResponseController, networking
+  (`netip`/timeouts), auth/session helpers, API/architecture examples, security/
+  PQC/TLS symbols, interfaces, and representative reference examples.
 - Fixture verification commands and observed results on Go 1.27.x:
   `gofmt -l .` → no output (clean); `go vet ./...` → pass; `go test -count=1
   -race ./...` → pass (`ok example.com/golangv3`). Environment/toolchain
@@ -194,6 +221,10 @@ Full evidence is in `.superpowers/research/golang/` (`sources.md`,
   guidance; no retired gate script references.
 - Fresh independent review against the research dossier; fix Critical/Important
   findings; rerun checks; commit focused changes.
+- Third-wave additions (`naming-conventions.md`, `architecture.md`,
+  `api-design.md`, `performance.md`, `auth-and-sessions.md`, `os-and-files.md`,
+  `networking.md`, `streaming-and-realtime.md`) tightened ownership splits and
+  updated the router, review checklist, AGENTS/CONTRIBUTING contracts, and fixture.
 
 ## Risks
 

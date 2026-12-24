@@ -134,7 +134,7 @@ See `security.md`.
 | `http.CloseNotifier` | `http.Request.Context` |
 | `t.Fatal` in a spawned goroutine | `t.Error` plus return |
 | `time.After` in a loop | `time.NewTimer`/`Reset` or a context |
-| Blind v1-to-v2 JSON import swap | Deliberate v2 migration or v1 compatibility options, with wire tests |
+| Blind v1-to-v2 JSON import swap | Deliberate v2 migration or v1 options, with wire tests |
 
 ## Removed in Go 1.27
 
@@ -143,8 +143,8 @@ See `security.md`.
   permanently fixed.
 - The `go` command dropped `bzr`; `fmtappendf` left `go fix`; `waitgroup`
   became `waitgroupgo`.
-- Removed `GODEBUG` settings in `go.mod` (`godebug`) or `//go:debug` are
-  accepted only at their final pre-removal default; an old value fails the build.
+- Removed `GODEBUG` settings in `go.mod` (`godebug`) or `//go:debug` must use
+  their final pre-removal default; an old value fails the build.
 
 ## `go fix`
 
@@ -206,7 +206,9 @@ func modern(err error, work func()) {
 }
 
 func benchmarkModern(b *testing.B, work func()) {
-	for b.Loop() { work() }
+	for b.Loop() {
+		work()
+	}
 }
 ```
 

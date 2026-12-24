@@ -202,6 +202,7 @@ func newApp(cfg Config, log *slog.Logger) (*App, error) {
 }
 
 type fakeStore struct{ user *User }
+
 func (f fakeStore) User(context.Context, string) (*User, error) { return f.user, nil }
 ```
 

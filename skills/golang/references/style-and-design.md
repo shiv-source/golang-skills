@@ -13,8 +13,7 @@ rules can change a small number of files on upgrade.
   the type does not.
 - A function does one thing; split by responsibility, not by line count. Split a
   file that serves several responsibilities.
-- Names read well at the call site: MixedCaps, consistent initialisms, no `Get`
-  prefix, no package stutter.
+- Names read well at the call site; full rules are in `naming-conventions.md`.
 - `NewX` validates its invariants and returns a usable value or an error.
 - Dependencies point inward; no mutable package global, no service locator, no
   logic in `init`.
@@ -101,28 +100,15 @@ responsibility rather than growing it.
 
 ## Naming
 
-Go names are read at the call site. Make the call site read well.
+Naming rules — packages, identifiers, initialisms, receivers, getters,
+errors, booleans, constants, tests, and call-site readability — are owned by
+`naming-conventions.md`. At this layer:
 
-| Context | Rule | Example |
-| --- | --- | --- |
-| Package | Short, lowercase, one word; no `util`, `common`, `helpers`, `models` | `order`, `billing`, `postgres` |
-| Exported identifier | MixedCaps, noun or verb; no stutter | `order.Service`, not `order.OrderService` |
-| Initialism | Consistent case | `URL`, `ID`, `HTTP`, `userID`, not `userId` |
-| Receiver | Short, consistent for the type | `func (s *Service)`, not `func (service *Service)` |
-| Getter | Drop `Get` | `User(ctx, id)`, not `GetUser(ctx, id)` |
-| Setter | `SetX` only when it sets one field | `SetStatus` |
-| Error variable | `Err` prefix, lowercase message | `var ErrNotFound = errors.New("not found")` |
-| Error type | `Error` suffix | `type NotFoundError struct{}` |
-| Test | `TestThing_Behavior` | `TestParse_InvalidUTF8` |
-| Boolean | `isReady`, `hasItems`; avoid a bare negative | `hasPermission`, not `notDenied` |
-| Constant | Role, not value | `MaxRetries`, not `Three` |
-
-Other rules:
-
-- Error strings are lowercase and have no trailing punctuation.
-- Do not repeat the package name in an exported name: `order.New`, not
-  `order.NewOrder`.
-- A name that needs a comment to explain it needs changing.
+- Name packages for what they provide, with no `util`, `common`, or `models`
+  bucket and no stutter with exported identifiers.
+- Use MixedCaps with consistent initialisms (`URL`, `ID`, `HTTP`), short
+  consistent receivers, and no `Get` prefix.
+- Error strings are lowercase, unpunctuated, and name the operation.
 - Keep the existing repository style when it is deliberate and consistent.
 
 ## Constructors
@@ -168,9 +154,9 @@ Rules:
 
 ## Dependencies
 
-- Dependencies point inward: a domain package does not import a transport,
-  database, or framework package. An adapter imports the domain, not the
-  reverse.
+Dependency direction, layering, ports/adapters, and module boundaries are owned
+by `architecture.md`. At this layer:
+
 - Pass dependencies as fields or parameters. Do not reach for a mutable package
   global or a service locator.
 - `init` is only for registration that cannot be explicit, such as a driver
@@ -247,8 +233,8 @@ go test -race ./...
 
 ## Related references
 
-- Read `interfaces.md` for interface design, method sets, and embedding.
-- Read `design-patterns.md` for composition, options, and patterns.
+- Read `naming-conventions.md` for package, identifier, and receiver naming.
+- Read `architecture.md` for dependency direction, layers, and package boundaries.
 
 ## Sources
 

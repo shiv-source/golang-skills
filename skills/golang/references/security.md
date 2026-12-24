@@ -4,7 +4,8 @@
 
 Reviewing a change for security, or touching a trust boundary, untrusted input,
 SQL, filesystem paths, secrets, crypto, TLS, headers, body limits, or
-dependencies. Measurement is in `benchmarking.md`.
+dependencies. Authentication, sessions, and authorization design are in
+`auth-and-sessions.md`; file/process mechanics are in `os-and-files.md`.
 
 **Version:** Go 1.27.x. `os.Root`/`crypto/mlkem` are Go 1.24+;
 `crypto/mldsa`/`http.Server.MaxHeaderValueCount` are Go 1.27; `runtime/secret`
@@ -21,8 +22,8 @@ deprecated in Go 1.27.
   `Localize` are lexical validation only when local attackers are out of scope.
   Never rely on `filepath.Clean` plus a prefix.
 - Use `crypto/rand` for randomness and `crypto/subtle` for secret comparison;
-  never `math/rand` for security. No custom crypto; hash passwords with
-  `argon2id` or `bcrypt`.
+  never `math/rand` for security. No custom crypto; password hashing uses
+  `argon2id`/`bcrypt` per `auth-and-sessions.md`.
 - Keep verification on; TLS floor is 1.2 (or 1.3). Never set
   `InsecureSkipVerify: true` or lower `MinVersion`. Do not set
   `tls.Config.CurvePreferences` by habit: in 1.27.x it can disable PQC
@@ -86,10 +87,9 @@ uses lexical checks). Use `os.OpenInRoot` for one file; `filepath.IsLocal` and
   `tlsdemote256ecc=0` restores old order. `CurvePreferences` can disable PQ.
 - Private-root certs can use ML-DSA, P-384, P-521, or RSA; browsers plan to stop
   trusting P-256 CAs by March 2027.
-- `golang.org/x/crypto/bcrypt` handles only 72 password bytes
-  (`ErrPasswordTooLong` above that); reject or pre-hash deliberately. Tune
-  `argon2id` to deployment budget and store parameters beside the hash.
 - Rotate secrets at the source and redact errors before clients/crash reports.
+  Password KDF tuning, token rotation, and session policy are in
+  `auth-and-sessions.md`.
   `runtime/secret` (Linux amd64/arm64 experiment, `GOEXPERIMENT=runtimesecret`)
   erases temporaries but is not a secret store; 1.27 child goroutines inherit
   secret mode. `tls.Config.Rand` is deprecated; tests use
@@ -107,9 +107,8 @@ uses lexical checks). Use `os.OpenInRoot` for one file; `filepath.IsLocal` and
 ## Transport, headers, and limits
 
 Set headers centrally: HSTS only over HTTPS, CSP for HTML, `nosniff`,
-`Referrer-Policy`, `Cache-Control: no-store` for sensitive responses. CORS
-allows exact origins, never `*` with credentials; it is not CSRF protection
-(use `SameSite` plus a per-session token). Set server timeouts,
+`Referrer-Policy`, `Cache-Control: no-store` for sensitive responses. CORS and
+CSRF/session rules are in `auth-and-sessions.md`. Set server timeouts,
 `MaxHeaderBytes`, `MaxHeaderValueCount` (1.27, default 500) per
 `http-services.md`. Use `http.MaxBytesReader` before decoding and
 `io.LimitReader` for streams; bound decompressed size for gzip/zip/tar.
@@ -154,15 +153,20 @@ var badTLS = &tls.Config{InsecureSkipVerify: true}
 // Good: Root confinement, parameterized SQL, crypto randomness, verified TLS.
 func reset(ctx context.Context, db *sql.DB, dir, name, id string) (string, error) {
 	root, err := os.OpenRoot(dir)
-	if err != nil { return "", err }
+	if err != nil {
+		return "", err
+	}
 	defer root.Close()
 	if err := root.Remove(name); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return "", err
 	}
 	_, err = db.ExecContext(ctx, "DELETE FROM sessions WHERE id = $1", id)
-	if err != nil { return "", err }
+	if err != nil {
+		return "", err
+	}
 	return rand.Text(), nil
 }
+
 var goodTLS = &tls.Config{MinVersion: tls.VersionTLS13}
 ```
 
@@ -170,16 +174,17 @@ var goodTLS = &tls.Config{MinVersion: tls.VersionTLS13}
 
 - [ ] Trust boundary named; inputs validated/bounded; SQL parameterized; paths
       use `os.Root`/`OpenInRoot` (lexical checks are not symlink safety).
-- [ ] Crypto uses `rand`/`subtle`; no hand-rolled crypto; passwords use
-      `argon2id`/`bcrypt`; TLS verification on and PQC defaults preserved.
+- [ ] Crypto uses `rand`/`subtle`; no hand-rolled crypto; TLS verification and PQC
+      defaults preserved; auth/session rules in `auth-and-sessions.md`.
 - [ ] Current 1.27.x/dependencies patched; FIPS choice recorded if regulated;
       secrets stay out of logs/errors; timeouts/headers/body limits set;
       `govulncheck` clean, parsers fuzzed, `-race`/vet pass.
 
 ## Related references
 
-- Read `data-json-io.md` for JSON defaults, bounded I/O, and path traversal.
-- Read `http-services.md` for server timeouts, headers, and cross-origin policy.
+- Read `auth-and-sessions.md` for authentication, sessions, CSRF/CORS, and
+  authorization.
+- Read `os-and-files.md` for path confinement, permissions, and child processes.
 
 ## Sources
 
