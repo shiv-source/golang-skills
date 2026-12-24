@@ -6,63 +6,43 @@ Reviewing a change for security, or touching a trust boundary, untrusted input,
 SQL, filesystem paths, secrets, crypto, TLS, headers, body limits, or
 dependencies. Measurement is in `benchmarking.md`.
 
-**Version:** Go 1.27.x. `os.Root` and `crypto/mlkem` are Go 1.24+;
-`crypto/mldsa` and `http.Server.MaxHeaderValueCount` are Go 1.27;
-`runtime/secret` is experimental behind `GOEXPERIMENT=runtimesecret` on
-linux/amd64 and linux/arm64 (Go 1.26+).
+**Version:** Go 1.27.x; latest patch researched **go1.27.5**. `os.Root` and
+`crypto/mlkem` are Go 1.24+; `crypto/mldsa` and
+`http.Server.MaxHeaderValueCount` are Go 1.27; `runtime/secret` is experimental
+on Linux amd64/arm64 (Go 1.26+); `tls.Config.Rand` is deprecated in Go 1.27.
 
 ## Hard rules
 
 - Name the trust boundary. Treat every header, path, query, body, filename, and
   URL crossing it as data, never as code, SQL, path, or command.
-- Validate type, length, range, and enum at the boundary; bound every body,
-  stream, and decompressed payload. Use parameterized SQL only; identifiers and
-  sort order need an allowlist.
-- Confine a user path with `os.Root`, not `filepath.Clean` or a prefix check.
-- Use `crypto/rand` for randomness and `crypto/subtle` to compare secrets;
-  never `math/rand` for security. Do not write custom crypto; hash passwords
-  with `argon2id` or `bcrypt`.
-- The TLS floor is 1.2; never lower `MinVersion`, set
-  `InsecureSkipVerify: true`, or accept an unverified certificate.
-- Load secrets from the environment or a secret manager; never log or return a
-  token, password, cookie, authorization header, or personal data.
-- Set timeouts, header caps, body limits, and security headers centrally.
-- Keep `govulncheck` clean, fuzz parsers, run `-race` and `go vet`, and review
-  each dependency addition.
-
-## Data protection
-
-- Classify data as public, internal, confidential, or restricted, and carry the
-  handling rule with the field.
-- Collect the minimum for the stated purpose; define retention and deletion. No
-  field without an owner, a purpose, and an expiry.
-- Encrypt confidential and restricted data at rest with managed keys, and in
-  transit with the TLS floor above. Never put such data in a log or trace.
-- Grant least privilege: one credential per component, narrow database roles,
-  and no shared administrator secret. Read only the columns needed.
-- Log access to restricted data with who, what, when, and the outcome; ship those
-  logs to an append-only sink. Alert on failed or bulk access.
-- Backups and test data share the classification; scrub production copies before
-  testing.
+- Validate type, length, range, and enum; bound bodies, streams, and decompressed
+  payloads. Use parameterized SQL only; allowlist identifiers and sort order.
+- Confine user paths with `os.Root`/`os.OpenInRoot`; `filepath.IsLocal`/
+  `Localize` are lexical validation only when local attackers are out of scope.
+  Never rely on `filepath.Clean` plus a prefix.
+- Use `crypto/rand` for randomness and `crypto/subtle` for secret comparison;
+  never `math/rand` for security. No custom crypto; hash passwords with
+  `argon2id` or `bcrypt`.
+- Keep verification on; TLS floor is 1.2 (or 1.3 where supported). Never set
+  `InsecureSkipVerify: true` or lower `MinVersion`. Do not set
+  `tls.Config.CurvePreferences` by habit: in 1.27.5 it can disable PQC
+  `X25519MLKEM768`; ensure `go.mod` is at least `go 1.24` for PQ defaults.
+- Load secrets from environment or a secret manager; never log/return tokens,
+  passwords, cookies, auth headers, or personal data. Set timeouts, header caps,
+  body limits, and security headers centrally.
+- Keep dependencies and Go 1.27 patch current; `govulncheck` clean, parser fuzz,
+  `-race`/`go vet`, and review every dependency addition.
 
 ## Trust boundaries and input
 
 ```go
 func readUpload(uploadDir, name string) ([]byte, error) {
 	const maxFileBytes = 1 << 20
-
-	root, err := os.OpenRoot(uploadDir)
-	if err != nil {
-		return nil, fmt.Errorf("open upload root: %w", err)
-	}
-	defer root.Close()
-
-	f, err := root.Open(name)
+	f, err := os.OpenInRoot(uploadDir, name)
 	if err != nil {
 		return nil, fmt.Errorf("open %q: %w", name, err)
 	}
 	defer f.Close()
-
 	data, err := io.ReadAll(io.LimitReader(f, maxFileBytes+1))
 	if err != nil {
 		return nil, fmt.Errorf("read %q: %w", name, err)
@@ -74,72 +54,77 @@ func readUpload(uploadDir, name string) ([]byte, error) {
 }
 ```
 
-`io.LimitReader` returns a short read without an error, so read one byte past
-the cap and reject the result by length; a bare `LimitReader` would silently
-truncate the upload.
+`io.LimitReader` returns a short read without an error; read one byte past the
+cap and reject by length or a bare `LimitReader` silently truncates.
 
-`os.Root` (Go 1.24) blocks names and symlinks that escape the root, but not
-filesystem boundaries, bind mounts, `/proc`, or device files. File and JSON
-depth belongs to `data-json-io.md`.
+`os.Root` blocks `..` and escaping symlinks but not mount points, device files,
+`/proc` special files, or platform limits (`GOOS=js` has symlink TOCTOU; Plan 9
+uses lexical checks). Use `os.OpenInRoot` for one file; `filepath.IsLocal` and
+`Localize` are lexical only and do not stop symlink races.
 
 - SQL: `db.QueryContext(ctx, "SELECT id FROM orders WHERE id = $1", id)`;
-  placeholder syntax follows the driver. Never concatenate input, and escape
-  `%` and `_` before `LIKE`.
-- HTML and JSON: use `html/template` only (never cast to `template.HTML`) and
-  prefer `encoding/json/v2`, which rejects invalid UTF-8 and duplicate object
-  names by default. CSP is defense in depth, not escaping.
-- Commands: `exec.CommandContext` with slice arguments, never a shell string or
-  `sh -c` built from input.
-- SSRF: allow only `http` and `https`; reject loopback, private, link-local,
-  ULA, and metadata addresses at dial time, then revalidate redirects and cap
-  them. Clients: `http-operations.md`.
+  placeholders follow the driver. Never concatenate input; escape `%`/`_` for
+  `LIKE`. Use `html/template` only (never `template.HTML`). `encoding/json/v2`
+  rejects invalid UTF-8/duplicate names; v1 preserves legacy behavior—choose
+  deliberately and test the wire contract.
+- Commands: `exec.CommandContext` with slice arguments, never shell strings or
+  `sh -c` built from input. SSRF: allow only `http`/`https`; reject loopback,
+  private, link-local, ULA, and metadata addresses at dial time; revalidate
+  redirects and cap them.
+- Browser cross-origin requests: `http.CrossOriginProtection` (`http-services.md`)
+  is Fetch-metadata/origin protection, not a CSRF-token replacement for
+  non-browser clients/state-changing GETs.
 
-## Crypto and secrets
+## Crypto, secrets, and PQC
 
-- `crypto/rand.Text` (1.24) returns a token with at least 128 bits of entropy;
-  `crypto/subtle.ConstantTimeCompare` compares secrets without the timing leak
-  of `bytes.Equal`.
-- Use `crypto/mlkem` (1.24) for post-quantum key establishment and
-  `crypto/mldsa` (1.27) for FIPS 204 signatures; `MLDSA44` is the recommended
-  baseline, and
-  TLS 1.3 accepts `MLDSA44`, `MLDSA65`, and `MLDSA87`. Never invent a scheme,
-  reuse a nonce, or mix a key with a different parameter set.
-- `golang.org/x/crypto/bcrypt` only handles 72 password bytes:
-  `GenerateFromPassword` returns `ErrPasswordTooLong` above that, so reject the
-  input explicitly or deliberately pre-hash it. Tune `argon2id` time, memory,
-  and parallelism to the deployment budget and store the parameters beside the
-  hash.
-- One source of truth per secret: rotate at the source, and redact errors before
-  a client or a crash report sees them.
-- `runtime/secret` erases temporary storage in `secret.Do`; it is a narrow tool,
-  not a secret store, and needs the experiment build and supported platform.
+- `crypto/rand.Text` gives a 128-bit-entropy token; `crypto/subtle` compares
+  secrets safely. Never use `math/rand`; never invent crypto or reuse a nonce.
+- `crypto/mlkem` covers PQ key establishment; `crypto/mldsa` (Go 1.27) covers
+  FIPS 204 signatures. Docs say most applications should use `MLDSA44`; TLS 1.3
+  also accepts `MLDSA65`/`MLDSA87`. Do not mix parameter sets.
+- Go 1.27.5 TLS 1.3 clients send only `X25519MLKEM768` and P-384 key shares;
+  clients/TLS 1.3 servers prefer P-384/P-521 over X25519/P-256. GODEBUG policy:
+  `tlskex=pq`, `tlskex=no256ecc`, `tlsauth=no256ecc`, `tlsauth=pq`;
+  `tlsdemote256ecc=0` restores old order. `CurvePreferences` can disable PQ.
+- Private-root certs can use ML-DSA, P-384, P-521, or RSA; browsers plan to stop
+  trusting P-256 CAs by March 2027.
+- `golang.org/x/crypto/bcrypt` handles only 72 password bytes
+  (`ErrPasswordTooLong` above that); reject or pre-hash deliberately. Tune
+  `argon2id` to deployment budget and store parameters beside the hash.
+- Rotate secrets at the source and redact errors before clients/crash reports.
+  `runtime/secret` (Linux amd64/arm64 experiment, `GOEXPERIMENT=runtimesecret`)
+  erases temporaries but is not a secret store; 1.27 child goroutines inherit
+  secret mode. `tls.Config.Rand` is deprecated; tests use
+  `testing/cryptotest.SetGlobalRandom(t, seed)`.
+
+## FIPS 140-3
+
+- Native module: `GODEBUG=fips140=on` enables approved algorithms, self-tests,
+  and FIPS TLS negotiation; `fips140=only` is experimental strict mode.
+- Go 1.27.5 ships v1.26.0 (ML-DSA included); build with `GOFIPS140=v1.26.0`.
+  `GOFIPS140=certified` still selects v1.0.0 until Go 1.28 (no ML-DSA). Verify
+  with `go version -m`. FIPS is compliance, not threat modeling.
 
 ## Transport, headers, and limits
 
-- Keep Go's TLS 1.2 minimum, or raise it to 1.3 when clients support it; load
-  certificates from restricted files and never disable verification.
-- Set headers centrally: HSTS only over HTTPS, a CSP for HTML, and `nosniff`,
-  `Referrer-Policy`, and `Cache-Control: no-store` for sensitive responses.
-  Configure the framework's own layer; do not copy a middleware recipe here.
-- CORS allows exact origins, never a wildcard with credentials, and is not CSRF
-  protection. For cookie-authenticated changes, use `SameSite` plus a
-  per-session token.
-- Set `ReadHeaderTimeout`, `ReadTimeout`, `WriteTimeout`, `IdleTimeout`,
-  `MaxHeaderBytes`, and `MaxHeaderValueCount` (1.27, default
-  `http.DefaultMaxHeaderValueCount` = 500); mechanics are in `http-services.md`.
-- Use `http.MaxBytesReader` before decoding and `io.LimitReader` for streams.
-  For gzip, zip, or tar, bound the decompressed size, not the compressed count.
+Set headers centrally: HSTS only over HTTPS, CSP for HTML, `nosniff`,
+`Referrer-Policy`, `Cache-Control: no-store` for sensitive responses. CORS
+allows exact origins, never `*` with credentials; it is not CSRF protection
+(use `SameSite` plus a per-session token). Set server timeouts,
+`MaxHeaderBytes`, `MaxHeaderValueCount` (1.27, default 500) per
+`http-services.md`. Use `http.MaxBytesReader` before decoding and
+`io.LimitReader` for streams; bound decompressed size for gzip/zip/tar.
 
 ## Supply chain and verification
 
-- `govulncheck ./...` reports vulnerabilities whose symbol is reachable from
-  the module. Update the Go patch release and the dependency; transitive is not
-  a waiver.
-- `go list -m -u all` shows updates to review, not to apply blindly. Dependency
-  policy and the catalog are in `ecosystem-packages.md`.
-- Fuzz every parser with `go test -fuzz=FuzzX -fuzztime=30s ./pkg` and keep the
-  failing input as a seed. The race detector sees only executed paths; `go vet`
-  catches suspicious constructs; in 1.27 `go test` runs `stdversion` too.
+- `govulncheck ./...` reports reachable vulnerabilities; update Go patch and
+  dependency—transitive is not a waiver. Go 1.27.5 verifies Ed25519 and
+  ML-DSA-44 checksum-database signatures; update local/CI toolchains promptly.
+- `go list -m -u all` shows updates to review, not apply blindly (policy:
+  `ecosystem-packages.md`). Fuzz every parser
+  (`go test -fuzz=FuzzX -fuzztime=30s ./pkg`) and keep failing inputs as seeds.
+  `-race` sees only executed paths; `go vet` catches suspicious constructs; Go
+  1.27 `go test` runs `stdversion`.
 
 ```bash
 go vet ./...
@@ -150,33 +135,55 @@ govulncheck ./...
 
 ## Bad to good
 
-| Bad | Good |
-| --- | --- |
-| `"SELECT * FROM users WHERE id = '" + id + "'"` | `QueryContext(ctx, "... WHERE id = $1", id)` |
-| `filepath.Join(root, name)` then `os.Open` | `os.OpenRoot(root)` then `root.Open(name)` |
-| `math/rand.Int()` for a reset token | `crypto/rand.Text()` |
-| `bytes.Equal(got, want)` for a token | `subtle.ConstantTimeCompare(got, want) == 1` |
-| `&tls.Config{InsecureSkipVerify: true}` | A real CA pool; verification stays on |
-| `io.ReadAll(r.Body)` | `io.ReadAll(http.MaxBytesReader(w, r.Body, maxBody))` |
-| A transitive `govulncheck` finding ignored | Update or replace the dependency |
+```go
+// Bad: path join, string SQL, weak randomness, disabled TLS verification.
+func reset(db *sql.DB, dir, name, id string) string {
+	_, _ = db.Exec("DELETE FROM sessions WHERE id = '" + id + "'")
+	_ = os.Remove(filepath.Join(dir, name))
+	return fmt.Sprint(mathrand.Int())
+}
+var badTLS = &tls.Config{InsecureSkipVerify: true}
+```
+
+```go
+// Good: Root confinement, parameterized SQL, crypto randomness, verified TLS.
+func reset(ctx context.Context, db *sql.DB, dir, name, id string) (string, error) {
+	root, err := os.OpenRoot(dir)
+	if err != nil { return "", err }
+	defer root.Close()
+	if err := root.Remove(name); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return "", err
+	}
+	_, err = db.ExecContext(ctx, "DELETE FROM sessions WHERE id = $1", id)
+	if err != nil { return "", err }
+	return rand.Text(), nil
+}
+var goodTLS = &tls.Config{MinVersion: tls.VersionTLS13}
+```
 
 ## Checklist
 
-- [ ] The trust boundary is named; inputs are typed, validated, and bounded.
-- [ ] SQL is parameterized; identifiers and sort order are allowlisted.
-- [ ] User paths are confined by `os.Root`, not `filepath.Clean`.
-- [ ] Randomness is `crypto/rand`; secret comparison uses `crypto/subtle`.
-- [ ] No hand-rolled crypto; passwords use `argon2id` or `bcrypt`.
-- [ ] TLS is 1.2+ with verification on, and secrets stay out of source, logs,
-      traces, and errors.
-- [ ] Timeouts, header caps, body and decompression limits, and security
-      headers are set.
-- [ ] `govulncheck` is clean, parsers are fuzzed, `-race` and `go vet` pass, and
-      dependencies are reviewed.
+- [ ] Trust boundary named; inputs typed, validated, bounded; SQL parameterized.
+- [ ] Paths use `os.Root`/`os.OpenInRoot`; lexical checks are not symlink safety.
+- [ ] Crypto uses `crypto/rand`/`subtle`; no hand-rolled crypto; passwords use
+      `argon2id`/`bcrypt`; TLS verification is on and PQC defaults preserved.
+- [ ] Go 1.27.5+ and dependencies patched; FIPS choice recorded when regulated;
+      secrets stay out of logs, traces, and errors.
+- [ ] Timeouts, header caps, body/decompression limits, security headers set.
+- [ ] `govulncheck` clean, parsers fuzzed, `-race` and `go vet` pass.
+
+## Related references
+
+- Read `data-json-io.md` for JSON defaults, bounded I/O, and path traversal.
+- Read `http-services.md` for server timeouts, headers, and cross-origin policy.
 
 ## Sources
 
-- [Go security best practices](https://go.dev/doc/security/best-practices), [vulnerability database and `govulncheck`](https://go.dev/doc/security/vuln/), [fuzzing](https://go.dev/doc/security/fuzz/), [race detector](https://go.dev/doc/articles/race_detector)
-- [Go 1.24 release notes](https://go.dev/doc/go1.24) — `os.Root`, `crypto/mlkem`, `crypto/rand.Text`; [Go 1.26 release notes](https://go.dev/doc/go1.26) — [`runtime/secret`](https://pkg.go.dev/runtime/secret)
-- [`crypto/rand`](https://pkg.go.dev/crypto/rand), [`crypto/subtle`](https://pkg.go.dev/crypto/subtle), [`crypto/tls`](https://pkg.go.dev/crypto/tls), [`crypto/mldsa`](https://pkg.go.dev/crypto/mldsa), [`golang.org/x/crypto/bcrypt`](https://pkg.go.dev/golang.org/x/crypto/bcrypt)
-- [Go 1.27 release notes](https://go.dev/doc/go1.27) — `crypto/mldsa`, `http.Server.MaxHeaderValueCount`
+- [Go security best practices](https://go.dev/doc/security/best-practices)
+- [Go vulnerability database and `govulncheck`](https://go.dev/doc/security/vuln/)
+- [Go, 256-bit ECC, and Post-Quantum Cryptography](https://go.dev/blog/go-256ecc-pqc)
+- [The FIPS 140-3 Go Cryptographic Module](https://go.dev/blog/fips140)
+- [FIPS 140-3 documentation](https://go.dev/doc/security/fips140)
+- [Go 1.27 release notes](https://go.dev/doc/go1.27)
+- [Traversal-resistant file APIs](https://go.dev/blog/osroot)
+- [`crypto/rand`](https://pkg.go.dev/crypto/rand), [`crypto/subtle`](https://pkg.go.dev/crypto/subtle), [`crypto/tls`](https://pkg.go.dev/crypto/tls), [`crypto/mldsa`](https://pkg.go.dev/crypto/mldsa)
