@@ -31,7 +31,7 @@ and `testing/cryptotest` are Go 1.26+; `httptest.NewTestServer` and
 | Table tests, subtests, helpers/fixtures, Bad/Good | [table-and-helpers.md](table-and-helpers.md) |
 | Fuzz targets, corpus design, invariants, reproducers | [fuzzing.md](fuzzing.md) |
 | Time-dependent/concurrent tests, `synctest`, deterministic crypto | [time-and-concurrency.md](time-and-concurrency.md) |
-| HTTP tests, `httptest`, in-memory servers, body/limit checks | [http-tests.md](http-tests.md) |
+| `httptest` mechanics, in-memory servers/TLS, request construction, synctest integration | [http-tests.md](http-tests.md) |
 | Golden files, test doubles/fakes, running/coverage/shuffle | [golden-and-running.md](golden-and-running.md) |
 
 Load the hub plus one leaf; add a second leaf only for a cross-layer review.

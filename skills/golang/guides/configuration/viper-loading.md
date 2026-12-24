@@ -5,9 +5,9 @@
 Loading config with Viper, binding flags/env/files, handling format discovery,
 distinguishing missing optional files from errors, or testing the config loader.
 
-**Version:** Go 1.27.x only. Viper v1.21.0 (verified 2026-12-25); `pflag`
-v1.0.9 compatibility; optional because the standard library suffices for small
-config.
+**Version:** Go 1.27.x only. Viper v1.21.0 (verified 2026-12-25; requires
+`pflag` v1.0.10+; current stable `pflag` v1.1.0); optional because the standard
+library suffices for small config.
 
 ## Hard rules
 
@@ -112,23 +112,17 @@ func TestLoadPrecedence(t *testing.T) {
 - Add the flag case with `flags.Set("addr", ":9000")` and expect `:9000`. The
   default `:8080` must lose to both sources in negative cases.
 
-## Loader review checklist
-
-- [ ] Fresh `viper.New()` per load; flags bound from the CLI layer, not `init()`.
-- [ ] Every env-only key has `SetDefault`/`BindEnv`; secrets use `BindEnv` only.
-- [ ] Discovery uses extension; explicit path errors are distinguished from a
-      missing optional file.
-- [ ] `BindPFlags` runs before `Unmarshal`; validation runs after decode.
-- [ ] Tests isolate env/files and cover each source rank, discovery format, and
-      error path.
-
 ## Checklist
 
-- [ ] Loader uses `viper.New()`, never globals or `init()`.
-- [ ] Env/flag binding is explicit and secrets never come from files/flags.
-- [ ] Format discovery and explicit-path errors are tested.
-- [ ] `Unmarshal` is followed by `Validate`; no raw Viper escapes the CLI layer.
-- [ ] Failure cases and secret redaction are tested.
+- [ ] Fresh `viper.New()` per load; flags bound from the CLI layer, not `init()`.
+- [ ] Env/flag binding is explicit; every env-only key has `SetDefault`/`BindEnv`;
+      secrets use `BindEnv` only and never files/flags.
+- [ ] Discovery uses extension; explicit path errors are distinguished from a
+      missing optional file.
+- [ ] `BindPFlags` runs before `Unmarshal`; `Unmarshal` is followed by
+      `Validate`; no raw Viper escapes the CLI layer.
+- [ ] Tests isolate env/files and cover source ranks, discovery formats, error
+      paths, and secret redaction.
 
 ## Verify
 

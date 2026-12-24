@@ -31,7 +31,7 @@ outbound clients: `../http-operations/http-operations.md`; streaming:
 | ServeMux patterns, server timeouts/header caps, graceful shutdown | [routing-and-server.md](routing-and-server.md) |
 | Middleware order, request IDs, cross-origin protection, logging/redaction | [middleware.md](middleware.md) |
 | Request limits/decoding/validation, error mapping, responses, Bad/Good | [requests-and-responses.md](requests-and-responses.md) |
-| `httptest.NewTestServer`, HTTP test matrix, cancellation/size tests | [server-testing.md](server-testing.md) |
+| Handler contract tests: success/error/size/cancellation matrix, shutdown/smoke | [server-testing.md](server-testing.md) |
 
 Load the hub plus one leaf; add a second leaf only for a cross-layer review.
 

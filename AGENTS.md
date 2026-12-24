@@ -65,11 +65,12 @@ same change.
   order `## Read this when` → `**Version:**` → `## Hard rules` → `## Route this
   topic` → `## Related references` → `## Sources`; it has no `Bad to good` or
   `Checklist`, and its route table covers every sibling guide exactly once.
-  Sibling **leaf guides** are 1,500–9,000 chars with the standard topic heading
-  order/checklist contract.
+  Non-catalog **leaf guides** are 1,500–9,000 chars with the standard topic
+  heading order/checklist contract.
 - `golang` catalog guides (`guides/popular-libraries/*.md`) are compact tables
   (1,500–3,500 chars) with `Read this when`, `Version`, `Related references`,
-  and `Sources`; `modern-go.md` and `popular-libraries.md` are hubs. Never add a
+  and `Sources`; they do not use the standard `Hard rules`/`Checklist` topic
+  contract. `modern-go.md` and `popular-libraries.md` are hubs. Never add a
   second nested resource tree below a topic.
 - Every guide ends with `## Related references` (1–2 essential relative paths
   with reasons) and `## Sources`; backticked relative paths and anchors resolve

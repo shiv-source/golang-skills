@@ -69,7 +69,7 @@ srv := &http.Server{
 | `ReadHeaderTimeout` | Stops slow-header clients. |
 | `ReadTimeout` / `WriteTimeout` | Bound non-streaming request/response work. |
 | `IdleTimeout` | Bounds keep-alive idle connections. |
-| `MaxHeaderBytes` / `MaxHeaderValueCount` | Cap header bytes/count (1.27; count default 500). |
+| `MaxHeaderBytes` / `MaxHeaderValueCount` | Cap header bytes/count (defaults 1 MiB; 1.27 count default 500). |
 | `BaseContext` | Process-lifetime context; do not cancel it before shutdown completes. |
 
 - HTTP/2 honors RFC 9218 client priority by default; set `DisableClientPriority`

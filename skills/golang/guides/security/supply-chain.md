@@ -81,8 +81,10 @@ go mod verify
 ```
 
 `go test` runs `stdversion` by default in Go 1.27; `go build` catches language
-features newer than the `go` line. Treat any warning, skipped assertion, or
-unexpected scanner finding as a review item, not noise.
+features newer than the `go` line. `-race` only observes executed code paths and
+`go vet` catches statically detectable constructs; neither replaces targeted
+tests or fuzzing. Treat any warning, skipped assertion, or unexpected scanner
+finding as a review item, not noise.
 
 ## Checklist
 

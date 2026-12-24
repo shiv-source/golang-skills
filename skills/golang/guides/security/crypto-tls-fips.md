@@ -55,6 +55,8 @@ defaults, and FIPS v1.26.0 require the current 1.27 security patch.
   `QUICConfig.ClientHelloInfoConn`, and ALPN on custom `net/http` connections
   implementing `ConnectionState() tls.ConnectionState`; x509 `SystemCertPool`
   respects `SSL_CERT_FILE`/`SSL_CERT_DIR` on Windows/Darwin.
+  `GODEBUG=x509sslcertoverrideplatform=0` disables that override and restores
+  platform certificate verification APIs.
 
 ## FIPS 140-3
 

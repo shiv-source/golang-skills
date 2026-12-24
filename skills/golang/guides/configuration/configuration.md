@@ -38,7 +38,8 @@ Load the hub plus one leaf; add a second leaf only for a cross-layer review.
 
 - Read `../dependency-injection/dependency-injection.md` for passing typed
   config through the graph.
-- Read `../security/security.md` for trust-boundary, secret, and header rules.
+- Read `../ecosystem-packages/ecosystem-packages.md` for Viper and configuration
+  package choices.
 
 ## Sources
 

@@ -115,7 +115,8 @@ ordinary Go and stdlib HTTP.
   names/nil slice-map/case/`omitempty` behavior. See `data-json-io.md`.
 - Security: current patch, `govulncheck`, parameterized SQL, bounded input,
   `os.Root`/`os.OpenInRoot`, crypto/rand, TLS verification; do not set
-  `CurvePreferences` (can disable PQC); `GOFIPS140=v1.26.0` for FIPS/ML-DSA.
+  `CurvePreferences` by habit (can disable PQC); `GOFIPS140=v1.26.0` for
+  FIPS/ML-DSA.
   See `security.md`, `auth-and-sessions.md`, `os-and-files.md`,
   `streaming-and-realtime.md`.
 - `go fix` is a review tool: run on a clean branch, use `-diff`/`go tool fix
@@ -123,7 +124,7 @@ ordinary Go and stdlib HTTP.
   `modules-and-tooling.md#go-fix`.
 - Run `go test -race` on concurrent code. Run `gofmt`, `go vet`, `go build`, and
   `go test`; lint with pinned golangci-lint v2 (`version: "2"`, `default:
-  standard`). See `testing.md#running` and `lint.md`.
+  standard`). See `testing.md` and `lint.md`.
 - Standard library first; otherwise use a maintained, reputable package at its
   latest stable Go 1.27-compatible release. No pre-release or old familiar pin.
   See `ecosystem-packages.md`. Do not hand-roll JWT, password hashing,

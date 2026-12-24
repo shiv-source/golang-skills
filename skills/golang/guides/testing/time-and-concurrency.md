@@ -51,11 +51,15 @@ func TestWorkerTimeout(t *testing.T) {
 
 ## Durable blocking and cleanup
 
-- A goroutine is durably blocked only when it is waiting on a bubble-aware
-  primitive (channels, timers, `synctest.Wait`); busy loops, locks, and real I/O
-  are not.
+- A goroutine is durably blocked only by a blocking send/receive or select on
+  channels created inside the bubble, `sync.Cond.Wait`, `sync.WaitGroup.Wait`
+  when `Add`/`Go` ran in the bubble, or `time.Sleep`. Mutex locks, I/O, and
+  syscalls are not durably blocking. `synctest.Wait` blocks the caller until
+  other bubble goroutines are durably blocked.
 - Start goroutines with a result channel; wait for completion or cancellation
-  before leaving the test. Close tickers and stop timers so the bubble can exit.
+  before leaving the test. Stop owned timers/tickers (`Timer.Stop`,
+  `Ticker.Stop`) and ensure every spawned goroutine exits before the test
+  returns; active timers alone do not keep the bubble open.
 - Assert both the value/error and that the goroutine finished; leaked goroutines
   fail the test or the leak check (`../concurrency/concurrency.md`).
 - For real listeners/processes, test outside `synctest` with cancellation and
@@ -65,8 +69,9 @@ func TestWorkerTimeout(t *testing.T) {
 
 `testing/cryptotest.SetGlobalRandom(t, seed)` makes deterministic crypto
 randomness for tests; prefer it over deprecated `tls.Config.Rand` or real
-entropy. Keep seeds fixed so failures reproduce, and restore/scope randomness
-per test via `t`.
+entropy. It affects the whole process and cannot be used in parallel tests or
+tests with parallel ancestors; it is also unsupported against Go Cryptographic
+Module v1.0.0. Keep seeds fixed so failures reproduce.
 
 ## Checklist
 
@@ -74,7 +79,8 @@ per test via `t`.
 - [ ] Failures happen on the test goroutine; spawned errors return via channels.
 - [ ] Bubble avoids `t.Run`/`t.Parallel`/`t.Deadline` and real network/processes.
 - [ ] Timers/tickers stopped; goroutines awaited; `-race` passes.
-- [ ] Deterministic crypto uses `cryptotest.SetGlobalRandom`.
+- [ ] Deterministic crypto uses `cryptotest.SetGlobalRandom` in a non-parallel
+      test.
 
 ## Verify
 

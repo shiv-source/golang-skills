@@ -2,27 +2,30 @@
 
 ## Read this when
 
-Adding HTTP handler tests, using `httptest.NewTestServer`/`httptest.Server`/
-`httptest.ResponseRecorder`, testing cancellation or oversized bodies, or
-combining `net/http` tests with `testing/synctest`.
+Testing HTTP service handlers against their contract: success/invalid/oversized
+cases, error mapping, cancellation/timeout, shutdown, and binary smoke tests.
+For `httptest` mechanics, TLS/test clients, and `synctest` setup, read
+`../testing/http-tests.md`.
 
-**Version:** Go 1.27.x. `httptest.NewTestServer` and `testing/synctest.Sleep`
-are Go 1.27; `testing/synctest.Test`/`Wait` are stable in Go 1.25.
+**Version:** Go 1.27.x. `httptest.NewTestServer` is Go 1.27;
+`testing/synctest.Test`/`Wait` are stable in Go 1.25; `synctest.Sleep` is Go
+1.27.
 
 ## Hard rules
 
-- Use `httptest.NewTestServer(t, handler)` for an in-memory network that works
-  with `testing/synctest`; use `httptest.NewServer` for a real listener and
-  `httptest.NewRecorder` for unit tests.
-- Build requests with `http.NewRequestWithContext(t.Context(), ...)` and call
-  `client.Do(req)`; avoid `Client.Get` in new tests so timeouts/cancellation are
-  explicit.
-- Table-test status, error body, headers, happy path, missing/oversized body,
-  invalid JSON, and cancellation/timeout (`499`/`504`).
-- Never use `time.Sleep` to wait for handlers/timers; use channels,
-  `synctest.Wait`, or `synctest.Sleep`.
-- Close response bodies and assert close errors when they matter; no real
-  network, live clock, or shared test server across parallel tests.
+- Table-test the handler contract: status, error body, headers, happy path,
+  missing/oversized body, invalid JSON, unknown/trailing fields, and
+  cancellation/timeout (499/504).
+- Inject a fake service that returns `context.Canceled` or
+  `context.DeadlineExceeded`; assert 499/504 mapping and that internal error
+  details never reach the client.
+- Send malformed, oversized, and unauthorized requests and assert rejection
+  without unbounded body reads or leaked detail.
+- Test cross-origin/CSRF rejection per configured policy; do not duplicate
+  middleware logic in handlers.
+- Add a built-binary smoke test for start, bind, health, and shutdown. A unit
+  test does not prove the process lifecycle.
+- Never use `time.Sleep`; use `synctest` for timers and ensure goroutines finish.
 
 ## Test matrix
 
@@ -35,52 +38,28 @@ are Go 1.27; `testing/synctest.Test`/`Wait` are stable in Go 1.25.
 | Canceled/deadline service | 499/504, no 500 or retry. |
 | Cross-origin/CSRF-protected request | Rejected per configured policy. |
 
-## In-memory server test
+## Service contract tests
 
-```go
-func TestCreateOrder(t *testing.T) {
-	srv := httptest.NewTestServer(t, http.HandlerFunc(createOrder))
-	req, err := http.NewRequestWithContext(
-		t.Context(), http.MethodPost, "http://example.com/orders", strings.NewReader(`{}`),
-	)
-	if err != nil {
-		t.Fatal(err)
-	}
-	resp, err := srv.Client().Do(req)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode != http.StatusBadRequest {
-		t.Fatalf("status = %d", resp.StatusCode)
-	}
-}
-```
-
-- Use `httptest.NewTestServer` inside `synctest.Test` to control timers and
-  deadlines in the same fake-clock bubble.
-- Test handler behavior through a real request/response; reserve recorders for
-  middleware/handler units that do not need a network.
-- Test `server.Client()` with `http.NewRequestWithContext` to verify redirects,
-  headers, and timeouts.
-
-## Cancellation and limits
-
-- Inject a fake service that returns `context.Canceled` or
-  `context.DeadlineExceeded` and assert the handler's 499/504 mapping.
-- Send a body one byte over the configured limit and assert the handler rejects
-  it without reading unbounded data.
-- Test malformed/trailing JSON and unknown fields to lock the wire contract.
-- Add a smoke test against the built binary for start, bind, health, and
-  shutdown; a unit test does not prove the process lifecycle.
+- Fake the service at a consumer-owned interface; return sentinel errors for
+  not-found, conflict, validation, cancellation, and deadline cases.
+- Assert status and stable JSON error shape for each error class; assert logs
+  contain detail while response bodies stay generic.
+- Test request limits at the handler boundary: one byte over `maxBytes`, invalid
+  JSON, trailing JSON, unknown fields, and missing required fields.
+- Use the `httptest.NewTestServer` patterns and examples in
+  `../testing/http-tests.md`; keep service-test cases in a table so each failure
+  is isolated.
+- Cover server lifecycle separately with a built binary: start, health request,
+  signal shutdown, bounded exit. Unit tests do not prove bind/shutdown behavior.
 
 ## Checklist
 
-- [ ] Test server type matches the goal (in-memory, real listener, recorder).
-- [ ] Requests use context and bodies/response bodies close cleanly.
-- [ ] Matrix covers success, invalid, oversized, and cancellation paths.
-- [ ] Timers/goroutines use `synctest` or explicit synchronization.
+- [ ] Handler contract table covers success, invalid, oversized, and canceled
+      requests.
+- [ ] Error mapping asserts 400/499/504/500 boundaries and generic client text.
+- [ ] Cross-origin/CSRF rejection is tested according to policy.
 - [ ] Built-binary smoke test covers startup, health, and shutdown.
+- [ ] No sleeps; goroutines/timers are cleaned up.
 
 ## Verify
 
@@ -94,11 +73,12 @@ Run a smoke request against the built binary; record status and shutdown output.
 ## Related references
 
 - Read `http-services.md` for the hub to routing, middleware, and request rules.
-- Read `../testing/testing.md` for table tests, fuzzing, synctest, and artifacts.
+- Read `../testing/http-tests.md` for `httptest` mechanics, TLS, and `synctest`
+  integration.
 
 ## Sources
 
+- [`net/http`](https://pkg.go.dev/net/http)
 - [`net/http/httptest`](https://pkg.go.dev/net/http/httptest)
-- [`testing/synctest`](https://pkg.go.dev/testing/synctest)
+- [Go 1.25 release notes: `CrossOriginProtection`](https://go.dev/doc/go1.25)
 - [Go 1.27 release notes](https://go.dev/doc/go1.27)
-- [Go 1.25 release notes: stable `testing/synctest`](https://go.dev/doc/go1.25)
