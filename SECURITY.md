@@ -6,7 +6,7 @@ Security fixes land on `main`. There are no long-term support branches; use the 
 
 ## Reporting a vulnerability
 
-Please do not open a public issue. Report privately to the repository owner ([@shiv-source](https://github.com/shiv-source)) through GitHub, or use GitHub private vulnerability reporting from the repository's Security tab when available.
+Create a GitHub issue at [shiv-source/golang-skills/issues/new](https://github.com/shiv-source/golang-skills/issues/new).
 
 Include:
 
@@ -15,7 +15,7 @@ Include:
 - a minimal reproduction or example prompt;
 - any suggested fix.
 
-Please allow time for review and a fix before public disclosure. Do not include secrets, tokens, or personal data in reports or examples; use `<redacted>`.
+Do not include secrets, tokens, or personal data in issues or examples; use `<redacted>`.
 
 ## Trust model
 

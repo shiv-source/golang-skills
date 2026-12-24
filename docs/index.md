@@ -26,7 +26,7 @@ skill's design record before changing its behavior.
 | [README](../README.md) | Product overview, skill catalog, install, usage, documentation |
 | [CONTRIBUTING.md](../CONTRIBUTING.md) | Contribution workflow, skill conventions, and verification |
 | [AGENTS.md](../AGENTS.md) | Contributor and agent instructions, verification rules, Git workflow |
-| [SECURITY.md](../SECURITY.md) | Trust model and private vulnerability reporting |
+| [SECURITY.md](../SECURITY.md) | Trust model and vulnerability reporting |
 | [LICENSE](../LICENSE) | Apache License 2.0 |
 | [NOTICE](../NOTICE) | Copyright attribution |
 

@@ -95,7 +95,7 @@ Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before openin
 
 ## Security
 
-Skills are instructions, not sandboxed code. Review a skill before installing it, pin a commit when provenance matters, and keep agent permissions least-privilege. Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md); do not open a public issue.
+Skills are instructions, not sandboxed code. Review a skill before installing it, pin a commit when provenance matters, and keep agent permissions least-privilege. Report vulnerabilities by creating a GitHub issue as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
