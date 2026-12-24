@@ -7,8 +7,8 @@ directives, migrating a v1 config, wiring lint into CI, or triaging lint
 findings.
 
 **Version:** Go 1.27.x; golangci-lint v2.x with config `version: "2"`.
-**Reviewed:** 2026-12-25; verify the current stable v2 release. golangci-lint
-v2 cannot read v1 configs.
+**Reviewed:** 2026-12-25 against golangci-lint v2.16.0 (latest release); verify
+the current stable v2 release. golangci-lint v2 cannot read v1 configs.
 
 ## Hard rules
 
