@@ -16,14 +16,15 @@ depends_on: []
 ## Product overview
 
 The [root README](../README.md) is the entry point: positioning, skill catalog,
-supported version, installation, usage, repository layout, development, and
-license. Read the skill's design record before changing its behavior.
+supported versions, installation, usage, documentation, and license. Read the
+skill's design record before changing its behavior.
 
 ## Repository documents
 
 | Document | Purpose |
 | --- | --- |
-| [README](../README.md) | Product overview, skill catalog, install, usage, development |
+| [README](../README.md) | Product overview, skill catalog, install, usage, documentation |
+| [CONTRIBUTING.md](../CONTRIBUTING.md) | Contribution workflow, skill conventions, and verification |
 | [AGENTS.md](../AGENTS.md) | Contributor and agent instructions, verification rules, Git workflow |
 | [SECURITY.md](../SECURITY.md) | Trust model and private vulnerability reporting |
 | [LICENSE](../LICENSE) | Apache License 2.0 |

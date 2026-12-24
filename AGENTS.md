@@ -50,6 +50,7 @@ skills/golang-cobra/references/cli-ux.md      # CLI grammar, output, streams, tr
 # golang-cobra uses the companion skills/golang references for the Go floor
 docs/index.md                                 # documentation index
 docs/design/                                  # design records
+CONTRIBUTING.md                               # contribution workflow and verification
 SECURITY.md                                   # trust model and reporting
 LICENSE, NOTICE                               # Apache 2.0 and attribution
 .plans/                                       # local plans and evidence (ignored)
@@ -123,7 +124,8 @@ be committed.
 
 ### Docs and plans
 
-- Product overview: `README.md`. Design records: `docs/design/<slug>.md`.
+- Product overview: `README.md`. Contributor workflow: `CONTRIBUTING.md`. Design
+  records: `docs/design/<slug>.md`.
 - Local plans: `.plans/YYYY-MM-DD-NNN-<slug>.md`, git-ignored and never linked
   from tracked docs.
 - Update `docs/index.md` when a tracked document is added, moved, or retired.
