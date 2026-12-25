@@ -55,6 +55,7 @@ package.json, package-lock.json           # pinned Prettier and markdownlint too
 scripts/markdown_policy.py                # repository Markdown policy checks
 scripts/test_markdown_policy.py           # policy checker tests
 .github/labeler.yml                       # PR auto-labeling path rules
+.github/workflows/assign-pr.yml           # PR auto-assignment workflow
 .github/workflows/label-pr.yml            # PR auto-labeling workflow
 .github/workflows/markdown.yml            # Markdown formatting CI workflow
 SECURITY.md                               # trust model and reporting
@@ -227,9 +228,11 @@ git diff --check main...HEAD
 the policy unit tests in one command so local and CI checks cannot drift.
 
 PR labels are applied by `.github/workflows/label-pr.yml` using path rules in
-`.github/labeler.yml`. Verify label changes by opening or updating a
-same-repository PR and checking `gh pr view --json labels`; fork and Dependabot
-PRs are skipped by the `pull_request` guard and labeled manually.
+`.github/labeler.yml`, and PR authors are assigned by
+`.github/workflows/assign-pr.yml`. Verify workflow changes by opening or
+updating a same-repository PR and checking
+`gh pr view --json labels,assignees`; fork and Dependabot PRs are skipped by
+the `pull_request` guards and labeled and assigned manually.
 
 Verify Go skill changes manually and with the Go 1.27 fixture:
 

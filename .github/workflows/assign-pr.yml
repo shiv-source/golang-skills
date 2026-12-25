@@ -1,0 +1,45 @@
+name: Pull request assignment
+
+on:
+  pull_request:
+    types: [opened, reopened]
+
+permissions:
+  pull-requests: write
+
+concurrency:
+  group: assign-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  assign:
+    if: >
+      github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Assign pull request to its author
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const author = pr.user.login;
+
+            if (author.endsWith('[bot]')) {
+              core.info(`Skipping bot author ${author}`);
+              return;
+            }
+
+            if ((pr.assignees ?? []).some((assignee) => assignee.login === author)) {
+              core.info(`${author} is already assigned to #${pr.number}`);
+              return;
+            }
+
+            await github.rest.issues.addAssignees({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: pr.number,
+              assignees: [author],
+            });
+            core.info(`Assigned ${author} to #${pr.number}`);
