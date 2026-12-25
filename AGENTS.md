@@ -47,6 +47,7 @@ AGENTS.md                                 # agent and contributor contract
 docs/skill-architecture.md                # core/package ownership and routing model
 docs/design/markdown-formatting.md        # Markdown formatting standard and rollout
 package.json, package-lock.json           # pinned Prettier and markdownlint tooling
+.nvmrc                                    # Node 26 version for local tools and CI
 .prettierrc.json, .prettierignore         # Markdown formatter configuration
 .markdownlint-cli2.jsonc                  # Markdown lint configuration
 scripts/markdown_policy.py                # repository Markdown policy checks

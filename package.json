@@ -2,7 +2,7 @@
   "name": "golang-skills",
   "private": true,
   "engines": {
-    "node": ">=22.20"
+    "node": ">=26"
   },
   "scripts": {
     "format:md": "prettier --write \"skills/**/*.md\" \"docs/**/*.md\"",
