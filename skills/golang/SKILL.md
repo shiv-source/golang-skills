@@ -1,6 +1,6 @@
 ---
 name: golang
-description: Use when writing, reviewing, refactoring, testing, optimizing, or debugging Go code in a Go 1.27.x project or older module needing an upgrade recommendation, including concurrency/races, errors/context, JSON/UUID, SQL/database, observability, security/TLS/crypto, files, auth/sessions, config, architecture, DI, modules/tooling/go fix/golangci-lint, stdlib HTTP/streaming/networking, package selection, and type/memory safety.
+description: Use when writing, reviewing, refactoring, testing, optimizing, or debugging Go code in a Go 1.27.x project or older module to upgrade, including concurrency/races, errors/context, time/scheduling, caching, background jobs, JSON/UUID, SQL/database, observability, security/TLS/crypto, files, auth/sessions, config, architecture, DI, modules/tooling/go fix/golangci-lint, stdlib HTTP/streaming/networking, package selection, and type/memory safety.
 ---
 
 # Go 1.27
@@ -37,37 +37,40 @@ that directory.
 
 | Request | Read |
 | --- | --- |
-| The code may be old, or the 1.27 idiom is unclear | `modern-go.md` |
-| Write ordinary Go; functions, constructors, comments, layout | `style-and-design.md` |
-| Name packages, identifiers, receivers, errors, tests | `naming-conventions.md` |
-| Types, pointers, slices, maps, strings, generics, range | `language-and-idioms.md` |
+| Old code or unclear 1.27 idiom | `modern-go.md` |
+| Ordinary Go; functions, constructors, comments, layout | `style-and-design.md` |
+| Package names, identifiers, receivers, errors, tests | `naming-conventions.md` |
+| Types, slices, maps, strings, generics, range | `language-and-idioms.md` |
 | Interfaces, method sets, embedding, assertions, seams | `interfaces.md` |
-| Design/pattern; composition, options, worker pools | `design-patterns.md` |
-| Package boundaries, layers, ports/adapters, cycles | `architecture.md` |
-| Exported API; options, errors, compatibility, deprecation | `api-design.md` |
-| Wire dependencies; composition root, fakes, Fx/Wire | `dependency-injection.md` |
-| Return, wrap, inspect, or map an error | `errors.md` |
-| Accept, pass, cancel, or time out a context | `context.md` |
-| Use a goroutine, channel, lock, or background job | `concurrency.md` |
-| Write or fix tests; fuzzing, synctest, HTTP tests | `testing.md` |
-| Benchmark, profile, or claim performance | `benchmarking.md` |
+| Design patterns; composition, options, worker pools | `design-patterns.md` |
+| Package boundaries, layers, ports/adapters | `architecture.md` |
+| Exported API; options, errors, compatibility | `api-design.md` |
+| Wire dependencies; root, fakes, Fx/Wire | `dependency-injection.md` |
+| Wrap, inspect, or map errors | `errors.md` |
+| Pass, cancel, or time out contexts | `context.md` |
+| Durations, time zones, timers, scheduling | `time.md` |
+| Goroutines, channels, locks, background jobs | `concurrency.md` |
+| Durable jobs, queues, outbox, messaging | `background-jobs.md` |
+| Tests; fuzzing, synctest, HTTP tests | `testing.md` |
+| Benchmark, profile, or verify performance | `benchmarking.md` |
 | Optimize allocations, retention, batching, PGO, GC | `performance.md` |
-| Hang, leak, deadlock, crash, or slow path | `troubleshooting.md` |
-| Security review: trust boundaries, crypto, TLS/PQC, secrets | `security.md` |
-| Login, password, JWT/OIDC, sessions, CSRF, authorization | `auth-and-sessions.md` |
+| Caching, TTLs, invalidation, stampedes | `caching.md` |
+| Hang, leak, deadlock, crash, slow path | `troubleshooting.md` |
+| Security: boundaries, crypto, TLS/PQC, secrets | `security.md` |
+| Auth: login, JWT/OIDC, sessions, CSRF, authorization | `auth-and-sessions.md` |
 | `any`, `reflect`, `unsafe`, cgo, binary parsing | `safety.md` |
-| Files, paths, permissions, atomic writes, env, child processes | `os-and-files.md` |
+| Files, paths, permissions, atomic writes, processes | `os-and-files.md` |
 | JSON, streams, UUID | `data-json-io.md` |
 | SQL, transactions, pools, migrations, drivers | `database.md` |
 | Load or validate configuration | `configuration.md` |
-| Raw TCP/UDP/Unix sockets, `netip`, DNS, dial timeouts | `networking.md` |
+| Sockets, `netip`, DNS, dial timeouts | `networking.md` |
 | Build stdlib HTTP services | `http-services.md` |
 | HTTP client, retries, pagination, proxies, TLS | `http-operations.md` |
 | SSE, WebSocket, streaming HTTP, flush, backpressure | `streaming-and-realtime.md` |
 | Logs, metrics, traces, health checks, alerts | `observability.md` |
-| Module, layout, tooling, `go fix`, build/CI | `modules-and-tooling.md` |
-| Configure golangci-lint/triage findings | `lint.md` |
-| Choose a dependency or popular library | `ecosystem-packages.md`, then `popular-libraries.md` → one catalog sibling guide |
+| Modules, layout, tooling, `go fix`, build/CI | `modules-and-tooling.md` |
+| golangci-lint config and triage | `lint.md` |
+| Choose dependency/library | `ecosystem-packages.md`, then `popular-libraries.md` → one catalog sibling guide |
 | Review code | `review-checklist.md`, then at most one deep dive |
 
 Load one primary guide; if it is a hub, add one routed sibling (modernization:

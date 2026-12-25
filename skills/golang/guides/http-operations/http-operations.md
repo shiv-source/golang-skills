@@ -39,6 +39,7 @@ reverse-proxy behavior. Authentication and sessions are in
 | Client/transport tuning, timeouts, body drain/limits, status handling, SSRF/redirect/TLS, Bad/Good | [client-and-transport.md](client-and-transport.md) |
 | Retry/idempotency/rate limits/circuit breaker/`Retry-After`, cursor/keyset pagination | [retries-and-pagination.md](retries-and-pagination.md) |
 | Reverse proxy `Rewrite`, forwarded/auth headers, error handling, streaming, outbound telemetry | [reverse-proxies-and-telemetry.md](reverse-proxies-and-telemetry.md) |
+| Inbound/outbound webhooks, signatures, replay, retries, SSRF | [webhooks.md](webhooks.md) |
 
 Load the hub plus one leaf; add a second leaf only for a cross-layer review.
 

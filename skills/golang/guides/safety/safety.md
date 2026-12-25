@@ -35,6 +35,7 @@ experimental Linux amd64/arm64 facility (Go 1.26+) enabled only with
 | Strong types, `any` boundaries, assertions, `reflect`, generics/validation, Bad/Good | [type-and-reflection.md](type-and-reflection.md) |
 | `unsafe`, pointer/lifetime rules, `checkptr`, cgo pointer passing, `Pinner`/`Handle`, memory ownership | [unsafe-and-cgo.md](unsafe-and-cgo.md) |
 | Bounds/conversions, integer overflow, decoder depth, aliasing/retention, races, caches, input limits | [bounds-and-limits.md](bounds-and-limits.md) |
+| `AddCleanup`, finalizers, `KeepAlive`, weak pointers, `Pinner` lifetime | [object-lifetime.md](object-lifetime.md) |
 
 Load the hub plus one leaf; add a second leaf only for a cross-layer review.
 

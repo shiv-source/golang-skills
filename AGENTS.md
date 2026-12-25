@@ -16,7 +16,7 @@ cross-cutting best practices. Third-party package guidance lives in
 
 | Skill | Owns | Shape |
 | --- | --- | --- |
-| `golang` | Ordinary Go 1.27 code, review, stdlib HTTP, configuration, packages, modernization, linting | 33 topic entries under `guides/<topic>/<topic>.md` (15 hubs, including `modern-go.md` and `popular-libraries.md`) plus 55 routed sibling guides |
+| `golang` | Ordinary Go 1.27 code, review, stdlib HTTP, configuration, packages, modernization, linting | 36 topic entries under `guides/<topic>/<topic>.md` (18 hubs, including `modern-go.md` and `popular-libraries.md`) plus 70 routed sibling guides |
 | `golang-echo` | Echo v5 services, architecture, routing, requests, response envelopes/pagination, templates, cookies, middleware, redirects/Auto TLS/Gzip, operations, tests | Thirteen flat references; requires `golang` skill |
 | `golang-cobra` | Cobra CLIs, flags/Viper, completion/docs, CLI UX, tests | Five flat references; requires `golang` skill |
 
@@ -29,13 +29,13 @@ cross-cutting best practices. Third-party package guidance lives in
 
 ```text
 skills/golang/SKILL.md                    # Go 1.27 judgment layer and router
-skills/golang/guides/<topic>/<topic>.md   # 33 topic entries; 15 hubs route 55 sibling guides
+skills/golang/guides/<topic>/<topic>.md   # 36 topic entries; 18 hubs route 70 sibling guides
 skills/golang/guides/modern-go/*.md       # modern-go.md hub + 5 modernization guides
 skills/golang/guides/popular-libraries/*.md # popular-libraries.md hub + 6 catalog guides
-# Split hubs: security (3), http-services (4), configuration (3), testing (5),
-# auth-and-sessions (4), streaming-and-realtime (4), os-and-files (3), safety (3),
-# observability (3), networking (3), troubleshooting (3), http-operations (3),
-# concurrency (3)
+# Split hubs: security (3), http-services (7), configuration (3), testing (7),
+# auth-and-sessions (4), streaming-and-realtime (4), os-and-files (3), safety (4),
+# observability (3), networking (3), troubleshooting (3), http-operations (4),
+# concurrency (3), time (3), caching (3), background-jobs (2)
 skills/golang-echo/SKILL.md               # Echo v5 judgment layer and router
 skills/golang-echo/references/*.md        # 13 flat Echo v5 references
 skills/golang-cobra/SKILL.md              # Cobra judgment layer and router
@@ -104,7 +104,7 @@ same change.
   good` Go examples; every `golang-cobra` reference uses a `## Common mistakes`
   table, not `## Bad to good`. Both companion skills end with `## Related
   references` and `## Sources`.
-- `SKILL.md` routes all 33 entries by convention: `topic.md` means
+- `SKILL.md` routes all 36 entries by convention: `topic.md` means
   `guides/<topic>/<topic>.md`. A task loads one primary guide; if it is a hub,
   add one routed sibling in the same directory (two files). Three files are
   allowed only for a cross-layer review or package selection
