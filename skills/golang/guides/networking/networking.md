@@ -38,126 +38,15 @@ HTTP-layer behavior stays in `../http-services/http-services.md`/`../http-operat
 - Do not write raw DNS or protocol framing unless the standard library or a
   maintained package does not fit; respect message/frame size limits.
 
-## Addr, ports, and DNS
+## Route this topic
 
-```go
-var cgnatPrefix = netip.MustParsePrefix("100.64.0.0/10")
+| Task or need | Read |
+| --- | --- |
+| `netip` addresses/ports, DNS resolution/TTL, SSRF/dial-time checks, IPv6/Happy Eyeballs | [addresses-and-dns.md](addresses-and-dns.md) |
+| TCP/Unix listeners, deadlines, keepalive/Nagle, accept limits, partial I/O, `net.Pipe` | [stream-sockets.md](stream-sockets.md) |
+| UDP/datagrams, control messages, `Dialer` retries, connection lifecycle, observability | [datagrams-and-dialing.md](datagrams-and-dialing.md) |
 
-func isBlockedDialAddr(addr netip.Addr) bool {
-	addr = addr.Unmap()
-	if !addr.IsValid() || !addr.IsGlobalUnicast() {
-		return true
-	}
-	return addr.IsPrivate() ||
-		addr.IsUnspecified() ||
-		addr.IsLoopback() ||
-		addr.IsLinkLocalUnicast() ||
-		addr.IsLinkLocalMulticast() ||
-		addr.IsMulticast() ||
-		addr.IsInterfaceLocalMulticast() ||
-		cgnatPrefix.Contains(addr)
-}
-```
-
-`IsGlobalUnicast` allows RFC1918, ULA, and CGNAT addresses; never use it as the
-only check for an SSRF/egress guard. Apply the deny check (or a stricter
-allowlist) to the resolved IP at dial time, not just the original hostname.
-
-- Keep `netip.Addr` as a value type; zero `netip.Addr` is invalid, use
-  `IsValid()` before comparing. Do not compare `net.IP` with `==`.
-- Validate ports with `netip.ParseAddrPort` or numeric range checks; port 0 is
-  for ephemeral listen/test addresses only.
-- Resolve hostnames with `net.DefaultResolver` or a custom `net.Resolver` with
-  context and a timeout. Do not block a request without a deadline.
-- DNS can return multiple addresses; try them with bounded attempts or let
-  `net.Dialer` handle Happy Eyeballs. Do not cache DNS results forever; respect
-  TTLs or use a bounded cache with refresh.
-- For allowlists/SSRF, check the actual IP at dial time (`Control` hook or
-  custom `DialContext`), not only the original hostname, and re-check redirects
-  for HTTP (`../http-operations/http-operations.md`).
-- Use `net.JoinHostPort` for host:port formatting; never concatenate IPv6
-  addresses with colons.
-
-## TCP and Unix sockets
-
-- Set both connection deadlines and idle timeouts; refresh deadlines before each
-  I/O operation on long-lived connections.
-- Disable Nagle only after measuring latency; `TCP_NODELAY` is already on for
-  `net/http` and many libraries. Do not tune socket options blindly.
-- Enable TCP keepalive deliberately (`net.Dialer.KeepAlive`,
-  `net.TCPConn.SetKeepAlive*`) when idle connections cross firewalls/LBs; set
-  intervals consistent with infrastructure.
-- Use `net.ListenConfig` with context for listeners, and `Close` on shutdown;
-  accept loops check `net.ErrClosed` and exit cleanly.
-- Bound `Accept` with a semaphore or worker pool. On overload, reject or close
-  immediately rather than queueing unboundedly.
-- Use `SO_REUSEPORT` only with a library/syscall when scaling listeners is
-  measured; standard `net.Listen` behavior is safer by default.
-- For Unix sockets, set appropriate permissions, remove stale socket files
-  safely, and keep paths short; `unix` sockets are local trust boundaries.
-- Use `net.Pipe` in tests for synchronous in-memory connections; it has no
-  buffering by default.
-
-## UDP and datagrams
-
-- UDP is unreliable and unordered: enforce a maximum datagram size, validate
-  every packet, and never assume one read equals one message on the receiver
-  side. `ReadFromUDP` returns one datagram per read but may truncate if the
-  buffer is too small.
-- Use `ReadMsgUDP`/`WriteMsgUDP` only when you need control messages; validate
-  source addresses and ignore unexpected peers.
-- Packets may be duplicated, delayed, or spoofed; never use source IP as
-  authentication.
-- Use `net.ListenPacket`/`net.UDPConn` with read/write deadlines and a bounded
-  receive loop; use `netip.AddrPort` for endpoints.
-- For DNS servers, set UDP and TCP limits, and bound concurrent queries.
-
-## Dialing, deadlines, and connection lifecycle
-
-```go
-dialer := &net.Dialer{
-	Timeout:   5 * time.Second,
-	KeepAlive: 30 * time.Second,
-}
-conn, err := dialer.DialContext(ctx, "tcp", addr)
-if err != nil {
-	return fmt.Errorf("dial %s: %w", addr, err)
-}
-defer func() { _ = conn.Close() }()
-
-if err := conn.SetDeadline(time.Now().Add(10 * time.Second)); err != nil {
-	return fmt.Errorf("set deadline: %w", err)
-}
-```
-
-- Use a reusable `net.Dialer` with explicit timeout and keepalive; do not mutate
-  a shared dialer concurrently after use.
-- `SetDeadline` sets both read and write deadlines; use `SetReadDeadline`/
-  `SetWriteDeadline` for separate phases. A zero deadline means no timeout.
-- `conn.Read`/`Write` may return partial counts with an error; use `io.ReadFull`,
-  `io.WriteString`, or `bufio` helpers for framed protocols. Never assume one
-  write sends the whole message.
-- Close both ends gracefully where the protocol requires it (`CloseWrite` for
-  TCP FIN) and always `Close` to release file descriptors.
-- Track connection ownership; a goroutine reading a connection must exit when
-  the connection is closed or context canceled.
-- Retry dial failures with backoff/jitter and a total deadline; do not retry
-  indefinitely. Distinguish permanent errors (invalid address, permission) from
-  transient ones.
-- Monitor open connections, accept errors, bytes in/out, and latency
-  (`../observability/observability.md`); avoid logging raw peer payloads.
-
-## Checklist
-
-- [ ] Every dial/listen/read/write has a context and explicit timeout/deadline.
-- [ ] Listeners and connections close on all paths; accept loops exit on shutdown.
-- [ ] Connection/goroutine counts and buffers are bounded; slow peers cannot
-      exhaust memory.
-- [ ] Partial reads/writes, `EOF`, timeouts, and `net.ErrClosed` are handled.
-- [ ] `netip`, `net.JoinHostPort`, and `Unmap` are used; no `net.IP ==` compares.
-- [ ] DNS/SSRF checks happen at dial time with timeouts; retries are bounded.
-- [ ] TLS uses a verified config from `../security/security.md`; no raw `InsecureSkipVerify`.
-- [ ] Tests cover timeouts, cancellation, partial I/O, closed listeners, and limits.
+Load the hub plus one leaf; add a second leaf only for a cross-layer review.
 
 ## Related references
 
