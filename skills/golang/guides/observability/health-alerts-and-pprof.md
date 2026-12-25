@@ -17,8 +17,8 @@ listener.
 - Flip readiness to failing before `Shutdown`, drain, then exit; server
   mechanics are in `../http-services/routing-and-server.md`. Return `200` or
   `503` with no detail and `Cache-Control: no-store`; log the cause server-side.
-- Use a startup probe for slow warm-up; a `PingContext` with a deadline is
-  enough, never an expensive query or a write.
+- Use a startup probe for slow warm-up; for readiness dependency checks, a
+  `PingContext` with a deadline is enough, never an expensive query or a write.
 - Alert on what users feel: error rate, p95/p99 latency, saturation, and
   availability; CPU, GC, and a single 500 are dashboard signals.
 - Tie thresholds to an SLO with a multi-window burn rate: fast burn pages, slow
@@ -48,8 +48,8 @@ listener.
   accepting and cancel in-flight work within a bounded grace period.
 - Health handlers are unauthenticated on internal probe paths: no version/commit
   secrets, stack traces, dependency URLs, or credentials in responses.
-- A `PingContext` with deadline is enough for DB liveness; do not run an
-  expensive query or write in a probe. For queues/brokers, check connection
+- For readiness DB checks, a `PingContext` with a deadline is enough; do not run
+  an expensive query or write in a probe. For queues/brokers, check connection
   health, not backlog depth.
 
 ## Alerting and SLOs

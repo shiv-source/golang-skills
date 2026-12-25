@@ -41,8 +41,10 @@ are modern replacements for `atomic.Value` and `unsafe` casts.
   single lock owner or split state so one path locks at most once.
 - Establish a global lock order if multiple locks are required; never acquire a
   second lock while holding a first unless the order is documented and tested.
-- `RWMutex`: readers block writers and can starve writers under load; measure
-  before choosing it, and do not upgrade a read lock to write lock (deadlock).
+- `RWMutex`: readers exclude writers; when a writer is waiting, new readers
+  block so the writer is not starved indefinitely. Recursive read-locking is
+  prohibited, and a read lock cannot be upgraded to a write lock (deadlock);
+  measure contention before choosing it.
 - `TryLock` reports whether it acquired; it is rare and often a symptom of a
   design issue. Do not use it as a polling loop without backoff/cancellation;
   prefer a bounded channel/semaphore for cancellable waits.

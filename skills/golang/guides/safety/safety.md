@@ -7,7 +7,8 @@ boundary.
 
 **Version:** Go 1.27.x only. `runtime.AddCleanup` is Go 1.24+;
 `crypto/rand.Text` and `os.Root` are Go 1.24+; `runtime/secret` is an
-experimental Linux amd64/arm64 facility (Go 1.26+).
+experimental Linux amd64/arm64 facility (Go 1.26+) enabled only with
+`GOEXPERIMENT=runtimesecret` at build time.
 
 ## Hard rules
 

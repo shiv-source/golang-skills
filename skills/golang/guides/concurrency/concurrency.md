@@ -29,9 +29,9 @@ in Go 1.27.
 
 | Task or need | Read |
 | --- | --- |
-| Goroutine ownership/cancel/recover/bounds, channels/select/close, fan-out, Bad/Good | [goroutines-and-channels.md](goroutines-and-channels.md) |
+| Goroutine ownership/cancel/recover, channels/select/close, Bad/Good | [goroutines-and-channels.md](goroutines-and-channels.md) |
 | Mutex/RWMutex, critical sections, `WaitGroup.Go`, `Once`, typed atomics, `sync.Map`, race detection | [synchronization.md](synchronization.md) |
-| `errgroup`/`singleflight`/semaphore, result ordering, leak shapes/diagnostics, synctest, verification | [worker-pools-and-leaks.md](worker-pools-and-leaks.md) |
+| `errgroup`/`SetLimit` fan-out, singleflight/semaphore, result ordering, leak shapes/diagnostics, synctest, verification | [worker-pools-and-leaks.md](worker-pools-and-leaks.md) |
 
 Load the hub plus one leaf; add a second leaf only for a cross-layer review.
 

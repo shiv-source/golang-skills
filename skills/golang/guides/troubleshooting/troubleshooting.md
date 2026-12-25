@@ -6,9 +6,10 @@ A process is slow, stuck, hung, leaking, or crashing and you need runtime
 evidence. Measurement and PGO are in `../benchmarking/benchmarking.md`; leak prevention is in
 `../concurrency/concurrency.md`.
 
-**Version:** Go 1.27.x. `goroutineleak` is GA in 1.27; tracebacks include pprof
-labels by default (`GODEBUG=tracebacklabels=0` hides them); `go tool trace
--http=:6060` binds loopback only.
+**Version:** Go 1.27.x. `goroutineleak` is GA in 1.27; for modules whose `go`
+directive is 1.27+, tracebacks include pprof labels by default
+(`GODEBUG=tracebacklabels=0` hides them; added in Go 1.26; older `go` lines
+default off); `go tool trace -http=:6060` binds loopback only.
 
 ## Hard rules
 

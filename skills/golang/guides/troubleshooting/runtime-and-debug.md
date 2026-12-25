@@ -34,16 +34,17 @@ One run only; most are read at startup.
 | --- | --- |
 | `gctrace=1` | One line per GC: heap before→after, goal, pause |
 | `schedtrace=1000` | Scheduler state once a second |
-| `scheddetail=1` | Per-P/M/G detail |
+| `scheddetail=1` | Per-P/M/G detail; use with `schedtrace=X` (alone emits nothing) |
 | `inittrace=1` | Package init time and allocations |
 | `tracebackancestors=10` | Goroutine creation ancestry in dumps |
-| `tracebacklabels=0` | Hide pprof goroutine labels from 1.27 headers |
+| `tracebacklabels=0` | Hide pprof labels in Go 1.27+ module tracebacks |
 
 - Set via environment for a single run (for example
   `GODEBUG=gctrace=1 ./bin/service`); document the run and revert. Some settings
   default to the module's `go` line compatibility behavior; use the current
   documented names rather than old aliases.
-- `tracebacklabels` defaults to showing labels in Go 1.27 tracebacks; use
+- `tracebacklabels` (added in Go 1.26) defaults to showing labels for modules
+  whose `go` directive is 1.27+; older `go` lines default off. Use
   `tracebacklabels=0` only to compare with older output or reduce noise.
 - Check `go doc runtime`/GODEBUG history when a setting is unfamiliar; do not
   copy undocumented legacy settings into production.

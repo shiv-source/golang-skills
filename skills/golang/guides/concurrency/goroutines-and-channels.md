@@ -3,12 +3,12 @@
 ## Read this when
 
 Starting/owning goroutines, passing data over channels, choosing buffering,
-closing channels, using `select`/cancellation, handling panics in goroutines, or
-designing bounded fan-out.
+closing channels, using `select`/cancellation, or handling panics in goroutines.
+Pool/fan-out mechanics are owned by `worker-pools-and-leaks.md`.
 
-**Version:** Go 1.27.x. `sync.WaitGroup.Go` is Go 1.25+; `errgroup` is
-third-party (`golang.org/x/sync/errgroup`); `testing/synctest` is stable since
-Go 1.25.
+**Version:** Go 1.27.x. `sync.WaitGroup.Go` is Go 1.25+; `testing/synctest` is
+stable since Go 1.25. The example uses `golang.org/x/sync/errgroup` as a
+bounded-fan-out illustration; pool rules live in `worker-pools-and-leaks.md`.
 
 ## Hard rules
 
@@ -35,9 +35,9 @@ Go 1.25.
 - Recover at the goroutine boundary, log the panic/stack once, and surface an
   error through a channel/errgroup if the caller must know. Never swallow panics
   silently or return a zero value as success.
-- Bound the number of goroutines: use `errgroup` with `SetLimit`, a bounded
-  worker pool, or a semaphore. An unbounded `go` per item/connection is a
-  denial-of-service risk.
+- Bound the number of goroutines with a bounded pool/semaphore or bulkhead; an
+  unbounded `go` per item/connection is a denial-of-service risk. See
+  `worker-pools-and-leaks.md` for `errgroup`/shared limits and pool sizing.
 - Keep goroutine work short or checkpoint cancellation; long CPU loops should
   check `ctx.Err()` or process bounded batches.
 - Do not copy values containing locks/channels/atomic state into goroutines; pass
@@ -46,6 +46,7 @@ Go 1.25.
   that cancels and asserts it exits.
 
 ```go
+// Minimal bounded-fan-out illustration; pool rules are in worker-pools-and-leaks.md.
 func (s *Service) Refresh(ctx context.Context, ids []string) error {
 	g, ctx := errgroup.WithContext(ctx)
 	g.SetLimit(8)
@@ -75,8 +76,10 @@ func (s *Service) Refresh(ctx context.Context, ids []string) error {
 - A worker that returns early after sending on an unbuffered channel can strand
   senders; make the result channel buffered to the item count or drain it with a
   cancellation-aware collector.
-- When using `time.After` inside a loop, timers may accumulate until they fire;
-  use `time.NewTimer` and stop/reset it deliberately on long-lived loops.
+- `time.After` is fine for one-shot waits: since Go 1.23 unreferenced timers are
+  GC-recoverable. Use `time.NewTimer`/`Reset` only when you must stop or
+  reschedule; Go 1.27 removed `asynctimerchan`, so timer channels are unbuffered
+  and `Stop`/`Reset` guarantee no stale values.
 - Do not use a channel as a queue without a bound; a slow consumer must apply
   backpressure or be disconnected, not grow memory without limit.
 
@@ -88,21 +91,21 @@ case <-ctx.Done():
 }
 ```
 
-## Cancellation and structured fan-out
+## Cancellation and goroutine lifecycle
 
 - Derive child contexts from the caller (`context.WithCancel`/`WithTimeout`),
-  call `cancel` on every path, and wait for all workers before returning.
-- On first error, cancel siblings and preserve the first error; keep results by
-  index when order matters instead of relying on completion order.
+  call `cancel` on every path, and wait for all goroutines before returning.
 - Use `sync.WaitGroup.Go` for fire-and-forget batches only when the function
   cannot panic and cancellation is handled inside; `WaitGroup.Go` does not
   recover panics.
 - For result collection, close the results channel exactly once after all
   senders finish; the collector should select on `ctx.Done()` and not block
   forever on a missing close.
+- For `errgroup`/fan-out limits, first-error propagation, ordered results, and
+  worker-pool sizing, follow `worker-pools-and-leaks.md`.
 - Avoid `time.Sleep` coordination; use channels/context/`synctest` in tests.
-- Test cancellation, early error, slow consumer, bounded concurrency, and
-  goroutine exit/leaks; run `go test -race ./...`.
+- Test cancellation, slow consumer, channel close/strand behavior, and goroutine
+  exit/leaks; run `go test -race ./...`.
 
 ## Bad to good
 

@@ -8,7 +8,8 @@ limits.
 
 **Version:** Go 1.27.x only. `runtime.AddCleanup` is Go 1.24+;
 `crypto/rand.Text`/`os.Root` are Go 1.24+; `runtime/secret` is an experimental
-Linux amd64/arm64 facility (Go 1.26+).
+Linux amd64/arm64 facility (Go 1.26+) enabled only with
+`GOEXPERIMENT=runtimesecret` at build time.
 
 ## Hard rules
 
@@ -87,7 +88,8 @@ func head(b []byte) []byte {
   not retain a large object in a global cache without a size limit and an
   eviction policy.
 - Set `GOMEMLIMIT` when the process has a hard memory budget; use
-  `runtime/secret` only as the narrow experimental Linux facility for secrets.
+  `runtime/secret` only as the narrow experimental Linux facility for secrets
+  (requires `GOEXPERIMENT=runtimesecret` at build time).
 - `io.LimitReader` for a stream; `http.MaxBytesReader` for a request body;
   `bufio.Scanner.Buffer` for a long line; a maximum upload, page size, and batch
   size; a timeout on every network call.

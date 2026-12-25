@@ -20,8 +20,9 @@ Go 1.25+. Verify library versions and maintenance before adding one.
   `ReadTimeout`/`WriteTimeout` can kill streaming responses; use per-connection
   deadlines or `ResponseController` where appropriate.
 - Authenticate and authorize before the stream starts; validate WebSocket
-  `Origin`, and validate origin for SSE/EventSource streams that carry data or
-  state changes.
+  `Origin` and the `Connection`/`Upgrade` handshake via the maintained upgrader,
+  and validate origin for SSE/EventSource streams that carry data or state
+  changes.
 - Apply backpressure: slow consumers must not grow memory or goroutines without
   bound. Use bounded queues, write deadlines, and disconnect on sustained lag.
 - Send heartbeats/keepalives, cancel work when the client disconnects, stop

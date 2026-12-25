@@ -11,14 +11,19 @@ proxy errors/streaming, or wiring outbound telemetry and correlation.
 
 ## Hard rules
 
-- Use `Rewrite`, not the deprecated `Director`. `ProxyRequest.Rewrite` sees
-  inbound (`In`) and outbound (`Out`) requests; hop-by-hop headers and inbound
-  `Forwarded`/`X-Forwarded-*` are removed from `Out` before `Rewrite`.
+- Use `Rewrite`, not the deprecated `Director`. `ReverseProxy.Rewrite` receives
+  a `*ProxyRequest` with inbound (`In`) and outbound (`Out`) requests;
+  hop-by-hop headers and inbound `Forwarded`, `X-Forwarded-For`,
+  `X-Forwarded-Host`, and `X-Forwarded-Proto` are removed from `Out` before
+  `Rewrite`. Other `X-Forwarded-*` headers (such as `X-Forwarded-Port`) are not
+  stripped automatically—remove them explicitly.
 - Do not modify `ProxyRequest.In`; modify/replace `Out`. `Rewrite` must not
   access the `ProxyRequest` or its contents after returning.
-- Strip or set forwarded headers deliberately. Do not trust client-supplied
-  `X-Forwarded-For`/`Forwarded`; call `SetXForwarded()` only when the peer is a
-  trusted proxy chain, and configure trusted proxies explicitly.
+- Strip or set forwarded headers deliberately. At an edge proxy facing
+  untrusted clients, call `SetXForwarded()` to overwrite `X-Forwarded-For` with
+  the direct peer and set Host/Proto. Copy/append inbound `X-Forwarded-For`
+  only when the immediate peer is a configured trusted proxy and the chain is
+  sanitized; never trust client-supplied forwarded headers.
 - Do not forward the `Authorization` header (or cookies) to an untrusted
   upstream; strip sensitive headers and add upstream credentials deliberately.
 - Configure a bounded `Transport` with timeouts and connection limits; never
@@ -47,10 +52,13 @@ proxy := &httputil.ReverseProxy{
 - `ProxyRequest.SetURL` sets the outbound scheme/host and joins paths; validate
   the target upstream from a fixed configuration/allowlist, never from
   untrusted request input (avoid an open proxy).
-- `SetXForwarded` sets `X-Forwarded-For` from the client address, and
-  `X-Forwarded-Host`/`X-Forwarded-Proto` from the inbound request. If a trusted
-  chain exists, preserve only trusted hops; otherwise overwrite rather than
-  append untrusted values.
+- `SetXForwarded` sets `X-Forwarded-For` to the client (direct peer) address and
+  sets `X-Forwarded-Host`/`X-Forwarded-Proto` from the inbound request. If an
+  outbound `X-Forwarded-For` already exists, it appends the client IP. At the
+  edge, let it overwrite/initialize the header. Append an inbound chain only
+  when the immediate peer is a configured trusted proxy and you have sanitized
+  untrusted values first (copy `In.Header["X-Forwarded-For"]` before calling
+  `SetXForwarded`).
 - Hop-by-hop headers and unparsable query parameters are removed before
   `Rewrite`. Copying raw query strings can change interpretation between proxy
   and backend; validate/normalize query handling deliberately.
@@ -107,8 +115,9 @@ checks are in [`../observability/observability.md`](../observability/observabili
 
 - [ ] `Rewrite` (not `Director`) is used; `In` is untouched, hop-by-hop and
       inbound forwarded headers are handled, and `Out` target is allowlisted.
-- [ ] Forwarded headers are trusted only through explicit proxy chains;
-      `Authorization`/cookies are stripped unless the upstream is trusted.
+- [ ] Forwarded headers are set/overwritten at the edge and appended only
+      across configured trusted proxies (inbound forwarded headers are
+      sanitized); `Authorization`/cookies are stripped unless upstream is trusted.
 - [ ] Upstream transport has timeouts/connection limits and verified TLS; no
       open-proxy target selection from request input.
 - [ ] `ErrorHandler` returns a generic 502 and logs cause redacted; streaming

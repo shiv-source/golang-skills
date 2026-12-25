@@ -62,10 +62,13 @@ if err != nil {
 
 - Start with `cmd.Start()`, then wait exactly once with `cmd.Wait()`; inspect
   both errors. `Run`/`Output` combine them, but custom `StdoutPipe`/`StdinPipe`
-  usage requires explicit ordering (read pipes before/while waiting as required).
-- When using `StdoutPipe`/`StderrPipe`, close and drain them before `Wait` as the
-  docs require; after a context cancellation, bounded `WaitDelay` prevents
-  indefinite blocking on inherited pipes.
+  usage requires explicit ordering.
+- When using `StdoutPipe`/`StderrPipe`, read/drain them to completion before
+  calling `Wait`; `Wait` closes those pipes after the command exits. It is
+  incorrect to call `Wait` before all reads complete (and incorrect to call
+  `Run` with `StdoutPipe`). Close `StdinPipe` when the child needs EOF; `Wait`
+  closes it after exit. Bounded `WaitDelay` limits how long `Wait` waits for
+  the child after cancellation and for I/O pipes after cancellation/child exit.
 - Set a timeout on the command context or parent request; a long-running child
   must observe cancellation or be killed with a documented grace period.
 - Capture stderr separately if you need diagnostics; log it with context and
@@ -102,7 +105,8 @@ defer stop()
 - [ ] Commands use `exec.CommandContext` with argument slices, validated
       executable/args, and bounded stdout/stderr capture.
 - [ ] Cancellation kills descendants via `Cancel`/process group and `WaitDelay`
-      bounds pipe waits; pipes are drained/closed before/around `Wait`.
+      bounds pipe waits; output pipes are read to completion before `Wait`,
+      and `StdinPipe` closes when the child needs EOF.
 - [ ] Signals use `signal.NotifyContext` in `main`; shutdown cancels work and
       waits within a deadline; no `os.Exit` in libraries.
 - [ ] Error wrapping/logging preserves cause without leaking secrets/env.

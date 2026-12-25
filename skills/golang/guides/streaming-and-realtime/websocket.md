@@ -13,12 +13,14 @@ current release, maintenance, and Go 1.27 support on pkg.go.dev.
 
 - Use a maintained WebSocket library; do not hand-roll framing,
   permessage-deflate, masking, or close handshakes.
-- Validate `Origin` against an allowlist; do not accept `*` with credentials.
-  Authenticate on upgrade with a cookie/session or a short-lived ticket—never a
-  long-lived bearer token in the query string.
-- Set `ReadLimit`, read and write deadlines, ping/pong handlers, and a bounded
-  send queue per connection. One reader and one writer goroutine per connection
-  is the safe pattern; never write concurrently to a WebSocket connection.
+- Validate `Origin` against an allowlist and let the maintained upgrader validate
+  the `Connection`/`Upgrade` handshake; reject invalid upgrades explicitly. Do
+  not accept `*` with credentials. Authenticate on upgrade with a cookie/session
+  or a short-lived ticket—never a long-lived bearer token in the query string.
+- Call `SetReadLimit`, set read and write deadlines, ping/pong handlers, and a
+  bounded send queue per connection. One reader and one writer goroutine per
+  connection is the safe pattern; never write concurrently to a WebSocket
+  connection.
 - Send pings from the writer or a dedicated ticker with write deadlines; set a
   read deadline and extend it on pong so dead peers are detected.
 - Treat every message as untrusted: bound size, validate type, decode into
@@ -104,11 +106,12 @@ func (c *conn) writeLoop(ctx context.Context) {
 
 ## Checklist
 
-- [ ] A maintained library handles framing; `ReadLimit`, deadlines, ping/pong,
+- [ ] A maintained library handles framing; `SetReadLimit`, deadlines, ping/pong,
       and bounded per-connection queues are set.
 - [ ] One reader and one writer own their sides; no concurrent writes.
-- [ ] Origin allowlist and upgrade auth use cookies/tickets, not long-lived
-      query-string tokens; authorization happens before data/replay.
+- [ ] Origin allowlist and upgrader handshake validation are enforced; upgrade
+      auth uses cookies/tickets, not long-lived query-string tokens;
+      authorization happens before data/replay.
 - [ ] Messages are bounded, validated, decoded into concrete types, rate-limited,
       and never trust client identity.
 - [ ] Slow consumers are dropped/coalesced without blocking broadcast or growing

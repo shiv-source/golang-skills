@@ -12,8 +12,8 @@ building blocks. Verify the library's current release on pkg.go.dev.
 ## Hard rules
 
 - Use `argon2id` or `bcrypt` for password hashing; never write a custom KDF,
-  salt scheme, or comparison. Store parameters and salt with the hash so cost
-  can be tuned and migrated later.
+  salt scheme, or comparison. Store parameters and a unique per-password salt
+  with the hash so cost can be tuned and migrated later.
 - Never store, log, or return plaintext passwords. Keep password values out of
   request logs, errors, traces, analytics, and crash reports.
 - Compare hashes in constant time. High-level libraries compare internally; with
@@ -57,9 +57,10 @@ err = bcrypt.CompareHashAndPassword(storedHash, []byte(password))
 
 - Treat the stored hash as a credential: encrypt backups, restrict read access,
   and never include it in admin APIs or logs.
-- `bcrypt` truncates at 72 bytes and returns `ErrPasswordTooLong` for longer
-  input in current versions; enforce the limit in validation instead of
-  silently slicing the password.
+- `bcrypt` operates on at most 72 bytes; current `golang.org/x/crypto/bcrypt`
+  `GenerateFromPassword` rejects passwords longer than 72 bytes with
+  `ErrPasswordTooLong` instead of silently truncating them. Enforce the limit in
+  validation instead of slicing the password.
 - For `argon2id`, choose memory, iterations, and parallelism from a measured
   cost target on production hardware; store all parameters with the hash.
 - A panic or error in a password library must not fall through to "login
@@ -84,8 +85,9 @@ err = bcrypt.CompareHashAndPassword(storedHash, []byte(password))
 
 ## Checklist
 
-- [ ] Passwords use `argon2id`/`bcrypt` with tuned parameters stored with the
-      hash; no plaintext reaches storage, logs, or errors.
+- [ ] Passwords use `argon2id`/`bcrypt` with tuned parameters and a unique
+      per-password salt stored with the hash; no plaintext reaches storage, logs,
+      or errors.
 - [ ] Identifier normalization is identical across registration, login, and
       reset and is documented.
 - [ ] Unknown-user and wrong-password responses are generic and comparable in

@@ -72,9 +72,11 @@ if err := os.Rename(tmpName, finalPath); err != nil {
 }
 ```
 
-- Rename is atomic only within the same filesystem; put the temp file in the
-  destination directory. Create with `O_EXCL` semantics (`CreateTemp` does) and
-  clean up on every failure path.
+- On Unix, `os.Rename` is atomic within the same filesystem; the standard
+  library warns that on non-Unix platforms it is not an atomic operation even
+  within the same directory. Put the temp file in the destination directory,
+  create with `O_EXCL` semantics (`CreateTemp` does), and clean up on every
+  failure path.
 - `Sync` before `Rename` when power-loss durability matters; directory sync may
   be needed on some filesystems. Do not overclaim durability across filesystems.
 - Permissions: `os.WriteFile` only applies `perm` on creation and is affected by

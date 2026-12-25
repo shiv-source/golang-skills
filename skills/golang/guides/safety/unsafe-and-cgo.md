@@ -6,8 +6,9 @@ Considering `unsafe`, reviewing pointer arithmetic or zero-copy slices, writing
 a cgo wrapper, passing Go pointers to C, or deciding whether cgo is required.
 
 **Version:** Go 1.27.x only. `runtime.Pinner` is available in modern Go;
-`checkptr` is a runtime debug flag used by `go test`. Verify cgo/platform
-behavior on the target toolchain and OS.
+`checkptr` is a compiler debug flag (`-gcflags=all=-d=checkptr=2`) that
+instruments unsafe pointer conversions; checks run at execution time. Verify
+cgo/platform behavior on the target toolchain and OS.
 
 ## Hard rules
 
@@ -17,9 +18,11 @@ behavior on the target toolchain and OS.
   that exercises the boundary, including empty and misaligned cases.
 - Do not add `//go:linkname`, and do not use deprecated `reflect.SliceHeader` or
   `reflect.StringHeader`.
-- `unsafe.String`, `unsafe.StringData`, `unsafe.Slice`, and `unsafe.SliceData`
-  do not extend a value's lifetime. Keep the original alive for as long as the
-  derived value is used.
+- `unsafe.String`/`unsafe.Slice` do not copy bytes: the backing memory must stay
+  valid and unmodified while the derived value is used. A derived
+  string/slice keeps a reachable Go-heap backing object alive, but for C/mmap/raw
+  memory keep the source storage valid and unmodified for the derived value's
+  lifetime.
 - Never use `unsafe` to bypass a bounds check on untrusted input. Prefer
   `encoding/binary`, `math/bits`, or a safe copy before pointer arithmetic.
 - Isolate cgo in one package. Follow the cgo pointer-passing rules: Go code may
@@ -34,9 +37,11 @@ behavior on the target toolchain and OS.
   a safe API whose invariants the package tests.
 - Check alignment, length, and integer overflow before constructing a slice or
   pointer; never derive a length from untrusted input.
-- Use `unsafe.String`/`unsafe.Slice` only with storage whose lifetime outlives
-  the derived value; document the owner. `unsafe.StringData`/`SliceData` must
-  not be retained beyond the original value's lifetime.
+- Use `unsafe.String`/`unsafe.Slice` only with storage that stays valid and
+  unmodified while the derived value is used; document the owner. For non-Go
+  memory (C/mmap/raw buffers), keep the source storage alive independently of
+  the Go value; `unsafe.StringData`/`SliceData` pointers must not outlive their
+  backing storage or be modified through.
 - `reflect.SliceHeader`/`StringHeader` are deprecated and easy to misuse; use
   `unsafe.Slice`/`unsafe.String` or safe copies instead.
 - Run `go test -gcflags=all=-d=checkptr=2 ./...` on the package. `checkptr`
@@ -87,7 +92,8 @@ behavior on the target toolchain and OS.
 - [ ] `unsafe` has a measured reason, one isolated package, documented
       invariants, and boundary tests.
 - [ ] No `//go:linkname`, no `SliceHeader`/`StringHeader`, no bounds bypass on
-      untrusted input; derived strings/slices respect lifetime rules.
+      untrusted input; derived strings/slices respect backing-storage
+      validity/immutability and non-Go lifetime rules.
 - [ ] `checkptr=2`, race tests, and boundary/fuzz tests run on every unsafe
       package.
 - [ ] Cgo follows pointer-passing rules, uses `Pinner`/`cgo.Handle` only for

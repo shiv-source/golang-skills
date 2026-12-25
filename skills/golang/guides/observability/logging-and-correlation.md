@@ -47,9 +47,10 @@ func newLogger(w io.Writer) *slog.Logger {
   top-level functions and old `log.Printf` callers, not the app's API.
 - Debug is diagnosis detail, Info an outcome, Warn a handled degradation, Error a
   failure a human must act on. Do not log expected validation failures at Error.
-- `With` adds request fields once, `WithGroup` namespaces, and `LogAttrs` avoids
-  allocation. Store `*slog.Logger` in a request context or pass it explicitly;
-  do not use package globals.
+- `With` adds request fields once, `WithGroup` namespaces, and `LogAttrs` is a
+  more efficient `Logger.Log` for `Attr` values (avoids `[]any` boxing on the
+  call path, though handlers may still allocate). Store `*slog.Logger` in a
+  request context or pass it explicitly; do not use package globals.
 - `ReplaceAttr` redacts known keys and can normalize timestamps/levels; a
   redacting `LogValue` cannot be forgotten. Never log an entire request, config,
   or database row; log explicit fields.

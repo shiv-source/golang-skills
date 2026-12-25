@@ -44,7 +44,7 @@ HTTP-layer behavior stays in `../http-services/http-services.md`/`../http-operat
 | --- | --- |
 | `netip` addresses/ports, DNS resolution/TTL, SSRF/dial-time checks, IPv6/Happy Eyeballs | [addresses-and-dns.md](addresses-and-dns.md) |
 | TCP/Unix listeners, deadlines, keepalive/Nagle, accept limits, partial I/O, `net.Pipe` | [stream-sockets.md](stream-sockets.md) |
-| UDP/datagrams, control messages, `Dialer` retries, connection lifecycle, observability | [datagrams-and-dialing.md](datagrams-and-dialing.md) |
+| UDP/datagrams, control messages, `Dialer` timeout/keepalive/retry, connection lifecycle, observability | [datagrams-and-dialing.md](datagrams-and-dialing.md) |
 
 Load the hub plus one leaf; add a second leaf only for a cross-layer review.
 
@@ -58,6 +58,6 @@ Load the hub plus one leaf; add a second leaf only for a cross-layer review.
 - [`net`](https://pkg.go.dev/net)
 - [`net/netip`](https://pkg.go.dev/net/netip)
 - [`net/http`](https://pkg.go.dev/net/http)
-- [Go blog: The Complete Guide to Go Net/http timeouts](https://blog.cloudflare.com/the-complete-guide-to-gos-net-http-timeouts/)
+- [Cloudflare: The Complete Guide to Go net/http timeouts](https://blog.cloudflare.com/the-complete-guide-to-golang-net-http-timeouts/)
 - [RFC 6555: Happy Eyeballs](https://www.rfc-editor.org/rfc/rfc6555)
 - [Go 1.27 release notes](https://go.dev/doc/go1.27)

@@ -6,7 +6,7 @@ Modeling domain values, deciding where `any` is acceptable, using type
 assertions/switches, validating at a boundary, or using `reflect` in a
 serializer, framework, or test helper.
 
-**Version:** Go 1.27.x only. `errors.AsType` is Go 1.27; use typed `reflect`
+**Version:** Go 1.27.x only. `errors.AsType` is Go 1.26+; use typed `reflect`
 APIs and check current package docs on pkg.go.dev.
 
 ## Hard rules
@@ -68,8 +68,9 @@ type User struct {
 - Prefer a typed struct or a generic function. Use `reflect` only at a true
   boundary, such as a serializer or a test helper.
 - Check `Value.IsValid`, `Kind`, and `CanInterface` before calling
-  `Interface()`; it panics on an unexported field. A nil interface/pointer
-  yields an invalid/zero `Value`.
+  `Interface()`; it panics on an unexported field. A nil interface yields the
+  zero (invalid) `Value`; a typed nil pointer yields a valid `Value` with
+  `Kind() == reflect.Ptr` and `IsNil() == true`.
 - Check `CanSet` before `Set`; a value obtained from an unexported field is not
   settable.
 - `IsNil` only works for chan, func, interface, map, pointer, and slice kinds;

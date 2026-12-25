@@ -7,8 +7,9 @@ control messages, configuring `net.Dialer` retries/timeouts, or reviewing
 connection lifecycle and error handling.
 
 **Version:** Go 1.27.x. `net.UDPConn`/`net.ListenPacket` handle datagrams;
-`net.Dialer` has `Timeout`, `Deadline`, `KeepAlive`, fast fallback, `Control`/
-`ControlContext`, and `DialContext`.
+`net.Dialer` has `Timeout`, `Deadline`, `KeepAlive`, and `DialContext`.
+Happy-Eyeballs/fast-fallback and dial-time SSRF (`Control`/`ControlContext`)
+policy live in `addresses-and-dns.md`.
 
 ## Hard rules
 
@@ -72,10 +73,9 @@ if err := conn.SetDeadline(time.Now().Add(10 * time.Second)); err != nil {
 }
 ```
 
-- Use a reusable `net.Dialer` with explicit timeout and keepalive. Set
-  `FallbackDelay` deliberately for Happy Eyeballs (zero uses default ~300ms,
-  negative disables); configure `Control`/`ControlContext` for SSRF/egress
-  checks at the actual socket address.
+- Use a reusable `net.Dialer` with explicit timeout and keepalive. For
+  `FallbackDelay`/Happy Eyeballs and dial-time SSRF checks via
+  `Control`/`ControlContext`, follow `addresses-and-dns.md`.
 - Set `Timeout`/`Deadline` and pass a context; use `DialContext` with the
   caller's context on request paths. Never use `net.Dial` without a timeout.
 - Retry dial failures with backoff/jitter and a total deadline; do not retry
@@ -95,8 +95,9 @@ if err := conn.SetDeadline(time.Now().Add(10 * time.Second)); err != nil {
 - [ ] Datagram size, truncation, source addresses, packet validity, and
       concurrency are bounded; source IP is never authentication.
 - [ ] UDP/DNS limits cover both UDP and TCP; control messages are validated.
-- [ ] Dialer has timeout/deadline/keepalive/fast-fallback configured; context is
-      propagated and the dialer is not mutated concurrently.
+- [ ] Dialer has timeout/deadline/keepalive configured and the fast-fallback/
+      SSRF policy from `addresses-and-dns.md` is applied; context is propagated
+      and the dialer is not mutated concurrently.
 - [ ] Deadlines are explicit per phase; partial reads/writes, EOF, timeouts, and
       `net.ErrClosed` are handled without spinning.
 - [ ] Retries are bounded with jitter/total deadline and distinguish permanent vs
@@ -116,5 +117,4 @@ if err := conn.SetDeadline(time.Now().Add(10 * time.Second)); err != nil {
 - [`net.UDPConn`](https://pkg.go.dev/net#UDPConn)
 - [`net.Dialer`](https://pkg.go.dev/net#Dialer)
 - [`golang.org/x/net/ipv4`](https://pkg.go.dev/golang.org/x/net/ipv4), [`golang.org/x/net/ipv6`](https://pkg.go.dev/golang.org/x/net/ipv6)
-- [RFC 6555: Happy Eyeballs](https://www.rfc-editor.org/rfc/rfc6555)
 - [Go 1.27 release notes](https://go.dev/doc/go1.27)

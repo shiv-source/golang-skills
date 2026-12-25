@@ -13,8 +13,9 @@ deadlines; `http.CrossOriginProtection` is Go 1.25+.
 - Use `Content-Type: text/event-stream`, `Cache-Control: no-cache`, and
   `X-Accel-Buffering: no` when a proxy would buffer; do not set `Content-Length`.
 - Flush after each event with `ResponseController` and check the error; set a
-  write deadline before writing. A hijacked or wrapped writer must still be
-  controlled through `ResponseController`.
+  write deadline before writing. `ResponseController` unwraps wrapped response
+  writers. After `Hijack`, the handler owns the returned `net.Conn` and must set
+  deadlines/close it directly; the server library no longer manages it.
 - Normalize `\r\n` and `\r` to `\n`, prefix every content line with `data: `,
   emit a blank line per event, and include `id:` only from trusted server state.
   Never let untrusted content introduce unprefixed `event:`, `id:`, or `retry:`
@@ -70,11 +71,12 @@ func events(w http.ResponseWriter, r *http.Request) {
   or coalesce events when a client cannot keep up.
 - Use a write deadline per event and a heartbeat deadline; a slow client must
   not pin a goroutine or grow memory forever.
-- Compression can buffer SSE: disable gzip/br/gzip middleware for this route or
+- Compression can buffer SSE: disable gzip/br middleware for this route or
   verify flush support; test through the real reverse proxy/LB when possible.
-- Consider `http.CrossOriginProtection` on SSE endpoints that mutate state or
-  expose sensitive data; note it allows safe methods and requests lacking
-  `Origin`/`Sec-Fetch-Site`.
+- `http.CrossOriginProtection` does not protect GET SSE streams: it always
+  allows safe methods and requests lacking `Origin`/`Sec-Fetch-Site`. Require an
+  explicit Origin allowlist/CORS policy and authenticate/authorize before
+  streaming data; never put state changes in a GET stream.
 
 ## Bad to good
 

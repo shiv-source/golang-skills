@@ -20,7 +20,8 @@ support/errors per connection and server.
   hurt throughput. Check the flush error and stop producing on failure.
 - Set explicit per-request read/write deadlines for long-lived streams. A server
   `ReadTimeout`/`WriteTimeout` can kill streaming responses; use per-connection
-  deadlines where appropriate and keep header/idle timeouts bounded.
+  deadlines where appropriate and keep `ReadHeaderTimeout`/`IdleTimeout`
+  bounded.
 - Bound request bodies with `http.MaxBytesReader` and stream-parse large uploads
   incrementally with limits; never `io.ReadAll` an unbounded upload.
 - On cancellation stop producers; do not write a normal error response after

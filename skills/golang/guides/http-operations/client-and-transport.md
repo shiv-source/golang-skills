@@ -92,8 +92,9 @@ defer func() { _ = resp.Body.Close() }()
   `CheckRedirect` to strip sensitive headers (`Authorization`, cookies) or stop
   when the origin changes. The default policy stops after 10 redirects; make
   the policy explicit for sensitive clients.
-- Cookie jars are origin-scoped by the standard library; do not copy cookies
-  across hosts or forward `Authorization` to untrusted upstreams.
+- The standard library cookie jar is RFC 6265 domain/path-scoped, not
+  origin-scoped (cookies are not isolated by scheme or port); still do not copy
+  cookies across hosts or forward `Authorization` to untrusted upstreams.
 - Keep TLS 1.2 as the floor and prefer TLS 1.3 where clients support it. Keep
   verification on and do not lower `MinVersion` or enable 3DES/RSA-only exchange.
   See `../security/security.md` for PQC/FIPS GODEBUGs and ML-DSA certificates;
@@ -151,6 +152,12 @@ func fetch(ctx context.Context, client *http.Client, url string) ([]byte, error)
 	return body, nil
 }
 ```
+
+Test against `httptest.NewServer` (or `httptest.NewTestServer` with `synctest`
+for timer paths): assert the client timeout fires, a non-2xx response is not
+decoded, an oversized body is rejected, a non-idempotent request is not retried,
+and canceling the request context produces an error matching
+`errors.Is(err, context.Canceled)`.
 
 ## Checklist
 

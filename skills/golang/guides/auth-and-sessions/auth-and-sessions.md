@@ -14,9 +14,10 @@ Verify versions on pkg.go.dev.
 
 - Use a maintained library for password hashing, JWT/JWS/JWE, OAuth2/OIDC, and
   session storage; never hand-roll crypto, token parsing, or KDFs.
-- Hash passwords with tuned `argon2id` or `bcrypt` and store parameters/salt;
-  never store or log plaintext passwords, raw tokens, or raw session IDs. Store
-  session IDs hashed server-side, never as cookie values.
+- Hash passwords with tuned `argon2id`/`bcrypt`, storing parameters and a unique
+  salt; never store/log plaintext passwords, raw tokens, or raw session IDs.
+  Store session records keyed by a hash of the opaque ID; the cookie carries
+  only that random ID, never user/session data.
 - Validate a JWT's algorithm allowlist, signature, `iss`, `aud`, `exp`, `nbf`,
   and clock skew; fetch keys from the issuer's JWKS with rotation handling.
 - Use opaque random session IDs (>=128 bits), cookie flags `Secure`, `HttpOnly`,

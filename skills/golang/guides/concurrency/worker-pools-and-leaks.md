@@ -71,8 +71,10 @@ Common leaks:
 Prevention:
 
 - Give every goroutine a `ctx` and a `done` path; derive and call `defer cancel()`.
-- Use `time.NewTimer` and `Reset` in a loop, not `time.After`; stop tickers and
-  timers, and drain timer channels deliberately when resetting.
+- `time.After` is fine for one-shot waits (GC recovers unreferenced timers since
+  Go 1.23); use `NewTimer`/`Reset` when you must stop or reschedule. Since Go
+  1.23 timer channels are unbuffered and Go 1.27 removed `asynctimerchan`,
+  `Stop`/`Reset` guarantee no stale values—do not drain `t.C` after them.
 - Use `runtime.AddCleanup` rather than `runtime.SetFinalizer` for cleanup.
 - Test the failure path, not only the success path; cancel and assert exit.
 - Close result channels once from the owner; buffer or drain sends so early
@@ -140,8 +142,9 @@ func TestRefreshTimeout(t *testing.T) {
       result channels close exactly once.
 - [ ] Panic recovery is explicit; singleflight/semaphore acquire/release is
       correct and cancellable.
-- [ ] Every goroutine/timer/ticker has a cancel/stop/cleanup path; tests cover
-      failure and success paths.
+- [ ] Every goroutine/ticker has a cancel/stop/cleanup path; timers use
+      `NewTimer` only when stop/reset is needed and are not drained after
+      `Stop`/`Reset`; tests cover failure and success paths.
 - [ ] `-race`, `goleak`/`goroutineleak`, and `synctest` tests pass; I/O/syscall
       leaks are checked via dumps/timeouts.
 - [ ] `synctest` bubbles avoid `t.Run`/`t.Parallel`/`t.Deadline`, real network,

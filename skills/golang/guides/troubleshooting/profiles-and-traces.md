@@ -6,9 +6,10 @@ Reproducing and triaging a slow or memory-hungry process, choosing CPU/heap/
 block/mutex/goroutine profiles, reading pprof labels, capturing execution
 traces, or using `runtime/trace.FlightRecorder`.
 
-**Version:** Go 1.27.x. `goroutineleak` is GA in 1.27; tracebacks include pprof
-labels by default (`GODEBUG=tracebacklabels=0` hides them); `go tool trace
--http=:6060` binds loopback only.
+**Version:** Go 1.27.x. `goroutineleak` is GA in 1.27; for modules whose `go`
+directive is 1.27+, tracebacks include pprof labels by default
+(`GODEBUG=tracebacklabels=0` hides them; added in Go 1.26; older `go` lines
+default off); `go tool trace -http=:6060` binds loopback only.
 
 ## Hard rules
 
@@ -67,7 +68,8 @@ go tool pprof -http=:0 'http://127.0.0.1:6060/debug/pprof/goroutineleak'        
   `Cond`). It does not detect I/O/syscall blocking or custom locks; GC
   reachability can hide a leak referenced by a global/runnable goroutine. It is
   conservative, so collect periodically in production and combine with tests.
-- CPU and goroutine profiles take `pprof.Do` labels; 1.27 tracebacks print them.
+- CPU and goroutine profiles take `pprof.Do` labels; tracebacks for Go 1.27+
+  modules print them by default.
 - Take a baseline profile and a second profile under load; compare the same
   sample index/type. Use `top`/`list`/`web` to find hot functions and consumers,
   not just aggregate totals.

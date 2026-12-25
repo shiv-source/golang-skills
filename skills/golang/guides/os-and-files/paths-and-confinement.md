@@ -23,9 +23,9 @@ or handling Windows/multiplatform path rules.
   with allowlists, regular-file checks, and size limits.
 - Reject filenames with NUL bytes, empty names, or absurd lengths; reject hidden
   or control names when the contract requires it.
-- Use `filepath.Join`/`filepath.Clean` for local paths and `path` for slash
-  paths; never concatenate separators. Use `net/url`/`filepath` helpers rather
-  than string parsing for platform roots.
+- Use `filepath.Join`/`filepath.Clean` for local paths, `path` for slash paths,
+  and `net/url` for URL paths; never concatenate separators or parse filesystem
+  platform roots by hand—use `filepath` helpers.
 - Do not use `os.Root` for CLI output paths intended to reach anywhere on the
   filesystem; resolve those deliberately with `filepath.Clean`/`Abs`.
 - Use `filepath.WalkDir`/`fs.WalkDir` for trees and `io/fs` interfaces for

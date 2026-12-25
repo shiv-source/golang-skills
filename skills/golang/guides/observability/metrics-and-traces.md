@@ -55,8 +55,9 @@ var (
 - Keep metric names/units consistent (`_seconds`, `_bytes`, `_total`); record
   rates as counters and derive rates in queries, not gauges updated from a
   moving window.
-- Register collectors once at startup; duplicate registration panics. Keep
-  `/metrics` on an internal listener with network policy/auth and a scrape
+- Register collectors once at startup; `prometheus.Register` returns
+  `AlreadyRegisteredError` on a duplicate, while only `MustRegister` panics.
+  Keep `/metrics` on an internal listener with network policy/auth and a scrape
   timeout; do not expose it on the public mux.
 - If exporting via OTLP, use the OTel SDK for metrics and avoid maintaining a
   parallel Prometheus registry; bridge only with a deliberate architecture.
