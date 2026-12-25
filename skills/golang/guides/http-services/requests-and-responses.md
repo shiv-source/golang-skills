@@ -2,26 +2,22 @@
 
 ## Read this when
 
-Decoding and validating request bodies, rejecting trailing JSON, mapping
-errors/cancellations, writing JSON responses, or handing a response to a
-streaming handler.
+Decoding and validating request bodies, rejecting trailing JSON, mapping errors/cancellations, writing JSON responses,
+or handing a response to a streaming handler.
 
-**Version:** Go 1.27.x. `encoding/json/v2` and `jsontext` are Go 1.27;
-`http.MaxBytesReader` is standard-library; `http.ResponseController` is Go
-1.20+.
+**Version:** Go 1.27.x. `encoding/json/v2` and `jsontext` are Go 1.27; `http.MaxBytesReader` is standard-library;
+`http.ResponseController` is Go 1.20+.
 
 ## Hard rules
 
-- Bound every request body with `http.MaxBytesReader` before decoding; reject
-  oversized or malformed input with a stable error shape.
-- Decode into a concrete DTO, never `map[string]any`; reject unknown fields when
-  strict and reject trailing JSON when one object is required.
-- Validate before calling the service. Return one stable JSON error shape; log
-  detail, never expose internal error text.
-- Map `context.Canceled` to 499 and `context.DeadlineExceeded` to 504 before the
-  generic 500.
-- Set `Content-Type` before writing; check write/flush errors; never write a
-  normal error response after headers are sent.
+- Bound every request body with `http.MaxBytesReader` before decoding; reject oversized or malformed input with a stable
+  error shape.
+- Decode into a concrete DTO, never `map[string]any`; reject unknown fields when strict and reject trailing JSON when
+  one object is required.
+- Validate before calling the service. Return one stable JSON error shape; log detail, never expose internal error text.
+- Map `context.Canceled` to 499 and `context.DeadlineExceeded` to 504 before the generic 500.
+- Set `Content-Type` before writing; check write/flush errors; never write a normal error response after headers are
+  sent.
 
 ## Requests and responses
 
@@ -64,25 +60,23 @@ func createOrder(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-- The second decode must return `io.EOF`; any other result means extra JSON or
-  malformed input. Do not echo decoder error strings to clients.
-- Bound the body with `http.MaxBytesReader` (`../security/security.md`); validate
-  before calling the service; return a stable JSON error shape and set
-  `Content-Type` before writing.
-- Use `http.NewResponseController(w).Flush()` for streaming and check its error
-  instead of asserting `http.Flusher`. The server closes the request body;
-  clients close response bodies.
-- Example uses v1; new code prefers `encoding/json/v2` with strict options
-  where fitting (`../data-json-io/data-json-io.md`).
+- The second decode must return `io.EOF`; any other result means extra JSON or malformed input. Do not echo decoder
+  error strings to clients.
+- Bound the body with `http.MaxBytesReader` (`../security/security.md`); validate before calling the service; return a
+  stable JSON error shape and set `Content-Type` before writing.
+- Use `http.NewResponseController(w).Flush()` for streaming and check its error instead of asserting `http.Flusher`. The
+  server closes the request body; clients close response bodies.
+- Example uses v1; new code prefers `encoding/json/v2` with strict options where fitting
+  (`../data-json-io/data-json-io.md`).
 
 ## Error mapping
 
-| Condition | Status | Response rule |
-| --- | --- | --- |
+| Condition                                    | Status                  | Response rule                                   |
+| -------------------------------------------- | ----------------------- | ----------------------------------------------- |
 | Malformed/oversized JSON, validation failure | 400 (or documented 413) | Stable machine-readable error; generic message. |
-| `context.Canceled` | 499 | No retry; stop work. |
-| `context.DeadlineExceeded` | 504 | Retry only by client policy. |
-| Unexpected service/storage failure | 500 | Log details server-side; generic body. |
+| `context.Canceled`                           | 499                     | No retry; stop work.                            |
+| `context.DeadlineExceeded`                   | 504                     | Retry only by client policy.                    |
+| Unexpected service/storage failure           | 500                     | Log details server-side; generic body.          |
 
 ## Bad to good
 
@@ -139,8 +133,7 @@ func createOrder(w http.ResponseWriter, r *http.Request) {
 - [ ] Body is bounded and decoded into a concrete DTO; trailing JSON rejected.
 - [ ] Validation runs before service calls; no unknown fields on strict APIs.
 - [ ] Error shape is stable; cancellation/timeout map to 499/504, never 500.
-- [ ] `Content-Type`, status, and response body are written once; write errors
-      are handled.
+- [ ] `Content-Type`, status, and response body are written once; write errors are handled.
 - [ ] JSON v1/v2 choice and wire contract are tested.
 
 ## Verify

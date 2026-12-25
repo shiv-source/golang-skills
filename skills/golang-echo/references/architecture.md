@@ -2,43 +2,44 @@
 
 ## Read this when
 
-Structuring or reviewing an Echo v5 application: app/handler constructors,
-dependency injection, service/repository boundaries, project layout, config,
-slog, customization hooks, error design, observability, or code-quality review.
+Structuring or reviewing an Echo v5 application: app/handler constructors, dependency injection, service/repository
+boundaries, project layout, config, slog, customization hooks, error design, observability, or code-quality review.
 
-**Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0 on 2026-12-25;
-module declares `go 1.25.0`). General Go policy is in the companion `golang`
-skill.
+**Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0 on 2026-12-25; module declares `go 1.25.0`). General Go
+policy is in the companion `golang` skill.
 
 ## Hard rules
 
-- Keep handlers thin: bind DTO, validate, call a service with
-  `c.Request().Context()`, map the result/error. No DB/SQL/filesystem work in
-  handlers.
-- Build the app with constructors and injected dependencies; tests construct a
-  fresh app instead of sharing mutable package-level state.
-- Domain/service packages do not import Echo or HTTP types. Convert DTOs
-  explicitly at the boundary and return domain/application errors.
-- Input DTOs, domain models, and output DTOs are separate. Never bind DB/domain
-  entities; never expose sensitive fields in output DTOs.
-- Configure fields, routes, middleware, and validators before serving; never
-  mutate an `Echo` instance or route tree concurrently after start.
-- Use `slog` with request IDs and allowlisted attributes; never log secrets,
-  cookies, auth headers, queries, or bodies.
+- Keep handlers thin: bind DTO, validate, call a service with `c.Request().Context()`, map the result/error. No
+  DB/SQL/filesystem work in handlers.
+- Build the app with constructors and injected dependencies; tests construct a fresh app instead of sharing mutable
+  package-level state.
+- Domain/service packages do not import Echo or HTTP types. Convert DTOs explicitly at the boundary and return
+  domain/application errors.
+- Input DTOs, domain models, and output DTOs are separate. Never bind DB/domain entities; never expose sensitive fields
+  in output DTOs.
+- Configure fields, routes, middleware, and validators before serving; never mutate an `Echo` instance or route tree
+  concurrently after start.
+- Use `slog` with request IDs and allowlisted attributes; never log secrets, cookies, auth headers, queries, or bodies.
 
 ## Request and dependency flow
 
-```text
-HTTP request
-  -> Echo router + global/group/route middleware
-  -> handler: Bind DTO -> Validate -> call Service(ctx, input)
-  -> service/use case -> repository/domain (no Echo imports)
-  -> handler maps result to response DTO or returns a domain error
-  -> one HTTPErrorHandler maps errors to one response contract
+```mermaid
+flowchart LR
+    req["HTTP request"] --> mw["Echo router + global/group/route middleware"]
+    mw --> handler["Handler: bind DTO, validate"]
+    handler --> service["Service/use case"]
+    service --> domain["Repository/domain (no Echo imports)"]
+    service -->|result| handler
+    handler -->|success| dto["Response DTO"]
+    handler -->|error| err["Domain error"]
+    err --> eh["HTTPErrorHandler"]
+    dto --> out["Response contract"]
+    eh --> out
 ```
 
-Use `main.go` for one binary and `cmd/server/main.go` for several; keep features
-under `internal/<feature>/` or aligned transport/service/store packages.
+Use `main.go` for one binary and `cmd/server/main.go` for several; keep features under `internal/<feature>/` or aligned
+transport/service/store packages.
 
 ```text
 cmd/server/main.go             wiring, signal context, StartConfig
@@ -76,14 +77,14 @@ func NewServer(resources ResourceService, logger *slog.Logger, validator echo.Va
 }
 ```
 
-- Prefer consumer-side interfaces (`ResourceHandler` only needs `Create`, tests
-  use a fake). Do not create one giant `Store` interface for every type.
-- Constructors return fresh routers with closed-over dependencies; avoid
-  package variables for routes, validators, or loggers.
-- Use `e.Group` for privilege/version boundaries (public, auth, admin); apply
-  auth to the protected group, not globally with handler exclusions.
-- `main` builds dependencies, loads typed config, creates the router, runs
-  `StartConfig.Start(ctx, e)`, and handles errors (`operations.md`).
+- Prefer consumer-side interfaces (`ResourceHandler` only needs `Create`, tests use a fake). Do not create one giant
+  `Store` interface for every type.
+- Constructors return fresh routers with closed-over dependencies; avoid package variables for routes, validators, or
+  loggers.
+- Use `e.Group` for privilege/version boundaries (public, auth, admin); apply auth to the protected group, not globally
+  with handler exclusions.
+- `main` builds dependencies, loads typed config, creates the router, runs `StartConfig.Start(ctx, e)`, and handles
+  errors (`operations.md`).
 
 ## Handler and DTO boundary
 
@@ -113,38 +114,30 @@ func (h *ResourceHandler) Create(c *echo.Context) error {
 }
 ```
 
-- `c.Bind` errors carry 400/413/415; return them unchanged and write no
-  response in the handler. Register one validator at startup (`requests.md`).
-- Handlers may return `*echo.HTTPError` for transport-only failures; map
-  application/domain errors in `HTTPErrorHandler` (`responses-and-errors.md`).
-  Handlers use the shared success responder so success/error shapes match
+- `c.Bind` errors carry 400/413/415; return them unchanged and write no response in the handler. Register one validator
+  at startup (`requests.md`).
+- Handlers may return `*echo.HTTPError` for transport-only failures; map application/domain errors in `HTTPErrorHandler`
+  (`responses-and-errors.md`). Handlers use the shared success responder so success/error shapes match
   (`response-envelope.md`); do not write JSON or error bodies ad hoc.
-- In-request goroutines may receive copied values + `c.Request().Context()` and
-  must stop on cancellation; detached work uses `context.WithoutCancel` plus its
-  own bounded timeout. Never retain or access a pooled `c` after return.
+- In-request goroutines may receive copied values + `c.Request().Context()` and must stop on cancellation; detached work
+  uses `context.WithoutCancel` plus its own bounded timeout. Never retain or access a pooled `c` after return.
 
 ## Configuration, logging, and customization
 
-- Load config into a typed struct near startup, validate it, and inject values
-  into constructors. Do not read environment variables inside handlers.
-  Secrets come from environment/secret stores, never defaults or logs.
-- Configure `slog` once (JSON handler in production), pass a logger, or derive
-  request fields via RequestID/RequestLogger (`middleware.md`, `operations.md`).
-- `echo.Config` (`Logger`, `HTTPErrorHandler`, `Router`, `OnAddRoute`,
-  `Filesystem`, `Binder`, `Validator`, `Renderer`, `JSONSerializer`,
-  `IPExtractor`, `SchemeExtractor`, `FormParseMaxMemory`,
-  `EnablePathUnescapingStaticFiles`, `NoGroupAutoRegister404Routes`) is startup
-  configuration; set it before serving.
-- Customization points are replaceable interfaces: a custom `Binder` for a
-  vendor content type, a `Validator` adapter for `go-playground/validator`, a
-  custom `Renderer` for templates, a `JSONSerializer` for strict JSON, and an
+- Load config into a typed struct near startup, validate it, and inject values into constructors. Do not read
+  environment variables inside handlers. Secrets come from environment/secret stores, never defaults or logs.
+- Configure `slog` once (JSON handler in production), pass a logger, or derive request fields via
+  RequestID/RequestLogger (`middleware.md`, `operations.md`).
+- `echo.Config` (`Logger`, `HTTPErrorHandler`, `Router`, `OnAddRoute`, `Filesystem`, `Binder`, `Validator`, `Renderer`,
+  `JSONSerializer`, `IPExtractor`, `SchemeExtractor`, `FormParseMaxMemory`, `EnablePathUnescapingStaticFiles`,
+  `NoGroupAutoRegister404Routes`) is startup configuration; set it before serving.
+- Customization points are replaceable interfaces: a custom `Binder` for a vendor content type, a `Validator` adapter
+  for `go-playground/validator`, a custom `Renderer` for templates, a `JSONSerializer` for strict JSON, and an
   `HTTPErrorHandler` for the API error contract. Keep them small and tested.
-- `OnAddRoute` receives `Route` before insertion and can return an error to
-  reject policy (for example, require explicit HEAD routes or record names); it
-  is not a middleware hook.
-- Observability: structured `slog` fields, request ID/path/latency, bounded
-  metric labels, context-propagated traces, and separate liveness/readiness.
-  Never log bodies, tokens, cookies, or query strings (`golang` observability).
+- `OnAddRoute` receives `Route` before insertion and can return an error to reject policy (for example, require explicit
+  HEAD routes or record names); it is not a middleware hook.
+- Observability: structured `slog` fields, request ID/path/latency, bounded metric labels, context-propagated traces,
+  and separate liveness/readiness. Never log bodies, tokens, cookies, or query strings (`golang` observability).
 
 ## Bad to good
 
@@ -178,12 +171,10 @@ func (h *ResourceHandler) List(c *echo.Context) error {
 - [ ] Handlers are thin; DTOs separate from domain/output; explicit mapping.
 - [ ] Domain/service code does not import Echo or emit HTTP status codes.
 - [ ] One logger/config setup, one error handler, one request-ID/latency path.
-- [ ] Routes/middleware/customization configured before serving; duplicate
-      routes fail unless overwrite is deliberate.
-- [ ] Tested with fresh router + fakes via `ServeHTTP`/`echotest`, including
-      error and security paths.
-- [ ] Go-level checks follow the companion `golang` skill (errors, context,
-      concurrency, security, tests, layout, tooling).
+- [ ] Routes/middleware/customization configured before serving; duplicate routes fail unless overwrite is deliberate.
+- [ ] Tested with fresh router + fakes via `ServeHTTP`/`echotest`, including error and security paths.
+- [ ] Go-level checks follow the companion `golang` skill (errors, context, concurrency, security, tests, layout,
+      tooling).
 
 ## Related references
 

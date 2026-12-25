@@ -2,33 +2,31 @@
 
 ## Read this when
 
-Loading config with Viper, binding flags/env/files, handling format discovery,
-distinguishing missing optional files from errors, or testing the config loader.
+Loading config with Viper, binding flags/env/files, handling format discovery, distinguishing missing optional files
+from errors, or testing the config loader.
 
-**Version:** Go 1.27.x only. Viper v1.21.0 (verified 2026-12-25; requires
-`pflag` v1.0.10+; current stable `pflag` v1.1.0); optional because the standard
-library suffices for small config.
+**Version:** Go 1.27.x only. Viper v1.21.0 (verified 2026-12-25; requires `pflag` v1.0.10+; current stable `pflag`
+v1.1.0); optional because the standard library suffices for small config.
 
 ## Hard rules
 
-- Use one `viper.New()` per loader, never the package global. Bind the flag set
-  the CLI layer passes in; never read config in `init()` or package variables.
-- Bind flags and environment keys explicitly; `AutomaticEnv` does not register
-  keys for `Unmarshal`. Give every env-only key a `SetDefault` or `BindEnv`.
-- Secrets use `BindEnv` from env/secret manager and never the file. Bind them
-  before loading and never log resolved values.
-- Discover YAML/JSON/TOML by extension (`SetConfigName`); omit `SetConfigType`
-  in discovery mode. With `SetConfigFile`, the extension selects the parser.
-- Missing optional discovery file is `viper.ConfigFileNotFoundError`; an explicit
-  missing path is `*fs.PathError`; parse/permission errors always fail.
-  `Unmarshal` is weak typing, not validation; validate after decode.
-- For small stable config, skip Viper: decode JSON with
-  `json.Decoder.DisallowUnknownFields` and apply env/flag overrides in rank order.
+- Use one `viper.New()` per loader, never the package global. Bind the flag set the CLI layer passes in; never read
+  config in `init()` or package variables.
+- Bind flags and environment keys explicitly; `AutomaticEnv` does not register keys for `Unmarshal`. Give every env-only
+  key a `SetDefault` or `BindEnv`.
+- Secrets use `BindEnv` from env/secret manager and never the file. Bind them before loading and never log resolved
+  values.
+- Discover YAML/JSON/TOML by extension (`SetConfigName`); omit `SetConfigType` in discovery mode. With `SetConfigFile`,
+  the extension selects the parser.
+- Missing optional discovery file is `viper.ConfigFileNotFoundError`; an explicit missing path is `*fs.PathError`;
+  parse/permission errors always fail. `Unmarshal` is weak typing, not validation; validate after decode.
+- For small stable config, skip Viper: decode JSON with `json.Decoder.DisallowUnknownFields` and apply env/flag
+  overrides in rank order.
 
 ## Loading with Viper
 
-Use one `viper.New()` per loader, never the package global. Bind the flag set
-the CLI layer passes in; this guide does not build the command.
+Use one `viper.New()` per loader, never the package global. Bind the flag set the CLI layer passes in; this guide does
+not build the command.
 
 ```go
 func Load(path string, flags *pflag.FlagSet) (Config, error) {
@@ -70,15 +68,13 @@ func Load(path string, flags *pflag.FlagSet) (Config, error) {
 }
 ```
 
-- `BindPFlags` makes a changed flag outrank environment and file; the bound
-  flag reports its own `Changed` state.
-- Viper precedence is `Set` > flag > env > config > remote > default; remote
-  stores are out of scope for a normal service.
-- `Unmarshal` only sees known keys: a default, bound flag, `BindEnv` key, or
-  file key. `AutomaticEnv` adds none, so register env-only keys explicitly.
-- `SetConfigType` forces a parser and can override extension detection; omit it
-  with `SetConfigName` discovery. With `SetConfigFile`, the extension selects
-  the parser. Treat a missing optional discovery file as "no file" only when
+- `BindPFlags` makes a changed flag outrank environment and file; the bound flag reports its own `Changed` state.
+- Viper precedence is `Set` > flag > env > config > remote > default; remote stores are out of scope for a normal
+  service.
+- `Unmarshal` only sees known keys: a default, bound flag, `BindEnv` key, or file key. `AutomaticEnv` adds none, so
+  register env-only keys explicitly.
+- `SetConfigType` forces a parser and can override extension detection; omit it with `SetConfigName` discovery. With
+  `SetConfigFile`, the extension selects the parser. Treat a missing optional discovery file as "no file" only when
   optional; parse errors always fail. Keys are case-insensitive.
 
 ## Tests
@@ -103,26 +99,21 @@ func TestLoadPrecedence(t *testing.T) {
 }
 ```
 
-- Use `t.TempDir` and `t.Setenv`; keep loader tests serial because `t.Setenv`
-  panics under `t.Parallel`.
-- Use a fresh `viper.New()` and `pflag.FlagSet` per case. Test missing optional
-  file, YAML/JSON/TOML discovery, malformed file, unknown field, invalid value,
-  missing required value, and a secret absent from errors, JSON logs,
+- Use `t.TempDir` and `t.Setenv`; keep loader tests serial because `t.Setenv` panics under `t.Parallel`.
+- Use a fresh `viper.New()` and `pflag.FlagSet` per case. Test missing optional file, YAML/JSON/TOML discovery,
+  malformed file, unknown field, invalid value, missing required value, and a secret absent from errors, JSON logs,
   serialization, and `%+v`.
-- Add the flag case with `flags.Set("addr", ":9000")` and expect `:9000`. The
-  default `:8080` must lose to both sources in negative cases.
+- Add the flag case with `flags.Set("addr", ":9000")` and expect `:9000`. The default `:8080` must lose to both sources
+  in negative cases.
 
 ## Checklist
 
 - [ ] Fresh `viper.New()` per load; flags bound from the CLI layer, not `init()`.
-- [ ] Env/flag binding is explicit; every env-only key has `SetDefault`/`BindEnv`;
-      secrets use `BindEnv` only and never files/flags.
-- [ ] Discovery uses extension; explicit path errors are distinguished from a
-      missing optional file.
-- [ ] `BindPFlags` runs before `Unmarshal`; `Unmarshal` is followed by
-      `Validate`; no raw Viper escapes the CLI layer.
-- [ ] Tests isolate env/files and cover source ranks, discovery formats, error
-      paths, and secret redaction.
+- [ ] Env/flag binding is explicit; every env-only key has `SetDefault`/`BindEnv`; secrets use `BindEnv` only and never
+      files/flags.
+- [ ] Discovery uses extension; explicit path errors are distinguished from a missing optional file.
+- [ ] `BindPFlags` runs before `Unmarshal`; `Unmarshal` is followed by `Validate`; no raw Viper escapes the CLI layer.
+- [ ] Tests isolate env/files and cover source ranks, discovery formats, error paths, and secret redaction.
 
 ## Verify
 

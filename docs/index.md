@@ -1,0 +1,27 @@
+# Documentation index
+
+Map of the repository documents for the Go skills. Use this index to find the skill architecture, design records, and
+contributor contracts.
+
+## Documents
+
+| Document                                                      | Purpose                                                                                          |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| [Skill architecture](skill-architecture.md)                   | Core and package-skill ownership, boundaries, layout, routing, and adding a package skill        |
+| [Markdown formatting standard](design/markdown-formatting.md) | Hybrid Prettier, markdownlint, and Python policy checks, formatting scope, budgets, verification |
+
+## Repository documents
+
+| Document                              | Purpose                                                                 |
+| ------------------------------------- | ----------------------------------------------------------------------- |
+| [README](../README.md)                | Product overview, skills, installation, usage, and license              |
+| [AGENTS.md](../AGENTS.md)             | Agent and contributor operating contract, quality gates, repository map |
+| [CONTRIBUTING.md](../CONTRIBUTING.md) | Contribution workflow, skill conventions, and verification              |
+| [SECURITY.md](../SECURITY.md)         | Trust model and vulnerability reporting                                 |
+| [LICENSE](../LICENSE)                 | Apache License 2.0                                                      |
+| [NOTICE](../NOTICE)                   | Copyright attribution                                                   |
+
+## Maintaining this index
+
+Update this index when a document under `docs/` is added, moved, or retired. Design records live in `docs/design/`;
+follow [AGENTS.md](../AGENTS.md) for the documentation and verification rules.

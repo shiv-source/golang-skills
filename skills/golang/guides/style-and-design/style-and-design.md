@@ -4,33 +4,28 @@
 
 Writing or reviewing any package.
 
-**Version:** Go 1.27.x only. Run `gofmt` from Go 1.27; its column-alignment
-rules can change a small number of files on upgrade.
+**Version:** Go 1.27.x only. Run `gofmt` from Go 1.27; its column-alignment rules can change a small number of files on
+upgrade.
 
 ## Hard rules
 
-- Name a literal whose meaning is not evident, and give a constant a unit when
-  the type does not.
-- A function does one thing; split by responsibility, not by line count. Split a
-  file that serves several responsibilities.
+- Name a literal whose meaning is not evident, and give a constant a unit when the type does not.
+- A function does one thing; split by responsibility, not by line count. Split a file that serves several
+  responsibilities.
 - Names read well at the call site; full rules are in `../naming-conventions/naming-conventions.md`.
 - `NewX` validates its invariants and returns a usable value or an error.
-- Dependencies point inward; no mutable package global, no service locator, no
-  logic in `init`.
-- Dependencies are parameters; no package-level route, logger, validator, or
-  database handle mutable state.
+- Dependencies point inward; no mutable package global, no service locator, no logic in `init`.
+- Dependencies are parameters; no package-level route, logger, validator, or database handle mutable state.
 
 ## Scope
 
-These rules cover hand-written first-party code. Do not edit files marked
-`// Code generated ... DO NOT EDIT.`, `vendor/`, or the module cache. Report an
-issue there and name the generator or upstream source as the place to fix it.
+These rules cover hand-written first-party code. Do not edit files marked `// Code generated ... DO NOT EDIT.`,
+`vendor/`, or the module cache. Report an issue there and name the generator or upstream source as the place to fix it.
 
 ## Magic values
 
-Name a literal when its meaning is not evident from the expression, or when it
-is repeated. `0`, `1`, and `len(x) == 0` are fine; a timeout, limit, status
-code, header name, queue name, or domain value is not. Snippets use illustrative
+Name a literal when its meaning is not evident from the expression, or when it is repeated. `0`, `1`, and `len(x) == 0`
+are fine; a timeout, limit, status code, header name, queue name, or domain value is not. Snippets use illustrative
 literals; production code names them.
 
 Before: `if time.Since(created) > 86400*time.Second` and `if status == "active"`.
@@ -55,24 +50,21 @@ if status == StatusActive {
 }
 ```
 
-Give a constant a unit when the type does not (`secondsPerDay`,
-`maxUploadBytes`), use a typed string or integer for closed sets, and turn a
-group of related settings into a validated configuration struct.
+Give a constant a unit when the type does not (`secondsPerDay`, `maxUploadBytes`), use a typed string or integer for
+closed sets, and turn a group of related settings into a validated configuration struct.
 
 ## Functions and modularity
 
 A function does one thing. Split by responsibility, not by line count.
 
 - One function parses, one validates, one persists, one formats a response.
-- About one screen (40–50 lines) is a warning sign, not a cap; a longer function
-  is acceptable only when indivisible. Prefer early returns; avoid boolean
-  behavior flags—write two named functions. More than three or four related
+- About one screen (40–50 lines) is a warning sign, not a cap; a longer function is acceptable only when indivisible.
+  Prefer early returns; avoid boolean behavior flags—write two named functions. More than three or four related
   parameters become an input struct.
-- Keep pure logic separate from I/O so both are testable. Name a function for
-  what it does: `ValidateOrder`, `StoreOrder`, not vague `Process` or `Do`.
+- Keep pure logic separate from I/O so both are testable. Name a function for what it does: `ValidateOrder`,
+  `StoreOrder`, not vague `Process` or `Do`.
 
-A handler that decodes, validates, stores, and writes in one 120-line block
-becomes:
+A handler that decodes, validates, stores, and writes in one 120-line block becomes:
 
 ```go
 func (s *Service) CreateResource(w http.ResponseWriter, r *http.Request) {
@@ -95,19 +87,16 @@ func (s *Service) CreateResource(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-A file is also a unit. If a file serves several responsibilities, split it by
-responsibility rather than growing it.
+A file is also a unit. If a file serves several responsibilities, split it by responsibility rather than growing it.
 
 ## Naming
 
-Naming rules — packages, identifiers, initialisms, receivers, getters,
-errors, booleans, constants, tests, and call-site readability — are owned by
-`../naming-conventions/naming-conventions.md`. At this layer:
+Naming rules — packages, identifiers, initialisms, receivers, getters, errors, booleans, constants, tests, and call-site
+readability — are owned by `../naming-conventions/naming-conventions.md`. At this layer:
 
-- Name packages for what they provide, with no `util`, `common`, or `models`
-  bucket and no stutter with exported identifiers.
-- Use MixedCaps with consistent initialisms (`URL`, `ID`, `HTTP`), short
-  consistent receivers, and no `Get` prefix.
+- Name packages for what they provide, with no `util`, `common`, or `models` bucket and no stutter with exported
+  identifiers.
+- Use MixedCaps with consistent initialisms (`URL`, `ID`, `HTTP`), short consistent receivers, and no `Get` prefix.
 - Error strings are lowercase, unpunctuated, and name the operation.
 - Keep the existing repository style when it is deliberate and consistent.
 
@@ -139,51 +128,43 @@ func NewServer(cfg Config) (*Server, error) {
 
 Rules:
 
-- `NewX` returns a usable value or an error. Validate required fields, ranges,
-  and invariants there.
-- Make the zero value useful when it can be. If it cannot, say so in the type's
-  doc comment.
-- Use a configuration struct by default. Functional options are for optional,
-  cross-cutting settings; the rule and example are in
-  `../design-patterns/design-patterns.md#functional-options`.
-- Do not start goroutines, open network connections, or read files in a
-  constructor unless that is the type's explicit job. Prefer an explicit
-  `Start`/`Open` with a context.
-- Return concrete types from constructors. Let the caller decide which
-  interface it needs; interface design is in `../interfaces/interfaces.md`.
+- `NewX` returns a usable value or an error. Validate required fields, ranges, and invariants there.
+- Make the zero value useful when it can be. If it cannot, say so in the type's doc comment.
+- Use a configuration struct by default. Functional options are for optional, cross-cutting settings; the rule and
+  example are in `../design-patterns/design-patterns.md#functional-options`.
+- Do not start goroutines, open network connections, or read files in a constructor unless that is the type's explicit
+  job. Prefer an explicit `Start`/`Open` with a context.
+- Return concrete types from constructors. Let the caller decide which interface it needs; interface design is in
+  `../interfaces/interfaces.md`.
 
 ## Dependencies
 
-Dependency direction, layering, ports/adapters, and module boundaries are owned
-by `../architecture/architecture.md`. At this layer:
+Dependency direction, layering, ports/adapters, and module boundaries are owned by `../architecture/architecture.md`. At
+this layer:
 
-- Pass dependencies as fields or parameters. Do not reach for a mutable package
-  global or a service locator.
-- `init` is only for registration that cannot be explicit, such as a driver
-  import. Do not open a database, read configuration, or start a server in
-  `init`.
-- Do not create a package only to hold a single helper. Put the helper next to
-  its consumer, or in `internal/` when it is shared.
+- Pass dependencies as fields or parameters. Do not reach for a mutable package global or a service locator.
+- `init` is only for registration that cannot be explicit, such as a driver import. Do not open a database, read
+  configuration, or start a server in `init`.
+- Do not create a package only to hold a single helper. Put the helper next to its consumer, or in `internal/` when it
+  is shared.
 - Constructor injection, the composition root, and framework choice live in
   `../dependency-injection/dependency-injection.md`.
-- Package selection, default choices, reputation, and the latest-compatible
-  version rule live in `../ecosystem-packages/ecosystem-packages.md`.
+- Package selection, default choices, reputation, and the latest-compatible version rule live in
+  `../ecosystem-packages/ecosystem-packages.md`.
 
 ## Comments and documentation
 
 - Put one package comment immediately before the `package` clause in one file.
-- Every exported identifier gets a doc comment starting with its name, ending
-  with a period, and describing behavior, not implementation.
-- Document concurrency safety, units, and ownership (who closes a channel, frees
-  a buffer, or cancels a context). Keep comments about the current code; delete
-  stale implementation notes. Doc comment syntax: <https://go.dev/doc/comment>.
+- Every exported identifier gets a doc comment starting with its name, ending with a period, and describing behavior,
+  not implementation.
+- Document concurrency safety, units, and ownership (who closes a channel, frees a buffer, or cancels a context). Keep
+  comments about the current code; delete stale implementation notes. Doc comment syntax: <https://go.dev/doc/comment>.
 
 ## Package boundaries
 
-Place a package by audience: `cmd/` for binaries, `internal/` for private
-code, and `pkg/` for genuinely reusable packages. One responsibility per
-package; no `pkg/util` or `internal/common`. The detailed layout, exceptions,
-and module-boundary rules live in `../modules-and-tooling/modules-and-dependencies.md#versions-and-layout`.
+Place a package by audience: `cmd/` for binaries, `internal/` for private code, and `pkg/` for genuinely reusable
+packages. One responsibility per package; no `pkg/util` or `internal/common`. The detailed layout, exceptions, and
+module-boundary rules live in `../modules-and-tooling/modules-and-dependencies.md#versions-and-layout`.
 
 ## Verify
 

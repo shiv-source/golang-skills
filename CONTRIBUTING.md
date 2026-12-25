@@ -12,19 +12,23 @@ Thanks for helping improve Go Agent Skills. This repository holds version-gated 
 ## Workflow
 
 1. Create a branch from `main`:
+
    ```bash
    git switch -c feat/<short-description> main
    ```
+
 2. Make a focused change. Follow existing terminology, heading order, and examples.
 3. Update `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` when behavior, scope, or repository files change; keep the `AGENTS.md` Repo Map synchronized.
 4. Verify the change (see below).
 5. Commit with a conventional subject:
+
    ```text
    feat(golang): add ...
    fix(golang-echo): correct ...
    docs: update ...
    refactor(golang-cobra): simplify ...
    ```
+
 6. Open a pull request against `main`. Include what changed, why, and the verification commands with their results. Do not rewrite published history.
 
 ## Skill conventions
@@ -33,17 +37,25 @@ Thanks for helping improve Go Agent Skills. This repository holds version-gated 
 - **Framework versions:** `golang-echo` targets Echo v5.5.x; `golang-cobra` targets Cobra v1.10.x. Both require the companion `golang` skill and reference it by skill name.
 - **Package skills:** Third-party package guidance lives in `skills/golang-<package>/` skills; core `golang` stays package-agnostic. Before adding a rule, apply the boundary checks in [docs/skill-architecture.md](docs/skill-architecture.md): third-party APIs/versions/generator flags go to the package skill, provider-agnostic patterns stay in core, and duplicated rules are replaced with links.
 - **Routed guides tree for `golang`.** All 36 topic entries live at `skills/golang/guides/<topic>/<topic>.md` and are named in `SKILL.md` by short convention (`context.md` means `guides/context/context.md`). An entry with sibling guides is a hub; its `## Route this topic` table routes every sibling (20 hubs, 78 leaves total). `modern-go.md` routes its five modernization siblings; `popular-libraries.md` routes its six catalog siblings; the remaining 18 hubs route topical leaves. Keep framework references flat under `references/` with no nested tree.
-- **Budgets:** `SKILL.md` 7,000–9,500 characters; topic hubs and catalog guides 1,500–3,500 characters; unsplit topic entries 3,500–9,000 characters; non-catalog sibling leaf guides 1,500–9,000 characters.
+- **Budgets:** `SKILL.md` 7,000–9,500 characters; topic hubs and catalog guides 1,500–3,500 characters; unsplit topic entries 3,500–9,000 characters; non-catalog sibling leaf guides 1,500–9,000 characters; every `golang-<package>` reference under `references/` 3,500–9,000 characters. Character budgets are normalized Markdown content counts: table padding/separator expansion, prose wrapping whitespace, and blockquote markers are excluded; fenced code and frontmatter remain raw. `scripts/markdown_policy.py` enforces them.
 - **Guide contract:** non-catalog topic entries/leaves start with `## Read this when`, include `**Version:**` and `## Hard rules`, and end with `## Checklist`/`## Verify`, 1–2 relative `## Related references`, and `## Sources`. Catalog guides are compact tables (`Read this when`, `Version`, `Related references`, `Sources`) without `Hard rules` or `Checklist`. Hubs use `Read this when` → `Version` → `Hard rules` → `Route this topic` → `Related references` → `Sources` and have no `Bad to good` or checklist. `## Bad to good` with paired generic bad/good Go examples is required only for the nine high-impact guides listed in [AGENTS.md](AGENTS.md#skill-contract) and may remain only on the five useful ones named there; it is absent from all other guides, hubs, catalog guides, and `modern-go` leaves. `golang-echo` requires paired `## Bad to good` examples; `golang-cobra` uses `## Common mistakes` instead. Catalog guides stay compact tables with related links and sources. Cross-guide refs use relative paths (`../<topic>/<topic>.md`, sibling `.md`).
 - **One source of truth.** Put a rule in the file that owns it and link from elsewhere instead of copying it.
 - **No secrets or private data.** Use `<redacted>` in examples. Keep examples domain-neutral and compile-checkable. Bad/Good pairs use the same scenario/signature, declare app-owned identifiers in `// Partial:`, fix every named defect without introducing another, and show critical checks in code rather than comments; compile changed pairs in the fixture.
-- **Lint guidance:** `skills/golang/guides/lint/lint.md` owns golangci-lint v2 configuration and workflows. This repository still has no tracked gate script or CI workflow.
+- **Lint guidance:** `skills/golang/guides/lint/lint.md` owns golangci-lint v2 configuration and workflows. Markdown formatting runs the tracked Prettier, markdownlint, and Python policy checks in `.github/workflows/markdown.yml`.
 
 ## Verify
 
-There is no tracked gate script or CI workflow. Before opening a pull request:
+`.github/workflows/markdown.yml` runs these Markdown checks on pushes and pull
+requests. Before opening a pull request:
 
-- Run `git diff --check`.
+```bash
+npm ci --ignore-scripts --no-audit --no-fund
+npm run check:md
+```
+
+- `npm run check:md` runs Prettier, markdownlint, the Python policy checker, and
+  the policy unit tests together.
+- Run `git diff --check main...HEAD` (or against your branch's base).
 - Manually check frontmatter, heading order, character budgets, relative links and anchors, routing coverage across all three skills (including all 18 `guides/` hubs, `modern-go.md` siblings, and `popular-libraries.md` siblings), and 1–2 related-reference limits.
 - Compile-check changed Go examples with Go 1.27.x. For fixture runs, execute `test -z "$(gofmt -l .)"`, `go vet ./...`, `go test -count=1 -race ./...`, `go mod tidy -diff`, and `golangci-lint run ./...` with the starter config in the core fixture; run `go test -mod=readonly ./...` in the Echo and Cobra fixtures.
 - Confirm no pre-1.27 patterns or Echo v4 APIs were introduced, keep SSE/WebSocket guidance out of `golang-echo`, and keep Cobra on `## Common mistakes` (not `## Bad to good`).

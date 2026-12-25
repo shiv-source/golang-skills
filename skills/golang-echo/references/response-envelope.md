@@ -2,25 +2,21 @@
 
 ## Read this when
 
-Defining or reviewing JSON success/error shapes, request metadata, page/offset
-pagination, or the single writer for `data`, `meta`, and `error`.
+Defining or reviewing JSON success/error shapes, request metadata, page/offset pagination, or the single writer for
+`data`, `meta`, and `error`.
 
 **Version:** Go 1.27.x, Echo v5.5.x (v5.5.0 verified 2026-12-25).
 
 ## Hard rules
 
-- One JSON envelope: success `{"data": ..., "meta": {...}}`; errors
-  `{"error": {...}, "meta": {...}}` with no `data`; choose this or RFC 9457,
-  never both (`responses-and-errors.md`).
-- HTTP status is authoritative; `meta` has `request_id` + list-only
-  `pagination`; 204/304/HEAD/files/streams/HTML stay outside; 201 returns
-  `data` + `Location`.
-- One writer: responders for success, central `HTTPErrorHandler` for errors; no
-  direct `c.JSON`.
-- Page/offset: `page` default 1, `per_page` default 20 max 100; invalid returns
-  400 (never clamp); bind offset before SQL.
-- `total_pages` is ceiling division (`0` empty); past-end 200 is empty; hide 5xx
-  causes, log once.
+- One JSON envelope: success `{"data": ..., "meta": {...}}`; errors `{"error": {...}, "meta": {...}}` with no `data`;
+  choose this or RFC 9457, never both (`responses-and-errors.md`).
+- HTTP status is authoritative; `meta` has `request_id` + list-only `pagination`; 204/304/HEAD/files/streams/HTML stay
+  outside; 201 returns `data` + `Location`.
+- One writer: responders for success, central `HTTPErrorHandler` for errors; no direct `c.JSON`.
+- Page/offset: `page` default 1, `per_page` default 20 max 100; invalid returns 400 (never clamp); bind offset before
+  SQL.
+- `total_pages` is ceiling division (`0` empty); past-end 200 is empty; hide 5xx causes, log once.
 
 ## Shapes
 
@@ -38,8 +34,8 @@ List (`?page=2&per_page=20`):
    "page": 2, "per_page": 20, "total_items": 145, "total_pages": 8}}}
 ```
 
-- `error.code` is stable snake_case; `message` and `details` are client-safe;
-  `meta.request_id` copies the header; `pagination` is list-only.
+- `error.code` is stable snake_case; `message` and `details` are client-safe; `meta.request_id` copies the header;
+  `pagination` is list-only.
 
 ## Go types and writers
 
@@ -103,8 +99,8 @@ func respondList[T any](c *echo.Context, items []T, q PageQuery, total int) erro
 }
 ```
 
-- Separate types omit `data` on errors. Set `Location` before
-  `respondData(c, http.StatusCreated, resource)`; DELETE uses `NoContent`.
+- Separate types omit `data` on errors. Set `Location` before `respondData(c, http.StatusCreated, resource)`; DELETE
+  uses `NoContent`.
 
 ## Page/offset pagination
 
@@ -140,10 +136,9 @@ func totalPages(totalItems, perPage int) int {
 }
 ```
 
-- Parse first; missing/empty use defaults. Bound
-  `offset := (q.Page - 1) * q.PerPage` via `maxPage` (10,000 shown; tune) to
-  prevent overflow/deep scans; parameterize `LIMIT`/`OFFSET` and share filters.
-  Expensive counts or fast-changing data need another contract.
+- Parse first; missing/empty use defaults. Bound `offset := (q.Page - 1) * q.PerPage` via `maxPage` (10,000 shown; tune)
+  to prevent overflow/deep scans; parameterize `LIMIT`/`OFFSET` and share filters. Expensive counts or fast-changing
+  data need another contract.
 
 ## Error handler and helpers
 
@@ -236,8 +231,8 @@ func validationDetails(err error) []FieldDetail {
 }
 ```
 
-- `safeMessage` hides 5xx and uses `http.StatusText` for 404/405 sentinels;
-  `validationDetails` maps validator errors via JSON-tag names (`requests.md`).
+- `safeMessage` hides 5xx and uses `http.StatusText` for 404/405 sentinels; `validationDetails` maps validator errors
+  via JSON-tag names (`requests.md`).
 
 ## Bad to good
 
@@ -268,12 +263,11 @@ func (h *ResourceHandler) List(c *echo.Context) error {
 
 ## Checklist
 
-- [ ] Success = `data` + `meta`; errors = `error` + `meta` without `data`;
-      status authoritative; 5xx hidden/logged once.
-- [ ] One responder + central error writer; no direct `c.JSON`; `Committed`/HEAD
-      guards; `meta.request_id` matches header; `pagination` list-only.
-- [ ] Tests cover defaults, `page=2`, `per_page=100`, invalid (400), empty
-      (`data: []`, `total_pages: 0`), past-end 200 empty, totals, 201 `Location`.
+- [ ] Success = `data` + `meta`; errors = `error` + `meta` without `data`; status authoritative; 5xx hidden/logged once.
+- [ ] One responder + central error writer; no direct `c.JSON`; `Committed`/HEAD guards; `meta.request_id` matches
+      header; `pagination` list-only.
+- [ ] Tests cover defaults, `page=2`, `per_page=100`, invalid (400), empty (`data: []`, `total_pages: 0`), past-end 200
+      empty, totals, 201 `Location`.
 - [ ] 204/HEAD/304/files/streams/templates stay outside.
 
 ## Related references

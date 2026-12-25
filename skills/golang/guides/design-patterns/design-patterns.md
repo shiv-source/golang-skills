@@ -2,25 +2,22 @@
 
 ## Read this when
 
-Choosing how to structure a type, seam, or extension point: adding options,
-middleware, a strategy, or a worker pool, or reviewing an abstraction that may
-be speculative.
+Choosing how to structure a type, seam, or extension point: adding options, middleware, a strategy, or a worker pool, or
+reviewing an abstraction that may be speculative.
 
 **Version:** Go 1.27.x only.
 
 ## Hard rules
 
-- Prefer composition with named fields and small interfaces over inheritance or
-  broad embedding. Interface design and method sets live in `../interfaces/interfaces.md`.
-- Functional options are for genuinely optional, cross-cutting settings;
-  required settings belong in a configuration struct.
-- Middleware and decorators call the next layer once, preserve the context, and
-  return the error unchanged.
-- A strategy is a function value, or a one-method interface when it needs an
-  exported name. A worker pool is bounded, cancels, and waits.
-- Constructor validation, naming, and dependency direction are in
-  `../style-and-design/style-and-design.md`; wiring is in `../dependency-injection/dependency-injection.md`; concurrency
-  mechanics are in `../concurrency/concurrency.md`.
+- Prefer composition with named fields and small interfaces over inheritance or broad embedding. Interface design and
+  method sets live in `../interfaces/interfaces.md`.
+- Functional options are for genuinely optional, cross-cutting settings; required settings belong in a configuration
+  struct.
+- Middleware and decorators call the next layer once, preserve the context, and return the error unchanged.
+- A strategy is a function value, or a one-method interface when it needs an exported name. A worker pool is bounded,
+  cancels, and waits.
+- Constructor validation, naming, and dependency direction are in `../style-and-design/style-and-design.md`; wiring is
+  in `../dependency-injection/dependency-injection.md`; concurrency mechanics are in `../concurrency/concurrency.md`.
 
 ## Composition
 
@@ -33,16 +30,15 @@ type Server struct {
 }
 ```
 
-- Name the field unless the embedded type's whole method set is the API. An
-  embedded `*slog.Logger` leaks the whole logger API; a field uses one method.
-  Do not embed a concrete client or database handle to promote its methods.
-- Compose a large interface from small ones; do not copy their method lists.
-  Method-set and embedding mechanics are in `../interfaces/interfaces.md`.
+- Name the field unless the embedded type's whole method set is the API. An embedded `*slog.Logger` leaks the whole
+  logger API; a field uses one method. Do not embed a concrete client or database handle to promote its methods.
+- Compose a large interface from small ones; do not copy their method lists. Method-set and embedding mechanics are in
+  `../interfaces/interfaces.md`.
 
 ## Functional options
 
-Use functional options when most settings have a good default and the call site
-reads better with only the changes named.
+Use functional options when most settings have a good default and the call site reads better with only the changes
+named.
 
 ```go
 type Client struct {
@@ -79,16 +75,14 @@ func NewClient(addr string, opts ...Option) (*Client, error) {
 }
 ```
 
-- An option sets a field and may return an error for an invalid argument; it
-  does not perform I/O or start a goroutine. Skip nil options, validate all
-  options before use, and fail construction on error.
-- Required values are parameters or configuration-struct fields, never options
-  that fail when omitted. Five options at every call site mean a config struct.
+- An option sets a field and may return an error for an invalid argument; it does not perform I/O or start a goroutine.
+  Skip nil options, validate all options before use, and fail construction on error.
+- Required values are parameters or configuration-struct fields, never options that fail when omitted. Five options at
+  every call site mean a config struct.
 
 ## Middleware and decorators
 
-A middleware wraps a handler; a decorator is the same shape around any function
-or interface.
+A middleware wraps a handler; a decorator is the same shape around any function or interface.
 
 ```go
 // Partial: Request and Response are the program's own types.
@@ -105,17 +99,14 @@ func withLogging(log *slog.Logger, next Handler) Handler {
 ```
 
 - One layer does one thing: authentication, logging, recovery, or limits.
-- Call `next` once and return. Do not swallow an error or write a second
-  response body.
-- Derive the context and pass it down; never use `context.Background()` in the
-  middle of a request.
-- HTTP registration, order, and request IDs are in `../http-services/middleware.md`.
-  A non-HTTP decorator keeps the wrapped signature.
+- Call `next` once and return. Do not swallow an error or write a second response body.
+- Derive the context and pass it down; never use `context.Background()` in the middle of a request.
+- HTTP registration, order, and request IDs are in `../http-services/middleware.md`. A non-HTTP decorator keeps the
+  wrapped signature.
 
 ## Strategy
 
-A strategy is a choice of behavior. Model it as a function unless the behavior
-is stateful or part of an exported API.
+A strategy is a choice of behavior. Model it as a function unless the behavior is stateful or part of an exported API.
 
 ```go
 type Discount func(amount int64) int64
@@ -133,11 +124,9 @@ func NewCheckout(d Discount) *Checkout {
 ```
 
 - A function value is the default: one line, testable, no package to name.
-- Use a one-method interface only when the strategy must be exported or carries
-  a documented contract.
-- Resolve the choice once in the constructor or composition root; do not
-  type-switch over an enum at every call site. A configured strategy is a
-  constructor returning a function; a request-scoped value is a parameter.
+- Use a one-method interface only when the strategy must be exported or carries a documented contract.
+- Resolve the choice once in the constructor or composition root; do not type-switch over an enum at every call site. A
+  configured strategy is a constructor returning a function; a request-scoped value is a parameter.
 
 ## Worker pools
 
@@ -177,35 +166,29 @@ func RunWorkerPool(ctx context.Context, tasks <-chan Task, limit int) error {
 }
 ```
 
-- Bound the pool by a configured limit, not input length. `Go` blocks at the
-  limit, giving the producer backpressure. The producer closes the channel and
-  stops feeding on cancellation; a worker never closes a receive-only channel.
-- Cancel on the first fatal error, wait for every worker, and return nil on a
-  clean close.
-- `errgroup.Go` and `sync.WaitGroup.Go` do not recover panics; recover inside a
-  worker only when a panic must not crash the process. `WaitGroup.Go` requires
-  `f` not to panic.
-- A goroutine per item is acceptable only when the count is bounded and work is
-  short. A generic method (`type List[E]` with `Map[R]`) can keep a generic
-  operation type-scoped in Go 1.27; generic methods cannot implement interfaces.
+- Bound the pool by a configured limit, not input length. `Go` blocks at the limit, giving the producer backpressure.
+  The producer closes the channel and stops feeding on cancellation; a worker never closes a receive-only channel.
+- Cancel on the first fatal error, wait for every worker, and return nil on a clean close.
+- `errgroup.Go` and `sync.WaitGroup.Go` do not recover panics; recover inside a worker only when a panic must not crash
+  the process. `WaitGroup.Go` requires `f` not to panic.
+- A goroutine per item is acceptable only when the count is bounded and work is short. A generic method (`type List[E]`
+  with `Map[R]`) can keep a generic operation type-scoped in Go 1.27; generic methods cannot implement interfaces.
 
 ## Anti-patterns
 
-- Interface per concrete type: stay concrete until a consumer needs a seam; see
-  `../interfaces/interfaces.md`.
-- `AbstractFactory`, `Builder`, or `Singleton` from another language: use a
-  constructor, config struct, or package value.
-- Options for required fields, middleware calling `next` twice, or an unbounded
-  `go func()` per item: invalid states, duplicate side effects, and overload.
+- Interface per concrete type: stay concrete until a consumer needs a seam; see `../interfaces/interfaces.md`.
+- `AbstractFactory`, `Builder`, or `Singleton` from another language: use a constructor, config struct, or package
+  value.
+- Options for required fields, middleware calling `next` twice, or an unbounded `go func()` per item: invalid states,
+  duplicate side effects, and overload.
 
 ## Checklist
 
-- [ ] Composition and named fields keep dependencies focused; interfaces are
-      consumer-side and small (`../interfaces/interfaces.md`).
+- [ ] Composition and named fields keep dependencies focused; interfaces are consumer-side and small
+      (`../interfaces/interfaces.md`).
 - [ ] Options are optional, side-effect free, and validated once.
 - [ ] Middleware calls the next handler once; the strategy is chosen once.
-- [ ] The worker pool is bounded, canceled, and waited on; panic handling is
-      explicit.
+- [ ] The worker pool is bounded, canceled, and waited on; panic handling is explicit.
 - [ ] `go vet ./...` and `go test -race ./...` pass.
 
 ## Related references
