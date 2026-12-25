@@ -3,6 +3,9 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -111,6 +114,208 @@ class PolicyTest(unittest.TestCase):
         findings = policy.check_paths([str(self.root / "docs")], root=self.root)
         self.assertEqual(len(findings), 1)
         self.assertEqual(findings[0].rule, "mermaid-over-ascii")
+
+    def test_ascii_diagram_variants_and_annotations(self) -> None:
+        cases = {
+            "double_arrow": "A => B\n",
+            "ascii_box": "+-----+\n| A   |\n+-----+\n",
+            "unicode_arrow": "A ──> B\n",
+            "pipe_row": "| A | B |\n",
+        }
+        for name, body in cases.items():
+            path = self.write(f"docs/{name}.md", f"```text\n{body}```\n")
+            self.assertEqual(
+                [finding.rule for finding in policy.check_ascii_diagrams(path, path.read_text())],
+                ["mermaid-over-ascii"],
+                name,
+            )
+
+        tilde = self.write("docs/tilde.md", "~~~text\nA -> B\n~~~\n")
+        self.assertEqual(
+            [finding.rule for finding in policy.check_ascii_diagrams(tilde, tilde.read_text())],
+            ["mermaid-over-ascii"],
+        )
+
+        long_fence = self.write("docs/long.md", "````text\n```\nA -> B\n````\n")
+        self.assertEqual(
+            [finding.rule for finding in policy.check_ascii_diagrams(long_fence, long_fence.read_text())],
+            ["mermaid-over-ascii"],
+        )
+
+        allowed = self.write(
+            "docs/allowed.md",
+            "<!-- markdown-policy: allow-text -->\n\n```text\nbuild -> test\n```\n",
+        )
+        self.assertEqual(policy.check_ascii_diagrams(allowed, allowed.read_text()), [])
+
+        tree = self.write("docs/tree.md", "~~~text\napp/\n  main.go\n~~~\n")
+        self.assertEqual(policy.check_ascii_diagrams(tree, tree.read_text()), [])
+
+    def test_quoted_folded_and_multiline_frontmatter(self) -> None:
+        cases = {
+            "skills/quoted/SKILL.md": (
+                '---\nname: "quoted"\ndescription: "Use when testing quotes."\n---\n'
+            ),
+            "skills/single/SKILL.md": (
+                "---\nname: 'single'\ndescription: 'Use when testing single quotes.'\n---\n"
+            ),
+            "skills/folded/SKILL.md": (
+                "---\nname: folded\ndescription: >-\n  Use when testing folded\n  descriptions.\n---\n"
+            ),
+            "skills/literal/SKILL.md": (
+                "---\nname: literal\ndescription: |-\n  Use when testing.\n---\n"
+            ),
+            "skills/multiline/SKILL.md": (
+                "---\nname: multiline\n"
+                "description: Use when testing\n  multiline plain scalars.\n---\n"
+            ),
+        }
+        for relative, text in cases.items():
+            path = self.write(relative, text)
+            self.assertEqual(policy.check_frontmatter(path, path.read_text()), [], relative)
+
+    def test_frontmatter_rejects_bad_shapes(self) -> None:
+        quoted_mismatch = self.write(
+            "skills/quoted-mismatch/SKILL.md",
+            '---\nname: "wrong"\ndescription: "Use when testing."\n---\n',
+        )
+        self.assertTrue(policy.check_frontmatter(quoted_mismatch, quoted_mismatch.read_text()))
+
+        colon = self.write(
+            "skills/colon/SKILL.md",
+            "---\nname: colon\ndescription: Use when testing: broken.\n---\n",
+        )
+        self.assertTrue(policy.check_frontmatter(colon, colon.read_text()))
+
+        extra = self.write(
+            "skills/extra/SKILL.md",
+            "---\nname: extra\ndescription: Use when testing.\nlicense: nope\n---\n",
+        )
+        self.assertTrue(policy.check_frontmatter(extra, extra.read_text()))
+
+        wrong_order = self.write(
+            "skills/wrong-order/SKILL.md",
+            "---\ndescription: Use when testing.\nname: wrong-order\n---\n",
+        )
+        self.assertTrue(policy.check_frontmatter(wrong_order, wrong_order.read_text()))
+
+        oversized = self.write(
+            "skills/oversized/SKILL.md",
+            f'---\nname: oversized\ndescription: "Use when {"x" * 1020}"\n---\n',
+        )
+        self.assertTrue(policy.check_frontmatter(oversized, oversized.read_text()))
+
+        oversized_multiline = self.write(
+            "skills/oversized-multiline/SKILL.md",
+            "---\nname: oversized-multiline\n"
+            f"description: Use when {'x' * 800}\n  {'y' * 300}\n---\n",
+        )
+        findings = policy.check_frontmatter(
+            oversized_multiline, oversized_multiline.read_text()
+        )
+        self.assertTrue(any("1024" in finding.message for finding in findings))
+
+    def test_duplicate_anchors_inline_links_and_images(self) -> None:
+        self.write("docs/target.md", "# Target\n\n## Examples\n\n## Examples\n\n## [Foo](other.md)\n")
+        self.write("docs/other.md", "# Other\n")
+        self.write("docs/pic.png", "image")
+        source = self.write(
+            "docs/source.md",
+            "[first](target.md#examples)\n"
+            "[second](target.md#examples-1)\n"
+            "[third](target.md#examples-2)\n"
+            "[inline](target.md#foo)\n"
+            "![missing image](missing.png)\n"
+            "![present image](pic.png)\n",
+        )
+        findings = policy.check_links(source, source.read_text())
+        links = [finding for finding in findings if finding.rule == "relative-link"]
+        anchors = [finding for finding in findings if finding.rule == "anchor"]
+        self.assertEqual(len(links), 1)
+        self.assertIn("missing.png", links[0].message)
+        self.assertEqual(len(anchors), 1)
+        self.assertIn("examples-2", anchors[0].message)
+
+    def test_normalized_budget_blockquotes_and_tilde_fences(self) -> None:
+        wrapped = "> alpha beta gamma\n> delta epsilon\n"
+        unwrapped = "> alpha beta gamma delta epsilon\n"
+        self.assertEqual(policy.normalized_length(wrapped), policy.normalized_length(unwrapped))
+
+        tilde_a = "~~~go\na  b\n~~~\n"
+        tilde_b = "~~~go\na b\n~~~\n"
+        self.assertNotEqual(
+            policy.normalized_length(tilde_a), policy.normalized_length(tilde_b)
+        )
+
+    def test_package_skill_reference_budgets(self) -> None:
+        future = self.write(
+            "skills/golang-viper/references/config.md",
+            f"{'x' * 4000}\n",
+        )
+        self.assertEqual(policy.budget_for(future, self.root), (3500, 9000))
+        self.assertEqual(policy.check_budget(future, future.read_text(), self.root), [])
+
+        short = self.write("skills/golang-echo/references/routing.md", "short\n")
+        findings = policy.check_budget(short, short.read_text(), self.root)
+        self.assertEqual([finding.rule for finding in findings], ["normalized-budget"])
+
+        findings = policy.check_paths([str(self.root / "skills")], root=self.root)
+        self.assertEqual(
+            sorted(finding.rule for finding in findings), ["normalized-budget"]
+        )
+
+    def test_cli_exit_codes_and_input_errors(self) -> None:
+        def run(args: list[str]) -> tuple[int, str, str]:
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = policy.main(args)
+            return code, out.getvalue(), err.getvalue()
+
+        missing = self.root / "missing"
+        code, _, err = run(["check", str(missing)])
+        self.assertEqual(code, 2)
+        self.assertIn("does not exist", err)
+
+        empty = self.root / "empty"
+        empty.mkdir()
+        code, _, err = run(["check", str(empty)])
+        self.assertEqual(code, 2)
+        self.assertIn("no Markdown files", err)
+
+        note = self.write("docs/note.txt", "x\n")
+        code, _, err = run(["check", str(note)])
+        self.assertEqual(code, 2)
+        self.assertIn("not a Markdown file", err)
+
+        bad_dir = self.root / "bad"
+        self.write("bad/page.md", "```text\nA -> B\n```\n")
+        code, out, _ = run(["check", str(bad_dir)])
+        self.assertEqual(code, 1)
+        self.assertIn("mermaid-over-ascii", out)
+
+        good_dir = self.root / "good"
+        self.write("good/page.md", "# Good\n")
+        code, out, err = run(["check", str(good_dir)])
+        self.assertEqual(code, 0, out + err)
+
+        with self.assertRaises(policy.InputError):
+            policy.check_paths([str(missing)], root=self.root)
+
+    def test_policy_runs_from_another_working_directory(self) -> None:
+        repo_root = Path(policy.__file__).resolve().parent.parent
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(repo_root / "scripts" / "markdown_policy.py"),
+                "check",
+                str(repo_root / "skills"),
+                str(repo_root / "docs"),
+            ],
+            cwd=self.root,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
 if __name__ == "__main__":
