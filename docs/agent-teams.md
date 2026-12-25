@@ -58,6 +58,11 @@ Use the team-lead workflow in docs/agent-teams.md to <task>. Initialize a
 .agents/runs/<YYYY-MM-DD-NNN-slug>/ run and spawn only the teammates you need.
 ```
 
+The `/agents` wizard has been removed in current Claude Code. Agent definitions still load from `.claude/agents/`
+(symlinked to `.agents/agents/`); list them with `ls .claude/agents/` or by asking Claude to list available subagents.
+`/list-agents` shows running peer sessions and teammates, not the static role catalog. For a single role, ask Claude to
+use that named agent or start a session with `claude --agent <name>`.
+
 ## Roster
 
 All definitions live in `.agents/agents/` and use `model: inherit`. Author agents use `Bash` for `rg`/`find`,
@@ -229,17 +234,17 @@ git diff --check main
 
 ## Troubleshooting
 
-| Problem                               | Check or fix                                                                                                                                                                                                        |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Teammates are not spawning            | Confirm an interactive session, not `-p`/SDK; ensure the `Agent` call has a `subagent_type` and `name` and does not pass `isolation`                                                                                |
-| Task tools are missing                | Confirm `.claude/settings.json` sets `CLAUDE_CODE_ENABLE_TODO_TOOLS=1`; restart the session                                                                                                                         |
-| `/team` or project agents are missing | Run `npm run check:agents` to confirm `.claude/agents`, `.claude/commands`, and `.claude/skills` symlinks resolve; restart the session after wiring changes. `/agents` itself is built in                           |
-| Task status lags behind               | The lead checks `TaskList` and updates `run.md`; teammates update tasks when they finish                                                                                                                            |
-| Agent asset validation fails          | Run `npm run check:agents`; it validates symlinks, settings, frontmatter, handles, templates, skills, lock hashes, and ignore rules                                                                                 |
-| Vendored skill missing or unassigned  | Run `npm run check:agents`; restore from the lock with `npx skills install`, confirm `.claude/skills` symlink resolves, and check agent `skills:` lists                                                             |
-| Teammate stopped after resume         | In-process teammates can stop on resume; respawn it with its handoff context                                                                                                                                        |
-| Split panes unavailable               | Use the default `in-process` mode, or install tmux/iTerm2 (`it2`) for `auto`/`tmux`/`iterm2`                                                                                                                        |
-| Custom gateway model caveat           | All roles use `model: inherit`, so teammates inherit the lead's model and ignore `CLAUDE_CODE_SUBAGENT_MODEL`; name a model in the spawn prompt or set `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` (v2.1.257+) to override |
+| Problem                               | Check or fix                                                                                                                                                                                                                                                         |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Teammates are not spawning            | Confirm an interactive session, not `-p`/SDK; ensure the `Agent` call has a `subagent_type` and `name` and does not pass `isolation`                                                                                                                                 |
+| Task tools are missing                | Confirm `.claude/settings.json` sets `CLAUDE_CODE_ENABLE_TODO_TOOLS=1`; restart the session                                                                                                                                                                          |
+| `/team` or project agents are missing | Run `npm run check:agents` to confirm `.claude/agents`, `.claude/commands`, and `.claude/skills` symlinks resolve; list roles with `ls .claude/agents/` or ask Claude to list subagents (the `/agents` wizard was removed); restart the session after wiring changes |
+| Task status lags behind               | The lead checks `TaskList` and updates `run.md`; teammates update tasks when they finish                                                                                                                                                                             |
+| Agent asset validation fails          | Run `npm run check:agents`; it validates symlinks, settings, frontmatter, handles, templates, skills, lock hashes, and ignore rules                                                                                                                                  |
+| Vendored skill missing or unassigned  | Run `npm run check:agents`; restore from the lock with `npx skills install`, confirm `.claude/skills` symlink resolves, and check agent `skills:` lists                                                                                                              |
+| Teammate stopped after resume         | In-process teammates can stop on resume; respawn it with its handoff context                                                                                                                                                                                         |
+| Split panes unavailable               | Use the default `in-process` mode, or install tmux/iTerm2 (`it2`) for `auto`/`tmux`/`iterm2`                                                                                                                                                                         |
+| Custom gateway model caveat           | All roles use `model: inherit`, so teammates inherit the lead's model and ignore `CLAUDE_CODE_SUBAGENT_MODEL`; name a model in the spawn prompt or set `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` (v2.1.257+) to override                                                  |
 
 ## Scope
 

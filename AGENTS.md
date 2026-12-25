@@ -275,8 +275,10 @@ When changing agent assets or the `.agents/` scaffold, also run
 `docs/agent-teams.md`, `scripts/check_agent_assets.py`, and its unit tests),
 `jq empty .claude/settings.json`, and `jq empty skills-lock.json`. When
 vendored skills change, also run `npx skills list` and `npx skills check`.
-Smoke-test `/agents` and `/team` in an interactive Claude Code session; task
-tools and teammate spawning do not run headless.
+Smoke-test `/team`, named-agent delegation, and teammate spawning in an
+interactive Claude Code session; task tools and teammate spawning do not run
+headless. List role definitions with `ls .claude/agents/` or by asking Claude
+to list subagents; the `/agents` wizard was removed.
 
 PR labels are applied by `.github/workflows/label-pr.yml` using path rules in
 `.github/labeler.yml`, and PR authors are assigned by
