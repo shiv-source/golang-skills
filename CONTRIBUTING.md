@@ -68,4 +68,4 @@ Report the commands you ran and their observed results. If a check was manual, s
 
 ## Security and license
 
-Report security issues by creating a GitHub issue as described in [SECURITY.md](SECURITY.md). Contributions are part of this [Apache License 2.0](LICENSE) repository; see [NOTICE](NOTICE) for attribution.
+Report security issues by creating a GitHub issue as described in [SECURITY.md](SECURITY.md). Contributions are part of this [MIT License](LICENSE) repository.

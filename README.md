@@ -1,6 +1,6 @@
 # Go Agent Skills
 
-[![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Go: 1.27.x](https://img.shields.io/badge/Go-1.27.x-00ADD8.svg?logo=go&logoColor=white)](skills/golang/SKILL.md)
 [![Skills: 3](https://img.shields.io/badge/skills-3-informational.svg)](#skills)
 [![Agent Skills spec](https://img.shields.io/badge/spec-Agent%20Skills-6f42c1.svg)](https://agentskills.io)
@@ -100,4 +100,4 @@ Skills are instructions, not sandboxed code. Review a skill before installing it
 
 ## License
 
-Licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution.
+Licensed under the [MIT License](LICENSE).

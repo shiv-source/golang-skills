@@ -20,7 +20,7 @@ cross-cutting best practices. Third-party package guidance lives in
 | `golang-echo` | Echo v5 services, architecture, routing, requests, response envelopes/pagination, templates, cookies, middleware, redirects/Auto TLS/Gzip, operations, tests | Thirteen flat references; requires `golang` skill |
 | `golang-cobra` | Cobra CLIs, flags/Viper, completion/docs, CLI UX, tests | Five flat references; requires `golang` skill |
 
-- **Owner:** `shiv-source`. **License:** Apache 2.0 (`LICENSE`, `NOTICE`).
+- **Owner:** `shiv-source`. **License:** MIT (`LICENSE`).
 - **Security:** read [SECURITY.md](SECURITY.md) before changing the trust model.
 - The frontend and documentation skills live in the separate
   `shiv-source/agent-skills` repository.
@@ -56,7 +56,7 @@ scripts/markdown_policy.py                # repository Markdown policy checks
 scripts/test_markdown_policy.py           # policy checker tests
 .github/workflows/markdown.yml            # Markdown formatting CI workflow
 SECURITY.md                               # trust model and reporting
-LICENSE, NOTICE                           # Apache 2.0 and attribution
+LICENSE                                   # MIT license
 .plans/, .superpowers/                    # ignored local scratch
 ```
 
