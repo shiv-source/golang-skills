@@ -99,7 +99,7 @@ objects; Go 1.25/1.26 improved compiler stack allocation for slices and
 ## Related references
 
 - Read `../benchmarking/benchmarking.md` for `B.Loop`, `benchstat`, profiles, and trace rules.
-- Read `../troubleshooting/troubleshooting.md` for production diagnosis and profile collection.
+- Read `../troubleshooting/profiles-and-traces.md` for production diagnosis and profile collection.
 
 ## Sources
 

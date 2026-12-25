@@ -44,7 +44,7 @@ Load the hub plus one leaf; add a second leaf only for a cross-layer review.
 
 ## Related references
 
-- Read `../troubleshooting/troubleshooting.md` for diagnostics, profiles, and pprof commands.
+- Read `../troubleshooting/profiles-and-traces.md` for diagnostics, profiles, and pprof commands.
 - Read `../security/security.md` for redaction, secret handling, and trust boundaries.
 
 ## Sources

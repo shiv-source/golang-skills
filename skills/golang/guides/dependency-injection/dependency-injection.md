@@ -183,7 +183,7 @@ v0.7.0 (2025-08-22).
 ## Related references
 
 - Read `../interfaces/interfaces.md` for interface seams, method sets, and fakes.
-- Read `../testing/testing.md` for fakes, test doubles, and test organization.
+- Read `../testing/golden-and-running.md` for test doubles, fakes, and test-suite organization.
 
 ## Sources
 

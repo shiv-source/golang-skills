@@ -176,7 +176,7 @@ go test -race ./...
 ## Related references
 
 - Read `../errors/errors.md` for wrapping cancellation and mapping errors at boundaries.
-- Read `../concurrency/concurrency.md` for goroutine lifetimes, cancellation, and waits.
+- Read `../concurrency/goroutines-and-channels.md` for goroutine lifetimes, cancellation, and waits.
 
 ## Sources
 

@@ -168,7 +168,7 @@ symbols too new for the `go` line; `go build` catches new language features. A
 
 ## Related references
 
-- Read `../security/security.md` for PQC, FIPS, crypto, and TLS policy.
+- Read `../security/crypto-tls-fips.md` for PQC, FIPS, crypto, and TLS policy.
 - Read `../modules-and-tooling/modules-and-tooling.md` for module versions, `go fix`, and layout.
 
 ## Sources
