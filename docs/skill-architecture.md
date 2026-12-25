@@ -1,7 +1,6 @@
 # Skill architecture
 
-This repository separates general Go guidance from third-party package
-guidance.
+This repository separates general Go guidance from third-party package guidance.
 
 ## Core and package skills
 
@@ -13,10 +12,10 @@ policy.
 Third-party package guidance lives in its own package skill under
 `skills/golang-<package>/`. Present package skills are:
 
-| Skill | Package family | Version floor |
-| --- | --- | --- |
-| `golang-echo` | Echo v5 | Echo v5.5.x |
-| `golang-cobra` | Cobra CLIs | Cobra v1.10.x |
+| Skill          | Package family | Version floor |
+| -------------- | -------------- | ------------- |
+| `golang-echo`  | Echo v5        | Echo v5.5.x   |
+| `golang-cobra` | Cobra CLIs     | Cobra v1.10.x |
 
 Future package skills follow the same pattern. For example, gRPC and protobuf
 guidance belongs in `skills/golang-grpc/`, Redis client guidance in
@@ -56,8 +55,8 @@ Before merging any guide or rule, apply these checks:
    instead of copying it.
 3. **Mixed material check.** Split mixed guidance: keep the reusable pattern in
    core and the package API in the package skill, with a one-line cross-link.
-4. **Single-owner check.** Search for an existing owner before adding a rule.
-   If a rule is already stated elsewhere, link it and remove the duplicate.
+4. **Single-owner check.** Search for an existing owner before adding a rule. If
+   a rule is already stated elsewhere, link it and remove the duplicate.
 5. **Scope check.** Generator mechanics (`go generate`, tool pinning) are core;
    a specific generator's flags/templates/API belong in its package skill.
    Docker/CI mechanics are core delivery practice; a package's deployment
@@ -69,8 +68,7 @@ package skill should remain readable only with the `golang` companion installed.
 ## Layout and routing
 
 Core guides live at `guides/<topic>/<topic>.md`. A short route such as
-`context.md` in `skills/golang/SKILL.md` means
-`guides/context/context.md`.
+`context.md` in `skills/golang/SKILL.md` means `guides/context/context.md`.
 
 A topic with one or more sibling guides is a hub. The hub stays at
 `guides/<topic>/<topic>.md`, and its sibling leaves live in the same directory.

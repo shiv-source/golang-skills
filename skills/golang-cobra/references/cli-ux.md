@@ -12,10 +12,10 @@ only where the repository has no convention.
 
 ## Hard rules
 
-- Repository conventions win; do not rewrite existing grammar/output/exit
-  codes merely to match these defaults.
-- stdout is data; stderr holds diagnostics, progress, prompts, errors. Never
-  mix logs/progress into machine-readable stdout.
+- Repository conventions win; do not rewrite existing grammar/output/exit codes
+  merely to match these defaults.
+- stdout is data; stderr holds diagnostics, progress, prompts, errors. Never mix
+  logs/progress into machine-readable stdout.
 - Every prompt/confirmation has a non-interactive flag equivalent; never hang on
   stdin without a TTY.
 - Never put secrets in arguments; never change files/dotfiles unasked.
@@ -24,8 +24,8 @@ only where the repository has no convention.
 
 ## Grammar
 
-- Commands are sentences: subject/verb/target/modifier (`app project restart
-  prod-2 --preview`).
+- Commands are sentences: subject/verb/target/modifier
+  (`app project restart prod-2 --preview`).
 - Subcommands, not mode flags; split conflicting modes into separate commands.
   Collapse mutually exclusive choices into one valued flag.
 - Few verbs, many nouns (`create/get/list/delete/run/preview` across resources).
@@ -39,7 +39,8 @@ only where the repository has no convention.
 ## Configuration and outcomes
 
 - Precedence is a contract: document/inspect flags > env > project/user/system
-  config > defaults; never print secrets; expose value provenance where feasible.
+  config > defaults; never print secrets; expose value provenance where
+  feasible.
 - Lifespan decides layer: flag=run, env=shell/CI, project=repo, user=person,
   system=machine; use platform paths (`XDG_CONFIG_HOME`, macOS Application
   Support, `%APPDATA%`), cache separate.
@@ -53,8 +54,9 @@ only where the repository has no convention.
 - Idempotent or refuse: rerun safely reaches same state or fails cleanly; no
   half-applied state (atomic temp+rename).
 - Match confirmation to consequence: undoable run immediately; recoverable
-  support `--preview`; destructive confirm once (`y/N` TTY, `--yes`); catastrophic
-  print blast radius and require `--confirm <target>`, never blanket `--yes`.
+  support `--preview`; destructive confirm once (`y/N` TTY, `--yes`);
+  catastrophic print blast radius and require `--confirm <target>`, never
+  blanket `--yes`.
 - Do only what the name promises: `status` does not rotate tokens, refresh
   caches, or send hidden telemetry.
 
@@ -67,7 +69,8 @@ only where the repository has no convention.
 - Put three copyable examples in every command's help: common path, preview or
   modifier path, and scripted/piped path.
 - Help everywhere: bare app prints help and exits `0`; `help`/`-h`/`--help` at
-  every level exits `0`; invalid usage prints error+hint on stderr and exits `2`.
+  every level exits `0`; invalid usage prints error+hint on stderr and exits
+  `2`.
 - Version/capability queryable: `version` prints version, commit, platform (and
   `--json` for scripts); help/schema/version describe the same binary.
 - End help with where to go next: docs URL and bug-report link.
@@ -98,7 +101,8 @@ only where the repository has no convention.
 - Every prompt/confirmation/editor/pager has a flag equivalent; confirmations
   support `--yes`; never open editor/pager unasked.
 - Detect TTY per stream (stdout/stderr separately): redirected stdout + TTY
-  stderr gets clean data + live display; no TTY gets plain uncolored data/motion.
+  stderr gets clean data + live display; no TTY gets plain uncolored
+  data/motion.
 - TTY humans get prompted only for omitted required values, never re-asked;
   print equivalent non-interactive command afterward.
 - CI/agents (no TTY, `TERM=dumb`) fail fast exit `2` naming missing flag; never
@@ -110,18 +114,21 @@ only where the repository has no convention.
 
 - Fail forgivingly: suggestions for near-miss subcommands/flags and aliases for
   renames.
-- Errors say what to do next: what failed, why, fixing command/flag; one sentence
-  first in user terms; details/stack traces/request IDs beneath or `--verbose`.
-- Exit codes are API: `0` success (including empty), `1` runtime, `2` usage/flags,
-  `3` auth/permission, `4` not found, `5` conflict/precondition; define once,
-  document, never renumber; distinguish not-found from network for retries.
-- JSON errors: stable stderr object with code, message, remediation (`run`/hint).
+- Errors say what to do next: what failed, why, fixing command/flag; one
+  sentence first in user terms; details/stack traces/request IDs beneath or
+  `--verbose`.
+- Exit codes are API: `0` success (including empty), `1` runtime, `2`
+  usage/flags, `3` auth/permission, `4` not found, `5` conflict/precondition;
+  define once, document, never renumber; distinguish not-found from network for
+  retries.
+- JSON errors: stable stderr object with code, message, remediation
+  (`run`/hint).
 - Crashes ask to be reported: state it is our bug, print version/platform/
   command, link issue URL; distinguish user mistake from crash.
-- Add, don't subtract (aliases/old flags work; scripts/agents are API). Deprecate
-  with date + exact replacement and stderr warning during the window. Machine
-  format: adding fields safe; removing/renaming/retyping/reordering needs
-  versioning.
+- Add, don't subtract (aliases/old flags work; scripts/agents are API).
+  Deprecate with date + exact replacement and stderr warning during the window.
+  Machine format: adding fields safe; removing/renaming/retyping/reordering
+  needs versioning.
 - Trust: secrets never in arguments (process list/history/CI/agent transcripts);
   use file path, stdin, env, or OS keychain; disclose telemetry/network with
   env+flag opt-out; write only where asked (config/cache/state or explicit
@@ -131,28 +138,28 @@ only where the repository has no convention.
 
 ## Common mistakes
 
-| Do not write | Write |
-| --- | --- |
-| `app deploy --rollback --to-version 3` | `app deploy rollback 3` |
-| Logs/progress on stdout | stdout data; logs/progress/prompts/errors on stderr |
-| `Successfully completed operation` | Print produced result or nothing |
-| Prompt only, hangs in CI | Flag equivalent; no TTY fails fast exit 2 |
-| `Error: unauthorized` | Actionable error + `run: app auth login --cluster prod-2` |
-| `--token <redacted>` | `--token-file`, `--token-stdin`, env, or keychain |
-| Auto-editing `~/.zshrc` | Print completion script/instructions |
-| Arbitrary timestamped JSON fields | Stable names/types; add fields, version breaks |
+| Do not write                           | Write                                                     |
+| -------------------------------------- | --------------------------------------------------------- |
+| `app deploy --rollback --to-version 3` | `app deploy rollback 3`                                   |
+| Logs/progress on stdout                | stdout data; logs/progress/prompts/errors on stderr       |
+| `Successfully completed operation`     | Print produced result or nothing                          |
+| Prompt only, hangs in CI               | Flag equivalent; no TTY fails fast exit 2                 |
+| `Error: unauthorized`                  | Actionable error + `run: app auth login --cluster prod-2` |
+| `--token <redacted>`                   | `--token-file`, `--token-stdin`, env, or keychain         |
+| Auto-editing `~/.zshrc`                | Print completion script/instructions                      |
+| Arbitrary timestamped JSON fields      | Stable names/types; add fields, version breaks            |
 
 ## Checklist
 
 - [ ] Subcommands/few verbs; target positional; `--` honored; help has 3
-  examples; version/capability queryable; docs/bug footer.
+      examples; version/capability queryable; docs/bug footer.
 - [ ] stdout/stderr split; `--json` incl. errors; TTY-aware color/progress;
-  empty/line-oriented/streaming output.
+      empty/line-oriented/streaming output.
 - [ ] Prompt/confirmation flags; TTY per stream; non-TTY exit 2; interrupt
-  cleanup 130; actionable errors + exit table + JSON error + crash report.
+      cleanup 130; actionable errors + exit table + JSON error + crash report.
 - [ ] Atomic writes, idempotence/preview/confirmation matching consequences,
-  dated deprecation, stable machine format, secrets outside argv/redacted,
-  telemetry opt-out, writes only requested paths.
+      dated deprecation, stable machine format, secrets outside argv/redacted,
+      telemetry opt-out, writes only requested paths.
 
 ## Related references
 

@@ -94,8 +94,8 @@ func NewServeCmd(deps Deps) (*cobra.Command, error) {
 
 ## Command tree
 
-- CLI grammar (subcommands over mode flags, positional targets, `--`, few
-  verbs) is owned by `cli-ux.md`; align Cobra command definitions with it.
+- CLI grammar (subcommands over mode flags, positional targets, `--`, few verbs)
+  is owned by `cli-ux.md`; align Cobra command definitions with it.
 - Use `AddGroup`/`GroupID` at ~8–10+ commands or natural categories for
   scannable help.
 - `Aliases []string` is for familiar shorthand or compatible renames only;
@@ -113,7 +113,8 @@ func NewServeCmd(deps Deps) (*cobra.Command, error) {
   `cobra.EnableTraverseRunHooks = true`); `PreRunE` always runs after the
   persistent hook. Required-flag/group validation runs after these hooks.
 - `--help` and flag/arg errors skip `RunE`; hooks and required-flag validation
-  are not guaranteed for `--help`. Do not rely on hooks for help-time validation.
+  are not guaranteed for `--help`. Do not rely on hooks for help-time
+  validation.
 - Propagate cancellation/deadlines/tracing: call `ExecuteContext(ctx)` with
   `signal.NotifyContext` in `run`; pass `cmd.Context()` downstream; never store
   context in a struct. Use `ExecuteContextC` for failed cmd+context tests.
@@ -140,8 +141,8 @@ func NewRootCmd() *cobra.Command {
 
 ## Errors and exit codes
 
-- `RunE` returns errors; `main` prints once. Wrap with context (`%w`) and inspect
-  with `errors.Is` or Go 1.27 `errors.AsType[T]`, never string matching.
+- `RunE` returns errors; `main` prints once. Wrap with context (`%w`) and
+  inspect with `errors.Is` or Go 1.27 `errors.AsType[T]`, never string matching.
 - Set `SilenceUsage: true` and `SilenceErrors: true` on root when `run` prints.
   Print usage for malformed commands if desired, but keep runtime errors short.
 - Follow the exit-code contract in `cli-ux.md` (`0` success, `1` runtime, `2`
@@ -153,15 +154,15 @@ func NewRootCmd() *cobra.Command {
   errors or typed error kinds so unknown flags do not fall through to exit `1`.
   Customize `SetHelpFunc`/`SetUsageFunc` only when repository style requires.
 - Cancellation exits promptly with cleanup; call `stop()` before `os.Exit` in
-  `main` and let `run` complete its own cleanup. Never rely on `defer` in
-  `main` across `os.Exit`.
+  `main` and let `run` complete its own cleanup. Never rely on `defer` in `main`
+  across `os.Exit`.
 - Machine mode (`--json`) writes a stable error envelope to stderr; stdout stays
   empty. See `cli-ux.md`.
 
 ## Deprecation lifecycle
 
-- Renaming a flag/command breaks scripts, CI, completions, and agent habits.
-  Add aliases/old flags, announce a dated migration, and keep old surface for at
+- Renaming a flag/command breaks scripts, CI, completions, and agent habits. Add
+  aliases/old flags, announce a dated migration, and keep old surface for at
   least one minor release before removal in the next major.
 - `cmd.Flags().MarkDeprecated("old", "use --new")` must name the replacement; a
   bare “deprecated” message is a bug. Same for `Command.Deprecated`. Never
@@ -170,21 +171,21 @@ func NewRootCmd() *cobra.Command {
 
 ## Common mistakes
 
-| Do not write | Write |
-| --- | --- |
-| Package-level `var rootCmd` + `init()` registration | `NewRootCmd()` constructors; explicit `AddCommand` |
-| `os.Exit(1)` inside a command or `Run` | Return error from `RunE`; `run() int`; `main` exits once |
-| `fmt.Println`/`fmt.Printf` in commands | `cmd.OutOrStdout()`/`cmd.ErrOrStderr()` or injected writers |
-| `log.Fatal` or `panic` for user errors | Return wrapped error; handle exit code in `run` |
+| Do not write                                        | Write                                                       |
+| --------------------------------------------------- | ----------------------------------------------------------- |
+| Package-level `var rootCmd` + `init()` registration | `NewRootCmd()` constructors; explicit `AddCommand`          |
+| `os.Exit(1)` inside a command or `Run`              | Return error from `RunE`; `run() int`; `main` exits once    |
+| `fmt.Println`/`fmt.Printf` in commands              | `cmd.OutOrStdout()`/`cmd.ErrOrStderr()` or injected writers |
+| `log.Fatal` or `panic` for user errors              | Return wrapped error; handle exit code in `run`             |
 
 ## Checklist
 
 - [ ] No package-level commands/flags/Viper; constructors build every command.
 - [ ] Domain packages do not import Cobra or Viper.
 - [ ] `main` runs, calls `stop()`, then `os.Exit(code)`; `run` handles signal
-  context, defers, `ExecuteContext`, error output, and exit code.
+      context, defers, `ExecuteContext`, error output, and exit code.
 - [ ] `RunE` used; `SilenceUsage`/`SilenceErrors` set deliberately; error
-  classification maps to documented exit codes.
+      classification maps to documented exit codes.
 - [ ] Context passes into work and spans; child hook replacement handled.
 - [ ] Groups/aliases/hidden/deprecated commands are deliberate and tested.
 - [ ] Version is injected at build time and queryable; no stale literal.

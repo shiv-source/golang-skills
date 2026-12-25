@@ -9,10 +9,9 @@
 
 Adopt one Markdown standard for `skills/**/*.md` and `docs/**/*.md` using a
 hybrid toolchain: Prettier formats Markdown, markdownlint validates standard
-structure, and a small Python policy checker enforces repository-specific
-rules. Normalize the scoped files in phases. Use Mermaid for conceptual
-diagrams; keep `text` fences only for directory trees, templates, and literal
-command output.
+structure, and a small Python policy checker enforces repository-specific rules.
+Normalize the scoped files in phases. Use Mermaid for conceptual diagrams; keep
+`text` fences only for directory trees, templates, and literal command output.
 
 ## Problem
 
@@ -21,9 +20,9 @@ but has no documented Markdown formatting standard or automated formatting
 check. A baseline scan of the 136 files then present found 88 raw lines over 100
 characters across 38 files, one double blank-line block, and three `text`
 fences: two directory trees and one conceptual ASCII flow diagram in
-`skills/golang-echo/references/architecture.md`. The existing Mermaid diagram
-in `skills/golang/guides/architecture/architecture.md` shows the intended
-style, but nothing prevents drift.
+`skills/golang-echo/references/architecture.md`. The existing Mermaid diagram in
+`skills/golang/guides/architecture/architecture.md` shows the intended style,
+but nothing prevents drift.
 
 ## Approaches
 
@@ -37,9 +36,9 @@ Rejected:
 - **Prettier + markdownlint only:** accurate on standard Markdown syntax, but
   cannot reliably own repository rules such as Mermaid-over-ASCII or exact
   skill-document contracts.
-- **Python-only checker:** dependency-free and customizable, but a custom
-  parser is less accurate on nested lists, tables, fences, links, and other
-  Markdown syntax than mature AST-based tools.
+- **Python-only checker:** dependency-free and customizable, but a custom parser
+  is less accurate on nested lists, tables, fences, links, and other Markdown
+  syntax than mature AST-based tools.
 - **Manual cleanup only:** improves the current files but does not prevent
   drift.
 - **Mermaid CLI validation:** useful for diagram syntax, but intentionally not
@@ -47,8 +46,8 @@ Rejected:
 
 ## Decision
 
-- This design record defines the repository Markdown standard and rollout. It
-  is the single source of truth for formatting rules.
+- This design record defines the repository Markdown standard and rollout. It is
+  the single source of truth for formatting rules.
 - **Prettier** owns formatting: whitespace, wrapping, headings, lists, tables,
   emphasis, links, and fences. Config sets `proseWrap: always`,
   `printWidth: 80`, and `embeddedLanguageFormatting: "off"` so frontmatter and
@@ -56,9 +55,9 @@ Rejected:
 - **markdownlint** owns standard lint rules: heading levels, single H1, list
   indentation, fence languages, table shape, blank lines, trailing whitespace,
   and trailing-newline mechanics. Config explicitly sets `MD003` to `atx`,
-  `MD004` to `dash`, `MD010` `code_blocks: false`, `MD029` to
-  `one_or_ordered`, and disables `MD013` because Prettier owns wrapping.
-  Existing MD038 cases are rewritten rather than globally disabled.
+  `MD004` to `dash`, `MD010` `code_blocks: false`, `MD029` to `one_or_ordered`,
+  and disables `MD013` because Prettier owns wrapping. Existing MD038 cases are
+  rewritten rather than globally disabled.
 - `scripts/markdown_policy.py` owns repository policy only: Mermaid-over-ASCII
   checks with an allowlist for directory trees/templates/literal output,
   `SKILL.md` frontmatter shape, relative link/anchor validation, and normalized
@@ -66,9 +65,9 @@ Rejected:
   unit-tested with temporary fixtures.
 - Because Prettier pads and aligns tables, character budgets are measured on
   normalized Markdown content: table cell padding and separator expansion are
-  collapsed, prose wrapping whitespace outside fences is collapsed to one
-  space, and fenced code/frontmatter retain raw content. The normalized count
-  is implemented and tested in `scripts/markdown_policy.py`; `AGENTS.md` and
+  collapsed, prose wrapping whitespace outside fences is collapsed to one space,
+  and fenced code/frontmatter retain raw content. The normalized count is
+  implemented and tested in `scripts/markdown_policy.py`; `AGENTS.md` and
   `CONTRIBUTING.md` are updated to state the definition.
 - `package.json` and `package-lock.json` pin Prettier 3.x and markdownlint-cli2
   0.x to the latest stable versions at implementation time, with a Node engine
@@ -144,8 +143,8 @@ required sections take precedence. Formatting must not change a rule's meaning.
 - Put one blank line before and after a fence.
 - Use the actual language: `go`, `bash`, `json`, `yaml`, `text`, `mermaid`,
   `dockerfile`, or the language being illustrated.
-- Use `text` only for directory trees, templates, and literal command output.
-  Do not use `text` for architecture, flow, state, or sequence diagrams.
+- Use `text` only for directory trees, templates, and literal command output. Do
+  not use `text` for architecture, flow, state, or sequence diagrams.
 
 ### Diagrams
 
@@ -154,9 +153,9 @@ required sections take precedence. Formatting must not change a rule's meaning.
   diagrams with ASCII art, box drawing, or arrows.
 - Give every diagram a short caption or a preceding sentence that explains what
   it shows. Use one diagram per flow, not decoration.
-- Keep directory trees, templates, and literal command output in `text`
-  fences. The existing layout trees in `golang-echo/references/architecture.md`
-  and `docs/skill-architecture.md` remain `text`; the request/dependency flow in
+- Keep directory trees, templates, and literal command output in `text` fences.
+  The existing layout trees in `golang-echo/references/architecture.md` and
+  `docs/skill-architecture.md` remain `text`; the request/dependency flow in
   `golang-echo` becomes Mermaid.
 - Mermaid syntax and rendering are reviewed manually; the Python policy checker
   validates fence structure and flags ASCII/box-art diagrams.
@@ -188,9 +187,9 @@ python3 -m unittest discover -s scripts -p 'test_markdown_policy.py'
   existing MD038 cases are reviewed and rewritten rather than globally disabled.
 - `scripts/markdown_policy.py` owns Mermaid-over-ASCII with explicit allowlists
   for directory trees, templates, and literal output; `SKILL.md` frontmatter
-  shape; relative link/anchor resolution; and normalized character budgets.
-  It exits non-zero with `path:line` diagnostics and is unit-tested with
-  temporary fixtures. No `fix` command is required.
+  shape; relative link/anchor resolution; and normalized character budgets. It
+  exits non-zero with `path:line` diagnostics and is unit-tested with temporary
+  fixtures. No `fix` command is required.
 - Normalized budget counting collapses table padding/separator expansion and
   prose wrapping whitespace outside fences to one space, while retaining fenced
   code and frontmatter raw content. The exact normalization is documented in
@@ -203,19 +202,18 @@ python3 -m unittest discover -s scripts -p 'test_markdown_policy.py'
 
 0. **Design record:** revise this document for the hybrid toolchain and review
    findings.
-1. **Tooling and tests:** add `package.json`/lockfile, Prettier and
-   markdownlint configs, `.gitignore` entries, `scripts/markdown_policy.py`,
-   and its unit tests. Do not run a mass format yet; verify tooling on fixtures
-   and a small slice.
+1. **Tooling and tests:** add `package.json`/lockfile, Prettier and markdownlint
+   configs, `.gitignore` entries, `scripts/markdown_policy.py`, and its unit
+   tests. Do not run a mass format yet; verify tooling on fixtures and a small
+   slice.
 2. **Docs and Cobra:** format and lint `docs/` and `skills/golang-cobra/`.
 3. **Echo:** format and lint `skills/golang-echo/`; replace the ASCII
-   request/dependency flow with Mermaid and keep the directory layout as
-   `text`.
+   request/dependency flow with Mermaid and keep the directory layout as `text`.
 4. **Core, part one:** format and lint `skills/golang/SKILL.md` and these guide
-   directories: `style-and-design`, `naming-conventions`,
-   `language-and-idioms`, `interfaces`, `design-patterns`, `architecture`,
-   `api-design`, `dependency-injection`, `errors`, `context`, `safety`,
-   `security`, `auth-and-sessions`, and `review-checklist`.
+   directories: `style-and-design`, `naming-conventions`, `language-and-idioms`,
+   `interfaces`, `design-patterns`, `architecture`, `api-design`,
+   `dependency-injection`, `errors`, `context`, `safety`, `security`,
+   `auth-and-sessions`, and `review-checklist`.
 5. **Core, part two:** format and lint the remaining 22 guide directories:
    `concurrency`, `time`, `caching`, `background-jobs`, `database`,
    `data-json-io`, `configuration`, `networking`, `http-services`,

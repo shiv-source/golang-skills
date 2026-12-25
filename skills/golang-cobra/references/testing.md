@@ -19,16 +19,16 @@ skill's `testing.md`.
   command plus context). Do not compile/spawn the binary for unit tests.
 - Commands must write only through `cmd.OutOrStdout()`/`cmd.ErrOrStderr()` so
   tests can capture output; assert behavior, not exact help formatting.
-- Use `t.Setenv` for environment variables and fresh temp dirs for files;
-  never mutate global environment/flags.
+- Use `t.Setenv` for environment variables and fresh temp dirs for files; never
+  mutate global environment/flags.
 - Test errors, cancellation, and exit-code mapping at the testable
   `run(ctx, args, stdout, stderr, deps) int` boundary; never call `os.Exit` from
   code under test.
 
 ## In-memory command tests
 
-Build a fresh tree per test (or per table case), inject args and output
-writers, then execute:
+Build a fresh tree per test (or per table case), inject args and output writers,
+then execute:
 
 ```go
 func execute(t *testing.T, args ...string) (stdout, stderr string, err error) {
@@ -58,11 +58,11 @@ func TestPushRejectsExtraArgs(t *testing.T) {
   parsing, `PersistentPreRunE`, and `Args` validation take the real path.
 - Use table tests with named cases; set up isolated temp files with
   `t.TempDir()` and env with `t.Setenv`. `t.Parallel` is safe when each case
-  builds its own tree and does not share env or files; `t.Setenv` blocks parallel
-  use, so structure env cases separately.
+  builds its own tree and does not share env or files; `t.Setenv` blocks
+  parallel use, so structure env cases separately.
 - `ExecuteC` returns the command that failed; `ExecuteContextC` adds context.
-  Use them when the test needs to know which subcommand ran or pass a cancellable
-  context. `ExecuteContext(t.Context())` is the default.
+  Use them when the test needs to know which subcommand ran or pass a
+  cancellable context. `ExecuteContext(t.Context())` is the default.
 - Use `root.SetOut`/`SetErr` buffers; also set `SetIn` for stdin prompts. Assert
   substrings/decoded JSON/structured fields, not verbatim help/usage text.
 
@@ -106,26 +106,27 @@ func TestPushRejectsExtraArgs(t *testing.T) {
 
 ## Common mistakes
 
-| Do not write | Write |
-| --- | --- |
-| `os.Args = []string{...}` in a test | `root.SetArgs([]string{...})` |
-| Execute a subcommand global directly | Fresh `NewRootCmd()` + execute through root with subcommand args |
-| `exec.Command` for every unit test | In-memory command/tests with injected fakes |
-| `gl := root.Flags().Lookup(...); ...` assumed shared across tests | Fresh tree per test; no shared flag state |
-| `time.Sleep` to wait for command goroutine | Context cancellation + channel/`testing/synctest` |
-| Assert exact full `--help` output | Assert behavior/output fields; smoke-test help contains key text |
+| Do not write                                                      | Write                                                            |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `os.Args = []string{...}` in a test                               | `root.SetArgs([]string{...})`                                    |
+| Execute a subcommand global directly                              | Fresh `NewRootCmd()` + execute through root with subcommand args |
+| `exec.Command` for every unit test                                | In-memory command/tests with injected fakes                      |
+| `gl := root.Flags().Lookup(...); ...` assumed shared across tests | Fresh tree per test; no shared flag state                        |
+| `time.Sleep` to wait for command goroutine                        | Context cancellation + channel/`testing/synctest`                |
+| Assert exact full `--help` output                                 | Assert behavior/output fields; smoke-test help contains key text |
 
 ## Checklist
 
-- [ ] Fresh factory tree per test/table case; no global command/flag/Viper state.
+- [ ] Fresh factory tree per test/table case; no global command/flag/Viper
+      state.
 - [ ] `SetArgs`, `SetOut`/`SetErr`/`SetIn`, `ExecuteContext(t.Context())` used;
-  `ExecuteC`/`ExecuteContextC` where failing command/context is needed.
+      `ExecuteC`/`ExecuteContextC` where failing command/context is needed.
 - [ ] Config/env/file cases isolated with `t.Setenv`/`t.TempDir`; no real user
-  config or network.
+      config or network.
 - [ ] Usage errors, required/conflicting flags, cancellation, exit-code mapping
-  covered.
+      covered.
 - [ ] Completion and doc generators smoke-tested with buffers; no `os.Exit` in
-  tests/code under test.
+      tests/code under test.
 
 ## Related references
 

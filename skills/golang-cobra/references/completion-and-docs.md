@@ -43,16 +43,16 @@ cmd.Example = `  # copy one file
 ```
 
 - `--help`/`-h` are generated at every level. Use `AddGroup` + `GroupID` and
-  `SetHelpCommandGroupID`/`SetCompletionCommandGroupID` for scannable categories;
-  help-topic commands (non-runnable with no runnable children;
+  `SetHelpCommandGroupID`/`SetCompletionCommandGroupID` for scannable
+  categories; help-topic commands (non-runnable with no runnable children;
   `IsAdditionalHelpTopicCommand`) carry prose reference such as auth or config.
 - Set `root.CompletionOptions.DisableDefaultCmd = true` to remove the default
   `completion` command; use `HiddenDefaultCmd = true` to keep it usable but
-  hidden. Do not create your own completion command unless you need a
-  different interface.
+  hidden. Do not create your own completion command unless you need a different
+  interface.
 - Customize `SetHelpFunc`/`SetUsageFunc` only when the repository's style
-  requires it; keep help exit status zero and route usage errors to stderr
-  with exit 2. Do not make help depend on network/config side effects.
+  requires it; keep help exit status zero and route usage errors to stderr with
+  exit 2. Do not make help depend on network/config side effects.
 - End help with next steps: docs URL and how to report a bug (a single line).
 
 ## Completion
@@ -77,14 +77,17 @@ cmd.ValidArgsFunction = func(cmd *cobra.Command, args []string, toComplete strin
 }
 ```
 
-- Flag completion: `cmd.RegisterFlagCompletionFunc("output", func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) { ... })`
-  returns values and a directive. Use `cobra.FixedCompletions([]string{"json", "yaml", "table"}, cobra.ShellCompDirectiveNoFileComp)`
+- Flag completion:
+  `cmd.RegisterFlagCompletionFunc("output", func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) { ... })`
+  returns values and a directive. Use
+  `cobra.FixedCompletions([]string{"json", "yaml", "table"}, cobra.ShellCompDirectiveNoFileComp)`
   and `cobra.CompletionWithDesc(choice, description)` helpers for simple sets.
-- File/directory completions: `MarkFlagFilename("config", "yaml", "yml", "json")`,
-  `MarkFlagDirname("out")`; `MarkPersistentFlagFilename`/
-  `MarkPersistentFlagDirname` mark persistent flags. `MarkFlagCustom` is a
-  legacy Bash-only annotation (`BashCompCustom`), ignored by other shells;
-  prefer `RegisterFlagCompletionFunc` for cross-shell completion.
+- File/directory completions:
+  `MarkFlagFilename("config", "yaml", "yml", "json")`, `MarkFlagDirname("out")`;
+  `MarkPersistentFlagFilename`/ `MarkPersistentFlagDirname` mark persistent
+  flags. `MarkFlagCustom` is a legacy Bash-only annotation (`BashCompCustom`),
+  ignored by other shells; prefer `RegisterFlagCompletionFunc` for cross-shell
+  completion.
 - Directives: `NoFileComp` stops filesystem fallback; `Error` reports a lookup
   failure; `NoSpace` suppresses the trailing space; `NoFileCompletions` stops
   files for args. Use v1.10 `CompletionOptions.SetDefaultShellCompDirective`
@@ -95,8 +98,8 @@ cmd.ValidArgsFunction = func(cmd *cobra.Command, args []string, toComplete strin
 - Keep completion fast: short bounded context, cache if possible, no
   `os.Exit`/`log.Fatal`; never block on long network work.
 - Completion only shows visible commands/flags; hidden/deprecated entries stay
-  hidden by design. Test completion functions directly with table cases and
-  call `cmd.GenBashCompletionV2`/`GenZshCompletion`/`GenFishCompletion`/
+  hidden by design. Test completion functions directly with table cases and call
+  `cmd.GenBashCompletionV2`/`GenZshCompletion`/`GenFishCompletion`/
   `GenPowerShellCompletionWithDesc` into a buffer to catch panics/regressions.
 
 ## Generated documentation
@@ -121,8 +124,9 @@ if err := doc.GenMarkdownTree(root, "docs/cli"); err != nil {
 - Make `Long` explain what/why (not just “manages X”); make `Example` concrete.
   Use `GroupID` assignments before generation so command groups appear in help
   and docs consistently. Exclude `hide`d commands/flags from generated output.
-- Do not hand-edit generated pages; regenerate from the definition. Commit generated docs only if the repository already tracks
-  generated docs; otherwise generate during docs build.
+- Do not hand-edit generated pages; regenerate from the definition. Commit
+  generated docs only if the repository already tracks generated docs; otherwise
+  generate during docs build.
 - LLM-friendly docs: one command per file, stable H2/H3 sections, concrete
   examples showing I/O, short `Short` text, and a hand-written index/`llms.txt`
   pointing to the command pages. Avoid timestamps or environment-dependent text.
@@ -137,26 +141,26 @@ machine consumer.
 
 ## Common mistakes
 
-| Do not write | Write |
-| --- | --- |
-| Hand-written help flag listing stale flags | Help generated from command tree |
-| `completion` code that writes files/prompts/network-loops | Read-only bounded completion funcs with explicit directives |
-| Timestamped generated docs committed every build | `DisableAutoGenTag = true`; regenerate deterministically |
-| Exact help-output assertions | Test generated completion/docs for non-empty stable sections |
-| Auto-appending `source <(...)` to shell rc files | Print the completion script/install instruction; user chooses |
+| Do not write                                              | Write                                                         |
+| --------------------------------------------------------- | ------------------------------------------------------------- |
+| Hand-written help flag listing stale flags                | Help generated from command tree                              |
+| `completion` code that writes files/prompts/network-loops | Read-only bounded completion funcs with explicit directives   |
+| Timestamped generated docs committed every build          | `DisableAutoGenTag = true`; regenerate deterministically      |
+| Exact help-output assertions                              | Test generated completion/docs for non-empty stable sections  |
+| Auto-appending `source <(...)` to shell rc files          | Print the completion script/install instruction; user chooses |
 
 ## Checklist
 
 - [ ] Every command has `Use`, `Short`, `Long` where needed, and real `Example`
-  invocations (common, preview/modifier, scripted).
-- [ ] Help groups/help topics configured when command count warrants them;
-  bare app/help exits 0, usage errors map to exit 2 via the `run` wrapper.
+      invocations (common, preview/modifier, scripted).
+- [ ] Help groups/help topics configured when command count warrants them; bare
+      app/help exits 0, usage errors map to exit 2 via the `run` wrapper.
 - [ ] Completion command/config options deliberate; completion funcs are fast,
-  read-only, and no-file directives set where appropriate.
+      read-only, and no-file directives set where appropriate.
 - [ ] `cobra/doc` generator uses `DisableAutoGenTag = true`, stable slugs, and
-  CI drift checking; generated output matches command definitions.
+      CI drift checking; generated output matches command definitions.
 - [ ] No hand-edited generated docs, no dotfile rewrites, no network calls in
-  completion.
+      completion.
 
 ## Related references
 
