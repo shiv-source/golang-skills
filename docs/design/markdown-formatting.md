@@ -56,7 +56,7 @@ Rejected:
   fenced code/frontmatter retain raw content. The normalized count is implemented and tested in
   `scripts/markdown_policy.py`; `AGENTS.md` and `CONTRIBUTING.md` are updated to state the definition.
 - `package.json` and `package-lock.json` pin Prettier 3.x and markdownlint-cli2 0.x to the latest stable versions at
-  implementation time. `.nvmrc` pins Node 26 for local tooling and the workflow reads it through `node-version-file`;
+  implementation time. `.nvmrc` pins Node 26.15 for local tooling and the workflow reads it through `node-version-file`;
   package.json preserves the documented Node 22.20+ minimum. `.gitignore` adds `node_modules/` and `__pycache__/`.
   `.github/workflows/markdown.yml` runs the Markdown checks on pushes and pull requests.
 - Formatting is enforced by checks and deterministic formatting, not by rewriting prose semantics. Any
