@@ -79,8 +79,8 @@ Load one primary guide; if it is a hub, add one routed sibling (modernization:
 Read named sections, not whole files; high-impact guides pair bad/good examples;
 guides link 1–2 related refs.
 
-For Echo v5 or Cobra, use `golang-echo` or `golang-cobra`; this skill covers
-ordinary Go and stdlib HTTP.
+For Echo/Cobra use `golang-echo`/`golang-cobra`; core is Go/stdlib/agnostic,
+`golang-<package>` owns package APIs.
 
 ## Hard rules
 
@@ -90,7 +90,7 @@ ordinary Go and stdlib HTTP.
   `style-and-design.md`.
 - Packages are cohesive, dependencies point inward, and placement follows
   audience: `cmd/`, `internal/`, `pkg/` only when reusable. See
-  `architecture.md` and `modules-and-tooling.md#layout`.
+  `architecture.md` and `modules-and-tooling.md`.
 - Interfaces are consumer-side, small, and based on a real seam or second
   implementation. See `interfaces.md`.
 - Names follow Go: MixedCaps, consistent initialisms (`URL`, `ID`, `HTTP`), short
@@ -124,7 +124,7 @@ ordinary Go and stdlib HTTP.
   `streaming-and-realtime.md`.
 - `go fix` is a review tool: run on a clean branch, use `-diff`/`go tool fix
   help`, keep only test-passing changes, and rerun to a fixed point. See
-  `modules-and-tooling.md#go-fix`.
+  `modules-and-tooling.md`.
 - Run `go test -race` on concurrent code. Run `gofmt`, `go vet`, `go build`, and
   `go test`; lint with pinned golangci-lint v2 (`version: "2"`, `default:
   standard`). See `testing.md` and `lint.md`.

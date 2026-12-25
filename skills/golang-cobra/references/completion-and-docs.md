@@ -85,13 +85,13 @@ cmd.ValidArgsFunction = func(cmd *cobra.Command, args []string, toComplete strin
   `MarkPersistentFlagDirname` mark persistent flags. `MarkFlagCustom` is a
   legacy Bash-only annotation (`BashCompCustom`), ignored by other shells;
   prefer `RegisterFlagCompletionFunc` for cross-shell completion.
-- Use directives deliberately: `ShellCompDirectiveNoFileComp` stops filesystem
-  fallback for enum/list values; `ShellCompDirectiveError` reports a real
-  lookup failure; `ShellCompDirectiveNoSpace` suppresses the trailing space
-  after a single completion (prefix/continuation completions); `NoFileCompletions`
-  prevents file completion for positional args. Cobra v1.10 adds
-  `cmd.CompletionOptions.SetDefaultShellCompDirective(...)` per command/subtree;
-  use it when arguments are never files.
+- Directives: `NoFileComp` stops filesystem fallback; `Error` reports a lookup
+  failure; `NoSpace` suppresses the trailing space; `NoFileCompletions` stops
+  files for args. Use v1.10 `CompletionOptions.SetDefaultShellCompDirective`
+  when arguments are never files.
+- ActiveHelp: `AppendActiveHelp`/`GetActiveHelpConfig` add hints that never
+  complete values; use `ShellCompDirectiveKeepOrder`, `FilterFileExt`, and
+  `FilterDirs` only where shell semantics require them.
 - Keep completion fast: short bounded context, cache if possible, no
   `os.Exit`/`log.Fatal`; never block on long network work.
 - Completion only shows visible commands/flags; hidden/deprecated entries stay

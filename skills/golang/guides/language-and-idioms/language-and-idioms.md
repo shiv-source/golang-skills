@@ -2,12 +2,12 @@
 
 ## Read this when
 
-Writing ordinary Go code: types, receivers, slices, maps, strings, generics,
-range loops, and core language mechanics. Interface method sets, embedding, and
+Writing ordinary Go code: values, receivers, collections, generics, iterators,
+closures, and core language mechanics. Interface method sets, embedding, and
 type assertions live in `../interfaces/interfaces.md`.
 
-**Version:** Go 1.27.x only. Generic methods, promoted fields in struct
-literals, and generalized function type inference require Go 1.27.
+**Version:** Go 1.27.x only. Generic methods, promoted-field literal keys, and
+generalized function inference require Go 1.27.
 
 ## Hard rules
 
@@ -20,182 +20,25 @@ literals, and generalized function type inference require Go 1.27.
   operations; prefer a concrete type or a small interface when it is clearer.
 - Use comma-ok assertions and type switches on input you did not construct; see
   `../interfaces/interfaces.md`.
+- Ranging over an iterator stops when `yield` returns false; honor that
+  immediately and release resources with `defer`. Never write to an iterator's
+  shared state after yielding.
 
-## Values and pointers
+## Route this topic
 
-- Use a pointer receiver when the method mutates the value, when the value is
-  large, or when consistency with the type's other methods requires it.
-- Use a value receiver for a small immutable value, such as a `time.Time`
-  wrapper or a two-field struct.
-- Do not mix pointer and value receivers for the same type without a reason.
-- A method on a value receiver gets a copy. That is fine for small values and
-  wrong for a struct with a mutex.
-- Returning a pointer to a local (`&local`) is safe in Go: escape analysis moves
-  it to the heap when it outlives the function. Do not return a pointer into a
-  reused or shared buffer.
-- A `nil` pointer is not an empty value. Return `(nil, ErrNotFound)` when
-  absence is an error, and document when `nil, nil` is valid.
+| Task or need | Read |
+| --- | --- |
+| Values/pointers, receivers, zero values, slices, maps, strings, struct-literal keys | [values-and-collections.md](values-and-collections.md) |
+| Type parameters, constraints, inference, generic methods, method expressions | [generics.md](generics.md) |
+| `iter.Seq`, range-over-func, yield/early stop, `iter.Pull`, iterator helpers | [iterators-and-range.md](iterators-and-range.md) |
+| Defer timing, closures, loop variables, range over channels/maps | [defer-and-closures.md](defer-and-closures.md) |
 
-## Zero values
-
-Make the zero value useful when the type allows it.
-
-```go
-// Good: the zero value is ready.
-var buf bytes.Buffer
-
-// Good: a nil map is safe to read and range over.
-var counts map[string]int
-_ = counts["missing"]
-```
-
-A zero value that cannot work must be documented, and the constructor must
-produce a usable value. Do not make callers remember a hidden `Init`.
-
-## Slices
-
-- Test emptiness with `len(s) == 0`, not `s == nil`. Nil and empty slices have
-  `len` 0 and behave the same for `range`/`append`; `cap` and backing storage can differ.
-- Use `nil` when the distinction matters for JSON (`null` versus `[]`) and
-  document it. Note: `encoding/json/v2` marshals nil slices as `[]`; v1 keeps
-  `null`.
-- Preallocate when the size is known: `make([]T, 0, n)`. Go 1.25/1.26 improved
-  compiler stack allocation for small slices and `append`; measure instead of
-  assuming every slice needs manual preallocation.
-- `append` may share a backing array. Clone at an API boundary when the caller
-  might mutate the result: `slices.Clone(s)`.
-- Use `slices.Contains`, `slices.Index`, `slices.Delete`, `slices.Concat`, and
-  `slices.SortFunc` instead of hand-written loops.
-- `s[:n]` keeps the whole backing array alive. Copy a small piece with
-  `bytes.Clone(b[:10])` before returning it from a long-lived function. Do not
-  compare slices with `==`; use `slices.Equal`.
-
-## Maps
-
-- A nil map is safe to read and range over; writing to it panics. Initialize
-  before writing.
-- Use the comma-ok form when absence matters:
-
-```go
-v, ok := m[key]
-if !ok {
-	// ...
-}
-```
-
-- Use `clear(m)` to remove all entries and `maps.Clone` to copy.
-- Map iteration order is unspecified. Deleting an entry not yet reached prevents
-  it from being produced; entries added during iteration may or may not be
-  produced. Do not rely on insertion/removal order for correctness.
-- A map is not safe for concurrent writes. Guard it or use a channel that owns
-  it.
-- Use `maps.Collect` and `maps.All` when working with iterators.
-
-## Strings
-
-- Strings are immutable UTF-8 byte sequences. Indexing returns bytes, not
-  characters.
-- Use `strings.Builder` for repeated concatenation.
-- Use `strings.Cut` instead of `strings.SplitN` when you need the part before
-  and after a separator. Go 1.27 provides `strings.CutLast` and `bytes.CutLast`.
-- Use `strings.EqualFold` for case-insensitive comparison.
-- Use `strings.TrimSpace`, `strings.TrimPrefix`, and `strings.TrimSuffix`
-  instead of slicing by hand.
-- Converting `[]byte` to `string` copies. Do it at the boundary, not in a hot
-  loop.
-- A substring keeps the whole string alive; `strings.Clone` a small piece of a
-  large string when retention matters.
-
-## Generics
-
-Use a type parameter when the algorithm is the same across types and the
-constraint is meaningful; prefer a concrete type or small interface when clear.
-- Constrain with the smallest interface (`cmp.Ordered`, `~int`, method set);
-  don't use generics for two short functions or reflection over a type parameter.
-- Zero value is `var zero T`; use `comparable` for `==`/`!=`, or an ordered
-  constraint (`cmp.Ordered`, `~int | ~string`) when `<` is needed.
-- Use a type set (`~int | ~string`) when the operation is valid for several
-  underlying types; do not use `any` and assert inside.
-
-Go 1.27 adds generic methods and promoted fields as struct-literal keys.
-
-```go
-type List[E any] struct {
-	items []E
-}
-
-func (l List[E]) Map[R any](f func(E) R) List[R] {
-	out := make([]R, len(l.items))
-	for i, v := range l.items {
-		out[i] = f(v)
-	}
-	return List[R]{items: out}
-}
-
-type Habitat struct{ Burrow string }
-
-type Gopher struct {
-	Name string
-	Habitat
-}
-
-func newGopher() Gopher {
-	return Gopher{Name: "Gopher", Burrow: "Burrow #42"}
-}
-```
-
-Limits: interface methods cannot declare type parameters, and a generic method
-cannot implement an interface method. A promoted literal key cannot traverse an
-embedded pointer field, and a literal cannot name both an embedded struct and a
-promoted field inside it. A method expression can turn a generic method into a
-function when a function value is needed. Go 1.27 also infers type arguments
-when a generic function is assigned, converted, or sent to a matching function
-type:
-
-```go
-func Format[T any](v T) string { return fmt.Sprint(v) }
-
-type IntFormatter func(int) string
-
-var f IntFormatter = Format
-```
-
-## Defer and closures
-
-- A deferred call's arguments are evaluated when `defer` runs, not when the
-  function returns.
-- `defer` inside a long loop accumulates until the function returns. Extract
-  the loop body into a function when each iteration must release a resource.
-- A closure captures the variable, not its value. With per-iteration loop
-  variables, capturing the loop variable is safe; a shared variable outside the
-  loop is still shared. Use `defer func() { ... }()` to read a named return or
-  a variable that changes later.
-
-## Range
-
-Go creates a new loop variable per iteration; do not copy the variable (`x :=
-x`) for a closure. Range over a nil channel blocks forever; a closed channel
-drains remaining values then exits. Do not modify a map's keys while ranging;
-use the restricted delete/add behavior deliberately. Use `slices.All`,
-`slices.Values`, `slices.Backward`, and `slices.Collect` with iterators.
-
-## Verify
-
-```bash
-gofmt -l .
-go vet ./...
-go build ./...
-go test ./...
-```
-
-Build with `go 1.27.x`. Generic methods and promoted literal keys need the
-1.27 language version.
+Load the hub plus one leaf; add a second only for a cross-layer review.
 
 ## Related references
 
-- Read `../modern-go/modern-go.md` for the modernization router, old-to-new tables, and Go
-  1.27 language changes.
-- Read `../interfaces/interfaces.md` for interface design, method sets, embedding, and assertions.
+- Read `../interfaces/interfaces.md` for interface design, method sets, and assertions.
+- Read `../modern-go/modern-go.md` for Go 1.27 language changes and migration.
 
 ## Sources
 
@@ -203,6 +46,3 @@ Build with `go 1.27.x`. Generic methods and promoted literal keys need the
 - [Effective Go](https://go.dev/doc/effective_go)
 - [Go Code Review Comments](https://go.dev/wiki/CodeReviewComments)
 - [Go 1.27 release notes](https://go.dev/doc/go1.27)
-- [Generic Methods](https://go.dev/blog/generic-methods)
-- [A new Go API for JSON](https://go.dev/blog/jsonv2)
-- [Go Memory Model](https://go.dev/ref/mem)

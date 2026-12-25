@@ -127,6 +127,19 @@ writes, and process execution are owned by `../os-and-files/os-and-files.md`. Fo
 written to disk, still bound size, close files on every path, and use `0600`
 for secret-bearing files (`../security/security.md`).
 
+## CSV, XML, and other encodings
+
+- `encoding/csv` handles quoting, not schema: set `FieldsPerRecord`, cap
+  rows/fields/record size, and reject inconsistent headers. Guard exported
+  spreadsheet cells against formula injection (`=`, `+`, `-`, `@`).
+- `encoding/xml` needs explicit structs or a streaming `Decoder`: reject
+  unexpected elements/attributes, bound input/depth, never resolve untrusted
+  entities/DTDs. Namespaces and duplicate elements need an explicit contract.
+- YAML is not stdlib; configuration and Viper live in
+  `../configuration/configuration.md`; package libraries belong in future
+  package skills. Protobuf/other schemas are package-specific; core owns bounded
+  decode, schema/version, and unknown-field policy.
+
 ## Time, money, and UUID
 
 Time, zone, and calendar rules live in `../time/time.md`. Store/transmit

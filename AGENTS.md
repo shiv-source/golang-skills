@@ -16,7 +16,7 @@ cross-cutting best practices. Third-party package guidance lives in
 
 | Skill | Owns | Shape |
 | --- | --- | --- |
-| `golang` | Ordinary Go 1.27 code, review, stdlib HTTP, configuration, packages, modernization, linting | 36 topic entries under `guides/<topic>/<topic>.md` (18 hubs, including `modern-go.md` and `popular-libraries.md`) plus 70 routed sibling guides |
+| `golang` | Ordinary Go 1.27 code, review, stdlib HTTP, configuration, packages, modernization, linting | 36 topic entries under `guides/<topic>/<topic>.md` (20 hubs, including `modern-go.md` and `popular-libraries.md`) plus 78 routed sibling guides |
 | `golang-echo` | Echo v5 services, architecture, routing, requests, response envelopes/pagination, templates, cookies, middleware, redirects/Auto TLS/Gzip, operations, tests | Thirteen flat references; requires `golang` skill |
 | `golang-cobra` | Cobra CLIs, flags/Viper, completion/docs, CLI UX, tests | Five flat references; requires `golang` skill |
 
@@ -29,13 +29,14 @@ cross-cutting best practices. Third-party package guidance lives in
 
 ```text
 skills/golang/SKILL.md                    # Go 1.27 judgment layer and router
-skills/golang/guides/<topic>/<topic>.md   # 36 topic entries; 18 hubs route 70 sibling guides
+skills/golang/guides/<topic>/<topic>.md   # 36 topic entries; 20 hubs route 78 sibling guides
 skills/golang/guides/modern-go/*.md       # modern-go.md hub + 5 modernization guides
 skills/golang/guides/popular-libraries/*.md # popular-libraries.md hub + 6 catalog guides
 # Split hubs: security (3), http-services (7), configuration (3), testing (7),
 # auth-and-sessions (4), streaming-and-realtime (4), os-and-files (3), safety (4),
 # observability (3), networking (3), troubleshooting (3), http-operations (4),
-# concurrency (3), time (3), caching (3), background-jobs (2)
+# concurrency (3), time (3), caching (3), background-jobs (2),
+# language-and-idioms (4), modules-and-tooling (4)
 skills/golang-echo/SKILL.md               # Echo v5 judgment layer and router
 skills/golang-echo/references/*.md        # 13 flat Echo v5 references
 skills/golang-cobra/SKILL.md              # Cobra judgment layer and router
@@ -156,7 +157,10 @@ supported.
   `skills/golang-<package>/`: Echo in `skills/golang-echo`, Cobra in
   `skills/golang-cobra`, and future packages by the same pattern. Core
   `golang` content stays package-agnostic; see
-  [docs/skill-architecture.md](docs/skill-architecture.md). Package skills keep
+  [docs/skill-architecture.md](docs/skill-architecture.md). Core guides must
+  not teach third-party import paths, API signatures, config fields, generator
+  flags, or package version tables; split the package-agnostic rule into core
+  and link the package skill by name. Package skills keep
   references flat directly under their `references/` directory (no nested
   directory or index) and name every reference in `SKILL.md`. They require the
   `golang` skill installed alongside and reference it by skill name (never

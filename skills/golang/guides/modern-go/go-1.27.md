@@ -67,7 +67,7 @@ func newGopher() Gopher {
 
 - **Generalized function type inference.** A generic function can be assigned,
   converted, or sent without explicit type arguments when the target type
-  determines them; see `../language-and-idioms/language-and-idioms.md#generics`.
+  determines them; see `../language-and-idioms/generics.md`.
 
 ## Go 1.27 standard library and runtime
 

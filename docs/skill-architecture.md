@@ -43,6 +43,29 @@ Core may name a package and route selection policy through
 `guides/ecosystem-packages/` and `guides/popular-libraries/`; it must not grow a
 second copy of package-specific guidance.
 
+## Boundary checks
+
+Before merging any guide or rule, apply these checks:
+
+1. **Dependency check.** If the rule names a third-party import path, API
+   signature, config field, generated type, or version-specific behavior, it
+   belongs in `skills/golang-<package>/`, not core. A core guide may point to
+   the package skill or to a catalog row for selection.
+2. **Pattern check.** If the rule is a provider-agnostic correctness, security,
+   or operational practice, core owns it. Package skills link to that rule
+   instead of copying it.
+3. **Mixed material check.** Split mixed guidance: keep the reusable pattern in
+   core and the package API in the package skill, with a one-line cross-link.
+4. **Single-owner check.** Search for an existing owner before adding a rule.
+   If a rule is already stated elsewhere, link it and remove the duplicate.
+5. **Scope check.** Generator mechanics (`go generate`, tool pinning) are core;
+   a specific generator's flags/templates/API belong in its package skill.
+   Docker/CI mechanics are core delivery practice; a package's deployment
+   recipes belong with that package.
+
+A core guide should still be useful without any package skill installed. A
+package skill should remain readable only with the `golang` companion installed.
+
 ## Layout and routing
 
 Core guides live at `guides/<topic>/<topic>.md`. A short route such as
@@ -67,6 +90,9 @@ skills do not carry a copy of the Go baseline; they require the `golang` skill
 and reference its rules by skill name, never by a sibling path.
 
 ## Adding a package skill
+
+Run the boundary checks above before creating a new skill or leaf; do not add
+package-specific guidance to `skills/golang` "temporarily".
 
 1. Create `skills/golang-<package>/SKILL.md` and flat references under
    `references/`.

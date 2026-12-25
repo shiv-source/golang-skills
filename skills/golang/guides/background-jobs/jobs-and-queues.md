@@ -42,7 +42,9 @@ for {
 		return fmt.Errorf("claim job: %w", err)
 	}
 	if err := handleJob(ctx, job); err != nil {
-		_ = queue.Retry(ctx, job, err)
+		if retryErr := queue.Retry(ctx, job, err); retryErr != nil {
+			return fmt.Errorf("retry job: %w", retryErr)
+		}
 		continue
 	}
 	if err := queue.Ack(ctx, job); err != nil {
