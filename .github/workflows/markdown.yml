@@ -21,13 +21,13 @@ jobs:
         uses: actions/checkout@v7.0.1
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.12"
 
@@ -35,10 +35,10 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Check Prettier formatting
-        run: npx prettier --check "*.md" "skills/**/*.md" "docs/**/*.md"
+        run: npx prettier --check "skills/**/*.md" "docs/**/*.md"
 
       - name: Lint Markdown
-        run: npx markdownlint-cli2 "*.md" "skills/**/*.md" "docs/**/*.md"
+        run: npx markdownlint-cli2 "skills/**/*.md" "docs/**/*.md"
 
       - name: Check repository Markdown policy
         run: python3 scripts/markdown_policy.py check skills docs

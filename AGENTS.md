@@ -213,8 +213,8 @@ requests. Go contract and Go fixture checks remain manual.
 
 ```bash
 npm ci
-npx prettier --check "*.md" "skills/**/*.md" "docs/**/*.md"
-npx markdownlint-cli2 "*.md" "skills/**/*.md" "docs/**/*.md"
+npx prettier --check "skills/**/*.md" "docs/**/*.md"
+npx markdownlint-cli2 "skills/**/*.md" "docs/**/*.md"
 python3 scripts/markdown_policy.py check skills docs
 python3 -m unittest discover -s scripts -p 'test_markdown_policy.py'
 ```

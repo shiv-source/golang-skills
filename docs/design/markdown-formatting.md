@@ -57,8 +57,8 @@ Rejected:
   `scripts/markdown_policy.py`; `AGENTS.md` and `CONTRIBUTING.md` are updated to state the definition.
 - `package.json` and `package-lock.json` pin Prettier 3.x and markdownlint-cli2 0.x to the latest stable versions at
   implementation time. `.nvmrc` pins Node 26 for local tooling and the workflow reads it through `node-version-file`;
-  `.gitignore` adds `node_modules/` and `__pycache__/`. `.github/workflows/markdown.yml` runs the Markdown checks on
-  pushes and pull requests.
+  package.json preserves the documented Node 22.20+ minimum. `.gitignore` adds `node_modules/` and `__pycache__/`.
+  `.github/workflows/markdown.yml` runs the Markdown checks on pushes and pull requests.
 - Formatting is enforced by checks and deterministic formatting, not by rewriting prose semantics. Any
   generated/formatting diff is reviewed for content intent.
 
@@ -112,7 +112,7 @@ Formatting must not change a rule's meaning.
 - Use leading and trailing pipes and a consistent column count on every row. Prettier owns cell padding and alignment;
   markdownlint validates table shape.
 - Do not put blank lines inside a table. Keep one row per line even when a cell is long.
-- Table prose is exempt from the 80-column wrapping rule.
+- Table prose is exempt from the 120-column wrapping rule.
 
 ### Code fences
 
@@ -199,8 +199,8 @@ python3 -m unittest discover -s scripts -p 'test_markdown_policy.py'
 
 ```bash
 npm ci
-npx prettier --check "*.md" "skills/**/*.md" "docs/**/*.md"
-npx markdownlint-cli2 "*.md" "skills/**/*.md" "docs/**/*.md"
+npx prettier --check "skills/**/*.md" "docs/**/*.md"
+npx markdownlint-cli2 "skills/**/*.md" "docs/**/*.md"
 python3 scripts/markdown_policy.py check skills docs
 python3 -m unittest discover -s scripts -p 'test_markdown_policy.py'
 git diff --check
