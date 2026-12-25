@@ -16,6 +16,10 @@ cgo/platform behavior on the target toolchain and OS.
   as a zero-copy boundary in a proven hot path or a syscall wrapper.
 - Isolate `unsafe` in one small package with a documented invariant and a test
   that exercises the boundary, including empty and misaligned cases.
+- Convert `unsafe.Pointer` to `uintptr` and back in one expression; never store
+  a `uintptr` in a variable, struct, map, or C memory. Keep the original Go
+  object reachable across syscalls/C calls with `runtime.KeepAlive` when the
+  compiler cannot see the use.
 - Do not add `//go:linkname`, and do not use deprecated `reflect.SliceHeader` or
   `reflect.StringHeader`.
 - `unsafe.String`/`unsafe.Slice` do not copy bytes: the backing memory must stay
@@ -57,7 +61,8 @@ cgo/platform behavior on the target toolchain and OS.
   Go pointers. C must not keep a Go pointer after the call returns.
 - `runtime.Pinner` is only for the narrow case where C must retain a Go pointer
   beyond the call under cgo rules; passing a Go pointer for the duration of a
-  call does not require pinning. `Unpin` when C no longer retains it.
+  call does not require pinning. The `Pinner` must remain reachable for as long
+  as C retains the pinned pointer; call `Unpin` when C no longer retains it.
 - Use `cgo.Handle` to give C an opaque handle to a Go value instead of a raw
   pointer; delete handles when done so they do not leak.
 - Do not store Go pointers in C global state or long-lived C structs; pass

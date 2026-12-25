@@ -124,14 +124,18 @@ func RequestID(ctx context.Context) (string, bool) {
 
 ```go
 // Partial: s.load is another method.
-// Bad: stores a context in a struct and severs request cancellation.
+// Bad: stores a context in a struct and uses it instead of the caller's chain.
 type Store struct {
 	ctx context.Context
 	db  *sql.DB
 }
 
+func NewStore(ctx context.Context, db *sql.DB) *Store {
+	return &Store{ctx: ctx, db: db}
+}
+
 func (s *Store) User(id string) (*User, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	ctx, cancel := context.WithTimeout(s.ctx, time.Second)
 	defer cancel()
 	return s.load(ctx, id)
 }

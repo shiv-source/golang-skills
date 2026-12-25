@@ -20,8 +20,10 @@ integration. For service handler contract matrices and binary smoke tests, read
   method, target, body)`; use `httptest.NewRequestWithContext` only for
   handler/recorder unit tests (`recorder.ServeHTTP(handler, req)`), since it
   creates an incoming server request. Avoid `Client.Get` in new tests.
-- Use `server.Client()` rather than `http.DefaultClient`; for HTTPS use
-  `httptest.NewTLSServer` with `server.Client()`.
+- Use `server.Client()` rather than `http.DefaultClient`; Go 1.27
+  `httptest.NewTestServer` + `server.Client()` serves both HTTP and HTTPS URLs
+  through the in-memory network. Use `httptest.NewUnstartedServer`/`StartTLS`
+  only when a real loopback TLS socket is required.
 - Close response bodies, assert status/shape, and bound reads with
   `io.LimitReader`; check close errors when they matter.
 - Do not use real network, external processes, or wall-clock sleeps inside
@@ -31,8 +33,9 @@ integration. For service handler contract matrices and binary smoke tests, read
 ## HTTP test mechanics
 
 - `httptest.NewTestServer(t, handler)` (1.27) creates a fake network for
-  in-memory tests and `synctest`; `httptest.NewServer` opens a real local
-  listener; call `srv.Close()` in cleanup.
+  in-memory tests and `synctest`, and registers cleanup automatically;
+  `httptest.NewServer`/`NewTLSServer` open real local listeners and require
+  explicit `srv.Close()` in cleanup.
 - `httptest.NewRecorder` captures a handler's response without a network.
 - `server.Client()` carries the test server's transport/TLS configuration.
 - Bound response reads and test oversized request bodies at the handler limit;

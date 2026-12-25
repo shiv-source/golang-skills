@@ -51,13 +51,20 @@ func (c *conn) writeLoop(ctx context.Context) {
 		select {
 		case <-ctx.Done():
 			return
-		case msg := <-c.send:
-			_ = c.ws.SetWriteDeadline(time.Now().Add(writeTimeout))
+		case msg, ok := <-c.send:
+			if !ok {
+				return
+			}
+			if err := c.ws.SetWriteDeadline(time.Now().Add(writeTimeout)); err != nil {
+				return
+			}
 			if err := c.ws.WriteMessage(websocket.TextMessage, msg); err != nil {
 				return
 			}
 		case <-ticker.C:
-			_ = c.ws.SetWriteDeadline(time.Now().Add(writeTimeout))
+			if err := c.ws.SetWriteDeadline(time.Now().Add(writeTimeout)); err != nil {
+				return
+			}
 			if err := c.ws.WriteMessage(websocket.PingMessage, nil); err != nil {
 				return
 			}

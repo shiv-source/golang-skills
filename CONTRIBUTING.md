@@ -45,7 +45,7 @@ There is no tracked gate script or CI workflow. Before opening a pull request:
 
 - Run `git diff --check`.
 - Manually check frontmatter, heading order, character budgets, relative links and anchors, routing coverage across all three skills (including all 15 `guides/` hubs, `modern-go.md` siblings, and `popular-libraries.md` siblings), and 1–2 related-reference limits.
-- Compile-check changed Go examples with Go 1.27.x. For fixture runs, execute `gofmt -l .`, `go vet ./...`, `go test -count=1 -race ./...`, and `golangci-lint run ./...` with the starter config in the core fixture; run `go test -mod=readonly ./...` in the Echo and Cobra fixtures.
+- Compile-check changed Go examples with Go 1.27.x. For fixture runs, execute `test -z "$(gofmt -l .)"`, `go vet ./...`, `go test -count=1 -race ./...`, `go mod tidy -diff`, and `golangci-lint run ./...` with the starter config in the core fixture; run `go test -mod=readonly ./...` in the Echo and Cobra fixtures.
 - Confirm no pre-1.27 patterns or Echo v4 APIs were introduced, keep SSE/WebSocket guidance out of `golang-echo`, and keep Cobra on `## Common mistakes` (not `## Bad to good`).
 
 Report the commands you ran and their observed results. If a check was manual, say so.

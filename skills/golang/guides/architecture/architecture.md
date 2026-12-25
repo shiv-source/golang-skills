@@ -77,8 +77,9 @@ type Service struct {
 
 The adapter maps its own row/request type to `checkout.Order`. Do not leak HTTP
 status codes, SQL errors, or JSON tags into the domain; map errors at the
-boundary (`../errors/errors.md`). If an application service needs structured logging,
-inject `*slog.Logger` at that layer, not into domain models or rules.
+boundary (`../errors/errors.md`). An application service package outside the
+domain may receive `*slog.Logger` through its constructor; keep logging out of
+domain models and domain rules.
 
 ## Package boundaries
 

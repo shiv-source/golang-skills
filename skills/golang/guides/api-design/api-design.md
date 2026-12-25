@@ -106,10 +106,12 @@ func NewClient(baseURL string, opts ...Option) (*Client, error) {
   result is returned with an error.
 - Error strings are lowercase, unpunctuated, and name the operation; do not
   include secrets, raw SQL, or full paths unless needed for the caller.
-- Additive changes are compatible: new fields with useful zero values, new
-  methods only where they do not break embedding or interfaces (adding a method
-  to a public interface breaks implementers). Avoid adding methods to exported
-  interfaces; define a new interface or helper instead.
+- New fields with useful zero values are usually compatible, but adding an
+  exported field breaks unkeyed composite literals, can change whether a struct
+  is comparable, and changes serialized output. Treat those cases as breaking
+  or expose them through constructors/options. New methods are compatible only
+  where they do not break embedding or interfaces; adding a method to a public
+  interface breaks implementers, so define a new interface or helper instead.
 - Changing an interface to require a new method, removing a field, or changing
   an enum's meaning is breaking.
 - Serialization structs are an API: JSON tags, validation, and unknown-field

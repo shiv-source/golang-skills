@@ -112,12 +112,12 @@ Use a type parameter when the algorithm is the same across types and the
 constraint is meaningful; prefer a concrete type or small interface when clear.
 - Constrain with the smallest interface (`cmp.Ordered`, `~int`, method set);
   don't use generics for two short functions or reflection over a type parameter.
-- Zero value is `var zero T`; use `comparable` or a narrower constraint when
-  `==` or `<` is needed.
+- Zero value is `var zero T`; use `comparable` for `==`/`!=`, or an ordered
+  constraint (`cmp.Ordered`, `~int | ~string`) when `<` is needed.
 - Use a type set (`~int | ~string`) when the operation is valid for several
   underlying types; do not use `any` and assert inside.
 
-Go 1.27 adds generic methods and promoted fields in struct literals:
+Go 1.27 adds generic methods and promoted fields as struct-literal keys.
 
 ```go
 type List[E any] struct {
@@ -145,10 +145,12 @@ func newGopher() Gopher {
 ```
 
 Limits: interface methods cannot declare type parameters, and a generic method
-cannot implement an interface method. A method expression can turn a generic
-method into a function when a function value is needed. Go 1.27 also infers
-type arguments when a generic function is assigned, converted, or sent to a
-matching function type:
+cannot implement an interface method. A promoted literal key cannot traverse an
+embedded pointer field, and a literal cannot name both an embedded struct and a
+promoted field inside it. A method expression can turn a generic method into a
+function when a function value is needed. Go 1.27 also infers type arguments
+when a generic function is assigned, converted, or sent to a matching function
+type:
 
 ```go
 func Format[T any](v T) string { return fmt.Sprint(v) }

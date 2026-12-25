@@ -86,35 +86,29 @@ type User struct {
 ## Bad to good
 
 ```go
-// Bad: unchecked assertion, reflection panic, unchecked cast, unbounded read.
-func decode(v any, n int64, b []byte) ([]byte, int32) {
-	_ = v.(string)
+// Bad: reflection panics on nil, wrong kind, or a missing field.
+func name(v any) (string, error) {
 	rv := reflect.ValueOf(v)
-	_ = rv.Interface().(string)
-	data, _ := io.ReadAll(bytes.NewReader(b))
-	return data, int32(n)
+	return rv.Elem().FieldByName("Name").String(), nil
 }
 ```
 
 ```go
-// Good: checked assertions, explicit bounds, and a typed result.
-func decode(v any, n int64, r io.Reader) ([]byte, int32, error) {
-	s, ok := v.(string)
-	if !ok {
-		return nil, 0, fmt.Errorf("want string, got %T", v)
+// Good: check validity, kind, nilability, and field presence before using it.
+func name(v any) (string, error) {
+	rv := reflect.ValueOf(v)
+	if !rv.IsValid() || rv.Kind() != reflect.Pointer || rv.IsNil() {
+		return "", errors.New("want a non-nil pointer")
 	}
-	if n < 0 || n > math.MaxInt32 {
-		return nil, 0, fmt.Errorf("value %d out of range", n)
+	rv = rv.Elem()
+	if rv.Kind() != reflect.Struct {
+		return "", errors.New("want a pointer to a struct")
 	}
-	const maxBytes = 1 << 20
-	data, err := io.ReadAll(io.LimitReader(r, maxBytes+1))
-	if err != nil {
-		return nil, 0, fmt.Errorf("read %s: %w", s, err)
+	field := rv.FieldByName("Name")
+	if !field.IsValid() || field.Kind() != reflect.String || !field.CanInterface() {
+		return "", errors.New("missing Name string field")
 	}
-	if len(data) > maxBytes {
-		return nil, 0, fmt.Errorf("input exceeds %d bytes", maxBytes)
-	}
-	return data, int32(n), nil
+	return field.String(), nil
 }
 ```
 

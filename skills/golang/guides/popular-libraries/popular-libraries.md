@@ -11,9 +11,9 @@ sibling catalog guides in this directory.
 
 ## Hard rules
 
-- Standard library first. Go 1.27 provides `encoding/json/v2`, `jsontext`,
-  `uuid`, `crypto/mldsa`, `os.Root`, and `errors.AsType`; do not add a package
-  for what these cover.
+- Standard library first. Go 1.27 adds `encoding/json/v2`, `jsontext`, `uuid`,
+  and `crypto/mldsa`; `os.Root` and `errors.AsType` are also available. Do not
+  add a package for what these cover.
 - IDs: `uuid` (`New`, `NewV4`, `NewV7`, `Parse`, `MustParse`).
 - JSON: `encoding/json/v2` and `jsontext` for new Go 1.27 code when stricter
   defaults fit; keep existing v1 until a tested migration (`../data-json-io/data-json-io.md`).

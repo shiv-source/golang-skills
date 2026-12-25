@@ -83,16 +83,19 @@ func TestParse(t *testing.T) {
 ## Bad to good
 
 ```go
+// Partial: cases is []struct{name, in string; wantErr error}; run returns error.
 // Bad: wall-clock sleep and t.Fatal from a goroutine.
 func TestWorker(t *testing.T) {
 	for _, tc := range cases {
-		go func() { t.Fatal(tc.err) }()
+		tc := tc
+		go func() { t.Fatal(tc.wantErr) }()
 	}
 	time.Sleep(100 * time.Millisecond)
 }
 ```
 
 ```go
+// Partial: cases is []struct{name, in string; wantErr error}; run returns error.
 // Good: named subtests, t.Context, synctest, and failures on the test goroutine.
 func TestWorker(t *testing.T) {
 	for _, tc := range cases {

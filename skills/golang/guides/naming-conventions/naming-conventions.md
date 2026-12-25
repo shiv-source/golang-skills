@@ -42,7 +42,8 @@ variables, constants, errors, tests, or reviewing names at the call site.
   `package order_test` for black-box API tests; external test packages avoid
   import cycles.
 - Rename imports only to avoid a collision; prefer renaming the most local or
-  project-specific import. Never use `import .` except legacy/cycle cases.
+  project-specific import. Never use `import .`; a dot import still creates the
+  dependency and does not resolve import cycles.
 - Avoid `init()` and package-level mutable names; name packages for what they
   provide, not for a layer or generic bucket.
 

@@ -190,16 +190,18 @@ change a module's language version.
 ## CI, supply chain, and generate
 
 ```bash
+test -z "$(gofmt -l .)"
 go mod verify
-go mod tidy
-git diff --exit-code go.mod go.sum
+go mod tidy -diff
 go vet ./...
 go build ./...
 go test -race -count=1 -shuffle=on ./...
 govulncheck ./...
 ```
 
-- Pin GitHub Actions and tool versions; do not run an unpinned `latest`.
+- `gofmt -l` exits 0 even when it prints files; wrap it in `test -z` for a
+  failing gate. Pin GitHub Actions and tool versions; do not run an unpinned
+  `latest`.
 - Run `go mod why` and `go mod graph` when a transitive dependency surprises.
 - Record why a dependency exists; check license before adopting it.
 - Keep the Go patch release current; security fixes are usually patch upgrades.
@@ -209,12 +211,11 @@ govulncheck ./...
 ## Verify
 
 ```bash
-gofmt -l .
+test -z "$(gofmt -l .)"
 go vet ./...
 go build ./...
 go test ./...
-go mod tidy
-git diff --exit-code go.mod go.sum
+go mod tidy -diff
 ```
 
 ## Related references

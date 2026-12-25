@@ -78,18 +78,19 @@ func newLogger(w io.Writer) *slog.Logger {
 ## Bad to good
 
 ```go
-// Partial: logger, requests, r, email, token, userID, err are service values.
+// Partial: logger *slog.Logger, requests *prometheus.CounterVec, r *http.Request.
 // Bad: logs PII/secrets and uses unbounded metric labels.
-func observeBad() {
+func observeBad(logger *slog.Logger, requests *prometheus.CounterVec, r *http.Request, email, token, userID string, err error) {
 	logger.Info("login", "email", email, "token", token)
 	requests.WithLabelValues(r.URL.Path, userID, err.Error()).Inc()
 }
 ```
 
 ```go
-// Partial: logger, requests, r, userRedacted, status are service values.
+// Partial: logger *slog.Logger, requests *prometheus.CounterVec, r *http.Request,
+// routePattern and statusClass are app helpers.
 // Good: redacted structured logs, bounded labels, and route template.
-func observeGood() {
+func observeGood(logger *slog.Logger, requests *prometheus.CounterVec, r *http.Request, userRedacted string, status int) {
 	logger.Info("login failed", "user_ref", userRedacted, "reason", "invalid_credentials")
 	requests.WithLabelValues(routePattern(r), r.Method, statusClass(status)).Inc()
 }

@@ -101,50 +101,47 @@ go test -fuzz=FuzzCookieParser -fuzztime=30s ./pkg
 ## Bad to good
 
 ```go
-// Bad: trusting alg/claims, session data in cookie, missing flags, no rotation.
-func login(w http.ResponseWriter, r *http.Request) {
-	claims := decodeUnverified(r.FormValue("token"))
-	if claims["exp"] != nil {
-		http.SetCookie(w, &http.Cookie{
-			Name: "session", Value: claims["sub"].(string),
-		})
+// Partial: Handler has sessions.Rotate(ctx, oldID) (newID, error) and csrf.Check(*http.Request) bool.
+// Bad: trusts the old cookie, accepts a cross-site request, and skips rotation.
+func (h Handler) promote(w http.ResponseWriter, r *http.Request) {
+	c, err := r.Cookie("__Host-session")
+	if err != nil {
+		http.Error(w, "authentication required", http.StatusUnauthorized)
+		return
 	}
+	http.SetCookie(w, &http.Cookie{Name: "session", Value: c.Value})
+	w.WriteHeader(http.StatusNoContent)
 }
 ```
 
 ```go
-// Good: verified token claims, bounded POST body, opaque session ID, server state.
-func login(w http.ResponseWriter, r *http.Request, sessions *sessions.Store) {
-	r.Body = http.MaxBytesReader(w, r.Body, 1<<14)
-	if err := r.ParseForm(); err != nil {
-		http.Error(w, "invalid credentials", http.StatusBadRequest)
+// Partial: Handler has sessions.Rotate(ctx, oldID) (newID, error) and csrf.Check(*http.Request) bool.
+// Good: CSRF-protected privilege change, atomically rotated ID, hardened cookie.
+func (h Handler) promote(w http.ResponseWriter, r *http.Request) {
+	if !h.csrf.Check(r) {
+		http.Error(w, "invalid request", http.StatusForbidden)
 		return
 	}
-	token := r.PostForm.Get("token")
-	if token == "" {
-		http.Error(w, "invalid credentials", http.StatusUnauthorized)
-		return
-	}
-	// verify token with allowlisted alg, issuer, audience, exp, and JWKS
-	claims, err := verifier.Verify(r.Context(), token)
+	old, err := r.Cookie("__Host-session")
 	if err != nil {
-		http.Error(w, "invalid credentials", http.StatusUnauthorized)
+		http.Error(w, "authentication required", http.StatusUnauthorized)
 		return
 	}
-	session, err := sessions.Create(r.Context(), claims.Subject)
+	id, err := h.sessions.Rotate(r.Context(), old.Value)
 	if err != nil {
-		http.Error(w, "internal error", http.StatusInternalServerError)
+		http.Error(w, "authentication required", http.StatusUnauthorized)
 		return
 	}
 	http.SetCookie(w, &http.Cookie{
 		Name:     "__Host-session",
-		Value:    session.ID,
+		Value:    id,
 		Path:     "/",
 		Secure:   true,
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
 		MaxAge:   int(sessionTTL.Seconds()),
 	})
+	w.WriteHeader(http.StatusNoContent)
 }
 ```
 

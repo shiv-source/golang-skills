@@ -158,11 +158,11 @@ Highest-risk rows; full tables are `modern-go.md` siblings.
 ## Verify
 
 ```bash
-gofmt -l .
+test -z "$(gofmt -l .)"
 go vet ./...
 go build ./...
 go test ./...
-go test -race ./...   # when the change touches goroutines, channels, or shared state
+go test -race ./...   # concurrent changes
 ```
 
 Run `go fix -diff ./...` on a branch when modernizing; keep only test-passing

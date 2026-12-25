@@ -93,14 +93,26 @@ go tool pprof -http=:0 sync.pprof
   seconds in memory and writes a snapshot when triggered:
 
 ```go
-fr := trace.NewFlightRecorder(trace.FlightRecorderConfig{
-	MinAge:   2 * time.Second,
-	MaxBytes: 1 << 20,
-})
-_ = fr.Start()
-defer fr.Stop()
-// When a request exceeds its threshold:
-_, _ = fr.WriteTo(file)
+func snapshot(path string) error {
+	fr := trace.NewFlightRecorder(trace.FlightRecorderConfig{
+		MinAge:   2 * time.Second,
+		MaxBytes: 1 << 20,
+	})
+	if err := fr.Start(); err != nil {
+		return err
+	}
+	defer fr.Stop()
+
+	f, err := os.Create(path)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = f.Close() }()
+	if _, err := fr.WriteTo(f); err != nil {
+		return err
+	}
+	return nil
+}
 ```
 
 - Size `MinAge` around twice the event window and cap `MaxBytes`; snapshots

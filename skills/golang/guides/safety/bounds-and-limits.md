@@ -30,7 +30,9 @@ Linux amd64/arm64 facility (Go 1.26+) enabled only with
   goroutines and queues. `sync.Mutex` has no timeout; use a context-aware
   semaphore or bounded `TryLock` backoff when acquisition must be abandoned.
 - Use `runtime.AddCleanup` instead of `runtime.SetFinalizer` for new code and
-  bound any global cache with a size limit and eviction policy.
+  bound any global cache with a size limit and eviction policy. Cleanups run
+  concurrently and are not guaranteed before exit; their cleanup/arg must not
+  retain `ptr` (`AddCleanup` panics if `arg == ptr`).
 
 ## Bounds and conversions
 
@@ -65,7 +67,10 @@ v := int32(n)
 
 ```go
 func head(b []byte) []byte {
-	return bytes.Clone(b[:10])
+	if len(b) > 10 {
+		b = b[:10]
+	}
+	return bytes.Clone(b)
 }
 ```
 
