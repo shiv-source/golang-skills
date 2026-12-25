@@ -1,0 +1,56 @@
+golang:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "skills/golang/**"
+
+golang-echo:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "skills/golang-echo/**"
+
+golang-cobra:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "skills/golang-cobra/**"
+
+docs:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "docs/**"
+          - "README.md"
+          - "CONTRIBUTING.md"
+          - "AGENTS.md"
+          - "SECURITY.md"
+
+agents:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".agents/**"
+          - ".claude/**"
+          - "docs/agent-teams.md"
+          - "skills-lock.json"
+
+ci:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/**"
+
+tooling:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "scripts/**"
+          - "package.json"
+          - "package-lock.json"
+          - ".prettierrc.json"
+          - ".prettierignore"
+          - ".markdownlint-cli2.jsonc"
+          - ".nvmrc"
+          - ".npmrc"
+          - ".gitignore"
+
+deps:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "package.json"
+          - "package-lock.json"
+          - "skills-lock.json"

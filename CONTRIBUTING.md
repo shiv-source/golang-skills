@@ -31,6 +31,12 @@ Thanks for helping improve Go Agent Skills. This repository holds version-gated 
 
 6. Open a pull request against `main`. Include what changed, why, and the verification commands with their results. Do not rewrite published history.
 
+## Pull request labels
+
+Pull requests from branches in this repository are labeled automatically from their changed paths by `.github/workflows/label-pr.yml` using the rules in `.github/labeler.yml`. The labels are `golang`, `golang-echo`, `golang-cobra`, `docs`, `agents`, `ci`, `tooling`, and `deps`; a pull request can receive more than one. Labels are resynced when the pull request changes, and configured labels that no longer match are removed.
+
+Fork and Dependabot pull requests are skipped because the `pull_request` trigger gives them a read-only token; maintainers label them manually. To change the mapping, update `.github/labeler.yml` and keep this list current.
+
 ## Skill conventions
 
 - **Go 1.27.x only.** A module below 1.27 gets an upgrade recommendation, not a compatibility layer. Do not add pre-1.27 fallbacks.
@@ -56,6 +62,7 @@ npm run check:md
 - `npm run check:md` runs Prettier, markdownlint, the Python policy checker, and
   the policy unit tests together.
 - Run `git diff --check main...HEAD` (or against your branch's base).
+- For label-rule changes, open or update a same-repository pull request and check `gh pr view --json labels`.
 - Manually check frontmatter, heading order, character budgets, relative links and anchors, routing coverage across all three skills (including all 18 `guides/` hubs, `modern-go.md` siblings, and `popular-libraries.md` siblings), and 1–2 related-reference limits.
 - Compile-check changed Go examples with Go 1.27.x. For fixture runs, execute `test -z "$(gofmt -l .)"`, `go vet ./...`, `go test -count=1 -race ./...`, `go mod tidy -diff`, and `golangci-lint run ./...` with the starter config in the core fixture; run `go test -mod=readonly ./...` in the Echo and Cobra fixtures.
 - Confirm no pre-1.27 patterns or Echo v4 APIs were introduced, keep SSE/WebSocket guidance out of `golang-echo`, and keep Cobra on `## Common mistakes` (not `## Bad to good`).
