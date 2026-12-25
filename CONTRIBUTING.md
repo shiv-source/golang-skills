@@ -39,7 +39,7 @@ Fork and Dependabot pull requests are skipped because the `pull_request` trigger
 
 ## Pull request assignment
 
-Pull requests from branches in this repository are automatically assigned to their author by `.github/workflows/assign-pr.yml` when opened or reopened. The workflow authenticates with the repository `GITHUB_TOKEN` and runs as `github-actions[bot]`; the assignee is the author. Existing assignees are preserved, and the author is not re-added later if removed. Fork and Dependabot pull requests are skipped for the same reason as labeling; maintainers assign them manually.
+Pull requests from branches in this repository are automatically assigned to their author by `.github/workflows/assign-pr.yml` when opened or reopened. Existing assignees are preserved, and the author is not re-added later if removed. Fork and Dependabot pull requests are skipped for the same reason as labeling; maintainers assign them manually.
 
 ## Skill conventions
 
