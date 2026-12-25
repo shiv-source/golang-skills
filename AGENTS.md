@@ -44,6 +44,7 @@ skills/golang-cobra/references/*.md       # 5 flat Cobra references
 README.md                                 # product overview
 CONTRIBUTING.md                           # contribution workflow and verification
 AGENTS.md                                 # agent and contributor contract
+docs/index.md                             # documentation map and entry point
 docs/skill-architecture.md                # core/package ownership and routing model
 docs/design/markdown-formatting.md        # Markdown formatting standard and rollout
 package.json, package-lock.json           # pinned Prettier and markdownlint tooling
@@ -184,11 +185,12 @@ supported.
 
 ### Docs and plans
 
-- Product overview: `README.md`. Contributor workflow: `CONTRIBUTING.md`.
-  Agent/repository contract: `AGENTS.md`. Security: `SECURITY.md`. Skill-family
-  ownership and layout: `docs/skill-architecture.md`. Markdown formatting
-  standard and rollout: `docs/design/markdown-formatting.md`. Keep these files
-  current.
+- Documentation index: `docs/index.md`. Product overview: `README.md`.
+  Contributor workflow: `CONTRIBUTING.md`. Agent/repository contract:
+  `AGENTS.md`. Security: `SECURITY.md`. Skill-family ownership and layout:
+  `docs/skill-architecture.md`. Markdown formatting standard and rollout:
+  `docs/design/markdown-formatting.md`. Keep these files current and update
+  `docs/index.md` when a document under `docs/` is added, moved, or retired.
 - Local plans: `.plans/YYYY-MM-DD-NNN-<slug>.md`, git-ignored and never linked
   from tracked docs.
 - Replace stale content in place; do not leave a superseded copy behind.
