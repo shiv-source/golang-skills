@@ -18,8 +18,7 @@ contributor contracts.
 | [AGENTS.md](../AGENTS.md)             | Agent and contributor operating contract, quality gates, repository map |
 | [CONTRIBUTING.md](../CONTRIBUTING.md) | Contribution workflow, skill conventions, and verification              |
 | [SECURITY.md](../SECURITY.md)         | Trust model and vulnerability reporting                                 |
-| [LICENSE](../LICENSE)                 | Apache License 2.0                                                      |
-| [NOTICE](../NOTICE)                   | Copyright attribution                                                   |
+| [LICENSE](../LICENSE)                 | MIT License                                                             |
 
 ## Maintaining this index
 
