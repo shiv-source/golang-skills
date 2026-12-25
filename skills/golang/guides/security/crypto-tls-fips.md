@@ -46,13 +46,14 @@ defaults, and FIPS v1.26.0 require the current 1.27 security patch.
 ## TLS configuration checklist
 
 - Prefer TLS 1.3; set `MinVersion` explicitly and let current-patch PQ defaults
-  apply. Do not copy old cipher or curve lists without measuring interoperability.
+  apply. Do not copy old cipher or curve lists without measuring
+  interoperability.
 - Keep verification and hostname checking on. Configure `GetCertificate` for
   rotation; set `NextProtos` explicitly for HTTP/2 or ACME ALPN where needed.
 - mTLS: require `ClientAuth: tls.RequireAndVerifyClientCert`, set explicit
-  `ClientCAs`, verify SAN/identity and certificate EKU/expiry, and rotate the
-  CA with overlap. Do not use the client certificate's CN as the only
-  authorization grant; test expired, revoked, wrong-EKU, and wrong-host certs.
+  `ClientCAs`, verify SAN/identity and certificate EKU/expiry, and rotate the CA
+  with overlap. Do not use the client certificate's CN as the only authorization
+  grant; test expired, revoked, wrong-EKU, and wrong-host certs.
 - Test handshakes with real client/server pairs and current-patch toolchains.
   Check certificate chains, expiry, SNI, ALPN, and failure paths.
 - Go 1.27 TLS adds `ConnectionState.LocalCertificate`,
@@ -110,7 +111,10 @@ go test -race ./...
 
 ## Sources
 
-- [`crypto/rand`](https://pkg.go.dev/crypto/rand), [`crypto/subtle`](https://pkg.go.dev/crypto/subtle), [`crypto/tls`](https://pkg.go.dev/crypto/tls), [`crypto/mldsa`](https://pkg.go.dev/crypto/mldsa)
+- [`crypto/rand`](https://pkg.go.dev/crypto/rand),
+  [`crypto/subtle`](https://pkg.go.dev/crypto/subtle),
+  [`crypto/tls`](https://pkg.go.dev/crypto/tls),
+  [`crypto/mldsa`](https://pkg.go.dev/crypto/mldsa)
 - [Go, 256-bit ECC, and Post-Quantum Cryptography](https://go.dev/blog/go-256ecc-pqc)
 - [The FIPS 140-3 Go Cryptographic Module](https://go.dev/blog/fips140)
 - [FIPS 140-3 documentation](https://go.dev/doc/security/fips140)

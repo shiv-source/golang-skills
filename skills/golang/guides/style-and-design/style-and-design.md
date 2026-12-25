@@ -13,7 +13,8 @@ rules can change a small number of files on upgrade.
   the type does not.
 - A function does one thing; split by responsibility, not by line count. Split a
   file that serves several responsibilities.
-- Names read well at the call site; full rules are in `../naming-conventions/naming-conventions.md`.
+- Names read well at the call site; full rules are in
+  `../naming-conventions/naming-conventions.md`.
 - `NewX` validates its invariants and returns a usable value or an error.
 - Dependencies point inward; no mutable package global, no service locator, no
   logic in `init`.
@@ -33,7 +34,8 @@ is repeated. `0`, `1`, and `len(x) == 0` are fine; a timeout, limit, status
 code, header name, queue name, or domain value is not. Snippets use illustrative
 literals; production code names them.
 
-Before: `if time.Since(created) > 86400*time.Second` and `if status == "active"`.
+Before: `if time.Since(created) > 86400*time.Second` and
+`if status == "active"`.
 
 After:
 
@@ -100,8 +102,8 @@ responsibility rather than growing it.
 
 ## Naming
 
-Naming rules — packages, identifiers, initialisms, receivers, getters,
-errors, booleans, constants, tests, and call-site readability — are owned by
+Naming rules — packages, identifiers, initialisms, receivers, getters, errors,
+booleans, constants, tests, and call-site readability — are owned by
 `../naming-conventions/naming-conventions.md`. At this layer:
 
 - Name packages for what they provide, with no `util`, `common`, or `models`
@@ -149,8 +151,8 @@ Rules:
 - Do not start goroutines, open network connections, or read files in a
   constructor unless that is the type's explicit job. Prefer an explicit
   `Start`/`Open` with a context.
-- Return concrete types from constructors. Let the caller decide which
-  interface it needs; interface design is in `../interfaces/interfaces.md`.
+- Return concrete types from constructors. Let the caller decide which interface
+  it needs; interface design is in `../interfaces/interfaces.md`.
 
 ## Dependencies
 
@@ -180,10 +182,11 @@ by `../architecture/architecture.md`. At this layer:
 
 ## Package boundaries
 
-Place a package by audience: `cmd/` for binaries, `internal/` for private
-code, and `pkg/` for genuinely reusable packages. One responsibility per
-package; no `pkg/util` or `internal/common`. The detailed layout, exceptions,
-and module-boundary rules live in `../modules-and-tooling/modules-and-dependencies.md#versions-and-layout`.
+Place a package by audience: `cmd/` for binaries, `internal/` for private code,
+and `pkg/` for genuinely reusable packages. One responsibility per package; no
+`pkg/util` or `internal/common`. The detailed layout, exceptions, and
+module-boundary rules live in
+`../modules-and-tooling/modules-and-dependencies.md#versions-and-layout`.
 
 ## Verify
 
@@ -196,8 +199,10 @@ go test -race ./...
 
 ## Related references
 
-- Read `../naming-conventions/naming-conventions.md` for package, identifier, and receiver naming.
-- Read `../architecture/architecture.md` for dependency direction, layers, and package boundaries.
+- Read `../naming-conventions/naming-conventions.md` for package, identifier,
+  and receiver naming.
+- Read `../architecture/architecture.md` for dependency direction, layers, and
+  package boundaries.
 
 ## Sources
 

@@ -13,8 +13,9 @@ browser cross-origin requests, headers, or request/response limits.
 
 - Name the trust boundary. Treat every header, path, query, body, filename, and
   URL crossing it as data, never as code, SQL, path, or command.
-- Validate type, length, range, and enum; bound bodies, streams, and decompressed
-  payloads. Use parameterized SQL only; allowlist identifiers and sort order.
+- Validate type, length, range, and enum; bound bodies, streams, and
+  decompressed payloads. Use parameterized SQL only; allowlist identifiers and
+  sort order.
 - Confine user paths with `os.Root`/`os.OpenInRoot`. `filepath.IsLocal`/
   `Localize` are lexical only; never use `filepath.Clean` plus a prefix.
 - Use `exec.CommandContext` with argument slices, never shell strings or `sh -c`
@@ -30,7 +31,8 @@ and failure mode. Check:
 
 - [ ] Which fields are attacker-controlled, and what are their hard bounds?
 - [ ] What parser, SQL statement, path, command, or URL consumes each field?
-- [ ] What happens on missing, duplicate, malformed, oversized, or partial input?
+- [ ] What happens on missing, duplicate, malformed, oversized, or partial
+      input?
 - [ ] Are errors, logs, and metrics free of secrets and internal detail?
 - [ ] Do tests cover rejection paths, not only the happy path?
 
@@ -78,16 +80,18 @@ target. `filepath.IsLocal`/`Localize` are lexical only.
   checks; it is not a CSRF-token replacement for non-browser clients or
   state-changing GETs.
 - SSRF address checks: `netip.Addr.IsGlobalUnicast()` alone is insufficient;
-  combine it with the explicit private/ULA/CGNAT/loopback/link-local/unspecified/
-  multicast deny list or a stricter allowlist (`../networking/networking.md`).
+  combine it with the explicit
+  private/ULA/CGNAT/loopback/link-local/unspecified/ multicast deny list or a
+  stricter allowlist (`../networking/networking.md`).
 
 ## Headers and limits
 
 Set headers centrally: HSTS only over HTTPS, CSP, `nosniff`, `Referrer-Policy`,
 `Cache-Control: no-store` for sensitive responses. CORS/CSRF/session:
 `../auth-and-sessions/auth-and-sessions.md`. Set timeouts, `MaxHeaderBytes`, and
-`MaxHeaderValueCount` (1.27, default 500) per `../http-services/http-services.md`;
-use `http.MaxBytesReader`/`io.LimitReader` and bound decompressed gzip/zip/tar.
+`MaxHeaderValueCount` (1.27, default 500) per
+`../http-services/http-services.md`; use `http.MaxBytesReader`/`io.LimitReader`
+and bound decompressed gzip/zip/tar.
 
 ## Bad to good
 
@@ -128,8 +132,10 @@ var goodTLS = &tls.Config{MinVersion: tls.VersionTLS13}
 - [ ] Threat actor, assets, and trust crossings identified.
 - [ ] Inputs validated/bounded; SQL parameterized; identifiers allowlisted.
 - [ ] Paths use `os.Root`/`OpenInRoot`; lexical checks are not symlink safety.
-- [ ] Commands use argument slices; SSRF checks run at dial time and on redirects.
-- [ ] Security headers, timeouts, header caps, and body limits are set centrally.
+- [ ] Commands use argument slices; SSRF checks run at dial time and on
+      redirects.
+- [ ] Security headers, timeouts, header caps, and body limits are set
+      centrally.
 - [ ] Tests cover malformed, oversized, traversing, and unauthorized input.
 
 ## Verify

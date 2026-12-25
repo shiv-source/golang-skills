@@ -16,8 +16,8 @@ their current release and supported Go version on pkg.go.dev.
 - Validate signature, `iss`, `aud`, `exp`, `nbf`, and allowed clock skew; reject
   missing required claims. Reject `none` and unexpected symmetric algorithms.
 - Fetch keys from the issuer's JWKS and cache them with rotation handling;
-  refresh on unknown `kid` out-of-band or rate-limited so attackers cannot
-  force mass fetches.
+  refresh on unknown `kid` out-of-band or rate-limited so attackers cannot force
+  mass fetches.
 - OIDC: validate issuer, audience, nonce, expiry, and allowed algorithms with
   the provider's verifier; use the nonce you generated for the authorization
   request.
@@ -45,8 +45,8 @@ if token.Subject == "" {
   reject everything else; do not accept `alg` negotiation from untrusted input.
 - Pin the expected issuer and audience; do not accept any issuer with a valid
   public key. For audience lists, require your client ID to be present.
-- Allow 30–60 seconds of clock skew, not minutes; reject expired or not-yet-valid
-  tokens. Do not use `exp` as the only revocation mechanism.
+- Allow 30–60 seconds of clock skew, not minutes; reject expired or
+  not-yet-valid tokens. Do not use `exp` as the only revocation mechanism.
 - JWKS cache: bounded size, refresh interval, single-flight refresh, and a
   cooldown on unknown `kid`; verify the new key before replacing the cache.
 - Keep tokens out of URLs, query strings, logs, error messages, and traces.
@@ -90,7 +90,8 @@ if token.Subject == "" {
 ## Checklist
 
 - [ ] JWT/JWS/JWE verification uses an explicit algorithm allowlist, signature,
-      `iss`, `aud`, `exp`, `nbf`, and bounded clock skew; no decode-before-verify.
+      `iss`, `aud`, `exp`, `nbf`, and bounded clock skew; no
+      decode-before-verify.
 - [ ] JWKS is cached with rotation handling and rate-limited refresh on unknown
       `kid`.
 - [ ] OIDC validates nonce, issuer, audience, expiry, and algorithm; OAuth2 uses

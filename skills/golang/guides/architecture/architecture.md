@@ -14,14 +14,14 @@ version-specific language features; see `../modern-go/go-1.27.md` via the
 - Dependencies point inward: domain and application code never import transport,
   database, UI, or framework packages. Adapters depend on the domain, not the
   reverse.
-- The domain model does not depend on `net/http`, `database/sql`, `encoding/json`,
-  logging, or configuration packages. Map at the boundary.
+- The domain model does not depend on `net/http`, `database/sql`,
+  `encoding/json`, logging, or configuration packages. Map at the boundary.
 - Define interfaces at the consumer, not in a shared "contracts" package. A
   producer-side interface for a single implementation is not a seam
   (`../interfaces/interfaces.md`).
-- No import cycles. If two packages need each other, extract the shared policy or
-  types to a package both can import, or invert the dependency with a consumer
-  interface.
+- No import cycles. If two packages need each other, extract the shared policy
+  or types to a package both can import, or invert the dependency with a
+  consumer interface.
 - One package owns each invariant. Do not duplicate validation in transport and
   domain layers; the domain owns the rule, the boundary rejects malformed input.
 - Keep package boundaries meaningful: a package is a unit of ownership and
@@ -87,7 +87,8 @@ domain models and domain rules.
   package (`order`, `billing`) is often better than a global `handlers/`,
   `services/`, and `repositories/` tree.
 - Keep `internal/` for private code. Use `pkg/` only for a package genuinely
-  reused by other modules; most applications need no `pkg/` (`../modules-and-tooling/modules-and-tooling.md`).
+  reused by other modules; most applications need no `pkg/`
+  (`../modules-and-tooling/modules-and-tooling.md`).
 - Do not create a package for one tiny helper. Put it next to its consumer or in
   the package that owns the concept.
 - Avoid name collisions with the standard library (`http`, `url`, `errors`,
@@ -148,8 +149,10 @@ type PaymentGateway interface {
 
 ## Related references
 
-- Read `../style-and-design/style-and-design.md` for package selection, functions, and scope rules.
-- Read `../dependency-injection/dependency-injection.md` for wiring and the composition root.
+- Read `../style-and-design/style-and-design.md` for package selection,
+  functions, and scope rules.
+- Read `../dependency-injection/dependency-injection.md` for wiring and the
+  composition root.
 
 ## Sources
 

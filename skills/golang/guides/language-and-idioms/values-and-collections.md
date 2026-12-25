@@ -52,8 +52,9 @@ produce a usable value. Do not make callers remember a hidden `Init`.
 - Use `slices.Contains`, `slices.Index`, `slices.Delete`, `slices.Concat`, and
   `slices.SortFunc` instead of hand-written loops. Compare with `slices.Equal`,
   never `==`.
-- Use `strings.Builder` for repeated concatenation, `strings.Cut` for split-once,
-  and `strings.CutLast`/`bytes.CutLast` (Go 1.27) for the last separator.
+- Use `strings.Builder` for repeated concatenation, `strings.Cut` for
+  split-once, and `strings.CutLast`/`bytes.CutLast` (Go 1.27) for the last
+  separator.
 - Use `strings.EqualFold` for case-insensitive comparison and
   `TrimSpace`/`TrimPrefix`/`TrimSuffix` instead of manual slicing.
 - Converting `[]byte` to `string` copies; do it at the boundary, not in a hot
@@ -106,7 +107,8 @@ both an embedded struct and a promoted field inside it.
 ## Related references
 
 - Read `../interfaces/interfaces.md` for method sets and interface satisfaction.
-- Read `../safety/bounds-and-limits.md` for aliasing, retention, and bounds checks.
+- Read `../safety/bounds-and-limits.md` for aliasing, retention, and bounds
+  checks.
 
 ## Sources
 

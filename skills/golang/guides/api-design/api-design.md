@@ -28,8 +28,8 @@ but API compatibility rules follow Go module semantic versioning.
   never silently change exported behavior in a minor or patch release.
 - Deprecate explicitly: doc comment starting with `Deprecated:`, a replacement,
   and a migration window. Do not remove an API without a major version.
-- Every exported identifier has a behavior-focused doc comment starting with
-  its name; document panics, side effects, concurrency, and error contracts.
+- Every exported identifier has a behavior-focused doc comment starting with its
+  name; document panics, side effects, concurrency, and error contracts.
 - Error contracts are part of the API: document sentinel errors and typed errors
   callers may inspect, and do not wrap `*E` when value `E` implements `error`.
 
@@ -39,7 +39,8 @@ but API compatibility rules follow Go module semantic versioning.
   compatibility debt; prefer unexported implementation details.
 - Put the package name in every call: `json.Decoder`, not `json.JSONDecoder`.
 - Use a small number of focused functions over a "god object" with many modes.
-  Boolean parameters usually mean two APIs (`../style-and-design/style-and-design.md`).
+  Boolean parameters usually mean two APIs
+  (`../style-and-design/style-and-design.md`).
 - Accept `context.Context` as the first parameter on blocking or I/O operations;
   do not store it in a struct (`../context/context.md`).
 - Take `io.Reader`/`io.Writer` when the caller does not need a concrete type.
@@ -85,13 +86,14 @@ func NewClient(baseURL string, opts ...Option) (*Client, error) {
 }
 ```
 
-- Apply and validate all options before starting goroutines, dialing, or doing I/O.
-- `Option` must not be `nil`-intolerant: skip nil or document the panic; skipping
-  is friendlier for tests and generated callers.
+- Apply and validate all options before starting goroutines, dialing, or doing
+  I/O.
+- `Option` must not be `nil`-intolerant: skip nil or document the panic;
+  skipping is friendlier for tests and generated callers.
 - Copy the final configuration; do not let callers mutate shared state after
   construction.
-- A zero-value `Client` may not be usable when it needs a URL; document that
-  and rely on `NewClient`. Make maps/slices lazy or initialize them safely.
+- A zero-value `Client` may not be usable when it needs a URL; document that and
+  rely on `NewClient`. Make maps/slices lazy or initialize them safely.
 - Do not use options to hide required fields; require them in the constructor or
   config struct.
 
@@ -108,14 +110,15 @@ func NewClient(baseURL string, opts ...Option) (*Client, error) {
   include secrets, raw SQL, or full paths unless needed for the caller.
 - New fields with useful zero values are usually compatible, but adding an
   exported field breaks unkeyed composite literals, can change whether a struct
-  is comparable, and changes serialized output. Treat those cases as breaking
-  or expose them through constructors/options. New methods are compatible only
+  is comparable, and changes serialized output. Treat those cases as breaking or
+  expose them through constructors/options. New methods are compatible only
   where they do not break embedding or interfaces; adding a method to a public
   interface breaks implementers, so define a new interface or helper instead.
 - Changing an interface to require a new method, removing a field, or changing
   an enum's meaning is breaking.
 - Serialization structs are an API: JSON tags, validation, and unknown-field
-  behavior are compatibility contracts; test them (`../data-json-io/data-json-io.md`).
+  behavior are compatibility contracts; test them
+  (`../data-json-io/data-json-io.md`).
 - Before a `v2` module path, prefer backwards-compatible additions; document
   migration and deprecations in the changelog.
 
@@ -156,8 +159,10 @@ func NewClient(baseURL string, opts ...Option) (*Client, error) {
 
 ## Related references
 
-- Read `../interfaces/interfaces.md` for consumer-owned interfaces and method-set rules.
-- Read `../design-patterns/design-patterns.md` for options, composition, and middleware patterns.
+- Read `../interfaces/interfaces.md` for consumer-owned interfaces and
+  method-set rules.
+- Read `../design-patterns/design-patterns.md` for options, composition, and
+  middleware patterns.
 
 ## Sources
 

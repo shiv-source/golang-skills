@@ -26,18 +26,19 @@ generalized function inference require Go 1.27.
 
 ## Route this topic
 
-| Task or need | Read |
-| --- | --- |
+| Task or need                                                                        | Read                                                   |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------ |
 | Values/pointers, receivers, zero values, slices, maps, strings, struct-literal keys | [values-and-collections.md](values-and-collections.md) |
-| Type parameters, constraints, inference, generic methods, method expressions | [generics.md](generics.md) |
-| `iter.Seq`, range-over-func, yield/early stop, `iter.Pull`, iterator helpers | [iterators-and-range.md](iterators-and-range.md) |
-| Defer timing, closures, loop variables, range over channels/maps | [defer-and-closures.md](defer-and-closures.md) |
+| Type parameters, constraints, inference, generic methods, method expressions        | [generics.md](generics.md)                             |
+| `iter.Seq`, range-over-func, yield/early stop, `iter.Pull`, iterator helpers        | [iterators-and-range.md](iterators-and-range.md)       |
+| Defer timing, closures, loop variables, range over channels/maps                    | [defer-and-closures.md](defer-and-closures.md)         |
 
 Load the hub plus one leaf; add a second only for a cross-layer review.
 
 ## Related references
 
-- Read `../interfaces/interfaces.md` for interface design, method sets, and assertions.
+- Read `../interfaces/interfaces.md` for interface design, method sets, and
+  assertions.
 - Read `../modern-go/modern-go.md` for Go 1.27 language changes and migration.
 
 ## Sources

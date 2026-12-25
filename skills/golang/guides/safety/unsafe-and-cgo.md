@@ -23,10 +23,9 @@ cgo/platform behavior on the target toolchain and OS.
 - Do not add `//go:linkname`, and do not use deprecated `reflect.SliceHeader` or
   `reflect.StringHeader`.
 - `unsafe.String`/`unsafe.Slice` do not copy bytes: the backing memory must stay
-  valid and unmodified while the derived value is used. A derived
-  string/slice keeps a reachable Go-heap backing object alive, but for C/mmap/raw
-  memory keep the source storage valid and unmodified for the derived value's
-  lifetime.
+  valid and unmodified while the derived value is used. A derived string/slice
+  keeps a reachable Go-heap backing object alive, but for C/mmap/raw memory keep
+  the source storage valid and unmodified for the derived value's lifetime.
 - Never use `unsafe` to bypass a bounds check on untrusted input. Prefer
   `encoding/binary`, `math/bits`, or a safe copy before pointer arithmetic.
 - Isolate cgo in one package. Follow the cgo pointer-passing rules: Go code may
@@ -50,8 +49,8 @@ cgo/platform behavior on the target toolchain and OS.
   `unsafe.Slice`/`unsafe.String` or safe copies instead.
 - Run `go test -gcflags=all=-d=checkptr=2 ./...` on the package. `checkptr`
   catches many invalid pointer conversions, but not all of them.
-- Test on race-enabled builds and with boundary sizes (zero, one, max, misaligned
-  offsets); fuzz any parser that uses unsafe manipulation.
+- Test on race-enabled builds and with boundary sizes (zero, one, max,
+  misaligned offsets); fuzz any parser that uses unsafe manipulation.
 - Measure before keeping unsafe: benchmark the safe version and the unsafe
   version; if the gain is noise, delete the unsafe code.
 
@@ -67,9 +66,9 @@ cgo/platform behavior on the target toolchain and OS.
   pointer; delete handles when done so they do not leak.
 - Do not store Go pointers in C global state or long-lived C structs; pass
   copies/handles and pin only when the documented rules require it.
-- Define ownership for every allocation crossing the boundary: `C.malloc`
-  needs a matching `C.free`; `C.CString` needs `C.free`; double free is a crash
-  and missing free is a leak. Use wrappers with `defer` cleanup.
+- Define ownership for every allocation crossing the boundary: `C.malloc` needs
+  a matching `C.free`; `C.CString` needs `C.free`; double free is a crash and
+  missing free is a leak. Use wrappers with `defer` cleanup.
 - Respect platform ABI/type widths and calling conventions; avoid assuming C
   `int` equals Go `int` or that struct layouts match. Use explicit C types and
   generated bindings where possible.
@@ -84,8 +83,8 @@ cgo/platform behavior on the target toolchain and OS.
   wrap only what is missing and document the platform support matrix.
 - Guard platform-specific files with `//go:build` constraints and test compile
   failures on unsupported targets.
-- Isolate unsafe/cgo helpers in internal packages and forbid their import outside
-  the approved boundary (lint rule or review check).
+- Isolate unsafe/cgo helpers in internal packages and forbid their import
+  outside the approved boundary (lint rule or review check).
 - Log/return errors from C failures without exposing raw pointers or secrets;
   tests cover allocation failure, invalid UTF-8/bytes, and cleanup on error.
 - Verify with `go vet ./...`, `go test -race ./...`, and
@@ -109,7 +108,8 @@ cgo/platform behavior on the target toolchain and OS.
 
 ## Related references
 
-- Read `../security/security.md` for trust boundaries, crypto, and secret handling.
+- Read `../security/security.md` for trust boundaries, crypto, and secret
+  handling.
 - Read `../performance/performance.md` for measurement, profiling, and when
   optimization is justified.
 

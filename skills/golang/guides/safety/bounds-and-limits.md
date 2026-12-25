@@ -107,16 +107,16 @@ func head(b []byte) []byte {
 
 - [ ] Narrowing conversions, bounds, header lengths, and size multiplication are
       checked before use; overflow inputs are tested.
-- [ ] Untrusted streams/JSON/binary decoding are size- and depth-bounded;
-      limits check overflow (`max+1`).
+- [ ] Untrusted streams/JSON/binary decoding are size- and depth-bounded; limits
+      check overflow (`max+1`).
 - [ ] Clone/copy rules are followed for slices, maps, substrings, and buffers;
       ownership is documented at API boundaries.
 - [ ] Global caches have size limits/eviction; cleanup uses `AddCleanup`; memory
       limits are set where the process has a budget.
 - [ ] Concurrent maps are guarded; goroutines/queues/timers and blocking
       acquisition are bounded.
-- [ ] `go vet`, `-race`, `checkptr` (for unsafe), fuzz targets, and boundary tests
-      pass.
+- [ ] `go vet`, `-race`, `checkptr` (for unsafe), fuzz targets, and boundary
+      tests pass.
 
 ## Related references
 

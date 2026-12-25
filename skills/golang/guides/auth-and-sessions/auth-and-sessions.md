@@ -7,8 +7,8 @@ validation, session cookies, CSRF/CORS behavior, authorization, or key/secret
 rotation. Crypto/TLS primitives are in `../security/crypto-tls-fips.md`.
 
 **Version:** Go 1.27.x. `http.CrossOriginProtection` is Go 1.25+; `crypto/rand`,
-`crypto/subtle`, and `crypto/hkdf` are standard-library building blocks.
-Verify versions on pkg.go.dev.
+`crypto/subtle`, and `crypto/hkdf` are standard-library building blocks. Verify
+versions on pkg.go.dev.
 
 ## Hard rules
 
@@ -32,19 +32,21 @@ Verify versions on pkg.go.dev.
 
 ## Route this topic
 
-| Task or need | Read |
-| --- | --- |
-| Login/registration, password hashing/storage, reset/verification tokens, rate limits, enumeration | [login-and-passwords.md](login-and-passwords.md) |
-| Session records/cookies, CSRF/CORS, rotation, timeouts, revocation, Bad/Good | [sessions-and-csrf.md](sessions-and-csrf.md) |
-| JWT/JWS/JWE validation, JWKS rotation, OIDC claims, OAuth2/PKCE, token storage | [tokens-oidc-oauth.md](tokens-oidc-oauth.md) |
-| Server-side authorization, tenants/policy, API keys, key rotation, auth test matrix | [authorization-and-rotation.md](authorization-and-rotation.md) |
+| Task or need                                                                                      | Read                                                           |
+| ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Login/registration, password hashing/storage, reset/verification tokens, rate limits, enumeration | [login-and-passwords.md](login-and-passwords.md)               |
+| Session records/cookies, CSRF/CORS, rotation, timeouts, revocation, Bad/Good                      | [sessions-and-csrf.md](sessions-and-csrf.md)                   |
+| JWT/JWS/JWE validation, JWKS rotation, OIDC claims, OAuth2/PKCE, token storage                    | [tokens-oidc-oauth.md](tokens-oidc-oauth.md)                   |
+| Server-side authorization, tenants/policy, API keys, key rotation, auth test matrix               | [authorization-and-rotation.md](authorization-and-rotation.md) |
 
 Load the hub plus one leaf; add a second leaf only for a cross-layer review.
 
 ## Related references
 
-- Read `../security/security.md` for trust boundaries, crypto/TLS, and supply-chain rules.
-- Read `../http-services/http-services.md` for middleware, headers, and server-side protections.
+- Read `../security/security.md` for trust boundaries, crypto/TLS, and
+  supply-chain rules.
+- Read `../http-services/http-services.md` for middleware, headers, and
+  server-side protections.
 
 ## Sources
 
@@ -54,6 +56,7 @@ Load the hub plus one leaf; add a second leaf only for a cross-layer review.
 - [RFC 7519: JSON Web Token](https://www.rfc-editor.org/rfc/rfc7519)
 - [RFC 6749: OAuth 2.0](https://www.rfc-editor.org/rfc/rfc6749)
 - [OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html)
-- [`crypto/rand`](https://pkg.go.dev/crypto/rand), [`crypto/subtle`](https://pkg.go.dev/crypto/subtle)
+- [`crypto/rand`](https://pkg.go.dev/crypto/rand),
+  [`crypto/subtle`](https://pkg.go.dev/crypto/subtle)
 - [`golang.org/x/crypto/bcrypt`](https://pkg.go.dev/golang.org/x/crypto/bcrypt)
 - [Go 1.27 release notes](https://go.dev/doc/go1.27)

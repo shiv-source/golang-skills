@@ -60,7 +60,8 @@ func (s *UserService) Name(ctx context.Context, id string) (string, error) {
 - Required dependencies are parameters. Optional behavior is an explicit option
   or a no-op implementation, not a nil field with a later setter.
 - Do not construct a dependency inside a method or a handler; pass it in.
-- Do not store a context in the struct; it is per call (`../context/context.md`).
+- Do not store a context in the struct; it is per call
+  (`../context/context.md`).
 - Take the narrow interface when the consumer needs a seam
   (`../interfaces/interfaces.md`); the adapter and the `*sql.DB` pool stay in
   their own package (`../database/database.md`).
@@ -97,9 +98,8 @@ func (a *App) Close() error { return a.db.Close() }
 - Return a struct when the root produces more than one value. Keep the root in
   `cmd/<binary>/main.go` or one small `internal/app` package; `main` calls
   `run`, logs the error once, and exits non-zero.
-- A CLI command passes a signal-aware context into its work function and
-  returns errors to `main`; Cobra command trees are owned by the
-  `golang-cobra` skill.
+- A CLI command passes a signal-aware context into its work function and returns
+  errors to `main`; Cobra command trees are owned by the `golang-cobra` skill.
 
 ## Test fakes
 
@@ -117,18 +117,19 @@ func (f fakeUserStore) User(context.Context, string) (*User, error) {
 - The fake implements only the consumer interface. Construct the service under
   test directly with the fake; no container, registry, or mocking framework.
 - Keep fakes in `_test.go`; move a shared one to a small `internal/testutil`
-  package. General test-double policy is in `../testing/golden-and-running.md#golden-files-and-test-doubles`.
+  package. General test-double policy is in
+  `../testing/golden-and-running.md#golden-files-and-test-doubles`.
 - A clock, filesystem, or random source is a dependency: accept a narrow
   interface or function so a test can control it.
-- A wiring test calls the real constructors with test doubles for the leaves
-  (no listener, no database). A missing dependency is already a compile error,
-  so booting the production graph adds little.
+- A wiring test calls the real constructors with test doubles for the leaves (no
+  listener, no database). A missing dependency is already a compile error, so
+  booting the production graph adds little.
 
 ## Fx for a large graph
 
-Fx v1.24.0 is the latest release. The repository is not archived, documents a
-v1 SemVer guarantee, and is opt-in when hand wiring becomes a maintenance
-burden: many modules, lifecycle hooks, shared singletons, and startup ordering.
+Fx v1.24.0 is the latest release. The repository is not archived, documents a v1
+SemVer guarantee, and is opt-in when hand wiring becomes a maintenance burden:
+many modules, lifecycle hooks, shared singletons, and startup ordering.
 
 ```go
 // Partial: providers come from the program.
@@ -182,8 +183,10 @@ v0.7.0 (2025-08-22).
 
 ## Related references
 
-- Read `../interfaces/interfaces.md` for interface seams, method sets, and fakes.
-- Read `../testing/golden-and-running.md` for test doubles, fakes, and test-suite organization.
+- Read `../interfaces/interfaces.md` for interface seams, method sets, and
+  fakes.
+- Read `../testing/golden-and-running.md` for test doubles, fakes, and
+  test-suite organization.
 
 ## Sources
 

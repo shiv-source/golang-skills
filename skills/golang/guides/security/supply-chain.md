@@ -55,21 +55,22 @@ dependencies, then rerun it. A transitive dependency is not a waiver.
   dependency fixes. Keep unrelated upgrades out of urgent security patches.
 - Use the vulnerability database and release notes as evidence; never rely on a
   stale local scanner alone.
-- Keep CI and local toolchains on the current Go 1.27 patch so checksum, TLS, and
-  FIPS behavior match production.
+- Keep CI and local toolchains on the current Go 1.27 patch so checksum, TLS,
+  and FIPS behavior match production.
 
 ## Dependency and release review
 
 - `go list -m -u all` shows available updates to review, not apply blindly.
   Check release notes, maintenance, license, major-version/import compatibility,
-  and advisories before upgrading (`../ecosystem-packages/ecosystem-packages.md`).
+  and advisories before upgrading
+  (`../ecosystem-packages/ecosystem-packages.md`).
 - Prefer the standard library; adding a dependency for a trivial helper expands
   the trust and patch surface.
 - Pin tool and CI versions; do not run `@latest` in CI. Keep generated files
   reproducible and review diffs before release.
 - Generate an SBOM (CycloneDX or SPDX) and build provenance for each release;
-  include the Go toolchain, module graph, and binary hash. Verify artifacts
-  with `go version -m`, then sign/attest and check before deployment.
+  include the Go toolchain, module graph, and binary hash. Verify artifacts with
+  `go version -m`, then sign/attest and check before deployment.
 - For parsers and protocol decoders, fuzz the documented invariant and commit
   minimal reproducers from `testdata/fuzz/`.
 
@@ -92,7 +93,8 @@ finding as a review item, not noise.
 ## Checklist
 
 - [ ] Current 1.27 security patch is used and recorded.
-- [ ] Checksum verification is on; `GOSUMDB`/`GOPRIVATE` settings are deliberate.
+- [ ] Checksum verification is on; `GOSUMDB`/`GOPRIVATE` settings are
+      deliberate.
 - [ ] `govulncheck` is clean or risks have an owner and expiry.
 - [ ] `go.mod`/`go.sum` diff, licenses, and release notes were reviewed.
 - [ ] `go vet`, race tests, fuzzing, and `govulncheck` output recorded.

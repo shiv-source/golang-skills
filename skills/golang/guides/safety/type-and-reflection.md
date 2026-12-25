@@ -57,9 +57,9 @@ type User struct {
 - Prefer generics and constraints over reflection for routine code. Generic
   containers should still expose concrete methods and validate invariants at
   construction.
-- Validate at the boundary: length, range, enum membership, and required
-  fields. Do not let a zero value silently mean "unset" if the domain requires
-  an explicit choice; validate enumerations against the allowed set.
+- Validate at the boundary: length, range, enum membership, and required fields.
+  Do not let a zero value silently mean "unset" if the domain requires an
+  explicit choice; validate enumerations against the allowed set.
 - Keep constructors validating and zero values useful where possible; see
   `../style-and-design/style-and-design.md`.
 
@@ -78,8 +78,8 @@ type User struct {
 - Handle pointers/interfaces carefully: dereference only when the kind supports
   it and nil-check before `Elem` when nil is possible. Guard against cyclic
   structures in recursive walkers.
-- Do not use reflection in a hot loop; cache `reflect.Type` metadata or
-  generate code. Cache keys must be safe for concurrent use and bounded.
+- Do not use reflection in a hot loop; cache `reflect.Type` metadata or generate
+  code. Cache keys must be safe for concurrent use and bounded.
 - Do not use reflection to bypass unexported/private invariants or to fabricate
   values that constructors would reject.
 
@@ -130,8 +130,8 @@ func name(v any) (string, error) {
 
 - Read `../security/trust-boundaries.md` for untrusted input and boundary
   validation rules.
-- Read `../interfaces/interfaces.md` for interface/type seams and
-  consumer-side contracts.
+- Read `../interfaces/interfaces.md` for interface/type seams and consumer-side
+  contracts.
 
 ## Sources
 

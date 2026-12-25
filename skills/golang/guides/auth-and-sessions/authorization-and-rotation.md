@@ -24,8 +24,8 @@ blocks. Verify dependency versions on pkg.go.dev.
   not plaintext, and support revocation.
 - Include tenant ID in every query key for multi-tenant systems and test
   cross-tenant access.
-- Rotate signing keys with overlapping JWKS validity; retire old keys after token
-  lifetime. Rotate session/encryption keys with a key ID in the blob and a
+- Rotate signing keys with overlapping JWKS validity; retire old keys after
+  token lifetime. Rotate session/encryption keys with a key ID in the blob and a
   session migration plan.
 - Never authorize from client-supplied roles, user IDs, tenant IDs, or unsigned
   tokens; derive the principal server-side from a verified credential.
@@ -37,8 +37,8 @@ blocks. Verify dependency versions on pkg.go.dev.
 - Keep policy checks close to the domain action so every caller (HTTP, CLI,
   worker, admin) gets the same decision. Middleware may reject unauthenticated
   traffic, but object-level checks belong with the operation.
-- Model roles, permissions, and resource scopes explicitly; avoid stringly
-  typed checks scattered across files. Treat missing policy, missing tenant, or
+- Model roles, permissions, and resource scopes explicitly; avoid stringly typed
+  checks scattered across files. Treat missing policy, missing tenant, or
   ambiguous ownership as deny.
 - For list endpoints, filter by tenant/ownership in the query, not after
   fetching. For mutations, include the tenant/owner predicate in the write and
@@ -129,5 +129,6 @@ govulncheck ./...
 - [OWASP Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
 - [RFC 7519: JSON Web Token](https://www.rfc-editor.org/rfc/rfc7519)
 - [OWASP JSON Web Token Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_Cheat_Sheet.html)
-- [`crypto/rand`](https://pkg.go.dev/crypto/rand), [`crypto/subtle`](https://pkg.go.dev/crypto/subtle)
+- [`crypto/rand`](https://pkg.go.dev/crypto/rand),
+  [`crypto/subtle`](https://pkg.go.dev/crypto/subtle)
 - [Go 1.27 release notes](https://go.dev/doc/go1.27)

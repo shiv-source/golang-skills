@@ -18,8 +18,8 @@ is Go 1.27.
 - Do not double-wrap the same error; use `errors.Join` for independent errors.
 - Error strings are lowercase, have no trailing punctuation, and name the
   operation.
-- Never put a stack trace, request body, password, token, or connection string in
-  an error.
+- Never put a stack trace, request body, password, token, or connection string
+  in an error.
 - Return the zero value with the error, never a half-built value.
 - Define a sentinel with `errors.New` for one condition and export it only when
   callers must branch on it.
@@ -32,11 +32,11 @@ The Go 1.27 release notes state:
 
 > The `printf` analyzer now reports calls such as `fmt.Errorf("...: %w", p)` in
 > which the `%w` operand `p` has type `*E`, where the type `E` itself implements
-> `error`. Wrapping a pointer in this way is usually a latent bug since it causes
-> spurious failures of operations that test for a particular error type, such as
-> a type assertion or call to `errors.Is`.
+> `error`. Wrapping a pointer in this way is usually a latent bug since it
+> causes spurious failures of operations that test for a particular error type,
+> such as a type assertion or call to `errors.Is`.
 
-Do not *merely* delete the `&`. If `E` holds a map, slice, or function, `E` is
+Do not _merely_ delete the `&`. If `E` holds a map, slice, or function, `E` is
 not comparable; `errors.Is` checks comparability on the target, so it skips `==`
 and silently returns false. Pick one canonical form.
 
@@ -52,8 +52,8 @@ var _ error = (*NotFoundError)(nil)
 ```
 
 **Fix 2: make `E` the error.** Keep `Error` on the value and wrap the value. If
-`E` is not comparable, add `Is(error) bool`; without it, `errors.Is` cannot match
-a sentinel.
+`E` is not comparable, add `Is(error) bool`; without it, `errors.Is` cannot
+match a sentinel.
 
 ```go
 type MissingError struct {
@@ -90,8 +90,8 @@ if errors.As(err, &c) && c.Timeout() { ... }
 - `errors.AsType[E]` returns the first error in the tree assignable to `E`; `E`
   must satisfy `error`. This is the default typed extraction.
 - Use `errors.As` when the target must be an interface that does not implement
-  `error`, as above. It panics unless the target is a non-nil pointer to an error
-  type or to an interface.
+  `error`, as above. It panics unless the target is a non-nil pointer to an
+  error type or to an interface.
 - `errors.Join` combines independent errors, discards nil, and returns an error
   with `Unwrap() []error`. `Is` and `AsType` traverse it.
 - `Unwrap(err)` only calls `Unwrap() error`; it does not unwrap a `Join`, which
@@ -101,7 +101,8 @@ if errors.As(err, &c) && c.Timeout() { ... }
 
 - Use a sentinel for one condition and a struct for structured details.
 - Put `Error()` on the pointer receiver and use `*E` everywhere, or keep
-  `Error()` on the value and use `E` everywhere. Never mix `E` and `*E` in one API.
+  `Error()` on the value and use `E` everywhere. Never mix `E` and `*E` in one
+  API.
 - Implement `Unwrap() error` only when the error wraps one error, and
   `Unwrap() []error` when it wraps several. Add `Is` or `As` only for a
   documented equivalence, and keep it shallow.
@@ -110,8 +111,8 @@ if errors.As(err, &c) && c.Timeout() { ... }
 
 ### Panic and recover
 
-- Panic only for a programmer error or broken invariant: a nil receiver where nil
-  is invalid, an impossible state, a failed `Must` in initialization.
+- Panic only for a programmer error or broken invariant: a nil receiver where
+  nil is invalid, an impossible state, a failed `Must` in initialization.
 - Never panic for a missing record, invalid input, a network failure, or a
   timeout.
 - Recover at a goroutine boundary. Log the value with `debug.Stack()`, then
@@ -121,11 +122,11 @@ if errors.As(err, &c) && c.Timeout() { ... }
 
 ### Boundary mapping
 
-- Map a sentinel or typed error to an HTTP or gRPC status at the boundary; do not
-  let a database or vendor error choose the status.
+- Map a sentinel or typed error to an HTTP or gRPC status at the boundary; do
+  not let a database or vendor error choose the status.
 - A canceled request is not a `500`. `context.Canceled` usually means the client
-  went away (499 HTTP convention); a deadline is usually `504`. See `../context/context.md`
-  for the cancellation chain.
+  went away (499 HTTP convention); a deadline is usually `504`. See
+  `../context/context.md` for the cancellation chain.
 - Log once at the boundary with structured fields; do not log secrets.
 
 ## Bad to good
@@ -176,9 +177,10 @@ func handle(err error) {
 
 ## Related references
 
-- Read `../modern-go/modern-go.md` for the modernization router, version gates, and Go 1.27
-  error changes.
-- Read `../context/context.md` for cancellation, deadlines, and cause propagation.
+- Read `../modern-go/modern-go.md` for the modernization router, version gates,
+  and Go 1.27 error changes.
+- Read `../context/context.md` for cancellation, deadlines, and cause
+  propagation.
 
 ## Sources
 

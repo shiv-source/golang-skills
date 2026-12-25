@@ -11,9 +11,9 @@ Any function that accepts, passes, cancels, or times out a context.
 
 - `context.Context` is the first parameter, named `ctx`:
   `func (s *Service) User(ctx context.Context, id string) (*User, error)`.
-- Do not store a context in a struct or a global. Pass it through the call chain;
-  store the request's data, not the context. The only struct exception is a type
-  whose method signature must match an existing interface.
+- Do not store a context in a struct or a global. Pass it through the call
+  chain; store the request's data, not the context. The only struct exception is
+  a type whose method signature must match an existing interface.
 - Never pass `nil`. Use `context.Background()` at the top of a call chain.
   `context.TODO()` is a temporary marker while you thread a context through code
   you have not fixed yet, not production code.
@@ -56,10 +56,10 @@ ctx.Err()          // context.Canceled
 context.Cause(ctx) // ErrShutdown
 ```
 
-- `WithCancelCause` returns a `CancelCauseFunc`: a non-nil cause is recorded, and
-  `nil` records `context.Canceled`. The first cancellation wins.
-- `WithTimeoutCause` and `WithDeadlineCause` record their cause when the deadline
-  expires; their returned `CancelFunc` does not set the cause.
+- `WithCancelCause` returns a `CancelCauseFunc`: a non-nil cause is recorded,
+  and `nil` records `context.Canceled`. The first cancellation wins.
+- `WithTimeoutCause` and `WithDeadlineCause` record their cause when the
+  deadline expires; their returned `CancelFunc` does not set the cause.
 - `Cause` returns nil while the context is live, otherwise the recorded cause or
   the same value as `ctx.Err()`.
 - Use a cause only to distinguish shutdown, supersession, or a domain reason;
@@ -71,9 +71,10 @@ context.Cause(ctx) // ErrShutdown
   nil `Done`, and a nil `Cause`. Use it only for work that must finish after the
   caller returns, such as an audit write or flush, and give that work its own
   timeout.
-- `AfterFunc` runs `f` in its own goroutine after cancellation, or immediately if
-  already canceled. The returned `stop` reports whether it prevented `f` and does
-  not wait for `f`; use it for cleanup instead of a goroutine blocking on `Done`.
+- `AfterFunc` runs `f` in its own goroutine after cancellation, or immediately
+  if already canceled. The returned `stop` reports whether it prevented `f` and
+  does not wait for `f`; use it for cleanup instead of a goroutine blocking on
+  `Done`.
 
 ```go
 stop := context.AfterFunc(ctx, func() { conn.Close() })
@@ -179,8 +180,10 @@ go test -race ./...
 
 ## Related references
 
-- Read `../errors/errors.md` for wrapping cancellation and mapping errors at boundaries.
-- Read `../concurrency/goroutines-and-channels.md` for goroutine lifetimes, cancellation, and waits.
+- Read `../errors/errors.md` for wrapping cancellation and mapping errors at
+  boundaries.
+- Read `../concurrency/goroutines-and-channels.md` for goroutine lifetimes,
+  cancellation, and waits.
 
 ## Sources
 

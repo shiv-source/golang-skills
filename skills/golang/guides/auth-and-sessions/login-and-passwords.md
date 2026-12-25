@@ -5,8 +5,8 @@
 Adding or reviewing registration, login, password hashing/storage, password
 reset or email verification, account enumeration, or login rate limits.
 
-**Version:** Go 1.27.x. Use a maintained password-hashing library (`argon2id`
-or `bcrypt`) with the standard library's `crypto/rand` and `crypto/subtle` as
+**Version:** Go 1.27.x. Use a maintained password-hashing library (`argon2id` or
+`bcrypt`) with the standard library's `crypto/rand` and `crypto/subtle` as
 building blocks. Verify the library's current release on pkg.go.dev.
 
 ## Hard rules
@@ -20,8 +20,8 @@ building blocks. Verify the library's current release on pkg.go.dev.
   raw `argon2.IDKey`, derive using the stored salt/parameters and compare with
   `crypto/subtle.ConstantTimeCompare`.
 - Normalize identifiers deliberately (email case/whitespace, Unicode) and
-  document the rule. Never let normalization differ between registration,
-  login, and password reset.
+  document the rule. Never let normalization differ between registration, login,
+  and password reset.
 - Return the same response and comparable timing for unknown user and wrong
   password. Use generic errors such as "invalid credentials" and log the
   internal reason without secrets.
@@ -29,11 +29,11 @@ building blocks. Verify the library's current release on pkg.go.dev.
   verification/reset tokens single-use, short-lived, random, and stored hashed.
 - Reject or pre-hash bcrypt passwords longer than 72 bytes deliberately;
   `bcrypt.ErrPasswordTooLong` is not a generic server error.
-- Require a second factor or step-up proof for privileged actions. Passkeys
-  must validate RP ID/origin, a single-use challenge, and user verification;
-  TOTP is symmetric shared-secret auth with clock-skew/replay rules. Store
-  recovery codes hashed and single-use, rate-limit attempts, and do not treat
-  SMS as the only second factor. Package APIs belong in future package skills.
+- Require a second factor or step-up proof for privileged actions. Passkeys must
+  validate RP ID/origin, a single-use challenge, and user verification; TOTP is
+  symmetric shared-secret auth with clock-skew/replay rules. Store recovery
+  codes hashed and single-use, rate-limit attempts, and do not treat SMS as the
+  only second factor. Package APIs belong in future package skills.
 
 ## Registration and login contract
 
@@ -42,7 +42,8 @@ building blocks. Verify the library's current release on pkg.go.dev.
 - Reject duplicate identifiers with a generic response if revealing membership
   would enable enumeration; send notification mail out of band.
 - Parse credentials from a bounded body with a timeout and size limit
-  (`http.MaxBytesReader` at the handler, `../http-services/requests-and-responses.md`).
+  (`http.MaxBytesReader` at the handler,
+  `../http-services/requests-and-responses.md`).
 - Rehash on successful login when stored parameters are below the current cost
   target; write the new hash atomically and keep the old session valid only as
   the rotation policy allows.
@@ -91,8 +92,8 @@ err = bcrypt.CompareHashAndPassword(storedHash, []byte(password))
 ## Checklist
 
 - [ ] Passwords use `argon2id`/`bcrypt` with tuned parameters and a unique
-      per-password salt stored with the hash; no plaintext reaches storage, logs,
-      or errors.
+      per-password salt stored with the hash; no plaintext reaches storage,
+      logs, or errors.
 - [ ] Identifier normalization is identical across registration, login, and
       reset and is documented.
 - [ ] Unknown-user and wrong-password responses are generic and comparable in
@@ -114,6 +115,7 @@ err = bcrypt.CompareHashAndPassword(storedHash, []byte(password))
 
 - [OWASP Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)
 - [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
-- [`crypto/rand`](https://pkg.go.dev/crypto/rand), [`crypto/subtle`](https://pkg.go.dev/crypto/subtle)
+- [`crypto/rand`](https://pkg.go.dev/crypto/rand),
+  [`crypto/subtle`](https://pkg.go.dev/crypto/subtle)
 - [`golang.org/x/crypto/bcrypt`](https://pkg.go.dev/golang.org/x/crypto/bcrypt)
 - [Go 1.27 release notes](https://go.dev/doc/go1.27)

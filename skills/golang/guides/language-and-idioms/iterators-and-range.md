@@ -2,8 +2,8 @@
 
 ## Read this when
 
-Writing or consuming `iter.Seq` iterators, using range-over-func, composing
-lazy pipelines, or choosing between an iterator and a slice.
+Writing or consuming `iter.Seq` iterators, using range-over-func, composing lazy
+pipelines, or choosing between an iterator and a slice.
 
 **Version:** Go 1.27.x. Range over functions and `iter.Seq`/`Seq2` are
 available; `strings.Lines` and `strings.SplitSeq` are standard helpers.

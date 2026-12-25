@@ -2,12 +2,13 @@
 
 ## Read this when
 
-Adding or reviewing session storage, opaque session IDs, session cookies,
-cookie flags/prefixes, rotation, timeouts, revocation, CSRF protection, CORS
-with credentials, or cookie-auth mutation safety.
+Adding or reviewing session storage, opaque session IDs, session cookies, cookie
+flags/prefixes, rotation, timeouts, revocation, CSRF protection, CORS with
+credentials, or cookie-auth mutation safety.
 
-**Version:** Go 1.27.x. `http.CrossOriginProtection` is Go 1.25+; `crypto/rand.Text`
-is Go 1.24+. Verify third-party session-store versions on pkg.go.dev.
+**Version:** Go 1.27.x. `http.CrossOriginProtection` is Go 1.25+;
+`crypto/rand.Text` is Go 1.24+. Verify third-party session-store versions on
+pkg.go.dev.
 
 ## Hard rules
 
@@ -74,9 +75,9 @@ func newSession(userID string, now time.Time) Session {
   tokens or an equivalent strategy for cookie-auth mutations. It always allows
   safe methods (`GET`, `HEAD`, `OPTIONS`) and allows requests lacking
   `Sec-Fetch-Site`/`Origin`, so never put a state change in a safe method.
-- CORS with credentials: exact allowlisted origin, `Access-Control-Allow-Credentials:
-  true`, and only required methods/headers. A wildcard origin or wildcard
-  request headers with credentials is invalid.
+- CORS with credentials: exact allowlisted origin,
+  `Access-Control-Allow-Credentials: true`, and only required methods/headers. A
+  wildcard origin or wildcard request headers with credentials is invalid.
 - `SameSite` reduces but does not eliminate CSRF risk (older clients, subdomain
   attacks); do not rely on it alone.
 - Treat origin/host headers from untrusted proxies as untrusted unless the proxy
@@ -160,14 +161,16 @@ func (h Handler) promote(w http.ResponseWriter, r *http.Request) {
 
 ## Related references
 
-- Read `../security/security.md` for trust boundaries, crypto, and secret handling.
-- Read `../http-services/middleware.md` for cross-origin protection, headers, and
-  request-ID/logging middleware.
+- Read `../security/security.md` for trust boundaries, crypto, and secret
+  handling.
+- Read `../http-services/middleware.md` for cross-origin protection, headers,
+  and request-ID/logging middleware.
 
 ## Sources
 
 - [OWASP Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
 - [OWASP CSRF Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)
-- [`net/http.Cookie`](https://pkg.go.dev/net/http#Cookie), [`http.CrossOriginProtection`](https://pkg.go.dev/net/http#CrossOriginProtection)
+- [`net/http.Cookie`](https://pkg.go.dev/net/http#Cookie),
+  [`http.CrossOriginProtection`](https://pkg.go.dev/net/http#CrossOriginProtection)
 - [Go 1.25 release notes: `CrossOriginProtection`](https://go.dev/doc/go1.25)
 - [Go 1.27 release notes](https://go.dev/doc/go1.27)

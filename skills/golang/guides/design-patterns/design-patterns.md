@@ -11,7 +11,8 @@ be speculative.
 ## Hard rules
 
 - Prefer composition with named fields and small interfaces over inheritance or
-  broad embedding. Interface design and method sets live in `../interfaces/interfaces.md`.
+  broad embedding. Interface design and method sets live in
+  `../interfaces/interfaces.md`.
 - Functional options are for genuinely optional, cross-cutting settings;
   required settings belong in a configuration struct.
 - Middleware and decorators call the next layer once, preserve the context, and
@@ -19,8 +20,9 @@ be speculative.
 - A strategy is a function value, or a one-method interface when it needs an
   exported name. A worker pool is bounded, cancels, and waits.
 - Constructor validation, naming, and dependency direction are in
-  `../style-and-design/style-and-design.md`; wiring is in `../dependency-injection/dependency-injection.md`; concurrency
-  mechanics are in `../concurrency/concurrency.md`.
+  `../style-and-design/style-and-design.md`; wiring is in
+  `../dependency-injection/dependency-injection.md`; concurrency mechanics are
+  in `../concurrency/concurrency.md`.
 
 ## Composition
 
@@ -109,8 +111,9 @@ func withLogging(log *slog.Logger, next Handler) Handler {
   response body.
 - Derive the context and pass it down; never use `context.Background()` in the
   middle of a request.
-- HTTP registration, order, and request IDs are in `../http-services/middleware.md`.
-  A non-HTTP decorator keeps the wrapped signature.
+- HTTP registration, order, and request IDs are in
+  `../http-services/middleware.md`. A non-HTTP decorator keeps the wrapped
+  signature.
 
 ## Strategy
 
@@ -210,8 +213,10 @@ func RunWorkerPool(ctx context.Context, tasks <-chan Task, limit int) error {
 
 ## Related references
 
-- Read `../interfaces/interfaces.md` for interface design, method sets, and embedding.
-- Read `../concurrency/concurrency.md` for goroutine ownership, pools, and cancellation.
+- Read `../interfaces/interfaces.md` for interface design, method sets, and
+  embedding.
+- Read `../concurrency/concurrency.md` for goroutine ownership, pools, and
+  cancellation.
 
 ## Sources
 

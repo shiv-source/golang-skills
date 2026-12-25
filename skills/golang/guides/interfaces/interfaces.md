@@ -22,9 +22,8 @@ generic methods cannot implement interface methods.
   panics. Use `errors.AsType[T]` for typed errors.
 - Embed only when the whole method set is the API you want to expose; otherwise
   use a named field. Keep embedding shallow.
-- Prefer concrete types and small interfaces over generics; use a type
-  parameter only when the algorithm is genuinely shared and the constraint is
-  meaningful.
+- Prefer concrete types and small interfaces over generics; use a type parameter
+  only when the algorithm is genuinely shared and the constraint is meaningful.
 
 ## Consumer-side interfaces
 
@@ -46,7 +45,8 @@ func NewService(users userLoader, log *slog.Logger) *Service {
 }
 ```
 
-- Keep the interface unexported unless another package must implement or name it.
+- Keep the interface unexported unless another package must implement or name
+  it.
 - A producer-side `UserService` with four methods assumes every caller needs all
   four. Add a method only when a caller needs it.
 - Small interfaces compose: `io.ReadCloser` is `io.Reader` plus `io.Closer`.
@@ -73,14 +73,15 @@ func (s *Store) User(ctx context.Context, id string) (*User, error) {
 var _ userLoader = (*Store)(nil)
 ```
 
-- If a method mutates state, contains a `sync.Mutex`, or the value is large,
-  use a pointer receiver. Use a value receiver for small immutable values.
+- If a method mutates state, contains a `sync.Mutex`, or the value is large, use
+  a pointer receiver. Use a value receiver for small immutable values.
 - A value of type `T` cannot satisfy an interface requiring a pointer-receiver
   method; pass `*T`. A `*T` can use value-receiver methods.
 - Do not mix pointer and value receivers for one type without a reason; when in
   doubt, use a pointer receiver.
 - A nil interface is not a typed nil pointer: `var err error = (*MyError)(nil)`
-  is non-nil as an interface. Guard the extracted concrete pointer before reading fields.
+  is non-nil as an interface. Guard the extracted concrete pointer before
+  reading fields.
 - Method expressions (`(*T).Method`) can convert a method to a function; a
   generic method cannot implement an interface method.
 
@@ -136,8 +137,8 @@ func Sum[T Number](values []T) (total T) {
 }
 ```
 
-- Use an interface constraint when the algorithm only needs a method set or
-  type set; use `comparable` when `==`/`!=` is required.
+- Use an interface constraint when the algorithm only needs a method set or type
+  set; use `comparable` when `==`/`!=` is required.
 - Prefer a concrete type or a small interface when it is clearer; do not use
   generics to avoid writing two short functions.
 - Go 1.27 generic methods are for type-scoped generic operations on concrete
@@ -148,7 +149,8 @@ func Sum[T Number](values []T) (total T) {
 
 - Define the interface at the consumer; keep it to the method the test needs.
 - A small hand-written fake in `_test.go` is usually clearer than a generated
-  mock (`../testing/testing.md`, `../dependency-injection/dependency-injection.md`).
+  mock (`../testing/testing.md`,
+  `../dependency-injection/dependency-injection.md`).
 - Assert on behavior and public API; assert call order/count only when the
   interaction is the behavior under test.
 
@@ -166,8 +168,8 @@ func Sum[T Number](values []T) (total T) {
       second implementation.
 - [ ] Constructors accept interfaces and return concrete types; no producer
       interface or mock-only interface.
-- [ ] Method sets and receivers are consistent; compile-time satisfaction
-      checks exist where useful.
+- [ ] Method sets and receivers are consistent; compile-time satisfaction checks
+      exist where useful.
 - [ ] Embedding promotes only the intended API; named fields replace broad
       embedding.
 - [ ] Assertions use comma-ok/type switches; `errors.AsType` handles typed
@@ -178,8 +180,10 @@ func Sum[T Number](values []T) (total T) {
 
 ## Related references
 
-- Read `../language-and-idioms/language-and-idioms.md` for pointers, receivers, values, and generics.
-- Read `../design-patterns/design-patterns.md` for composition, options, middleware, and pools.
+- Read `../language-and-idioms/language-and-idioms.md` for pointers, receivers,
+  values, and generics.
+- Read `../design-patterns/design-patterns.md` for composition, options,
+  middleware, and pools.
 
 ## Sources
 

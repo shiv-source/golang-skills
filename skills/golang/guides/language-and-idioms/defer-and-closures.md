@@ -12,8 +12,8 @@ range semantics follow the Go 1.23+ rules.
 
 - A deferred call's arguments are evaluated when `defer` runs, not when the
   function returns. Evaluate changing values deliberately before deferring.
-- `defer` inside a long loop accumulates until the function returns. Extract
-  the loop body into a function when each iteration must release a resource.
+- `defer` inside a long loop accumulates until the function returns. Extract the
+  loop body into a function when each iteration must release a resource.
 - A closure captures the variable, not its value. Per-iteration loop variables
   are safe to capture; a shared variable declared outside the loop is still
   shared.
@@ -40,19 +40,18 @@ func closeAll(closers []io.Closer) error {
 - The closure above captures the current `c` (Go 1.22+ per-iteration variable)
   and appends after the loop; prefer extracting a per-item function when the
   loop is long or cleanup must happen before the next iteration.
-- Defer is not error handling: check `Close` errors when they affect
-  durability or correctness, and return joined errors instead of discarding
-  them.
+- Defer is not error handling: check `Close` errors when they affect durability
+  or correctness, and return joined errors instead of discarding them.
 - A deferred recover is only for a defined boundary; recover in a deferred
   function receives a panicking value and does not resume the panicked call.
 
 ## Range semantics
 
 - Go 1.22+ creates a new loop variable per iteration; do not copy the variable
-  (`x := x`) for a closure. Do not rely on this for values copied into a
-  closure from an outer shared variable.
-- Range over a slice/array yields indexes/values; range over a map is
-  unordered; range over a string yields byte offsets and runes.
+  (`x := x`) for a closure. Do not rely on this for values copied into a closure
+  from an outer shared variable.
+- Range over a slice/array yields indexes/values; range over a map is unordered;
+  range over a string yields byte offsets and runes.
 - Range over a function calls the iterator until `yield` returns false; see
   `iterators-and-range.md`.
 - A channel range exits only when closed; pair it with `context` or a second
@@ -70,7 +69,8 @@ func closeAll(closers []io.Closer) error {
 ## Related references
 
 - Read `iterators-and-range.md` for function ranges and early stop.
-- Read `../concurrency/goroutines-and-channels.md` for close ownership and waits.
+- Read `../concurrency/goroutines-and-channels.md` for close ownership and
+  waits.
 
 ## Sources
 

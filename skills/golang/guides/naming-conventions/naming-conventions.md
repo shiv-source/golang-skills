@@ -13,18 +13,19 @@ variables, constants, errors, tests, or reviewing names at the call site.
   `common`, `helpers`, `models`, or `api`. A package name must not stutter with
   its exported identifiers.
 - Exported identifiers use MixedCaps; unexported identifiers use mixedCaps.
-  Never use underscores or SCREAMING_CASE in ordinary identifiers; tests may
-  use underscores to separate behavior (`TestParse_InvalidUTF8`).
+  Never use underscores or SCREAMING_CASE in ordinary identifiers; tests may use
+  underscores to separate behavior (`TestParse_InvalidUTF8`).
 - Initialisms and acronyms have consistent case: `URL`, `ID`, `HTTP`, `API`,
-  `IP`, `JSON`, `SQL`, `TLS`, `XML`, `UTF8`; `userID`, `parseHTTPURL`,
-  not `userId` or `parseHttpUrl`.
+  `IP`, `JSON`, `SQL`, `TLS`, `XML`, `UTF8`; `userID`, `parseHTTPURL`, not
+  `userId` or `parseHttpUrl`.
 - Receiver names are short, consistent for the type, and reflect identity:
   `func (s *Service)`, `func (c *Client)`. Never `this`, `self`, or `me`.
 - Getters drop `Get`: `Owner()`, `User(ctx, id)`, `Status()`, not `GetOwner`.
   Lookups use `Lookup`/`Load`; setters are `SetOwner` when setting one field.
 - Exported error variables use `Err` prefix (`ErrNotFound`); unexported use
-  lowercase `err` (`errNotFound`). Error types use `Error` suffix (`NotFoundError`);
-  error strings are lowercase, unpunctuated, and name the operation.
+  lowercase `err` (`errNotFound`). Error types use `Error` suffix
+  (`NotFoundError`); error strings are lowercase, unpunctuated, and name the
+  operation.
 - Boolean names read positively: `isReady`, `hasItems`, `canRetry`, not
   `notReady` or `flag`. Avoid negative double negatives.
 - Names are found at the call site: short in small scopes, descriptive when used
@@ -49,15 +50,15 @@ variables, constants, errors, tests, or reviewing names at the call site.
 
 ## Functions, methods, and receivers
 
-| Context | Rule | Example |
-| --- | --- | --- |
-| Function | Verb or verb phrase; describe outcome | `LoadUser`, `ValidateOrder`, `WriteReport` |
-| Method receiver | Short, consistent | `func (s *Service) User(...)` |
-| Getter | No `Get` prefix | `Status()`, `Owner()` |
-| Constructor | `New` or `NewType` | `order.New`, `http.NewRequest` |
-| Interface | Method + `-er` for capabilities; role nouns are fine | `Reader`, `Repository` |
-| Options | `With` + setting | `WithTimeout`, `WithLogger` |
-| Test | `TestBehavior` / subtest name | `TestParse_InvalidUTF8` |
+| Context         | Rule                                                 | Example                                    |
+| --------------- | ---------------------------------------------------- | ------------------------------------------ |
+| Function        | Verb or verb phrase; describe outcome                | `LoadUser`, `ValidateOrder`, `WriteReport` |
+| Method receiver | Short, consistent                                    | `func (s *Service) User(...)`              |
+| Getter          | No `Get` prefix                                      | `Status()`, `Owner()`                      |
+| Constructor     | `New` or `NewType`                                   | `order.New`, `http.NewRequest`             |
+| Interface       | Method + `-er` for capabilities; role nouns are fine | `Reader`, `Repository`                     |
+| Options         | `With` + setting                                     | `WithTimeout`, `WithLogger`                |
+| Test            | `TestBehavior` / subtest name                        | `TestParse_InvalidUTF8`                    |
 
 - Method names say what the receiver does or returns: `Encode`, `Close`,
   `Refresh`, not `Do`, `Process`, `Handle` when a domain verb exists.
@@ -74,9 +75,9 @@ variables, constants, errors, tests, or reviewing names at the call site.
   `defaultTimeout`, `StatusActive`, not `Ten` or `Status1`.
 - Fields are nouns or adjectives: `CreatedAt`, `UserID`, `RetryCount`; avoid
   redundant prefixes and abbreviations that are not standard initialisms.
-- Type names are nouns: `User`, `Store`, `Client`, `Config`, `Request`;
-  type parameters are short and conventional (`T`, `K`, `V`, `E`, `R`) and do
-  not shadow package names.
+- Type names are nouns: `User`, `Store`, `Client`, `Config`, `Request`; type
+  parameters are short and conventional (`T`, `K`, `V`, `E`, `R`) and do not
+  shadow package names.
 - Use typed domain values for closed sets (`type Status string`), not raw
   strings or unbounded `int` modes.
 
@@ -84,13 +85,13 @@ variables, constants, errors, tests, or reviewing names at the call site.
 
 - Sentinel: `var ErrNotFound = errors.New("not found")`.
 - Typed error: `type NotFoundError struct{}` with pointer or value consistently.
-- Interface: prefer method + `-er` for capabilities (`Reader`, `Validator`); domain
-  roles may be nouns (`Repository`, `PaymentGateway`). Avoid `IUserService` or
-  `UserServiceInterface`.
+- Interface: prefer method + `-er` for capabilities (`Reader`, `Validator`);
+  domain roles may be nouns (`Repository`, `PaymentGateway`). Avoid
+  `IUserService` or `UserServiceInterface`.
 - Methods on interfaces use the action, not implementation detail:
   `Store.User(ctx, id)`, `Reader.Read(p)`.
-- Booleans: `enabled`, `valid`, `done`, `hasAccess`, `isReady`; avoid
-  `disable`, `notFound` where inversion creates double negatives.
+- Booleans: `enabled`, `valid`, `done`, `hasAccess`, `isReady`; avoid `disable`,
+  `notFound` where inversion creates double negatives.
 - Do not encode implementation details in names (`MySQLUserService` inside a
   domain package); adapters belong at the edge.
 
@@ -106,8 +107,10 @@ variables, constants, errors, tests, or reviewing names at the call site.
 
 ## Related references
 
-- Read `../style-and-design/style-and-design.md` for functions, constructors, comments, and design.
-- Read `../interfaces/interfaces.md` for interface naming and consumer-owned method sets.
+- Read `../style-and-design/style-and-design.md` for functions, constructors,
+  comments, and design.
+- Read `../interfaces/interfaces.md` for interface naming and consumer-owned
+  method sets.
 
 ## Sources
 
