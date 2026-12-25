@@ -58,10 +58,11 @@ Rejected:
   padding and separator expansion, prose wrapping whitespace outside fences, and blockquote markers are collapsed or
   excluded, while fenced code/frontmatter retain raw content. The normalized count is implemented and tested in
   `scripts/markdown_policy.py`; `AGENTS.md` and `CONTRIBUTING.md` are updated to state the definition.
-- `package.json` and `package-lock.json` pin Prettier 3.10.3 and markdownlint-cli2 0.25.0. `.nvmrc` pins Node 26.15 for
-  local tooling and the workflow reads it through `node-version-file`; package.json preserves the documented Node 22.20+
-  minimum. `.gitignore` adds `node_modules/` and `__pycache__/`. `.github/workflows/markdown.yml` runs the Markdown
-  checks on pushes and pull requests, pins actions to verified commit SHAs, and uses a base-aware whitespace check.
+- `package.json` and `package-lock.json` pin Prettier 3.10.3 and markdownlint-cli2 0.25.0; `.npmrc` sets
+  `save-exact=true` so future dependency installs stay exact. `.nvmrc` pins Node 26.15 for local tooling and the
+  workflow reads it through `node-version-file`; package.json preserves the documented Node 22.20+ minimum. `.gitignore`
+  adds `node_modules/` and `__pycache__/`. `.github/workflows/markdown.yml` runs the Markdown checks on pushes and pull
+  requests, pins actions to verified commit SHAs, and uses a base-aware whitespace check.
 - Formatting is enforced by checks and deterministic formatting, not by rewriting prose semantics. Any
   generated/formatting diff is reviewed for content intent.
 
@@ -164,8 +165,12 @@ git diff --check main...HEAD
   `.prettierignore` root-anchors the root docs and excludes `node_modules/` and local scratch directories.
 - `.prettierrc.json` sets `proseWrap: always`, `printWidth: 120`, `embeddedLanguageFormatting: "off"`, LF endings, and
   two-space indentation.
-- `.markdownlint-cli2.jsonc` sets `MD003: atx`, `MD004: dash`, `MD010.code_blocks: false`, `MD029: one_or_ordered`, and
-  `MD013: false`; existing MD038 cases are reviewed and rewritten rather than globally disabled.
+- `.markdownlint-cli2.jsonc` references the version-matched official schema, enables all rules explicitly
+  (`default: true`), and sets `MD003: atx`, `MD004: dash`, `MD010.code_blocks: false`, `MD013: false`,
+  `MD029: one_or_ordered`, `MD040.language_only: true`, `MD046: fenced`, `MD048: backtick`, and
+  `MD055: leading_and_trailing`. It sets `noInlineConfig: true` (fix issues rather than disabling rules inline; existing
+  MD038 cases are rewritten) and `gitignore: ".gitignore"` for safe broad runs. Table alignment stays with Prettier, so
+  `MD060` uses its default `any`.
 - `scripts/markdown_policy.py` owns heuristic Mermaid-over-ASCII checks with an explicit
   `<!-- markdown-policy: allow-text -->` annotation for intentional templates/literal output; `SKILL.md` frontmatter
   shape; relative link/image and heading-anchor resolution; and normalized character budgets for `SKILL.md`, `golang`

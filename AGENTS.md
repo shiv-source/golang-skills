@@ -48,6 +48,7 @@ docs/index.md                             # documentation map and entry point
 docs/skill-architecture.md                # core/package ownership and routing model
 docs/design/markdown-formatting.md        # Markdown formatting standard and rollout
 package.json, package-lock.json           # pinned Prettier and markdownlint tooling
+.npmrc                                    # exact dependency saves (save-exact=true)
 .nvmrc                                    # Node 26.15 version for local tools and CI
 .prettierrc.json, .prettierignore         # Markdown formatter configuration
 .markdownlint-cli2.jsonc                  # Markdown lint configuration

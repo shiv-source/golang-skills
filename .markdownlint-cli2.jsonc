@@ -1,9 +1,17 @@
 {
+  "$schema": "https://raw.githubusercontent.com/DavidAnson/markdownlint-cli2/v0.25.0/schema/markdownlint-cli2-config-schema.json",
   "config": {
+    "default": true,
     "MD003": { "style": "atx" },
     "MD004": { "style": "dash" },
     "MD010": { "code_blocks": false },
     "MD013": false,
-    "MD029": { "style": "one_or_ordered" }
-  }
+    "MD029": { "style": "one_or_ordered" },
+    "MD040": { "language_only": true },
+    "MD046": { "style": "fenced" },
+    "MD048": { "style": "backtick" },
+    "MD055": { "style": "leading_and_trailing" },
+  },
+  "gitignore": ".gitignore",
+  "noInlineConfig": true,
 }
