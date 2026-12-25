@@ -2,27 +2,23 @@
 
 ## Read this when
 
-Creating, reading, listing, securing, or deleting HTTP cookies with Echo's
-`Context` helpers and `http.Cookie`.
+Creating, reading, listing, securing, or deleting HTTP cookies with Echo's `Context` helpers and `http.Cookie`.
 
-**Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0 on 2026-12-25;
-module declares `go 1.25.0`).
+**Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0 on 2026-12-25; module declares `go 1.25.0`).
 
 ## Hard rules
 
-- Use `http.Cookie` with `c.SetCookie`, `c.Cookie`, and `c.Cookies`; Echo
-  delegates to the standard library cookie implementation.
-- Set `Secure`, `HttpOnly`, `SameSite`, `Path`, and expiry explicitly. Defaults
-  are unsafe or surprising for session/CSRF cookies; never rely on them.
-- Never store secrets, tokens, or personal data in unsigned/plaintext cookies.
-  Cookie values are client-controlled input; sign/encrypt or use a server-side
-  session ID/store when integrity or confidentiality is required.
-- Treat `http.ErrNoCookie` as expected missing client state (401/403 or a public
-  response), not a 500.
-- Never log cookie names/values or include them in error messages. Keep cookie
-  values small and validate their format/length before lookup.
-- CSRF cookies/tokens complement authentication; they do not replace it. Align
-  `middleware.CSRF` cookie flags and token lookup with the client flow.
+- Use `http.Cookie` with `c.SetCookie`, `c.Cookie`, and `c.Cookies`; Echo delegates to the standard library cookie
+  implementation.
+- Set `Secure`, `HttpOnly`, `SameSite`, `Path`, and expiry explicitly. Defaults are unsafe or surprising for
+  session/CSRF cookies; never rely on them.
+- Never store secrets, tokens, or personal data in unsigned/plaintext cookies. Cookie values are client-controlled
+  input; sign/encrypt or use a server-side session ID/store when integrity or confidentiality is required.
+- Treat `http.ErrNoCookie` as expected missing client state (401/403 or a public response), not a 500.
+- Never log cookie names/values or include them in error messages. Keep cookie values small and validate their
+  format/length before lookup.
+- CSRF cookies/tokens complement authentication; they do not replace it. Align `middleware.CSRF` cookie flags and token
+  lookup with the client flow.
 
 ## Set a cookie
 
@@ -41,21 +37,19 @@ func writeSessionCookie(c *echo.Context) error {
 }
 ```
 
-- `c.SetCookie(cookie)` writes a `Set-Cookie` response header via
-  `http.SetCookie`; call it before writing response body.
-- Set `Path: "/"` deliberately (or a narrower path); leave `Domain` empty
-  (host-only) unless subdomain sharing is required.
-- `Secure: true` restricts transport to HTTPS; `HttpOnly: true` blocks
-  JavaScript access (use for session/CSRF cookies); `SameSite` values:
+- `c.SetCookie(cookie)` writes a `Set-Cookie` response header via `http.SetCookie`; call it before writing response
+  body.
+- Set `Path: "/"` deliberately (or a narrower path); leave `Domain` empty (host-only) unless subdomain sharing is
+  required.
+- `Secure: true` restricts transport to HTTPS; `HttpOnly: true` blocks JavaScript access (use for session/CSRF cookies);
+  `SameSite` values:
   - `Lax` — normal navigation/default choice for many sites
   - `Strict` — strongest same-site restriction; breaks some cross-site flows
   - `None` — requires `Secure`; only for deliberate cross-site use
-- `MaxAge` sets relative lifetime; `Expires` sets absolute time. `MaxAge < 0`
-  deletes the cookie; session cookies omit both. Keep cookie values under
-  browser size limits (roughly 4 KB including attributes).
-- Cookie prefixes add browser-enforced constraints: `__Secure-` requires
-  `Secure`; `__Host-` requires `Secure`, `Path: "/"`, and no `Domain`. Use only
-  with HTTPS deployment.
+- `MaxAge` sets relative lifetime; `Expires` sets absolute time. `MaxAge < 0` deletes the cookie; session cookies omit
+  both. Keep cookie values under browser size limits (roughly 4 KB including attributes).
+- Cookie prefixes add browser-enforced constraints: `__Secure-` requires `Secure`; `__Host-` requires `Secure`,
+  `Path: "/"`, and no `Domain`. Use only with HTTPS deployment.
 
 ## Read cookies
 
@@ -76,15 +70,14 @@ func readSessionCookie(c *echo.Context) error {
 }
 ```
 
-- `c.Cookie(name)` parses one request cookie and returns `http.ErrNoCookie` when
-  it is absent. Map that to the route's expected outcome.
-- `c.Cookies()` returns all request cookies (request cookies contain name/value
-  pairs, not response attributes). Use it only for explicit bounded processing;
-  never log the slice or echo raw values.
-- Validate cookie values as untrusted input: verify signatures, look up
-  server-side session IDs, reject unknown/expired IDs, and bound lengths.
-- Do not expose cookie parsing internals in client error messages. A missing or
-  invalid cookie is usually 401/403, not 500.
+- `c.Cookie(name)` parses one request cookie and returns `http.ErrNoCookie` when it is absent. Map that to the route's
+  expected outcome.
+- `c.Cookies()` returns all request cookies (request cookies contain name/value pairs, not response attributes). Use it
+  only for explicit bounded processing; never log the slice or echo raw values.
+- Validate cookie values as untrusted input: verify signatures, look up server-side session IDs, reject unknown/expired
+  IDs, and bound lengths.
+- Do not expose cookie parsing internals in client error messages. A missing or invalid cookie is usually 401/403,
+  not 500.
 
 ## Delete and test cookies
 
@@ -104,18 +97,14 @@ func clearSessionCookie(c *echo.Context) {
 }
 ```
 
-- Deletion requires matching `Path`/`Domain` attributes; otherwise browsers
-  retain the original cookie.
-- Test creation by asserting `Set-Cookie` attributes (`Secure`, `HttpOnly`,
-  `SameSite`, `Path`, `MaxAge`/`Expires`), then send the cookie on a subsequent
-  request and read it with `c.Cookie`/`c.Cookies`. Test missing cookies
+- Deletion requires matching `Path`/`Domain` attributes; otherwise browsers retain the original cookie.
+- Test creation by asserting `Set-Cookie` attributes (`Secure`, `HttpOnly`, `SameSite`, `Path`, `MaxAge`/`Expires`),
+  then send the cookie on a subsequent request and read it with `c.Cookie`/`c.Cookies`. Test missing cookies
   (`http.ErrNoCookie`), invalid values, and expired/deleted cookies.
-- In tests, use `httptest.NewRequest` with a `Cookie` header or
-  `req.AddCookie(&http.Cookie{...})`; assert `rec.Result().Cookies()` rather
-  than parsing raw headers manually.
-- For CSRF-protected forms, test that `middleware.CSRF` sets/reads the cookie
-  with the configured flags and that the token lookup source matches the client.
-  Never log CSRF tokens.
+- In tests, use `httptest.NewRequest` with a `Cookie` header or `req.AddCookie(&http.Cookie{...})`; assert
+  `rec.Result().Cookies()` rather than parsing raw headers manually.
+- For CSRF-protected forms, test that `middleware.CSRF` sets/reads the cookie with the configured flags and that the
+  token lookup source matches the client. Never log CSRF tokens.
 
 ## Bad to good
 
@@ -152,10 +141,8 @@ func setSessionCookie(c *echo.Context, id string) error {
 
 ## Checklist
 
-- [ ] Cookies set with explicit `Path`, expiry, `Secure`, `HttpOnly`,
-      `SameSite`; deletion/session behavior defined.
-- [ ] Cookie values validated/verified as untrusted; no secrets or cookie values
-      logged.
+- [ ] Cookies set with explicit `Path`, expiry, `Secure`, `HttpOnly`, `SameSite`; deletion/session behavior defined.
+- [ ] Cookie values validated/verified as untrusted; no secrets or cookie values logged.
 - [ ] Missing cookies (`http.ErrNoCookie`) handled as expected client state.
 - [ ] Creation, read/list, deletion, and attributes are tested via `httptest`.
 - [ ] CSRF cookie flags and token lookup align with client flow.

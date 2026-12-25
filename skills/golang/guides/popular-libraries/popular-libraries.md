@@ -2,35 +2,28 @@
 
 ## Read this when
 
-Choosing a popular third-party Go library or deciding whether the standard
-library is enough. Dependency policy and version rules are in
-`../ecosystem-packages/ecosystem-packages.md`; detailed package lists are the
-sibling catalog guides in this directory.
+Choosing a popular third-party Go library or deciding whether the standard library is enough. Dependency policy and
+version rules are in `../ecosystem-packages/ecosystem-packages.md`; detailed package lists are the sibling catalog
+guides in this directory.
 
 **Version:** Go 1.27.x; **Reviewed:** 2026-12-25.
 
 ## Hard rules
 
-- Standard library first. Go 1.27 adds `encoding/json/v2`, `jsontext`, `uuid`,
-  and `crypto/mldsa`; `os.Root` and `errors.AsType` are also available. Do not
-  add a package for what these cover.
+- Standard library first. Go 1.27 adds `encoding/json/v2`, `jsontext`, `uuid`, and `crypto/mldsa`; `os.Root` and
+  `errors.AsType` are also available. Do not add a package for what these cover.
 - IDs: `uuid` (`New`, `NewV4`, `NewV7`, `Parse`, `MustParse`).
-- JSON: `encoding/json/v2` and `jsontext` for new Go 1.27 code when stricter
-  defaults fit; keep existing v1 until a tested migration
-  (`../data-json-io/data-json-io.md`).
+- JSON: `encoding/json/v2` and `jsontext` for new Go 1.27 code when stricter defaults fit; keep existing v1 until a
+  tested migration (`../data-json-io/data-json-io.md`).
 - Signatures: `crypto/mldsa`; docs recommend `MLDSA44` for most applications.
-- File confinement: `os.Root`/`os.OpenInRoot`; lexical checks use
-  `filepath.IsLocal`/`Localize`.
+- File confinement: `os.Root`/`os.OpenInRoot`; lexical checks use `filepath.IsLocal`/`Localize`.
 - Errors: `errors.AsType`, `errors.Is`, `errors.Join`. Logging: `log/slog`.
-- This reference is a router, not a package list. Read
-  `../ecosystem-packages/ecosystem-packages.md` for dependency policy,
-  selection, version, maintenance, license, and security rules before adding
-  anything.
+- This reference is a router, not a package list. Read `../ecosystem-packages/ecosystem-packages.md` for dependency
+  policy, selection, version, maintenance, license, and security rules before adding anything.
 - Load only one catalog file for the matching task; do not load all six.
-- Verify the current stable release, import major, maintenance, license, and
-  security on pkg.go.dev before adding. Catalog entries are a reviewed snapshot.
-- One framework per job: follow an existing repository choice; never add a
-  second framework for the same task.
+- Verify the current stable release, import major, maintenance, license, and security on pkg.go.dev before adding.
+  Catalog entries are a reviewed snapshot.
+- One framework per job: follow an existing repository choice; never add a second framework for the same task.
 
 ## Route this topic
 
@@ -45,10 +38,8 @@ sibling catalog guides in this directory.
 
 ## Related references
 
-- Read `../security/security.md` for supply-chain, trust-boundary, and
-  vulnerability rules.
-- Read `../ecosystem-packages/ecosystem-packages.md` for dependency policy,
-  defaults, and selection.
+- Read `../security/security.md` for supply-chain, trust-boundary, and vulnerability rules.
+- Read `../ecosystem-packages/ecosystem-packages.md` for dependency policy, defaults, and selection.
 
 ## Sources
 
@@ -57,5 +48,4 @@ sibling catalog guides in this directory.
 - [Go security best practices](https://go.dev/doc/security/best-practices)
 - [Go 1.27 release notes](https://go.dev/doc/go1.27)
 - Each catalog's package repositories and release notes
-- [Awesome Go](https://github.com/avelino/awesome-go) (community list; not
-  curated for stability)
+- [Awesome Go](https://github.com/avelino/awesome-go) (community list; not curated for stability)

@@ -35,8 +35,7 @@ Choosing a CLI or configuration package for a Go 1.27 project.
 
 ## Related references
 
-- Read `../configuration/configuration.md` for typed config, precedence, and
-  Viper.
+- Read `../configuration/configuration.md` for typed config, precedence, and Viper.
 - Read `../ecosystem-packages/ecosystem-packages.md` for dependency policy.
 
 ## Sources

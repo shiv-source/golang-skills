@@ -38,8 +38,7 @@ Choosing an observability or testing package for a Go 1.27 project.
 ## Related references
 
 - Read `../testing/testing.md` for test structure, fakes, and fuzzing.
-- Read `../observability/observability.md` for logs, metrics, traces, and
-  health.
+- Read `../observability/observability.md` for logs, metrics, traces, and health.
 
 ## Sources
 

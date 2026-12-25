@@ -2,27 +2,21 @@
 
 ## Read this when
 
-Creating a module, choosing a layout, changing dependencies, generating code,
-building release artifacts, or modernizing a tree.
+Creating a module, choosing a layout, changing dependencies, generating code, building release artifacts, or modernizing
+a tree.
 
-**Version:** Go 1.27.x only. `go get -tool`/`go tool`, `go mod tidy -diff`, and
-the rewritten `go fix` are available.
+**Version:** Go 1.27.x only. `go get -tool`/`go tool`, `go mod tidy -diff`, and the rewritten `go fix` are available.
 
 ## Hard rules
 
-- The `go` line is `1.27.x`; a `toolchain` line may be newer but grants no newer
-  language features. Use the current 1.27 security patch for PQC/checksum/FIPS
-  fixes; do not pin a patch in `go.mod`.
-- Place packages by audience: `cmd/` for binaries, `internal/` for private code,
-  `pkg/` only for genuinely reusable packages; no `pkg/util` or
-  `internal/common`.
+- The `go` line is `1.27.x`; a `toolchain` line may be newer but grants no newer language features. Use the current 1.27
+  security patch for PQC/checksum/FIPS fixes; do not pin a patch in `go.mod`.
+- Place packages by audience: `cmd/` for binaries, `internal/` for private code, `pkg/` only for genuinely reusable
+  packages; no `pkg/util` or `internal/common`.
 - Use `//go:build` constraints, never the old `// +build` form.
-- `go get` then `go mod tidy`; read the `go.mod` and `go.sum` diff, including
-  every new indirect dependency.
-- Keep the tree `gofmt`-clean and `go vet`-clean; never hand-edit a generated
-  file.
-- Run `go fix` on a clean branch, review the diff, and keep only changes that
-  pass tests.
+- `go get` then `go mod tidy`; read the `go.mod` and `go.sum` diff, including every new indirect dependency.
+- Keep the tree `gofmt`-clean and `go vet`-clean; never hand-edit a generated file.
+- Run `go fix` on a clean branch, review the diff, and keep only changes that pass tests.
 
 ## Route this topic
 
@@ -37,10 +31,8 @@ Load the hub plus one leaf; add a second only for a release/pipeline review.
 
 ## Related references
 
-- Read `../modern-go/modern-go.md` for the modernization router and `go fix`
-  changes.
-- Read `../ecosystem-packages/ecosystem-packages.md` for dependency selection
-  and defaults.
+- Read `../modern-go/modern-go.md` for the modernization router and `go fix` changes.
+- Read `../ecosystem-packages/ecosystem-packages.md` for dependency selection and defaults.
 
 ## Sources
 

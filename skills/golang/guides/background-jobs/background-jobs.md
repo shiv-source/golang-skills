@@ -2,28 +2,26 @@
 
 ## Read this when
 
-Designing durable jobs, workers, queues, transactional outbox, event consumers,
-retries, dead-letter handling, or graceful worker shutdown.
+Designing durable jobs, workers, queues, transactional outbox, event consumers, retries, dead-letter handling, or
+graceful worker shutdown.
 
-**Version:** Go 1.27.x, package-agnostic. Broker/client APIs (Kafka, NATS, SQS,
-River, Redis) belong in future `skills/golang-<package>/` skills.
+**Version:** Go 1.27.x, package-agnostic. Broker/client APIs (Kafka, NATS, SQS, River, Redis) belong in future
+`skills/golang-<package>/` skills.
 
 ## Hard rules
 
-- Choose in-process work only for loss-tolerant tasks. Durable jobs need
-  persisted state, acknowledgement/visibility semantics, and a recovery path.
-- Assume at-least-once delivery: every consumer is idempotent, keyed by a stable
-  business/idempotency ID, and safe under redelivery and reordering.
-- Acknowledge only after the work is durably complete. Bound retries, record
-  attempts, and route poison messages to a dead-letter path with an operator
-  workflow.
-- Every worker has a timeout, concurrency limit, context cancellation, and
-  graceful shutdown budget. Never inherit an HTTP request context for work that
-  outlives the request.
-- Messages are versioned data: reject unknown schema versions explicitly, evolve
-  compatibly, and never log payloads/secrets by default.
-- Observe queue depth, age, attempts, failures, DLQ size, and processing
-  duration; alert on stalled or growing work, not just process liveness.
+- Choose in-process work only for loss-tolerant tasks. Durable jobs need persisted state, acknowledgement/visibility
+  semantics, and a recovery path.
+- Assume at-least-once delivery: every consumer is idempotent, keyed by a stable business/idempotency ID, and safe under
+  redelivery and reordering.
+- Acknowledge only after the work is durably complete. Bound retries, record attempts, and route poison messages to a
+  dead-letter path with an operator workflow.
+- Every worker has a timeout, concurrency limit, context cancellation, and graceful shutdown budget. Never inherit an
+  HTTP request context for work that outlives the request.
+- Messages are versioned data: reject unknown schema versions explicitly, evolve compatibly, and never log
+  payloads/secrets by default.
+- Observe queue depth, age, attempts, failures, DLQ size, and processing duration; alert on stalled or growing work, not
+  just process liveness.
 
 ## Route this topic
 

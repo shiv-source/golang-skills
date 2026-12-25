@@ -2,24 +2,20 @@
 
 ## Read this when
 
-Building or reviewing a `net/http` service: routing, handlers, middleware,
-request limits, shutdown, cross-origin protection, or handler tests.
-Framework/package selection: `../ecosystem-packages/ecosystem-packages.md`;
-outbound clients: `../http-operations/http-operations.md`; streaming:
-`../streaming-and-realtime/streaming-and-realtime.md`.
+Building or reviewing a `net/http` service: routing, handlers, middleware, request limits, shutdown, cross-origin
+protection, or handler tests. Framework/package selection: `../ecosystem-packages/ecosystem-packages.md`; outbound
+clients: `../http-operations/http-operations.md`; streaming: `../streaming-and-realtime/streaming-and-realtime.md`.
 
-**Version:** Go 1.27.x. `http.CrossOriginProtection` is Go 1.25+;
-`http.Server.MaxHeaderValueCount`, HTTP/2 priority handling, and
-`httptest.NewTestServer` are Go 1.27.
+**Version:** Go 1.27.x. `http.CrossOriginProtection` is Go 1.25+; `http.Server.MaxHeaderValueCount`, HTTP/2 priority
+handling, and `httptest.NewTestServer` are Go 1.27.
 
 ## Hard rules
 
 - Use `http.NewServeMux()`, never `http.DefaultServeMux`.
-- Never use `http.ListenAndServe`; build an `http.Server` with timeouts/header
-  caps and `Serve` a listener.
+- Never use `http.ListenAndServe`; build an `http.Server` with timeouts/header caps and `Serve` a listener.
 - Bound request bodies with `http.MaxBytesReader` before decoding.
-- Decode into a concrete request type, validate, then call the service; never
-  `map[string]any`. Reject trailing JSON and map cancellation before 500.
+- Decode into a concrete request type, validate, then call the service; never `map[string]any`. Reject trailing JSON and
+  map cancellation before 500.
 - Return one stable JSON error shape; log detail, never expose it.
 - Shut down from a signal context with `Shutdown` and a bounded timeout.
 - TLS/PQC and header policy: `../security/security.md`.
@@ -41,8 +37,7 @@ Load the hub plus one leaf; add a second leaf only for a cross-layer review.
 ## Related references
 
 - Read `../security/security.md` for TLS/PQC, headers, and trust-boundary rules.
-- Read `../streaming-and-realtime/streaming-and-realtime.md` for SSE, WebSocket,
-  flushing, and backpressure.
+- Read `../streaming-and-realtime/streaming-and-realtime.md` for SSE, WebSocket, flushing, and backpressure.
 
 ## Sources
 

@@ -2,31 +2,26 @@
 
 ## Read this when
 
-Adding or reviewing routes and router behavior: router configuration, handlers,
-context lifecycle/pooling, route metadata/reversal, path precedence, groups,
-`Pre`/`Use`, MethodOverride, static/embedded files, or AutoHandleHEAD.
+Adding or reviewing routes and router behavior: router configuration, handlers, context lifecycle/pooling, route
+metadata/reversal, path precedence, groups, `Pre`/`Use`, MethodOverride, static/embedded files, or AutoHandleHEAD.
 
-**Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0 on 2026-12-25;
-module declares `go 1.25.0`).
+**Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0 on 2026-12-25; module declares `go 1.25.0`).
 
 ## Hard rules
 
-- `echo.HandlerFunc` is `func(c *echo.Context) error`; return errors and never
-  retain a pooled `*echo.Context`. In-request goroutines get copied values +
-  request context; detached work uses `context.WithoutCancel` + own timeout.
-- Build routes before serving; never mutate `Echo` after start. Dynamic routes
-  use `echo.NewConcurrentRouter`; middleware stays startup-only.
-- `echo.New()` sets `AllowOverwritingRoute: true`; set an explicit
-  `RouterConfig` with `false` when a duplicate method+path must fail.
-- Match priority is static → param → wildcard; a method-specific route beats
-  `Any`. Group prefixes concatenate literally; start child paths with `/`.
-- `Pre` changes only the router's view (`Rewrite`, `MethodOverride`, trailing
-  slash). `Use` runs after routing; first registered middleware is outermost.
-- Static files behind route guards use `Echo.Static`/`StaticFS` or group
-  variants, never `middleware.Static` attached with `Use`/`Group.Use`. Keep all
-  path-unescaping knobs off.
-- Keep `AutoHandleHEAD` off unless safe GET handlers are cheap and side-effect
-  free, or register explicit HEAD routes.
+- `echo.HandlerFunc` is `func(c *echo.Context) error`; return errors and never retain a pooled `*echo.Context`.
+  In-request goroutines get copied values + request context; detached work uses `context.WithoutCancel` + own timeout.
+- Build routes before serving; never mutate `Echo` after start. Dynamic routes use `echo.NewConcurrentRouter`;
+  middleware stays startup-only.
+- `echo.New()` sets `AllowOverwritingRoute: true`; set an explicit `RouterConfig` with `false` when a duplicate
+  method+path must fail.
+- Match priority is static → param → wildcard; a method-specific route beats `Any`. Group prefixes concatenate
+  literally; start child paths with `/`.
+- `Pre` changes only the router's view (`Rewrite`, `MethodOverride`, trailing slash). `Use` runs after routing; first
+  registered middleware is outermost.
+- Static files behind route guards use `Echo.Static`/`StaticFS` or group variants, never `middleware.Static` attached
+  with `Use`/`Group.Use`. Keep all path-unescaping knobs off.
+- Keep `AutoHandleHEAD` off unless safe GET handlers are cheap and side-effect free, or register explicit HEAD routes.
 
 ## Router configuration
 
@@ -39,41 +34,34 @@ e := echo.NewWithConfig(echo.Config{
 })
 ```
 
-- `echo.New()` builds `*DefaultRouter` with overwrite **true**,
-  `AutoHandleHEAD: false`, default 404/405/OPTIONS handlers, and JSON slog.
-- `RouterConfig` owns `UnescapePathParamValues`, `UseEscapedPathForMatching`,
-  `NotFoundHandler`, `MethodNotAllowedHandler`, `OptionsMethodHandler`; zero
-  switches are off.
-- With overwrite false, `DefaultRouter.Add` returns `AddRouteError`; `e.Add`
-  panics and `e.AddRoute` returns it. `Config` owns
-  `NoGroupAutoRegister404Routes` and `EnablePathUnescapingStaticFiles`.
-- `OnAddRoute func(Route) error` runs before insertion and can reject route
-  policy at registration time without mutating request state.
+- `echo.New()` builds `*DefaultRouter` with overwrite **true**, `AutoHandleHEAD: false`, default 404/405/OPTIONS
+  handlers, and JSON slog.
+- `RouterConfig` owns `UnescapePathParamValues`, `UseEscapedPathForMatching`, `NotFoundHandler`,
+  `MethodNotAllowedHandler`, `OptionsMethodHandler`; zero switches are off.
+- With overwrite false, `DefaultRouter.Add` returns `AddRouteError`; `e.Add` panics and `e.AddRoute` returns it.
+  `Config` owns `NoGroupAutoRegister404Routes` and `EnablePathUnescapingStaticFiles`.
+- `OnAddRoute func(Route) error` runs before insertion and can reject route policy at registration time without mutating
+  request state.
 
 ## Paths, params, and precedence
 
-- `:name` matches one segment; `*` matches the rest; read with `c.Param`,
-  `c.ParamOr`, `PathValues()`, or `echo.PathParam[T](c, "id")`. Priority is
-  static → param → wildcard with backtracking.
-- Trailing slash is distinct; normalize in `Pre` with `AddTrailingSlash`/
-  `RemoveTrailingSlash`. Path match without method is 405 + `Allow`; no match
-  is 404. `RouteNotFound` registers special 404 handler routes; RouterConfig
-  handlers replace defaults.
-- `e.Any` registers one `RouteAny` route; specific routes win. `e.Match`
-  registers specific methods. `e.QUERY` is first-class (RFC 10008).
+- `:name` matches one segment; `*` matches the rest; read with `c.Param`, `c.ParamOr`, `PathValues()`, or
+  `echo.PathParam[T](c, "id")`. Priority is static → param → wildcard with backtracking.
+- Trailing slash is distinct; normalize in `Pre` with `AddTrailingSlash`/ `RemoveTrailingSlash`. Path match without
+  method is 405 + `Allow`; no match is 404. `RouteNotFound` registers special 404 handler routes; RouterConfig handlers
+  replace defaults.
+- `e.Any` registers one `RouteAny` route; specific routes win. `e.Match` registers specific methods. `e.QUERY` is
+  first-class (RFC 10008).
 
 ## Route metadata and reversal
 
-- Registration and `e.Router().Routes()` return
-  `RouteInfo{Name, Method, Path, Parameters}`; without `Route.Name`, `Name` is
-  `METHOD:path`.
-- `c.RouteInfo()` returns the matched route; `Name` is explicit only (empty for
-  plain `e.GET`). 404/405 without `RouteNotFound` report sentinel names
-  `echo_route_not_found_name`/`echo_route_method_not_allowed_name`.
-- `Routes()` includes group `RouteNotFound` entries; take it after registration
-  before serving. `Routes.Reverse` returns `(string, error)`; check `err` from
-  `path, err := routes.Reverse("resource", id)` (route not found). Missing
-  params stay `:name`/labels; values are not escaped.
+- Registration and `e.Router().Routes()` return `RouteInfo{Name, Method, Path, Parameters}`; without `Route.Name`,
+  `Name` is `METHOD:path`.
+- `c.RouteInfo()` returns the matched route; `Name` is explicit only (empty for plain `e.GET`). 404/405 without
+  `RouteNotFound` report sentinel names `echo_route_not_found_name`/`echo_route_method_not_allowed_name`.
+- `Routes()` includes group `RouteNotFound` entries; take it after registration before serving. `Routes.Reverse` returns
+  `(string, error)`; check `err` from `path, err := routes.Reverse("resource", id)` (route not found). Missing params
+  stay `:name`/labels; values are not escaped.
 
 ## Groups and middleware placement
 
@@ -85,32 +73,27 @@ admin := api.Group("/admin", requireAdmin) // /api/admin
 admin.GET("/resources/:id", getResource)
 ```
 
-- Prefixes concatenate literally (`api.GET("resources", h)` -> `/apiresources`);
-  always use a leading `/`.
-- Group middleware runs before route middleware and can answer early, skipping
-  route guards; put access checks on the group owning the data.
-- `Group.Use` implicitly registers `RouteNotFound` routes for `""`/`"/*"` when
-  group middleware exists, so middleware handles unmatched paths too.
-  `Config.NoGroupAutoRegister404Routes: true` disables; test 404/CORS/auth.
-- `Pre` is for changing what the router sees: `middleware.Rewrite`,
-  `MethodOverride`, and trailing-slash middleware. `Use` is for post-routing
-  concerns; do not put CORS/CSRF/auth in `Pre`.
-- `MethodOverride` accepts only POST and (since v5.4.0) cannot override to
-  `GET`, `HEAD`, `OPTIONS`, `TRACE`, or `CONNECT`; register it with `Pre` before
-  CSRF.
+- Prefixes concatenate literally (`api.GET("resources", h)` -> `/apiresources`); always use a leading `/`.
+- Group middleware runs before route middleware and can answer early, skipping route guards; put access checks on the
+  group owning the data.
+- `Group.Use` implicitly registers `RouteNotFound` routes for `""`/`"/*"` when group middleware exists, so middleware
+  handles unmatched paths too. `Config.NoGroupAutoRegister404Routes: true` disables; test 404/CORS/auth.
+- `Pre` is for changing what the router sees: `middleware.Rewrite`, `MethodOverride`, and trailing-slash middleware.
+  `Use` is for post-routing concerns; do not put CORS/CSRF/auth in `Pre`.
+- `MethodOverride` accepts only POST and (since v5.4.0) cannot override to `GET`, `HEAD`, `OPTIONS`, `TRACE`, or
+  `CONNECT`; register it with `Pre` before CSRF.
 
 ## Context pooling and net/http interop
 
-- `ServeHTTP` pools and resets a `*Context`; a retained pointer is reused by
-  another request. Capture values and `c.Request().Context()` first, then hand
-  those values to an in-request goroutine; detached jobs need their own
+- `ServeHTTP` pools and resets a `*Context`; a retained pointer is reused by another request. Capture values and
+  `c.Request().Context()` first, then hand those values to an in-request goroutine; detached jobs need their own
   cancelable context and timeout.
-- `e.NewContext(r, w)` allocates a standalone test context;
-  `AcquireContext`/`ReleaseContext` belong to custom server loops.
-- `c.Set`/`c.Get` are request-scoped and cleared by `Reset`, not a cache; use
-  `echo.ContextGet[T]`/`ContextGetOr` across middleware/handler.
-- `WrapHandler`/`WrapMiddleware` adapt `net/http` and copy route pattern/path
-  values. An unrecovered panic can drop the connection.
+- `e.NewContext(r, w)` allocates a standalone test context; `AcquireContext`/`ReleaseContext` belong to custom server
+  loops.
+- `c.Set`/`c.Get` are request-scoped and cleared by `Reset`, not a cache; use `echo.ContextGet[T]`/`ContextGetOr` across
+  middleware/handler.
+- `WrapHandler`/`WrapMiddleware` adapt `net/http` and copy route pattern/path values. An unrecovered panic can drop the
+  connection.
 
 ## Static files and embedded assets
 
@@ -121,32 +104,27 @@ e.Static("/assets", "public")
 e.StaticFS("/static", echo.MustSubFS(embedded, "dist"))
 ```
 
-- `Echo.Filesystem` defaults to `os.DirFS(".")`; set it once before serving.
-  `e.Static` serves GET routes. Mounts without a trailing slash register a
-  prefix redirect plus `prefix+"/*"`, preventing `/assetsadmin` from reaching
+- `Echo.Filesystem` defaults to `os.DirFS(".")`; set it once before serving. `e.Static` serves GET routes. Mounts
+  without a trailing slash register a prefix redirect plus `prefix+"/*"`, preventing `/assetsadmin` from reaching
   `<root>/admin`; directories serve `index.html` when present.
-- `middleware.Static` under `Echo.Use`/`Group.Use` runs before route guards; use
-  `Echo.Static`/`StaticFS` or a guarded group variant for protected assets.
-- Keep `StaticConfig.EnablePathUnescaping`,
-  `Config.EnablePathUnescapingStaticFiles`, and `UnescapePathParamValues` off:
+- `middleware.Static` under `Echo.Use`/`Group.Use` runs before route guards; use `Echo.Static`/`StaticFS` or a guarded
+  group variant for protected assets.
+- Keep `StaticConfig.EnablePathUnescaping`, `Config.EnablePathUnescapingStaticFiles`, and `UnescapePathParamValues` off:
   unescaping changes the resolved file and can bypass route guards.
-- `UseEscapedPathForMatching`: default `false` prefers `URL.RawPath`; `true`
-  selects decoded `URL.Path`, makes static unescaping config irrelevant, and
-  risks guarded-file bypass. Do not enable it as an unescaping fix.
-- Static paths reject `.`, `..`, and empty segments; HTML5 mode may serve
-  `index.html` for router 404s. Keep protected files outside middleware roots;
-  use relative `fs.FS` paths; never combine unescaping with route ACLs.
+- `UseEscapedPathForMatching`: default `false` prefers `URL.RawPath`; `true` selects decoded `URL.Path`, makes static
+  unescaping config irrelevant, and risks guarded-file bypass. Do not enable it as an unescaping fix.
+- Static paths reject `.`, `..`, and empty segments; HTML5 mode may serve `index.html` for router 404s. Keep protected
+  files outside middleware roots; use relative `fs.FS` paths; never combine unescaping with route ACLs.
 
 ## AutoHandleHEAD and explicit HEAD routes
 
-- `AutoHandleHEAD` is off by default: HEAD on a GET-only route returns 405 with
-  `Allow`; register `e.HEAD` explicitly where needed.
-- When enabled, HEAD runs the GET handler in full and only suppresses the body.
-  In v5.5.0, `Allow` lists `HEAD` for GET routes and a HEAD response preserves
-  the `Content-Type` `net/http` infers for the GET response. Side effects,
-  quotas, cost, and rate-limit consumption still happen; `Any` is not wrapped.
-- Prefer explicit `e.HEAD` for public/cheap metadata or use `OnAddRoute` to add
-  HEAD routes deliberately; do not enable globally on costly/mutating GETs.
+- `AutoHandleHEAD` is off by default: HEAD on a GET-only route returns 405 with `Allow`; register `e.HEAD` explicitly
+  where needed.
+- When enabled, HEAD runs the GET handler in full and only suppresses the body. In v5.5.0, `Allow` lists `HEAD` for GET
+  routes and a HEAD response preserves the `Content-Type` `net/http` infers for the GET response. Side effects, quotas,
+  cost, and rate-limit consumption still happen; `Any` is not wrapped.
+- Prefer explicit `e.HEAD` for public/cheap metadata or use `OnAddRoute` to add HEAD routes deliberately; do not enable
+  globally on costly/mutating GETs.
 
 ## Bad to good
 
@@ -168,12 +146,10 @@ guard.Static("/files", "assets")
 ## Checklist
 
 - [ ] Router config is explicit; duplicate routes fail or are deliberate.
-- [ ] Params, wildcards, precedence, trailing slashes, 404/405, and `Allow` have
-      tests.
+- [ ] Params, wildcards, precedence, trailing slashes, 404/405, and `Allow` have tests.
 - [ ] Group paths start with `/`; auth/404 middleware behavior is intentional.
 - [ ] Context is never retained; goroutines use the right context policy.
-- [ ] Static mounts carry their guards; unescaping stays off; embed paths are
-      relative.
+- [ ] Static mounts carry their guards; unescaping stays off; embed paths are relative.
 - [ ] HEAD behavior is explicit and safe.
 
 ## Related references

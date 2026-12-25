@@ -54,8 +54,7 @@ Choosing a language, text, or runtime package for a Go 1.27 project.
 
 ## Related references
 
-- Read `../language-and-idioms/language-and-idioms.md` for language and generic
-  rules.
+- Read `../language-and-idioms/language-and-idioms.md` for language and generic rules.
 - Read `../data-json-io/data-json-io.md` for JSON, I/O, time, and UUID.
 
 ## Sources

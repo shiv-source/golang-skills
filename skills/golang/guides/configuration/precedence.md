@@ -2,22 +2,20 @@
 
 ## Read this when
 
-Designing or reviewing source precedence: defaults, files, environment, flags,
-explicit overrides, changed-flag behavior, or zero-value/unset handling.
+Designing or reviewing source precedence: defaults, files, environment, flags, explicit overrides, changed-flag
+behavior, or zero-value/unset handling.
 
-**Version:** Go 1.27.x only. Viper v1.21.0 precedence verified 2026-12-25;
-`pflag` flag semantics are standard CLI behavior.
+**Version:** Go 1.27.x only. Viper v1.21.0 precedence verified 2026-12-25; `pflag` flag semantics are standard CLI
+behavior.
 
 ## Hard rules
 
-- Precedence is fixed and implemented once: explicit override > flag > env >
-  file > default. A lower source never silently wins.
-- Only a changed flag wins; a flag sitting at its default must not beat an
-  environment variable or file value.
-- A zero value cannot mean both "unset" and "zero"; use a pointer, a small
-  presence type, or the source's `IsSet`/`Changed` where behavior depends on it.
-- Document and test the order for every rank. An untested precedence rule is a
-  guess.
+- Precedence is fixed and implemented once: explicit override > flag > env > file > default. A lower source never
+  silently wins.
+- Only a changed flag wins; a flag sitting at its default must not beat an environment variable or file value.
+- A zero value cannot mean both "unset" and "zero"; use a pointer, a small presence type, or the source's
+  `IsSet`/`Changed` where behavior depends on it.
+- Document and test the order for every rank. An untested precedence rule is a guess.
 
 ## Precedence table
 
@@ -29,13 +27,11 @@ explicit overrides, changed-flag behavior, or zero-value/unset handling.
 | 4    | file              | YAML, JSON, or TOML; missing optional file is allowed |
 | 5    | default           | in code, documented                                   |
 
-- Flags express one run's intent; env configures a deployment; the file is the
-  baseline; defaults live in code.
-- A default-valued flag must not beat env/file. A changed flag outranks env and
-  file. An explicit `Set`/test override outranks all sources.
-- Treat empty environment values as unset unless the contract explicitly says
-  otherwise; distinguish "absent" from "present but empty" with `IsSet` or a
-  presence type.
+- Flags express one run's intent; env configures a deployment; the file is the baseline; defaults live in code.
+- A default-valued flag must not beat env/file. A changed flag outranks env and file. An explicit `Set`/test override
+  outranks all sources.
+- Treat empty environment values as unset unless the contract explicitly says otherwise; distinguish "absent" from
+  "present but empty" with `IsSet` or a presence type.
 
 ## Test matrix
 
@@ -49,11 +45,10 @@ explicit overrides, changed-flag behavior, or zero-value/unset handling.
 | Explicit `Set`/test injection   | explicit override          |
 
 - Table-test each rank and assert the winner, not just that loading succeeded.
-- Use `t.TempDir` for files and `t.Setenv` for env; keep tests serial because
-  `t.Setenv` panics under `t.Parallel`.
+- Use `t.TempDir` for files and `t.Setenv` for env; keep tests serial because `t.Setenv` panics under `t.Parallel`.
 - Use a fresh parser/flag set per case; do not share mutable global state.
-- Test negative cases where a lower rank must lose and where an unset value
-  remains distinct from an explicit empty value.
+- Test negative cases where a lower rank must lose and where an unset value remains distinct from an explicit empty
+  value.
 
 ## Checklist
 

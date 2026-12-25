@@ -2,24 +2,22 @@
 
 ## Read this when
 
-The code may be old, the 1.27 idiom is unclear, or you are planning a Go
-modernization, version-by-version upgrade, deprecated-API replacement, or
-`go fix` pass.
+The code may be old, the 1.27 idiom is unclear, or you are planning a Go modernization, version-by-version upgrade,
+deprecated-API replacement, or `go fix` pass.
 
-**Version:** Go 1.27.x only. **Reviewed:** 2026-12-25 against Go 1.27.x
-docs/source. This skill does not write code for older Go versions.
+**Version:** Go 1.27.x only. **Reviewed:** 2026-12-25 against Go 1.27.x docs/source. This skill does not write code for
+older Go versions.
 
 ## Hard rules
 
-- Read the nearest `go.mod` first; a `go` line below `1.27` gets an upgrade
-  recommendation, never a compatibility branch or lowered version.
-- Write only Go 1.27.x language and standard-library APIs; a newer toolchain
-  does not authorize a newer feature. Fix `stdversion` failures in code, not by
-  lowering the `go` line.
-- Do not mass-rewrite unrelated code during an active feature task. Use a clean
-  branch/worktree and review tooling diffs; keep tests passing.
-- This is a router: load one topic file for the task. Details owned elsewhere
-  stay in their reference (JSON, security, testing, HTTP, lint, modules).
+- Read the nearest `go.mod` first; a `go` line below `1.27` gets an upgrade recommendation, never a compatibility branch
+  or lowered version.
+- Write only Go 1.27.x language and standard-library APIs; a newer toolchain does not authorize a newer feature. Fix
+  `stdversion` failures in code, not by lowering the `go` line.
+- Do not mass-rewrite unrelated code during an active feature task. Use a clean branch/worktree and review tooling
+  diffs; keep tests passing.
+- This is a router: load one topic file for the task. Details owned elsewhere stay in their reference (JSON, security,
+  testing, HTTP, lint, modules).
 
 ## Route this topic
 
@@ -35,8 +33,7 @@ Load one primary topic; add a second only for a named boundary or review.
 
 ## Related references
 
-- Read `../modules-and-tooling/modules-and-tooling.md` for module versions,
-  layout, and tooling.
+- Read `../modules-and-tooling/modules-and-tooling.md` for module versions, layout, and tooling.
 - Read `../lint/lint.md` for golangci-lint v2 config and the `modernize` linter.
 
 ## Sources

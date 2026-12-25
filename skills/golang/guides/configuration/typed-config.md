@@ -2,27 +2,23 @@
 
 ## Read this when
 
-Defining a typed config struct, validating settings, redacting secrets,
-injecting config into services, or testing config validation/redaction.
+Defining a typed config struct, validating settings, redacting secrets, injecting config into services, or testing
+config validation/redaction.
 
-**Version:** Go 1.27.x only. `log/slog` is standard-library; Viper v1.21.0
-metadata tags are optional and verified 2026-12-25.
+**Version:** Go 1.27.x only. `log/slog` is standard-library; Viper v1.21.0 metadata tags are optional and verified
+2026-12-25.
 
 ## Hard rules
 
-- One typed config struct per binary, never a `map[string]any` threaded through
-  the program. Decode once at startup, validate, then inject the struct or a
-  sub-struct.
-- Defaults live in code next to the field. Every field has a default or is
-  required; nothing is implicitly zero. Validate required, range, enum,
-  duration, URL, and path checks before use.
-- Secrets come from the environment or a secret manager, never a committed file
-  or CLI flag. Redact them in logs (including JSON `slog`), errors, JSON
-  serialization, and `%+v` output.
-- Keep the config struct separate from the service. Pass each component only the
-  settings it needs.
-- Errors name fields, never secret values or fragments; committed examples use
-  placeholders and are never loaded in production.
+- One typed config struct per binary, never a `map[string]any` threaded through the program. Decode once at startup,
+  validate, then inject the struct or a sub-struct.
+- Defaults live in code next to the field. Every field has a default or is required; nothing is implicitly zero.
+  Validate required, range, enum, duration, URL, and path checks before use.
+- Secrets come from the environment or a secret manager, never a committed file or CLI flag. Redact them in logs
+  (including JSON `slog`), errors, JSON serialization, and `%+v` output.
+- Keep the config struct separate from the service. Pass each component only the settings it needs.
+- Errors name fields, never secret values or fragments; committed examples use placeholders and are never loaded in
+  production.
 
 ## One typed struct
 
@@ -65,23 +61,19 @@ func (c Config) Validate() error {
 ```
 
 - `mapstructure` tags are what Viper reads; match documented file/env names.
-- `Secret` implements `fmt.Stringer`, `fmt.GoStringer`, `slog.LogValuer`,
-  `encoding.TextMarshaler`, and `json.Marshaler`, so `%v`, `%+v`, `%#v`, text or
-  JSON `slog` handlers, and `encoding/json` redact it; `Reveal` is the one
-  explicit use site. Test that the raw value never appears in serialized config
-  or captured logs.
+- `Secret` implements `fmt.Stringer`, `fmt.GoStringer`, `slog.LogValuer`, `encoding.TextMarshaler`, and
+  `json.Marshaler`, so `%v`, `%+v`, `%#v`, text or JSON `slog` handlers, and `encoding/json` redact it; `Reveal` is the
+  one explicit use site. Test that the raw value never appears in serialized config or captured logs.
 
 ## Validation and secrets
 
-- Validate once after decoding, before startup. Name the field, not the value.
-  Keep cross-field rules together (TLS cert/key, retry budget/attempts, listen
-  host/port); aggregate independent failures with `errors.Join`.
-- Never log resolved config; log only source and non-secret fields. Do not
-  accept secrets as flags (process listings/shell history); read from env or
-  mounted secret via the redacting `Secret` type, exposing `Reveal()` only to
+- Validate once after decoding, before startup. Name the field, not the value. Keep cross-field rules together (TLS
+  cert/key, retry budget/attempts, listen host/port); aggregate independent failures with `errors.Join`.
+- Never log resolved config; log only source and non-secret fields. Do not accept secrets as flags (process
+  listings/shell history); read from env or mounted secret via the redacting `Secret` type, exposing `Reveal()` only to
   one consumer.
-- Validate presence/shape, not secret content. Keep secrets out of errors,
-  tracing attributes, metrics labels, and crash reports.
+- Validate presence/shape, not secret content. Keep secrets out of errors, tracing attributes, metrics labels, and crash
+  reports.
 
 ## Tests
 
@@ -102,12 +94,12 @@ func TestSecretRedaction(t *testing.T) {
 }
 ```
 
-- Table-test validation: missing required, out-of-range, bad enum, bad
-  duration/URL/path, and multiple independent failures with `errors.Join`.
-- Assert secrets are absent from `fmt.Sprintf("%+v", cfg)`, text/JSON `slog`
-  output, JSON serialization, and returned errors.
-- Test zero values and explicit presence separately; a zero value must not mean
-  both "unset" and "zero" (`precedence.md`).
+- Table-test validation: missing required, out-of-range, bad enum, bad duration/URL/path, and multiple independent
+  failures with `errors.Join`.
+- Assert secrets are absent from `fmt.Sprintf("%+v", cfg)`, text/JSON `slog` output, JSON serialization, and returned
+  errors.
+- Test zero values and explicit presence separately; a zero value must not mean both "unset" and "zero"
+  (`precedence.md`).
 
 ## Bad to good
 
@@ -148,8 +140,7 @@ func (a *App) Serve() {
 - [ ] One typed config struct; decoded once and injected as needed.
 - [ ] Every field has a documented default or is required.
 - [ ] Validation covers type/range/enum/duration/URL/path and cross-field rules.
-- [ ] Secrets come from env/secret manager and are absent from logs, errors,
-      JSON, and `%+v`.
+- [ ] Secrets come from env/secret manager and are absent from logs, errors, JSON, and `%+v`.
 - [ ] Tests cover validation failures and redaction.
 
 ## Verify

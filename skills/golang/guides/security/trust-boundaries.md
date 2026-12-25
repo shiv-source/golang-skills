@@ -2,37 +2,32 @@
 
 ## Read this when
 
-Validating trust boundaries, untrusted input, SQL, paths, commands, SSRF,
-browser cross-origin requests, headers, or request/response limits.
+Validating trust boundaries, untrusted input, SQL, paths, commands, SSRF, browser cross-origin requests, headers, or
+request/response limits.
 
-**Version:** Go 1.27.x. `os.Root`/`crypto/mlkem` are Go 1.24+;
-`http.CrossOriginProtection` is Go 1.25+; `http.Server.MaxHeaderValueCount` and
-`crypto/mldsa` are Go 1.27.
+**Version:** Go 1.27.x. `os.Root`/`crypto/mlkem` are Go 1.24+; `http.CrossOriginProtection` is Go 1.25+;
+`http.Server.MaxHeaderValueCount` and `crypto/mldsa` are Go 1.27.
 
 ## Hard rules
 
-- Name the trust boundary. Treat every header, path, query, body, filename, and
-  URL crossing it as data, never as code, SQL, path, or command.
-- Validate type, length, range, and enum; bound bodies, streams, and
-  decompressed payloads. Use parameterized SQL only; allowlist identifiers and
-  sort order.
-- Confine user paths with `os.Root`/`os.OpenInRoot`. `filepath.IsLocal`/
-  `Localize` are lexical only; never use `filepath.Clean` plus a prefix.
-- Use `exec.CommandContext` with argument slices, never shell strings or `sh -c`
-  built from input. Allow only `http`/`https` for outbound URLs and enforce SSRF
-  checks at dial time, including redirects.
-- Set security headers, server timeouts, header caps, and body limits centrally;
-  log detail, never return internal error text to clients.
+- Name the trust boundary. Treat every header, path, query, body, filename, and URL crossing it as data, never as code,
+  SQL, path, or command.
+- Validate type, length, range, and enum; bound bodies, streams, and decompressed payloads. Use parameterized SQL only;
+  allowlist identifiers and sort order.
+- Confine user paths with `os.Root`/`os.OpenInRoot`. `filepath.IsLocal`/ `Localize` are lexical only; never use
+  `filepath.Clean` plus a prefix.
+- Use `exec.CommandContext` with argument slices, never shell strings or `sh -c` built from input. Allow only
+  `http`/`https` for outbound URLs and enforce SSRF checks at dial time, including redirects.
+- Set security headers, server timeouts, header caps, and body limits centrally; log detail, never return internal error
+  text to clients.
 
 ## Threat-modeling checklist
 
-Before changing a boundary, name the asset, actor, entry point, trust crossing,
-and failure mode. Check:
+Before changing a boundary, name the asset, actor, entry point, trust crossing, and failure mode. Check:
 
 - [ ] Which fields are attacker-controlled, and what are their hard bounds?
 - [ ] What parser, SQL statement, path, command, or URL consumes each field?
-- [ ] What happens on missing, duplicate, malformed, oversized, or partial
-      input?
+- [ ] What happens on missing, duplicate, malformed, oversized, or partial input?
 - [ ] Are errors, logs, and metrics free of secrets and internal detail?
 - [ ] Do tests cover rejection paths, not only the happy path?
 
@@ -57,41 +52,31 @@ func readUpload(uploadDir, name string) ([]byte, error) {
 }
 ```
 
-`io.LimitReader` silently truncates; read one byte past the cap and reject by
-length.
+`io.LimitReader` silently truncates; read one byte past the cap and reject by length.
 
-`os.Root` blocks `..` and escaping symlinks but not mount points, device files,
-`/proc` special files, or platform limits (`GOOS=js` symlink TOCTOU; Plan 9
-lexical). On Unix, `Root.Chmod`/`Chown`/`Chtimes` can race if a symlink target
-is swapped mid-operation; prefer descriptor-based operations or verify the
-target. `filepath.IsLocal`/`Localize` are lexical only.
+`os.Root` blocks `..` and escaping symlinks but not mount points, device files, `/proc` special files, or platform
+limits (`GOOS=js` symlink TOCTOU; Plan 9 lexical). On Unix, `Root.Chmod`/`Chown`/`Chtimes` can race if a symlink target
+is swapped mid-operation; prefer descriptor-based operations or verify the target. `filepath.IsLocal`/`Localize` are
+lexical only.
 
-- SQL: `db.QueryContext(ctx, "SELECT id FROM orders WHERE id = $1", id)`;
-  placeholders follow the driver. Never concatenate input; escape `%`/`_` for
-  `LIKE`. Use `html/template` only (never `template.HTML`). `encoding/json/v2`
-  rejects invalid UTF-8/duplicate names; v1 preserves legacy behavior—choose
-  deliberately and test the wire contract.
-- Commands: `exec.CommandContext` with slice arguments, never shell strings or
-  `sh -c` built from input. SSRF: allow only `http`/`https`; reject
-  loopback/private/link-local/ULA/CGNAT/unspecified/multicast/metadata at dial
-  time (prefer an allowlist); revalidate redirects and cap them.
-- Browser cross-origin requests: `http.CrossOriginProtection`
-  (`../http-services/http-services.md`) uses Fetch metadata and Origin/Host
-  checks; it is not a CSRF-token replacement for non-browser clients or
-  state-changing GETs.
-- SSRF address checks: `netip.Addr.IsGlobalUnicast()` alone is insufficient;
-  combine it with the explicit
-  private/ULA/CGNAT/loopback/link-local/unspecified/ multicast deny list or a
-  stricter allowlist (`../networking/networking.md`).
+- SQL: `db.QueryContext(ctx, "SELECT id FROM orders WHERE id = $1", id)`; placeholders follow the driver. Never
+  concatenate input; escape `%`/`_` for `LIKE`. Use `html/template` only (never `template.HTML`). `encoding/json/v2`
+  rejects invalid UTF-8/duplicate names; v1 preserves legacy behavior—choose deliberately and test the wire contract.
+- Commands: `exec.CommandContext` with slice arguments, never shell strings or `sh -c` built from input. SSRF: allow
+  only `http`/`https`; reject loopback/private/link-local/ULA/CGNAT/unspecified/multicast/metadata at dial time (prefer
+  an allowlist); revalidate redirects and cap them.
+- Browser cross-origin requests: `http.CrossOriginProtection` (`../http-services/http-services.md`) uses Fetch metadata
+  and Origin/Host checks; it is not a CSRF-token replacement for non-browser clients or state-changing GETs.
+- SSRF address checks: `netip.Addr.IsGlobalUnicast()` alone is insufficient; combine it with the explicit
+  private/ULA/CGNAT/loopback/link-local/unspecified/ multicast deny list or a stricter allowlist
+  (`../networking/networking.md`).
 
 ## Headers and limits
 
-Set headers centrally: HSTS only over HTTPS, CSP, `nosniff`, `Referrer-Policy`,
-`Cache-Control: no-store` for sensitive responses. CORS/CSRF/session:
-`../auth-and-sessions/auth-and-sessions.md`. Set timeouts, `MaxHeaderBytes`, and
-`MaxHeaderValueCount` (1.27, default 500) per
-`../http-services/http-services.md`; use `http.MaxBytesReader`/`io.LimitReader`
-and bound decompressed gzip/zip/tar.
+Set headers centrally: HSTS only over HTTPS, CSP, `nosniff`, `Referrer-Policy`, `Cache-Control: no-store` for sensitive
+responses. CORS/CSRF/session: `../auth-and-sessions/auth-and-sessions.md`. Set timeouts, `MaxHeaderBytes`, and
+`MaxHeaderValueCount` (1.27, default 500) per `../http-services/http-services.md`; use
+`http.MaxBytesReader`/`io.LimitReader` and bound decompressed gzip/zip/tar.
 
 ## Bad to good
 
@@ -132,10 +117,8 @@ var goodTLS = &tls.Config{MinVersion: tls.VersionTLS13}
 - [ ] Threat actor, assets, and trust crossings identified.
 - [ ] Inputs validated/bounded; SQL parameterized; identifiers allowlisted.
 - [ ] Paths use `os.Root`/`OpenInRoot`; lexical checks are not symlink safety.
-- [ ] Commands use argument slices; SSRF checks run at dial time and on
-      redirects.
-- [ ] Security headers, timeouts, header caps, and body limits are set
-      centrally.
+- [ ] Commands use argument slices; SSRF checks run at dial time and on redirects.
+- [ ] Security headers, timeouts, header caps, and body limits are set centrally.
 - [ ] Tests cover malformed, oversized, traversing, and unauthorized input.
 
 ## Verify
@@ -149,8 +132,7 @@ govulncheck ./...
 ## Related references
 
 - Read `security.md` for the hub to crypto/TLS/FIPS and supply-chain guides.
-- Read `../http-services/http-services.md` for server timeouts, headers, and
-  middleware.
+- Read `../http-services/http-services.md` for server timeouts, headers, and middleware.
 
 ## Sources
 

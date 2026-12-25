@@ -2,23 +2,21 @@
 
 ## Read this when
 
-Designing `net/http.ServeMux` routes, configuring an `http.Server` with
-timeouts/header caps, or implementing graceful shutdown.
+Designing `net/http.ServeMux` routes, configuring an `http.Server` with timeouts/header caps, or implementing graceful
+shutdown.
 
-**Version:** Go 1.27.x. `http.Server.MaxHeaderValueCount` and HTTP/2 client
-priority handling are Go 1.27; `http.CrossOriginProtection` is Go 1.25+.
+**Version:** Go 1.27.x. `http.Server.MaxHeaderValueCount` and HTTP/2 client priority handling are Go 1.27;
+`http.CrossOriginProtection` is Go 1.25+.
 
 ## Hard rules
 
-- Use `http.NewServeMux()`, never `http.DefaultServeMux`, so routes stay
-  isolated per server/test.
-- Never use `http.ListenAndServe`; build an `http.Server` with explicit timeouts
-  and header caps, then `Serve` a listener you own.
-- Register method/path patterns explicitly. Conflicts panic at registration;
-  test the mux at startup. `GET` also registers `HEAD`.
-- For streaming, flushing, hijacking, or response deadlines, use
-  `http.NewResponseController(w)` and check its error; never type-assert
-  optional interfaces.
+- Use `http.NewServeMux()`, never `http.DefaultServeMux`, so routes stay isolated per server/test.
+- Never use `http.ListenAndServe`; build an `http.Server` with explicit timeouts and header caps, then `Serve` a
+  listener you own.
+- Register method/path patterns explicitly. Conflicts panic at registration; test the mux at startup. `GET` also
+  registers `HEAD`.
+- For streaming, flushing, hijacking, or response deadlines, use `http.NewResponseController(w)` and check its error;
+  never type-assert optional interfaces.
 - TLS/PQC and header policy belong to `../security/security.md`.
 
 ## Routing
@@ -33,14 +31,12 @@ mux.HandleFunc("GET /files/{path...}", serveFile)
 mux.HandleFunc("GET /healthz", health)
 ```
 
-- The method restricts the handler; `{id}` matches one segment via
-  `r.PathValue("id")`; `{path...}` matches the rest and must be last; `{$}`
-  matches the end (`/exact/{$}` matches `/exact/`, `/{$}` only `/`).
-- More specific patterns win regardless of registration order; conflicts panic
-  at registration. Host-qualified patterns (`GET example.com/healthz`) restrict
-  by host when multiple hosts share one mux.
-- Keep patterns resource-oriented; do not encode state-changing actions in GET
-  query strings. Mount file serving behind explicit path/ACL checks.
+- The method restricts the handler; `{id}` matches one segment via `r.PathValue("id")`; `{path...}` matches the rest and
+  must be last; `{$}` matches the end (`/exact/{$}` matches `/exact/`, `/{$}` only `/`).
+- More specific patterns win regardless of registration order; conflicts panic at registration. Host-qualified patterns
+  (`GET example.com/healthz`) restrict by host when multiple hosts share one mux.
+- Keep patterns resource-oriented; do not encode state-changing actions in GET query strings. Mount file serving behind
+  explicit path/ACL checks.
 
 ## Server
 
@@ -72,11 +68,10 @@ srv := &http.Server{
 | `MaxHeaderBytes` / `MaxHeaderValueCount` | Cap header bytes/count (defaults 1 MiB; 1.27 count default 500).      |
 | `BaseContext`                            | Process-lifetime context; do not cancel it before shutdown completes. |
 
-- HTTP/2 honors RFC 9218 client priority by default; set `DisableClientPriority`
-  only for a measured old round-robin requirement.
-- The server closes the request body; clients close response bodies. For
-  streaming handlers, remember `ReadTimeout`/`WriteTimeout` can kill long-lived
-  responses; use per-connection deadlines or `ResponseController`.
+- HTTP/2 honors RFC 9218 client priority by default; set `DisableClientPriority` only for a measured old round-robin
+  requirement.
+- The server closes the request body; clients close response bodies. For streaming handlers, remember
+  `ReadTimeout`/`WriteTimeout` can kill long-lived responses; use per-connection deadlines or `ResponseController`.
 
 ## Graceful shutdown
 
@@ -102,18 +97,16 @@ if err := srv.Shutdown(shutdownCtx); err != nil {
 }
 ```
 
-- Stop accepting new work, let in-flight requests finish within the shutdown
-  deadline, then force-close remaining connections if required.
+- Stop accepting new work, let in-flight requests finish within the shutdown deadline, then force-close remaining
+  connections if required.
 - Handle `http.ErrServerClosed` as normal shutdown; report other serve errors.
-- Do not exit from a library handler; return errors to `main` and let the
-  process-level signal loop own shutdown.
+- Do not exit from a library handler; return errors to `main` and let the process-level signal loop own shutdown.
 
 ## Checklist
 
 - [ ] `ServeMux` explicit, method/path patterns registered, conflicts tested.
 - [ ] Server has read/header/write/idle timeouts and header caps.
-- [ ] `BaseContext` lives for the process lifetime; shutdown is signal-driven
-      and bounded.
+- [ ] `BaseContext` lives for the process lifetime; shutdown is signal-driven and bounded.
 - [ ] HTTP/2 priority left default unless a measured reason exists.
 - [ ] Streaming uses `ResponseController` with checked errors.
 
@@ -124,14 +117,12 @@ go vet ./...
 go test -race ./...
 ```
 
-Run a smoke request against the built binary. A unit test does not prove the
-server starts, binds, or shuts down.
+Run a smoke request against the built binary. A unit test does not prove the server starts, binds, or shuts down.
 
 ## Related references
 
 - Read `http-services.md` for the hub to request/middleware/testing leaves.
-- Read `../streaming-and-realtime/streaming-http.md` for long-lived streaming
-  deadlines, flushing, and shutdown.
+- Read `../streaming-and-realtime/streaming-http.md` for long-lived streaming deadlines, flushing, and shutdown.
 
 ## Sources
 

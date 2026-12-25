@@ -2,26 +2,22 @@
 
 ## Read this when
 
-A process is slow, stuck, hung, leaking, or crashing and you need runtime
-evidence. Measurement and PGO are in `../benchmarking/benchmarking.md`; leak
-prevention is in `../concurrency/concurrency.md`.
+A process is slow, stuck, hung, leaking, or crashing and you need runtime evidence. Measurement and PGO are in
+`../benchmarking/benchmarking.md`; leak prevention is in `../concurrency/concurrency.md`.
 
-**Version:** Go 1.27.x. `goroutineleak` is GA in 1.27; for modules whose `go`
-directive is 1.27+, tracebacks include pprof labels by default
-(`GODEBUG=tracebacklabels=0` hides them; added in Go 1.26; older `go` lines
-default off); `go tool trace -http=:6060` binds loopback only.
+**Version:** Go 1.27.x. `goroutineleak` is GA in 1.27; for modules whose `go` directive is 1.27+, tracebacks include
+pprof labels by default (`GODEBUG=tracebacklabels=0` hides them; added in Go 1.26; older `go` lines default off);
+`go tool trace -http=:6060` binds loopback only.
 
 ## Hard rules
 
 - Reproduce first: same binary, input, load, and environment.
-- Reproduce → isolate → measure → fix → verify; a fix without before/after
-  measurement is a guess.
+- Reproduce → isolate → measure → fix → verify; a fix without before/after measurement is a guess.
 - One variable and one profiler at a time; profilers perturb the workload.
 - Cheapest tool first: counters and dumps, then a profile, then a trace.
-- Profile a copy or test, never permanently. Do not raise `GOGC`, `GOMEMLIMIT`,
-  or `GOMAXPROCS` to hide a leak.
-- Keep raw profiles/traces and commands as evidence; a fix is verified with the
-  same metric and command that reproduced the problem.
+- Profile a copy or test, never permanently. Do not raise `GOGC`, `GOMEMLIMIT`, or `GOMAXPROCS` to hide a leak.
+- Keep raw profiles/traces and commands as evidence; a fix is verified with the same metric and command that reproduced
+  the problem.
 
 ## Route this topic
 
@@ -35,10 +31,8 @@ Load the hub plus one leaf; add a second leaf only for a cross-layer review.
 
 ## Related references
 
-- Read `../concurrency/concurrency.md` for goroutine ownership, leaks, and race
-  detection.
-- Read `../benchmarking/benchmarking.md` for measurement, profiles, PGO, and
-  trace overhead.
+- Read `../concurrency/concurrency.md` for goroutine ownership, leaks, and race detection.
+- Read `../benchmarking/benchmarking.md` for measurement, profiles, PGO, and trace overhead.
 
 ## Sources
 

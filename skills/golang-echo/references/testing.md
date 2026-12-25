@@ -2,24 +2,21 @@
 
 ## Read this when
 
-Writing or reviewing Echo tests: `httptest`/`ServeHTTP` route tests, `echotest`
-handler helpers, table tests, middleware/security/proxy/stream tests,
-lifecycle/shutdown, fakes/DI, or race checks.
+Writing or reviewing Echo tests: `httptest`/`ServeHTTP` route tests, `echotest` handler helpers, table tests,
+middleware/security/proxy/stream tests, lifecycle/shutdown, fakes/DI, or race checks.
 
-**Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0 on 2026-12-25;
-module declares `go 1.25.0`).
+**Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0 on 2026-12-25; module declares `go 1.25.0`).
 
 ## Hard rules
 
-- Construct a fresh app (or handler) per test via the production constructor;
-  never share mutable routers, validators, middleware state, or globals.
-- Prefer `e.ServeHTTP(rec, req)` for routing, middleware, binding, validation,
-  and error mapping; use `echotest` for handler tests. `echotest` skips
-  routing/global/group middleware; use `ServeHTTP` for auth/CORS/order/404.
-- Assert public behavior: status, headers (including `Allow`, CORS, request ID),
-  and decoded body; include negative/security cases, not just happy paths.
-- Test cancellation/timeouts through context propagation; lifecycle tests use a
-  listener channel (`127.0.0.1:0`) and cancellation, never `time.Sleep`.
+- Construct a fresh app (or handler) per test via the production constructor; never share mutable routers, validators,
+  middleware state, or globals.
+- Prefer `e.ServeHTTP(rec, req)` for routing, middleware, binding, validation, and error mapping; use `echotest` for
+  handler tests. `echotest` skips routing/global/group middleware; use `ServeHTTP` for auth/CORS/order/404.
+- Assert public behavior: status, headers (including `Allow`, CORS, request ID), and decoded body; include
+  negative/security cases, not just happy paths.
+- Test cancellation/timeouts through context propagation; lifecycle tests use a listener channel (`127.0.0.1:0`) and
+  cancellation, never `time.Sleep`.
 - Run `go vet`, `go test`, and `go test -race` for concurrency; report results.
 
 ## Full-stack handler tests with ServeHTTP
@@ -41,12 +38,10 @@ func TestCreateResource_RejectsBadJSON(t *testing.T) {
 }
 ```
 
-- `e.ServeHTTP` runs the same routing, middleware, binding, and error handler
-  without opening a socket. Use it for 404/405 + `Allow`, CORS, CSRF, rate
-  limits, auth, proxy trust, and static guards.
-- Decode JSON with `json.NewDecoder(rec.Body).Decode(&got)` and assert fields,
-  `Content-Type`, cache/security headers, and `Allow`. For handler tests use
-  `e.NewContext(req, rec)` or `echotest`; assert error and response.
+- `e.ServeHTTP` runs the same routing, middleware, binding, and error handler without opening a socket. Use it for
+  404/405 + `Allow`, CORS, CSRF, rate limits, auth, proxy trust, and static guards.
+- Decode JSON with `json.NewDecoder(rec.Body).Decode(&got)` and assert fields, `Content-Type`, cache/security headers,
+  and `Allow`. For handler tests use `e.NewContext(req, rec)` or `echotest`; assert error and response.
 
 ## echotest helpers
 
@@ -71,12 +66,10 @@ func TestCreateResource_Handler(t *testing.T) {
 }
 ```
 
-- `echotest.ContextConfig` builds request/recorder; set `Headers`, `JSONBody`,
-  `FormValues`, `QueryValues`, `PathValues`/`RouteInfo`, or `MultipartForm`.
-  `ServeWithHandler(t, h)` runs one handler and returns the recorder.
-- `echotest` skips routing/global/group middleware; pair with `ServeHTTP` when
-  order or auth matters. Multipart tests should assert fields/files and call
-  `RemoveAll` when parsing directly.
+- `echotest.ContextConfig` builds request/recorder; set `Headers`, `JSONBody`, `FormValues`, `QueryValues`,
+  `PathValues`/`RouteInfo`, or `MultipartForm`. `ServeWithHandler(t, h)` runs one handler and returns the recorder.
+- `echotest` skips routing/global/group middleware; pair with `ServeHTTP` when order or auth matters. Multipart tests
+  should assert fields/files and call `RemoveAll` when parsing directly.
 
 ## Table tests and fakes
 
@@ -104,31 +97,26 @@ func TestPathParam_InvalidID(t *testing.T) {
 }
 ```
 
-- Use interfaces at service/repository boundaries and small fakes; assert the
-  handler passes `c.Request().Context()` and request DTO values to the fake.
-- Test error mapping separately: central handler maps status/envelope; 5xx hides
-  detail while logs contain the cause (capture slog). Keep fixtures
-  deterministic; no real network/DB unless integration-scoped; `t.Parallel` only
-  with isolated state/files.
+- Use interfaces at service/repository boundaries and small fakes; assert the handler passes `c.Request().Context()` and
+  request DTO values to the fake.
+- Test error mapping separately: central handler maps status/envelope; 5xx hides detail while logs contain the cause
+  (capture slog). Keep fixtures deterministic; no real network/DB unless integration-scoped; `t.Parallel` only with
+  isolated state/files.
 
 ## Security and middleware tests
 
-- **Order:** append markers/headers in middleware; assert order and that an
-  inner handler never runs when auth/rate limit rejects (`middleware.md`).
-- **CORS/CSRF:** test allowed/disallowed origins, preflight 204 +
-  `Vary: Origin`, `Sec-Fetch-Site` same-origin/cross-site, token fallback,
-  cookie flags, and custom CSRF `ErrorHandler`. Default nil handler returns 403;
+- **Order:** append markers/headers in middleware; assert order and that an inner handler never runs when auth/rate
+  limit rejects (`middleware.md`).
+- **CORS/CSRF:** test allowed/disallowed origins, preflight 204 + `Vary: Origin`, `Sec-Fetch-Site`
+  same-origin/cross-site, token fallback, cookie flags, and custom CSRF `ErrorHandler`. Default nil handler returns 403;
   a custom handler returning nil without writing yields empty 200.
-- **Rate limit/proxy:** inject a small store/clock or assert 429 + identity;
-  configure `IPExtractor`; spoofed `X-Forwarded-For` must not change buckets.
-  `httptest.NewRequest` sets untrusted `RemoteAddr`; set a private address or
+- **Rate limit/proxy:** inject a small store/clock or assert 429 + identity; configure `IPExtractor`; spoofed
+  `X-Forwarded-For` must not change buckets. `httptest.NewRequest` sets untrusted `RemoteAddr`; set a private address or
   `TrustIPRange` and add an untrusted-peer test (`operations.md`).
-- **Static/path safety:** assert encoded separators/dot segments do not reach
-  guarded files; test `middleware.Static` versus guarded `Echo.Static` boundary
-  (`routing.md`).
-- **Streaming:** test `Context.Stream` read errors before the first chunk reach
-  `HTTPErrorHandler` and verify first-write status/flush timing
-  (`responses-and-errors.md`).
+- **Static/path safety:** assert encoded separators/dot segments do not reach guarded files; test `middleware.Static`
+  versus guarded `Echo.Static` boundary (`routing.md`).
+- **Streaming:** test `Context.Stream` read errors before the first chunk reach `HTTPErrorHandler` and verify
+  first-write status/flush timing (`responses-and-errors.md`).
 
 ## Lifecycle and shutdown tests
 
@@ -181,8 +169,8 @@ func TestStart_GracefulShutdown(t *testing.T) {
 }
 ```
 
-- Use a client timeout, close bodies, and bound startup/shutdown waits; never
-  sleep. Use `OnShutdownError` for drain failures and test cancellation/499/504.
+- Use a client timeout, close bodies, and bound startup/shutdown waits; never sleep. Use `OnShutdownError` for drain
+  failures and test cancellation/499/504.
 
 ## Verification commands and traps
 
@@ -194,12 +182,10 @@ go test ./...
 go test -race ./...
 ```
 
-- A recorder may retain a HEAD body; assert the handler writes no body for
-  HEAD/204/304.
-- `echotest` bypassing middleware is a common false confidence: use `ServeHTTP`
-  for auth/CORS/order.
-- `httptest.NewRequest`'s `RemoteAddr` is untrusted. Never call `t.Fatal` in a
-  goroutine; send errors on channels. Run `-race` for concurrency.
+- A recorder may retain a HEAD body; assert the handler writes no body for HEAD/204/304.
+- `echotest` bypassing middleware is a common false confidence: use `ServeHTTP` for auth/CORS/order.
+- `httptest.NewRequest`'s `RemoteAddr` is untrusted. Never call `t.Fatal` in a goroutine; send errors on channels. Run
+  `-race` for concurrency.
 
 ## Bad to good
 
@@ -234,10 +220,8 @@ func TestPrivate_RequiresAuth(t *testing.T) {
 
 - [ ] Fresh app/handler per test; small fakes satisfy interfaces.
 - [ ] Route tests use `ServeHTTP`; handler tests use `echotest` appropriately.
-- [ ] 400/413/415, validation, 404/405/Allow, HEAD/204/304, and central errors
-      tested.
-- [ ] Middleware order, CORS/CSRF, rate identity, trusted proxy/scheme, and
-      static safety tested.
+- [ ] 400/413/415, validation, 404/405/Allow, HEAD/204/304, and central errors tested.
+- [ ] Middleware order, CORS/CSRF, rate identity, trusted proxy/scheme, and static safety tested.
 - [ ] Lifecycle test uses listener channel + cancellation, no sleeps.
 - [ ] `gofmt`, `go vet`, `go build`, `go test`, `go test -race` reported.
 

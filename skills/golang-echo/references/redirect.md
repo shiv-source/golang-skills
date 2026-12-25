@@ -2,28 +2,25 @@
 
 ## Read this when
 
-Configuring HTTP-to-HTTPS or `www`/non-`www` canonical redirects at the edge:
-redirect middleware, `RedirectConfig`, scheme trust, or redirect security.
+Configuring HTTP-to-HTTPS or `www`/non-`www` canonical redirects at the edge: redirect middleware, `RedirectConfig`,
+scheme trust, or redirect security.
 
-**Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0 on 2026-12-25;
-module declares `go 1.25.0`).
+**Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0 on 2026-12-25; module declares `go 1.25.0`).
 
 ## Hard rules
 
-- Register redirect middleware with `Echo.Pre` so it runs before routing;
-  canonical redirects are not post-routing middleware.
-- Redirect decisions use `Context.Scheme()`. Configure trusted proxy ranges
-  (`SchemeExtractor`/`TrustIPRange`) and ensure the edge overwrites
-  `X-Forwarded-Proto`; otherwise HTTPS redirects can loop or be bypassed.
-- Echo v5.4.5+ validates redirect hosts and returns 400 for an empty host, a
-  host starting with `:` or `.`, a `%`-containing host, or a host emptied after
-  stripping `www.`; never construct redirect hosts from untrusted input or
+- Register redirect middleware with `Echo.Pre` so it runs before routing; canonical redirects are not post-routing
+  middleware.
+- Redirect decisions use `Context.Scheme()`. Configure trusted proxy ranges (`SchemeExtractor`/`TrustIPRange`) and
+  ensure the edge overwrites `X-Forwarded-Proto`; otherwise HTTPS redirects can loop or be bypassed.
+- Echo v5.4.5+ validates redirect hosts and returns 400 for an empty host, a host starting with `:` or `.`, a
+  `%`-containing host, or a host emptied after stripping `www.`; never construct redirect hosts from untrusted input or
   bypass this validation.
-- Do not redirect `OPTIONS *`; Echo skips path `*`. Avoid redirecting health,
-  ACME challenge, or API preflight endpoints unless the contract requires it.
+- Do not redirect `OPTIONS *`; Echo skips path `*`. Avoid redirecting health, ACME challenge, or API preflight endpoints
+  unless the contract requires it.
 - Use `RedirectConfig.Skipper` for deliberate exclusions; never skip broadly.
-- `c.Redirect` is a handler-level response helper (300–308). Redirect middleware
-  owns host/scheme canonicalization at `Pre`; do not confuse them.
+- `c.Redirect` is a handler-level response helper (300–308). Redirect middleware owns host/scheme canonicalization at
+  `Pre`; do not confuse them.
 
 ## Middleware functions and behavior
 
@@ -37,9 +34,8 @@ The `middleware` package exposes five canonical redirects:
 | `middleware.WWWRedirect()`         | Adds `www.` on the current scheme               |
 | `middleware.NonWWWRedirect()`      | Removes `www.` on the current scheme            |
 
-Each has a `WithConfig` variant (`HTTPSRedirectWithConfig`, etc.) accepting
-`middleware.RedirectConfig`. `ws` and `wss` schemes map to `http`/`https` when
-forming redirect targets; `Skipper` receives `*echo.Context`.
+Each has a `WithConfig` variant (`HTTPSRedirectWithConfig`, etc.) accepting `middleware.RedirectConfig`. `ws` and `wss`
+schemes map to `http`/`https` when forming redirect targets; `Skipper` receives `*echo.Context`.
 
 ```go
 // Partial: e is the configured Echo router.
@@ -53,26 +49,21 @@ e.Pre(middleware.HTTPSRedirectWithConfig(middleware.RedirectConfig{
 }))
 ```
 
-- Default `RedirectConfig.Code` is `http.StatusMovedPermanently` (301).
-  `RedirectConfig.Skipper` defaults to `DefaultSkipper`.
-- `RedirectConfig` with no redirect function fails `ToMiddleware`; `*WithConfig`
-  panics through the constructor wrapper. Prefer the named `*WithConfig` helpers
-  or `ToMiddleware` error handling in startup code.
-- Preserve path and query string when redirecting; Echo builds targets from the
-  request URI and percent-encodes control characters. Tests should assert the
-  exact `Location` including query parameters.
-- Secure requests (`https`) pass through unchanged. `HTTPSWWWRedirect` /
-  `HTTPSNonWWWRedirect` handle both the scheme and `www.` prefix rules; test
-  each branch.
+- Default `RedirectConfig.Code` is `http.StatusMovedPermanently` (301). `RedirectConfig.Skipper` defaults to
+  `DefaultSkipper`.
+- `RedirectConfig` with no redirect function fails `ToMiddleware`; `*WithConfig` panics through the constructor wrapper.
+  Prefer the named `*WithConfig` helpers or `ToMiddleware` error handling in startup code.
+- Preserve path and query string when redirecting; Echo builds targets from the request URI and percent-encodes control
+  characters. Tests should assert the exact `Location` including query parameters.
+- Secure requests (`https`) pass through unchanged. `HTTPSWWWRedirect` / `HTTPSNonWWWRedirect` handle both the scheme
+  and `www.` prefix rules; test each branch.
 
 ## Trusted scheme configuration
 
-`Context.Scheme()` defaults to `ExtractSchemeFromHeaders()`, trusting forwarded
-scheme headers only from loopback, link-local, private, or Unix-socket peers.
-Public proxies/CDNs need parsed CIDRs, and the outermost proxy must overwrite
-`X-Forwarded-Proto`. An untrusted proxy makes `Context.Scheme()` return `http`,
-causing `HTTPSRedirect` loops and missing HSTS/secure cookies. Configure
-extractors, proxy ranges, edge header overwrite, and `httptest` `RemoteAddr`
+`Context.Scheme()` defaults to `ExtractSchemeFromHeaders()`, trusting forwarded scheme headers only from loopback,
+link-local, private, or Unix-socket peers. Public proxies/CDNs need parsed CIDRs, and the outermost proxy must overwrite
+`X-Forwarded-Proto`. An untrusted proxy makes `Context.Scheme()` return `http`, causing `HTTPSRedirect` loops and
+missing HSTS/secure cookies. Configure extractors, proxy ranges, edge header overwrite, and `httptest` `RemoteAddr`
 details in `operations.md`; redirect code only needs:
 
 ```go
@@ -81,27 +72,23 @@ e.SchemeExtractor = echo.ExtractSchemeFromHeaders(echo.TrustIPRange(proxyNet))
 e.Pre(middleware.HTTPSRedirect())
 ```
 
-- Trust only your deployment's proxy ranges; never use `LegacySchemeExtractor()`
-  in production. `httptest.NewRequest` uses an untrusted `RemoteAddr`; set a
-  trusted private address for scheme tests (`testing.md`).
+- Trust only your deployment's proxy ranges; never use `LegacySchemeExtractor()` in production. `httptest.NewRequest`
+  uses an untrusted `RemoteAddr`; set a trusted private address for scheme tests (`testing.md`).
 
 ## Security and testing
 
-- Host validation (v5.4.5): empty host, host starting with `:` or `.`, host
-  containing `%`, or a host that becomes empty after stripping `www.` returns
-  `400 Bad Request` instead of redirecting. This is the complete middleware
-  check; net/http still validates request authority syntax.
-- `RedirectConfig.Code` should match cache semantics (301/308 permanent vs
-  302/307 temporary); don't use redirects for state-changing POST bodies.
-- Test status and `Location` for HTTP→HTTPS, www/non-www branches, query/escaped
-  path preservation, `OPTIONS *`, secure passthrough, trusted vs untrusted proxy
-  peers, and malformed hosts returning 400.
-- Keep redirect middleware before auth/rate limits in `Pre`; it runs for all
-  paths. If ACME HTTP-01 challenges or health checks share the listener, add a
-  deliberate `Skipper` or mount them appropriately (ACME HTTP-01 typically needs
-  port 80 unredirected).
-- Add HSTS at the TLS/security layer (`middleware.Secure`) after scheme trust is
-  correct; do not rely on redirects alone.
+- Host validation (v5.4.5): empty host, host starting with `:` or `.`, host containing `%`, or a host that becomes empty
+  after stripping `www.` returns `400 Bad Request` instead of redirecting. This is the complete middleware check;
+  net/http still validates request authority syntax.
+- `RedirectConfig.Code` should match cache semantics (301/308 permanent vs 302/307 temporary); don't use redirects for
+  state-changing POST bodies.
+- Test status and `Location` for HTTP→HTTPS, www/non-www branches, query/escaped path preservation, `OPTIONS *`, secure
+  passthrough, trusted vs untrusted proxy peers, and malformed hosts returning 400.
+- Keep redirect middleware before auth/rate limits in `Pre`; it runs for all paths. If ACME HTTP-01 challenges or health
+  checks share the listener, add a deliberate `Skipper` or mount them appropriately (ACME HTTP-01 typically needs port
+  80 unredirected).
+- Add HSTS at the TLS/security layer (`middleware.Secure`) after scheme trust is correct; do not rely on redirects
+  alone.
 
 ## Bad to good
 
@@ -131,8 +118,7 @@ e.Pre(middleware.HTTPSRedirect())
 
 - [ ] Redirects run in `Pre`; status codes and all `www`/HTTPS variants tested.
 - [ ] Path/query/control-character escaping and `OPTIONS *` behavior verified.
-- [ ] `Context.Scheme()` trust uses explicit proxy CIDRs; edge overwrites
-      `X-Forwarded-Proto`; no legacy extractor.
+- [ ] `Context.Scheme()` trust uses explicit proxy CIDRs; edge overwrites `X-Forwarded-Proto`; no legacy extractor.
 - [ ] Malformed/empty hosts return 400; no open-redirect path.
 - [ ] Secure passthrough and trusted/untrusted proxy peers have tests.
 - [ ] Deliberate `Skipper` policy covers health/ACME/API preflight needs.

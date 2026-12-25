@@ -1,6 +1,6 @@
 {
   "proseWrap": "always",
-  "printWidth": 80,
+  "printWidth": 120,
   "embeddedLanguageFormatting": "off",
   "endOfLine": "lf",
   "tabWidth": 2,

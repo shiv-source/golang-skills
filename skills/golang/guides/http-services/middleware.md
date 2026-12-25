@@ -2,26 +2,23 @@
 
 ## Read this when
 
-Ordering `net/http` middleware, adding request IDs, enabling
-`CrossOriginProtection`, handling CORS/CSRF boundaries, or logging requests
-without leaking secrets.
+Ordering `net/http` middleware, adding request IDs, enabling `CrossOriginProtection`, handling CORS/CSRF boundaries, or
+logging requests without leaking secrets.
 
-**Version:** Go 1.27.x. `http.CrossOriginProtection` is Go 1.25+;
-`http.Server.MaxHeaderValueCount` is Go 1.27.
+**Version:** Go 1.27.x. `http.CrossOriginProtection` is Go 1.25+; `http.Server.MaxHeaderValueCount` is Go 1.27.
 
 ## Hard rules
 
-- A middleware is `func(http.Handler) http.Handler`; call `next` once and return
-  its result. Middleware order is explicit and tested.
-- Recovery is outermost; request ID and logging follow; cross-origin/auth checks
-  and body limits run before the handler. Auth belongs on protected groups.
-- `http.CrossOriginProtection` is Fetch-metadata/Origin protection, not a CSRF
-  token replacement for non-browser clients or state-changing GETs.
-- Accept `X-Request-ID` only from a reviewed trusted proxy after length/charset
-  validation; otherwise generate a fresh crypto-random ID. Never use the ID in
-  SQL, HTML, metrics labels, or shell commands.
-- Do not log request bodies, cookies, or authorization headers; log allowlisted
-  fields with `slog` and the request context.
+- A middleware is `func(http.Handler) http.Handler`; call `next` once and return its result. Middleware order is
+  explicit and tested.
+- Recovery is outermost; request ID and logging follow; cross-origin/auth checks and body limits run before the handler.
+  Auth belongs on protected groups.
+- `http.CrossOriginProtection` is Fetch-metadata/Origin protection, not a CSRF token replacement for non-browser clients
+  or state-changing GETs.
+- Accept `X-Request-ID` only from a reviewed trusted proxy after length/charset validation; otherwise generate a fresh
+  crypto-random ID. Never use the ID in SQL, HTML, metrics labels, or shell commands.
+- Do not log request bodies, cookies, or authorization headers; log allowlisted fields with `slog` and the request
+  context.
 
 ## Cross-origin protection
 
@@ -33,12 +30,11 @@ if err := protection.AddTrustedOrigin("https://app.example.com"); err != nil {
 handler = protection.Handler(handler)
 ```
 
-- Add every trusted browser origin explicitly; do not treat CORS allowlists as
-  CSRF protection or allow `*` with credentials.
-- Keep state-changing operations POST/PUT/PATCH/DELETE with CSRF tokens when
-  cookie-authenticated; Origin/Fetch-metadata checks are defense in depth.
-- Validate CORS, CSRF, session, and authorization policy in
-  `../auth-and-sessions/auth-and-sessions.md`.
+- Add every trusted browser origin explicitly; do not treat CORS allowlists as CSRF protection or allow `*` with
+  credentials.
+- Keep state-changing operations POST/PUT/PATCH/DELETE with CSRF tokens when cookie-authenticated; Origin/Fetch-metadata
+  checks are defense in depth.
+- Validate CORS, CSRF, session, and authorization policy in `../auth-and-sessions/auth-and-sessions.md`.
 
 ## Request IDs
 
@@ -78,23 +74,22 @@ func withRequestID(trustProxy bool, next http.Handler) http.Handler {
 
 ## Middleware order
 
-- Order: recovery outermost, then request ID, request logging, cross-origin
-  protection/auth, body limit, handler. Keep ordering decisions in one helper.
-- Use `http.NewResponseController` for `Flush`/`Hijack`/write deadlines; check
-  errors instead of asserting `http.Flusher`.
-- Keep handlers free of cross-cutting config reads; inject dependencies and
-  loggers through closures or a typed application struct.
-- Never write a second response body after `next`; translate errors in one
-  central error handler.
+- Order: recovery outermost, then request ID, request logging, cross-origin protection/auth, body limit, handler. Keep
+  ordering decisions in one helper.
+- Use `http.NewResponseController` for `Flush`/`Hijack`/write deadlines; check errors instead of asserting
+  `http.Flusher`.
+- Keep handlers free of cross-cutting config reads; inject dependencies and loggers through closures or a typed
+  application struct.
+- Never write a second response body after `next`; translate errors in one central error handler.
 
 ## Logging and redaction
 
-- Log method, path (without query secrets), status, duration, request ID, and
-  trace ID; use allowlisted fields, not whole requests.
-- Redact tokens, cookies, authorization headers, and PII; see
-  `../security/security.md` and `../observability/observability.md`.
-- Attach the logger/context once at entry and pass it down; use `slog` with the
-  request context rather than package globals.
+- Log method, path (without query secrets), status, duration, request ID, and trace ID; use allowlisted fields, not
+  whole requests.
+- Redact tokens, cookies, authorization headers, and PII; see `../security/security.md` and
+  `../observability/observability.md`.
+- Attach the logger/context once at entry and pass it down; use `slog` with the request context rather than package
+  globals.
 
 ## Checklist
 
