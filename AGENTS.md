@@ -46,6 +46,11 @@ CONTRIBUTING.md                           # contribution workflow and verificati
 AGENTS.md                                 # agent and contributor contract
 docs/skill-architecture.md                # core/package ownership and routing model
 docs/design/markdown-formatting.md        # Markdown formatting standard and rollout
+package.json, package-lock.json           # pinned Prettier and markdownlint tooling
+.prettierrc.json, .prettierignore         # Markdown formatter configuration
+.markdownlint-cli2.jsonc                  # Markdown lint configuration
+scripts/markdown_policy.py                # repository Markdown policy checks
+scripts/test_markdown_policy.py           # policy checker tests
 SECURITY.md                               # trust model and reporting
 LICENSE, NOTICE                           # Apache 2.0 and attribution
 .plans/, .superpowers/                    # ignored local scratch
@@ -66,7 +71,10 @@ same change.
 - `description` starts with "Use when", is third person, names triggers only,
   and stays under 1024 characters.
 - `SKILL.md` carries judgment and routing, not reference depth. Stay within
-  7,000–9,500 characters.
+  7,000–9,500 characters. Character budgets are normalized Markdown content
+  counts: table padding/separator expansion and prose wrapping whitespace are
+  excluded; fenced code and frontmatter remain raw. `scripts/markdown_policy.py`
+  enforces the normalized budgets.
 - Topic entries live at `guides/<topic>/<topic>.md`. An entry without siblings
   is a full topic guide (3,500–9,000 chars) with heading order `## Read this
   when` → `**Version:**` → `## Hard rules` → topic sections → required/optional
@@ -197,14 +205,25 @@ A release-quality skill meets all seven gates:
 
 ## Verification
 
-There is no tracked gate script or CI workflow. Verify changes manually and with
-the Go 1.27 fixture:
+There is no CI workflow. Markdown formatting uses tracked Prettier,
+markdownlint, and Python policy checks; Go contract and fixture checks remain
+manual.
+
+```bash
+npm ci
+npx prettier --check "skills/**/*.md" "docs/**/*.md"
+npx markdownlint-cli2 "skills/**/*.md" "docs/**/*.md"
+python3 scripts/markdown_policy.py check skills docs
+python3 -m unittest discover -s scripts -p 'test_markdown_policy.py'
+```
+
+Verify Go skill changes manually and with the Go 1.27 fixture:
 
 - Skill structure, `SKILL.md` frontmatter triggers, hub/leaf guide contracts,
   heading order, character budgets, `## Related references` (1–2 relative
   links), and routing coverage for all three skills.
-- `guides/` coverage: `SKILL.md` routes all 33 entries; each of the 15 hubs'
-  `## Route this topic` tables covers every sibling guide (55 leaves total)
+- `guides/` coverage: `SKILL.md` routes all 36 entries; each of the 20 hubs'
+  `## Route this topic` tables covers every sibling guide (78 leaves total)
   exactly once; every sibling is reachable; leaf links/anchors resolve from
   their own directory.
 - `## Bad to good` exists only on required/allowed high-impact `golang` guides
@@ -217,8 +236,9 @@ the Go 1.27 fixture:
 - Relative links and anchors resolve; each skill installs and links alone.
 - No v4 Echo APIs outside the marked table in `SKILL.md`; no SSE/WebSocket
   content in `golang-echo`.
-- Lint guidance stays on golangci-lint v2 config (`version: "2"`) and never
-  adds a tracked gate script or CI workflow to this repo.
+- Lint guidance stays on golangci-lint v2 config (`version: "2"`). Markdown
+  formatting uses the tracked Prettier/markdownlint/Python checks above; there
+  is no CI workflow.
 - Framework contracts: every `golang-echo` and `golang-cobra` reference is
   routed from its `SKILL.md`, has 1–2 `## Related references` and `## Sources`;
   Echo keeps paired `## Bad to good`, Cobra uses `## Common mistakes`.

@@ -2,7 +2,8 @@
 
 - **Owner:** repo maintainer
 - **Reviewers:** repository maintainers
-- **Approved:** pending
+- **Status:** implemented
+- **Approved:** 2026-12-25
 - **Last verified:** 2026-12-25
 
 ## Summary
