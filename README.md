@@ -74,11 +74,12 @@ Use golang-cobra to add a --verbose persistent flag to this Cobra CLI.
 
 - **`SKILL.md` is the judgment layer.** It holds the hard rules, version gates, and a route table.
 - **Guides load lazily.** A task reads one topic guide—or a topic hub plus one focused sibling—instead of loading the entire skill.
-- **Framework skills compose with `golang`.** Echo and Cobra references stay focused on framework behavior and point to `golang` for Go-level rules.
+- **Package skills compose with `golang`.** `golang` owns the Go language, standard library, and cross-cutting best practices; third-party package guidance lives in `skills/golang-<package>/` skills such as `golang-echo` and `golang-cobra`, and points to `golang` for Go-level rules.
 - **Guidance is version-gated.** Go 1.27.x is the floor; below that, the skills recommend an upgrade rather than a compatibility branch.
 
 ## Documentation
 
+- [Skill architecture](docs/skill-architecture.md) — core and package-skill ownership, layout, and routing
 - [Contributing](CONTRIBUTING.md) — workflow, conventions, and verification
 - [Security policy](SECURITY.md) — trust model and reporting
 - [AGENTS.md](AGENTS.md) — skill contract and repository rules
