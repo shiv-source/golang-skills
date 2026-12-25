@@ -5,9 +5,8 @@
 Adding, binding, validating, hiding, or deprecating Cobra flags; designing
 flag scopes, shorthands, Viper config/env/precedence, or secret-bearing options.
 
-**Version:** Go 1.27.x, Cobra v1.10.2 (verified 2026-12-25; pflag v1.0.9 alone,
-v1.0.10 via Viper v1.21.0; v1.1.0 must be tested), Viper v1.21.0 optional.
-Config/security: `configuration.md`, `security.md`.
+**Version:** Go 1.27.x, Cobra v1.10.2, Viper v1.21.0 (pflag v1.0.9; v1.0.10 via
+Viper; v1.1.0 untested). Config/security: `configuration.md`, `security.md`.
 
 ## Hard rules
 
@@ -30,15 +29,17 @@ Config/security: `configuration.md`, `security.md`.
 - `StringSlice` splits commas; `StringArray` preserves each occurrence.
 - Honor `--`: everything after it is positional data, even `-`. Validate counts
   with `Args`, not manual checks.
+- Pass-through wrappers set `DisableFlagParsing: true` and use `ArgsLenAtDash`
+  to split local flags from forwarded args; use `TraverseChildren` only when
+  parent flags must parse before child execution.
 - One flag, one meaning app-wide (`--json`, `--preview`, `--yes`/`-y`,
   `--quiet`/`-q`, `--verbose`/`-v`, `--help`/`-h`); avoid near-synonyms.
 
 ## Required and conflicting flags
 
-- Constraints: `MarkFlagRequired`, `MarkPersistentFlagRequired`,
-  `MarkFlagsMutuallyExclusive`, `MarkFlagsRequiredTogether`,
-  `MarkFlagsOneRequired`. Most markers return `error`; group methods return
-  nothing and panic on missing names—define flags first and test constructors.
+- Constraints: `MarkFlagRequired`/`MarkPersistentFlagRequired` and
+  `MarkFlagsMutuallyExclusive`/`MarkFlagsRequiredTogether`/`MarkFlagsOneRequired`.
+  Markers error; group methods panic on missing names—define flags first.
 - Validate enums/ranges/cross-field rules in `PreRunE`/`PersistentPreRunE` or
   an options `Validate()`; keep `RunE` focused.
 - `Args` validators (`NoArgs`, `ExactArgs`, `MinimumNArgs`, `MaximumNArgs`,
@@ -49,12 +50,9 @@ Config/security: `configuration.md`, `security.md`.
 
 ## Hidden and deprecated flags
 
-- `cmd.Flags().MarkDeprecated("port", "use --addr")` hides the flag from
-  help/usage while still parsing it, and prints the migration message on use;
-  always name the replacement. Add explicit help text/annotation if a visible
-  notice is required.
-- `cmd.Flags().MarkShorthandDeprecated("verbose", "use --verbose")` hides the shorthand
-  from help/usage while keeping the long form alive.
+- `MarkDeprecated("port", "use --addr")` hides a flag but still parses it and
+  prints the replacement; always name it. `MarkShorthandDeprecated` hides only
+  the shorthand while keeping the long form alive.
 - `MarkHidden("debug-mode")` removes help/completion but still parses; use only
   for internal/debug escape hatches, never security (still visible in shell
   history).
@@ -116,6 +114,8 @@ func loadConfig(v *viper.Viper, cmd *cobra.Command) error {
   `errors.AsType[viper.ConfigFileNotFoundError]`.
 - Unmarshal once into a typed config struct (`mapstructure` tags), validate
   after decode, pass it to domain packages; never pass `*viper.Viper` inward.
+  Use `UnmarshalExact` when unknown keys are typos; `Unmarshal` stays
+  forward-compatible.
 - Use platform config dirs (XDG, Application Support, `%APPDATA%`) and allow no
   config. Lifespan: flag=run, env=shell/CI, project=repo, user=person,
   system=machine.
@@ -127,9 +127,9 @@ func loadConfig(v *viper.Viper, cmd *cobra.Command) error {
 - Go 1.27 JSON keeps v1 `encoding/json` semantics (duplicate keys last-wins,
   invalid UTF-8 replaced); strict rejection needs `encoding/json/v2` validation
   before `ReadConfig`. `v.Unmarshal` uses `mapstructure` tags. Check missing
-  keys with `v.IsSet`/required-field validation; never dump config to stdout
-  (`DebugTo(stderr)` only behind a debug flag, redacted). Test precedence with
-  `t.Setenv` + temp dir.
+  keys with `v.IsSet`/required-field validation; never dump raw config
+  (`DebugTo` prints unredacted values). Log key names/sources only. Test
+  precedence with `t.Setenv` + temp dir.
 
 ## Secrets and trust
 
