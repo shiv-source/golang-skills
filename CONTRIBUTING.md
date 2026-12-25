@@ -12,19 +12,23 @@ Thanks for helping improve Go Agent Skills. This repository holds version-gated 
 ## Workflow
 
 1. Create a branch from `main`:
+
    ```bash
    git switch -c feat/<short-description> main
    ```
+
 2. Make a focused change. Follow existing terminology, heading order, and examples.
 3. Update `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` when behavior, scope, or repository files change; keep the `AGENTS.md` Repo Map synchronized.
 4. Verify the change (see below).
 5. Commit with a conventional subject:
+
    ```text
    feat(golang): add ...
    fix(golang-echo): correct ...
    docs: update ...
    refactor(golang-cobra): simplify ...
    ```
+
 6. Open a pull request against `main`. Include what changed, why, and the verification commands with their results. Do not rewrite published history.
 
 ## Skill conventions

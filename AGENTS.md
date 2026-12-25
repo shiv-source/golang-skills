@@ -55,6 +55,7 @@ SECURITY.md                               # trust model and reporting
 LICENSE, NOTICE                           # Apache 2.0 and attribution
 .plans/, .superpowers/                    # ignored local scratch
 ```
+
 `.plans/`, `.superpowers/`, and `.playwright-mcp/` are local scratch and must not
 be committed.
 
