@@ -51,6 +51,7 @@ package.json, package-lock.json           # pinned Prettier and markdownlint too
 .markdownlint-cli2.jsonc                  # Markdown lint configuration
 scripts/markdown_policy.py                # repository Markdown policy checks
 scripts/test_markdown_policy.py           # policy checker tests
+.github/workflows/markdown.yml            # Markdown formatting CI workflow
 SECURITY.md                               # trust model and reporting
 LICENSE, NOTICE                           # Apache 2.0 and attribution
 .plans/, .superpowers/                    # ignored local scratch
@@ -206,14 +207,13 @@ A release-quality skill meets all seven gates:
 
 ## Verification
 
-There is no CI workflow. Markdown formatting uses tracked Prettier,
-markdownlint, and Python policy checks; Go contract and fixture checks remain
-manual.
+`.github/workflows/markdown.yml` runs the Markdown checks on pushes and pull
+requests. Go contract and Go fixture checks remain manual.
 
 ```bash
 npm ci
-npx prettier --check "skills/**/*.md" "docs/**/*.md"
-npx markdownlint-cli2 "skills/**/*.md" "docs/**/*.md"
+npx prettier --check "*.md" "skills/**/*.md" "docs/**/*.md"
+npx markdownlint-cli2 "*.md" "skills/**/*.md" "docs/**/*.md"
 python3 scripts/markdown_policy.py check skills docs
 python3 -m unittest discover -s scripts -p 'test_markdown_policy.py'
 ```
@@ -238,8 +238,8 @@ Verify Go skill changes manually and with the Go 1.27 fixture:
 - No v4 Echo APIs outside the marked table in `SKILL.md`; no SSE/WebSocket
   content in `golang-echo`.
 - Lint guidance stays on golangci-lint v2 config (`version: "2"`). Markdown
-  formatting uses the tracked Prettier/markdownlint/Python checks above; there
-  is no CI workflow.
+  formatting runs the tracked Prettier/markdownlint/Python checks in
+  `.github/workflows/markdown.yml`.
 - Framework contracts: every `golang-echo` and `golang-cobra` reference is
   routed from its `SKILL.md`, has 1–2 `## Related references` and `## Sources`;
   Echo keeps paired `## Bad to good`, Cobra uses `## Common mistakes`.

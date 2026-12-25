@@ -1,0 +1,50 @@
+name: Markdown formatting
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: markdown-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  markdown:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Markdown tooling
+        run: npm ci --no-audit --no-fund
+
+      - name: Check Prettier formatting
+        run: npx prettier --check "*.md" "skills/**/*.md" "docs/**/*.md"
+
+      - name: Lint Markdown
+        run: npx markdownlint-cli2 "*.md" "skills/**/*.md" "docs/**/*.md"
+
+      - name: Check repository Markdown policy
+        run: python3 scripts/markdown_policy.py check skills docs
+
+      - name: Run policy checker tests
+        run: python3 -m unittest discover -s scripts -p "test_markdown_policy.py"
+
+      - name: Check whitespace errors
+        run: git diff --check

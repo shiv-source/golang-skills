@@ -57,7 +57,7 @@ Rejected:
   `scripts/markdown_policy.py`; `AGENTS.md` and `CONTRIBUTING.md` are updated to state the definition.
 - `package.json` and `package-lock.json` pin Prettier 3.x and markdownlint-cli2 0.x to the latest stable versions at
   implementation time, with a Node engine requirement recorded. `.gitignore` adds `node_modules/` and `__pycache__/`.
-  There is no CI workflow; verification remains an explicit manual command.
+  `.github/workflows/markdown.yml` runs the Markdown checks on pushes and pull requests.
 - Formatting is enforced by checks and deterministic formatting, not by rewriting prose semantics. Any
   generated/formatting diff is reviewed for content intent.
 
@@ -163,8 +163,8 @@ python3 -m unittest discover -s scripts -p 'test_markdown_policy.py'
 - Normalized budget counting collapses table padding/separator expansion and prose wrapping whitespace outside fences to
   one space, while retaining fenced code and frontmatter raw content. The exact normalization is documented in
   `AGENTS.md` and tested in the policy checker.
-- No Mermaid CLI and no CI workflow are added. `npm ci` and Python runs must not leave `node_modules/` or `__pycache__/`
-  untracked; `.gitignore` is updated in Phase 1.
+- No Mermaid CLI is added; `.github/workflows/markdown.yml` runs the Markdown checks. `npm ci` and Python runs must not
+  leave `node_modules/` or `__pycache__/` untracked; `.gitignore` is updated in Phase 1.
 
 ## Phases
 
@@ -191,20 +191,21 @@ python3 -m unittest discover -s scripts -p 'test_markdown_policy.py'
 - Changing skill behavior, routing, content claims, or examples.
 - Formatting root docs (`README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `SECURITY.md`); root-doc edits are limited to
   contract/tooling statements.
-- Adding Mermaid CLI validation or CI.
+- Adding Mermaid CLI validation.
 - Converting directory trees, templates, or literal output to diagrams.
 
 ## Verification
 
 ```bash
 npm ci
-npx prettier --check "skills/**/*.md" "docs/**/*.md"
-npx markdownlint-cli2 "skills/**/*.md" "docs/**/*.md"
+npx prettier --check "*.md" "skills/**/*.md" "docs/**/*.md"
+npx markdownlint-cli2 "*.md" "skills/**/*.md" "docs/**/*.md"
 python3 scripts/markdown_policy.py check skills docs
 python3 -m unittest discover -s scripts -p 'test_markdown_policy.py'
 git diff --check
 ```
 
+- `.github/workflows/markdown.yml` runs the same Markdown checks on pushes and pull requests.
 - Confirm all scoped files are covered by a phase and no root doc was reformatted.
 - Manually review every changed Mermaid diagram and any diff where formatting could alter examples or contract wording.
 - Run the documented Go fixture commands only if a change touches executable examples; otherwise record that the change

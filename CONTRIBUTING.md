@@ -41,16 +41,17 @@ Thanks for helping improve Go Agent Skills. This repository holds version-gated 
 - **Guide contract:** non-catalog topic entries/leaves start with `## Read this when`, include `**Version:**` and `## Hard rules`, and end with `## Checklist`/`## Verify`, 1–2 relative `## Related references`, and `## Sources`. Catalog guides are compact tables (`Read this when`, `Version`, `Related references`, `Sources`) without `Hard rules` or `Checklist`. Hubs use `Read this when` → `Version` → `Hard rules` → `Route this topic` → `Related references` → `Sources` and have no `Bad to good` or checklist. `## Bad to good` with paired generic bad/good Go examples is required only for the nine high-impact guides listed in [AGENTS.md](AGENTS.md#skill-contract) and may remain only on the five useful ones named there; it is absent from all other guides, hubs, catalog guides, and `modern-go` leaves. `golang-echo` requires paired `## Bad to good` examples; `golang-cobra` uses `## Common mistakes` instead. Catalog guides stay compact tables with related links and sources. Cross-guide refs use relative paths (`../<topic>/<topic>.md`, sibling `.md`).
 - **One source of truth.** Put a rule in the file that owns it and link from elsewhere instead of copying it.
 - **No secrets or private data.** Use `<redacted>` in examples. Keep examples domain-neutral and compile-checkable. Bad/Good pairs use the same scenario/signature, declare app-owned identifiers in `// Partial:`, fix every named defect without introducing another, and show critical checks in code rather than comments; compile changed pairs in the fixture.
-- **Lint guidance:** `skills/golang/guides/lint/lint.md` owns golangci-lint v2 configuration and workflows. Markdown formatting uses the tracked Prettier, markdownlint, and Python policy checks; there is no CI workflow.
+- **Lint guidance:** `skills/golang/guides/lint/lint.md` owns golangci-lint v2 configuration and workflows. Markdown formatting runs the tracked Prettier, markdownlint, and Python policy checks in `.github/workflows/markdown.yml`.
 
 ## Verify
 
-There is no CI workflow. Before opening a pull request:
+`.github/workflows/markdown.yml` runs these Markdown checks on pushes and pull
+requests. Before opening a pull request:
 
 ```bash
 npm ci
-npx prettier --check "skills/**/*.md" "docs/**/*.md"
-npx markdownlint-cli2 "skills/**/*.md" "docs/**/*.md"
+npx prettier --check "*.md" "skills/**/*.md" "docs/**/*.md"
+npx markdownlint-cli2 "*.md" "skills/**/*.md" "docs/**/*.md"
 python3 scripts/markdown_policy.py check skills docs
 python3 -m unittest discover -s scripts -p 'test_markdown_policy.py'
 ```
