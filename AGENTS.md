@@ -11,7 +11,7 @@ independently.
 
 | Skill | Owns | Shape |
 | --- | --- | --- |
-| `golang` | Ordinary Go 1.27 code, review, stdlib HTTP, configuration, packages, modernization, linting | 33 top-level references (including the `modern-go.md` and `popular-libraries.md` routers), five `modernize/` topic files, and six catalog files |
+| `golang` | Ordinary Go 1.27 code, review, stdlib HTTP, configuration, packages, modernization, linting | 33 topic entries under `guides/<topic>/<topic>.md` (including the `modern-go.md` and `popular-libraries.md` hubs) plus 26 routed sibling guides |
 | `golang-echo` | Echo v5 services, architecture, routing, requests, response envelopes/pagination, templates, cookies, middleware, redirects/Auto TLS/Gzip, operations, tests | Thirteen flat references; requires `golang` skill |
 | `golang-cobra` | Cobra CLIs, flags/Viper, completion/docs, CLI UX, tests | Five flat references; requires `golang` skill |
 
@@ -24,9 +24,10 @@ independently.
 
 ```text
 skills/golang/SKILL.md                    # Go 1.27 judgment layer and router
-skills/golang/references/*.md             # 33 top-level refs (modern-go.md/popular-libraries.md route)
-skills/golang/references/modernize/*.md   # 5 modernization topics routed by modern-go.md
-skills/golang/references/catalog/*.md     # 6 package lists routed by popular-libraries.md
+skills/golang/guides/<topic>/<topic>.md   # 33 topic entries; hubs route 26 sibling guides
+skills/golang/guides/modern-go/*.md       # modern-go.md hub + 5 modernization guides
+skills/golang/guides/popular-libraries/*.md # popular-libraries.md hub + 6 catalog guides
+# Split hubs: security (3 leaves), http-services (4), configuration (3), testing (5)
 skills/golang-echo/SKILL.md               # Echo v5 judgment layer and router
 skills/golang-echo/references/*.md        # 13 flat Echo v5 references
 skills/golang-cobra/SKILL.md              # Cobra judgment layer and router
@@ -55,42 +56,47 @@ same change.
   and stays under 1024 characters.
 - `SKILL.md` carries judgment and routing, not reference depth. Stay within
   7,000–9,500 characters.
-- Every reference starts with `## Read this when`, has a `**Version:**` line,
-  and ends with `## Sources`. Stay within 3,500–9,000 characters; `golang`
-  catalog entries and routers (`modern-go.md`, `popular-libraries.md`) use
-  1,500–3,500.
-- Topic reference heading order is `## Read this when` → `**Version:**` →
-  `## Hard rules` → topic sections → required/optional `## Bad to good` →
-  `## Checklist` or `## Verify` → `## Related references` → `## Sources`.
-  Routers use `Read this when` → `Version` → `Hard rules` → route table →
-  `Related references` → `Sources`; catalogs use their compact table form.
-- Every `golang` topic reference (except routers `modern-go.md` and
-  `popular-libraries.md`) ends with `## Checklist` (or `## Verify`),
-  `## Related references` (1–2 essential boundary links with reasons), and
-  `## Sources`. `## Bad to good` with paired generic bad/good Go examples is
-  required only for high-impact references where it prevents costly agent
-  mistakes: `auth-and-sessions.md`, `concurrency.md`, `context.md`, `errors.md`,
-  `http-operations.md`, `os-and-files.md`, `safety.md`, `security.md`, and
-  `streaming-and-realtime.md`. Existing useful examples in `configuration.md`,
-  `data-json-io.md`, `http-services.md`, `observability.md`, and `testing.md`
-  may stay only while they teach a unique lesson; all other references omit
-  `Bad to good`. Never add it to satisfy a template or duplicate prose/another
-  reference. Examples stay domain-neutral and compile-checkable. Every
-  `golang-echo` reference needs paired `## Bad to good` Go examples; every
-  `golang-cobra` reference uses a `## Common mistakes` table, not
-  `## Bad to good`. Both companion skills end with `## Related references` and
-  `## Sources`. `popular-libraries.md` routes to the catalog; `modern-go.md`
-  routes to the five `modernize/*.md` topic files; `golang` catalog entries stay
-  compact tables with related links and sources.
-- Every top-level reference is reachable directly from `SKILL.md` (flat
-  layout); `modernize/*.md` files route through `modern-go.md`, and `catalog/`
-  through `popular-libraries.md`. A task loads one router + one topic (or one
-  primary reference), three only for a cross-layer review or the package-selection
-  path (`ecosystem-packages.md` + `popular-libraries.md` + one catalog file).
-- No other nested reference tree or `index.md` router; framework skills stay
-  flat and direct.
-- Relative links resolve; examples are short and compile-checkable; no `TODO`
-  or placeholder content.
+- Topic entries live at `guides/<topic>/<topic>.md`. An entry without siblings
+  is a full topic guide (3,500–9,000 chars) with heading order `## Read this
+  when` → `**Version:**` → `## Hard rules` → topic sections → required/optional
+  `## Bad to good` → `## Checklist` or `## Verify` → `## Related references` →
+  `## Sources`.
+- An entry with sibling guides is a **hub** (1,500–3,500 chars) with heading
+  order `## Read this when` → `**Version:**` → `## Hard rules` → `## Route this
+  topic` → `## Related references` → `## Sources`; it has no `Bad to good` or
+  `Checklist`, and its route table covers every sibling guide exactly once.
+  Non-catalog **leaf guides** are 1,500–9,000 chars with the standard topic
+  heading order/checklist contract.
+- `golang` catalog guides (`guides/popular-libraries/*.md`) are compact tables
+  (1,500–3,500 chars) with `Read this when`, `Version`, `Related references`,
+  and `Sources`; they do not use the standard `Hard rules`/`Checklist` topic
+  contract. `modern-go.md` and `popular-libraries.md` are hubs. Never add a
+  second nested resource tree below a topic.
+- Every guide ends with `## Related references` (1–2 essential relative paths
+  with reasons) and `## Sources`; backticked relative paths and anchors resolve
+  from the guide's own directory. `## Bad to good` with paired generic bad/good
+  Go examples is required only for high-impact guides: `auth-and-sessions/auth-and-sessions.md`,
+  `concurrency/concurrency.md`, `context/context.md`, `errors/errors.md`,
+  `http-operations/http-operations.md`, `os-and-files/os-and-files.md`,
+  `safety/safety.md`, `security/trust-boundaries.md`, and
+  `streaming-and-realtime/streaming-and-realtime.md`. Existing useful examples
+  in `configuration/typed-config.md`, `data-json-io/data-json-io.md`,
+  `http-services/requests-and-responses.md`, `observability/observability.md`, and
+  `testing/table-and-helpers.md` may stay only while they teach a unique lesson; all
+  other guides omit `Bad to good`. Never add it to satisfy a template or
+  duplicate prose/another guide. Examples stay domain-neutral and
+  compile-checkable. Every `golang-echo` reference needs paired `## Bad to
+  good` Go examples; every `golang-cobra` reference uses a `## Common mistakes`
+  table, not `## Bad to good`. Both companion skills end with `## Related
+  references` and `## Sources`.
+- `SKILL.md` routes all 33 entries by convention: `topic.md` means
+  `guides/<topic>/<topic>.md`. A task loads one primary guide; if it is a hub,
+  add one routed sibling in the same directory (two files). Three files are
+  allowed only for a cross-layer review or package selection
+  (`ecosystem-packages.md` + `popular-libraries.md` + one catalog sibling).
+- Framework skills stay flat and direct under `references/`. Relative links
+  resolve; examples are short and compile-checkable; no `TODO` or placeholder
+  content.
 - One source of truth: put the rule in the file that owns it and link from
   elsewhere. If a reference is missing, apply the `SKILL.md` floor and say so.
 
@@ -121,12 +127,12 @@ supported.
   trivial helper.
 - Use the latest stable release compatible with Go 1.27.x for a package being
   added or upgraded. Do not opportunistically upgrade unrelated dependencies.
-- Keep detailed package lists in `skills/golang/references/catalog/`; keep the
-  catalog router in `popular-libraries.md` and policy/defaults in
+- Keep detailed package lists in `skills/golang/guides/popular-libraries/`; keep
+  the hub in `popular-libraries.md` and policy/defaults in
   `ecosystem-packages.md`.
-- Keep modernization depth in `skills/golang/references/modernize/`; keep the
-  router in `modern-go.md` and verify external-only claims against official Go
-  docs before adding them.
+- Keep modernization depth in `skills/golang/guides/modern-go/`; keep the hub
+  in `modern-go.md` and verify external-only claims against official Go docs
+  before adding them.
 - Lint guidance targets golangci-lint v2 only: committed `.golangci.yml` with
   `version: "2"`; `default: standard` plus explicit high-signal linters; pinned
   binary; targeted exclusions/`//nolint` with reasons; no global disable of core
@@ -138,7 +144,7 @@ supported.
   alongside and reference it by skill name (never sibling paths or a local
   baseline copy); neither carries `go-baseline.md`. SSE and WebSocket
   integration stay out of `golang-echo` (generic realtime HTTP belongs to
-  `skills/golang/references/streaming-and-realtime.md`).
+  `skills/golang/guides/streaming-and-realtime/streaming-and-realtime.md`).
 
 ### Docs and plans
 
@@ -168,15 +174,18 @@ A release-quality skill meets all seven gates:
 There is no tracked gate script or CI workflow. Verify changes manually and with
 the Go 1.27 fixture:
 
-- Skill structure, `SKILL.md` frontmatter triggers, reference contracts, heading
-  order, character budgets, `## Related references` (1–2 links, including nested
-  `modernize/`/`catalog/` paths), and routing coverage for all three skills.
-- `## Bad to good` exists only on required/allowed high-impact `golang` refs
+- Skill structure, `SKILL.md` frontmatter triggers, hub/leaf guide contracts,
+  heading order, character budgets, `## Related references` (1–2 relative
+  links), and routing coverage for all three skills.
+- `guides/` coverage: `SKILL.md` routes all 33 entries; each hub's `## Route
+  this topic` table covers every sibling guide exactly once; every sibling is
+  reachable; leaf links/anchors resolve from their own directory.
+- `## Bad to good` exists only on required/allowed high-impact `golang` guides
   and all `golang-echo` refs; Cobra uses `## Common mistakes`; it is absent from
-  routers, catalog entries, `modernize/` topics, and all other references.
-- Modernization router/tree coverage: `modern-go.md` route table covers every
-  `modernize/*.md` topic, each topic has its checklist/verify/related links and
-  no forced bad/good section, and relative references resolve.
+  hubs, catalog guides, `modern-go` leaves, and all other guides.
+- Modernization router/tree coverage: `guides/modern-go/modern-go.md` route
+  table covers all five sibling guides, each has its checklist/verify/related
+  links and no forced bad/good section, and relative references resolve.
 - Relative links and anchors resolve; each skill installs and links alone.
 - No v4 Echo APIs outside the marked table in `SKILL.md`; no SSE/WebSocket
   content in `golang-echo`.
@@ -205,11 +214,11 @@ exists, say the check was manual.
 
 ## Definition of Done
 
-- [ ] Routes and references are consistent and on-demand.
-- [ ] Frontmatter, heading order, reference contracts, budgets, links, and
+- [ ] Routes and guides are consistent and on-demand.
+- [ ] Frontmatter, heading order, hub/leaf contracts, budgets, links, and
       anchors are valid.
 - [ ] `Bad to good` appears only where required or allowed; Cobra uses
-      `Common mistakes`; modernize and framework router/tree contracts pass.
+      `Common mistakes`; guides hubs/leaves and framework contracts pass.
 - [ ] Go examples compile where applicable.
 - [ ] `README.md` and contributor contracts reflect the change.
 - [ ] `## Repo Map` is synchronized with added, moved, or retired files.

@@ -6,7 +6,7 @@
 [![Agent Skills spec](https://img.shields.io/badge/spec-Agent%20Skills-6f42c1.svg)](https://agentskills.io)
 [![Node.js 22.20+](https://img.shields.io/badge/node-%E2%89%A522.20-339933.svg?logo=node.js&logoColor=white)](https://nodejs.org/)
 
-Version-gated, production-minded Go skills for AI coding agents. Each skill combines a compact `SKILL.md` with focused references that load on demand, so agents get current guidance without wasting context.
+Version-gated, production-minded Go skills for AI coding agents. Each skill combines a compact `SKILL.md` with focused routed guides/references that load on demand, so agents get current guidance without wasting context.
 
 ## Skills
 
@@ -62,7 +62,7 @@ npx skills update
 
 ## Usage
 
-Ask your agent for a skill by name. It discovers skills from their `SKILL.md` descriptions and loads only the routed references needed for the task.
+Ask your agent for a skill by name. It discovers skills from their `SKILL.md` descriptions and loads only the routed guides needed for the task.
 
 ```text
 Use golang to review this package for Go 1.27 idioms and concurrency safety.
@@ -73,7 +73,7 @@ Use golang-cobra to add a --verbose persistent flag to this Cobra CLI.
 ## How it works
 
 - **`SKILL.md` is the judgment layer.** It holds the hard rules, version gates, and a route table.
-- **References load lazily.** A task reads one or two topic files instead of loading the entire skill.
+- **Guides load lazily.** A task reads one topic guide—or a topic hub plus one focused sibling—instead of loading the entire skill.
 - **Framework skills compose with `golang`.** Echo and Cobra references stay focused on framework behavior and point to `golang` for Go-level rules.
 - **Guidance is version-gated.** Go 1.27.x is the floor; below that, the skills recommend an upgrade rather than a compatibility branch.
 

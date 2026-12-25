@@ -32,6 +32,9 @@ Before writing:
 
 ## Route the task
 
+Paths: `topic.md` means `guides/<topic>/<topic>.md`; hubs keep sibling guides in
+that directory.
+
 | Request | Read |
 | --- | --- |
 | The code may be old, or the 1.27 idiom is unclear | `modern-go.md` |
@@ -39,17 +42,17 @@ Before writing:
 | Name packages, identifiers, receivers, errors, tests | `naming-conventions.md` |
 | Types, pointers, slices, maps, strings, generics, range | `language-and-idioms.md` |
 | Interfaces, method sets, embedding, assertions, seams | `interfaces.md` |
-| Design or pattern; composition, options, worker pools | `design-patterns.md` |
-| Package boundaries, layers, ports/adapters, import cycles | `architecture.md` |
-| Design exported API; options, errors, compatibility, deprecation | `api-design.md` |
+| Design/pattern; composition, options, worker pools | `design-patterns.md` |
+| Package boundaries, layers, ports/adapters, cycles | `architecture.md` |
+| Exported API; options, errors, compatibility, deprecation | `api-design.md` |
 | Wire dependencies; composition root, fakes, Fx/Wire | `dependency-injection.md` |
 | Return, wrap, inspect, or map an error | `errors.md` |
 | Accept, pass, cancel, or time out a context | `context.md` |
 | Use a goroutine, channel, lock, or background job | `concurrency.md` |
 | Write or fix tests; fuzzing, synctest, HTTP tests | `testing.md` |
-| Benchmark, profile, or make a performance claim | `benchmarking.md` |
-| Optimize allocations, retention, batching, PGO, or GC | `performance.md` |
-| A hang, leak, deadlock, crash, or slow path | `troubleshooting.md` |
+| Benchmark, profile, or claim performance | `benchmarking.md` |
+| Optimize allocations, retention, batching, PGO, GC | `performance.md` |
+| Hang, leak, deadlock, crash, or slow path | `troubleshooting.md` |
 | Security review: trust boundaries, crypto, TLS/PQC, secrets | `security.md` |
 | Login, password, JWT/OIDC, sessions, CSRF, authorization | `auth-and-sessions.md` |
 | `any`, `reflect`, `unsafe`, cgo, binary parsing | `safety.md` |
@@ -58,20 +61,20 @@ Before writing:
 | SQL, transactions, pools, migrations, drivers | `database.md` |
 | Load or validate configuration | `configuration.md` |
 | Raw TCP/UDP/Unix sockets, `netip`, DNS, dial timeouts | `networking.md` |
-| Build a standard-library HTTP service | `http-services.md` |
+| Build stdlib HTTP services | `http-services.md` |
 | HTTP client, retries, pagination, proxies, TLS | `http-operations.md` |
 | SSE, WebSocket, streaming HTTP, flush, backpressure | `streaming-and-realtime.md` |
 | Logs, metrics, traces, health checks, alerts | `observability.md` |
 | Module, layout, tooling, `go fix`, build/CI | `modules-and-tooling.md` |
-| Configure golangci-lint or triage lint findings | `lint.md` |
-| Choose a dependency or popular library | `ecosystem-packages.md`, then `popular-libraries.md` (catalog router) → one `catalog/` file |
+| Configure golangci-lint/triage findings | `lint.md` |
+| Choose a dependency or popular library | `ecosystem-packages.md`, then `popular-libraries.md` → one catalog sibling guide |
 | Review code | `review-checklist.md`, then at most one deep dive |
 
-Load one primary reference; modernization uses `modern-go.md` plus one
-`modernize/` file. Add a secondary only for a boundary; package selection uses
-`ecosystem-packages.md` + `popular-libraries.md` + one catalog file, and a
-third only if a finding requires it. Read named sections, not whole files;
-high-impact refs pair bad/good examples; refs link 1–2 related references.
+Load one primary guide; if it is a hub, add one routed sibling (modernization:
+`modern-go.md` + one sibling; package selection: `ecosystem-packages.md` +
+`popular-libraries.md` + one catalog sibling). Add another only for a boundary.
+Read named sections, not whole files; high-impact guides pair bad/good examples;
+guides link 1–2 related refs.
 
 For Echo v5 or Cobra, use `golang-echo` or `golang-cobra`; this skill covers
 ordinary Go and stdlib HTTP.
@@ -112,7 +115,8 @@ ordinary Go and stdlib HTTP.
   names/nil slice-map/case/`omitempty` behavior. See `data-json-io.md`.
 - Security: current patch, `govulncheck`, parameterized SQL, bounded input,
   `os.Root`/`os.OpenInRoot`, crypto/rand, TLS verification; do not set
-  `CurvePreferences` (can disable PQC); `GOFIPS140=v1.26.0` for FIPS/ML-DSA.
+  `CurvePreferences` by habit (can disable PQC); `GOFIPS140=v1.26.0` for
+  FIPS/ML-DSA.
   See `security.md`, `auth-and-sessions.md`, `os-and-files.md`,
   `streaming-and-realtime.md`.
 - `go fix` is a review tool: run on a clean branch, use `-diff`/`go tool fix
@@ -120,7 +124,7 @@ ordinary Go and stdlib HTTP.
   `modules-and-tooling.md#go-fix`.
 - Run `go test -race` on concurrent code. Run `gofmt`, `go vet`, `go build`, and
   `go test`; lint with pinned golangci-lint v2 (`version: "2"`, `default:
-  standard`). See `testing.md#running` and `lint.md`.
+  standard`). See `testing.md` and `lint.md`.
 - Standard library first; otherwise use a maintained, reputable package at its
   latest stable Go 1.27-compatible release. No pre-release or old familiar pin.
   See `ecosystem-packages.md`. Do not hand-roll JWT, password hashing,
@@ -130,7 +134,7 @@ ordinary Go and stdlib HTTP.
 
 ## Top outdated patterns
 
-Highest-risk rows; full tables live in `modernize/` via `modern-go.md`.
+Highest-risk rows; full tables are `modern-go.md` siblings.
 
 | Do not write | Write in Go 1.27 |
 | --- | --- |
