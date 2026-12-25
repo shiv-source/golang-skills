@@ -165,12 +165,12 @@ git diff --check main...HEAD
   `.prettierignore` root-anchors the root docs and excludes `node_modules/` and local scratch directories.
 - `.prettierrc.json` sets `proseWrap: always`, `printWidth: 120`, `embeddedLanguageFormatting: "off"`, LF endings, and
   two-space indentation.
-- `.markdownlint-cli2.jsonc` references the version-matched official schema, enables all rules explicitly
-  (`default: true`), and sets `MD003: atx`, `MD004: dash`, `MD010.code_blocks: false`, `MD013: false`,
-  `MD029: one_or_ordered`, `MD040.language_only: true`, `MD046: fenced`, `MD048: backtick`, and
-  `MD055: leading_and_trailing`. It sets `noInlineConfig: true` (fix issues rather than disabling rules inline; existing
-  MD038 cases are rewritten) and `gitignore: ".gitignore"` for safe broad runs. Table alignment stays with Prettier, so
-  `MD060` uses its default `any`.
+- `.markdownlint-cli2.jsonc` enables all rules explicitly (`default: true`) and sets `MD003: atx`, `MD004: dash`,
+  `MD010.code_blocks: false`, `MD013: false`, `MD029: one_or_ordered`, `MD040.language_only: true`, `MD046: fenced`,
+  `MD048: backtick`, and `MD055: leading_and_trailing`. It sets `noInlineConfig: true` (fix issues rather than disabling
+  rules inline; existing MD038 cases are rewritten) and `gitignore: ".gitignore"` for safe broad runs. Table alignment
+  stays with Prettier, so `MD060` uses its default `any`. A remote `$schema` URL was intentionally omitted because
+  editors reject raw.githubusercontent.com schema downloads unless the domain is explicitly trusted.
 - `scripts/markdown_policy.py` owns heuristic Mermaid-over-ASCII checks with an explicit
   `<!-- markdown-policy: allow-text -->` annotation for intentional templates/literal output; `SKILL.md` frontmatter
   shape; relative link/image and heading-anchor resolution; and normalized character budgets for `SKILL.md`, `golang`
