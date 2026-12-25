@@ -96,7 +96,11 @@ same change.
   may stay only while they teach a unique lesson; all other guides omit
   `Bad to good`. Never add it to satisfy a template or
   duplicate prose/another guide. Examples stay domain-neutral and
-  compile-checkable. Every `golang-echo` reference needs paired `## Bad to
+  compile-checkable. Each pair uses the same scenario/signature, names every
+  app-owned symbol in a `// Partial:` header (or compiles in the fixture),
+  fixes every defect named in Bad without introducing a new violation, and
+  shows critical checks in code—not only in comments. Every `golang-echo`
+  reference needs paired `## Bad to
   good` Go examples; every `golang-cobra` reference uses a `## Common mistakes`
   table, not `## Bad to good`. Both companion skills end with `## Related
   references` and `## Sources`.
