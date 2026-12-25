@@ -11,7 +11,7 @@ independently.
 
 | Skill | Owns | Shape |
 | --- | --- | --- |
-| `golang` | Ordinary Go 1.27 code, review, stdlib HTTP, configuration, packages, modernization, linting | 33 topic entries under `guides/<topic>/<topic>.md` (including the `modern-go.md` and `popular-libraries.md` hubs) plus 26 routed sibling guides |
+| `golang` | Ordinary Go 1.27 code, review, stdlib HTTP, configuration, packages, modernization, linting | 33 topic entries under `guides/<topic>/<topic>.md` (15 hubs, including `modern-go.md` and `popular-libraries.md`) plus 55 routed sibling guides |
 | `golang-echo` | Echo v5 services, architecture, routing, requests, response envelopes/pagination, templates, cookies, middleware, redirects/Auto TLS/Gzip, operations, tests | Thirteen flat references; requires `golang` skill |
 | `golang-cobra` | Cobra CLIs, flags/Viper, completion/docs, CLI UX, tests | Five flat references; requires `golang` skill |
 
@@ -24,10 +24,13 @@ independently.
 
 ```text
 skills/golang/SKILL.md                    # Go 1.27 judgment layer and router
-skills/golang/guides/<topic>/<topic>.md   # 33 topic entries; hubs route 26 sibling guides
+skills/golang/guides/<topic>/<topic>.md   # 33 topic entries; 15 hubs route 55 sibling guides
 skills/golang/guides/modern-go/*.md       # modern-go.md hub + 5 modernization guides
 skills/golang/guides/popular-libraries/*.md # popular-libraries.md hub + 6 catalog guides
-# Split hubs: security (3 leaves), http-services (4), configuration (3), testing (5)
+# Split hubs: security (3), http-services (4), configuration (3), testing (5),
+# auth-and-sessions (4), streaming-and-realtime (4), os-and-files (3), safety (3),
+# observability (3), networking (3), troubleshooting (3), http-operations (3),
+# concurrency (3)
 skills/golang-echo/SKILL.md               # Echo v5 judgment layer and router
 skills/golang-echo/references/*.md        # 13 flat Echo v5 references
 skills/golang-cobra/SKILL.md              # Cobra judgment layer and router
@@ -75,15 +78,17 @@ same change.
 - Every guide ends with `## Related references` (1–2 essential relative paths
   with reasons) and `## Sources`; backticked relative paths and anchors resolve
   from the guide's own directory. `## Bad to good` with paired generic bad/good
-  Go examples is required only for high-impact guides: `auth-and-sessions/auth-and-sessions.md`,
-  `concurrency/concurrency.md`, `context/context.md`, `errors/errors.md`,
-  `http-operations/http-operations.md`, `os-and-files/os-and-files.md`,
-  `safety/safety.md`, `security/trust-boundaries.md`, and
-  `streaming-and-realtime/streaming-and-realtime.md`. Existing useful examples
-  in `configuration/typed-config.md`, `data-json-io/data-json-io.md`,
-  `http-services/requests-and-responses.md`, `observability/observability.md`, and
-  `testing/table-and-helpers.md` may stay only while they teach a unique lesson; all
-  other guides omit `Bad to good`. Never add it to satisfy a template or
+  Go examples is required only for high-impact guides:
+  `auth-and-sessions/sessions-and-csrf.md`, `concurrency/goroutines-and-channels.md`,
+  `context/context.md`, `errors/errors.md`,
+  `http-operations/client-and-transport.md`, `os-and-files/file-io-and-atomicity.md`,
+  `safety/type-and-reflection.md`, `security/trust-boundaries.md`, and
+  `streaming-and-realtime/sse.md`. Existing useful examples in
+  `configuration/typed-config.md`, `data-json-io/data-json-io.md`,
+  `http-services/requests-and-responses.md`,
+  `observability/logging-and-correlation.md`, and `testing/table-and-helpers.md`
+  may stay only while they teach a unique lesson; all other guides omit
+  `Bad to good`. Never add it to satisfy a template or
   duplicate prose/another guide. Examples stay domain-neutral and
   compile-checkable. Every `golang-echo` reference needs paired `## Bad to
   good` Go examples; every `golang-cobra` reference uses a `## Common mistakes`
@@ -177,15 +182,17 @@ the Go 1.27 fixture:
 - Skill structure, `SKILL.md` frontmatter triggers, hub/leaf guide contracts,
   heading order, character budgets, `## Related references` (1–2 relative
   links), and routing coverage for all three skills.
-- `guides/` coverage: `SKILL.md` routes all 33 entries; each hub's `## Route
-  this topic` table covers every sibling guide exactly once; every sibling is
-  reachable; leaf links/anchors resolve from their own directory.
+- `guides/` coverage: `SKILL.md` routes all 33 entries; each of the 15 hubs'
+  `## Route this topic` tables covers every sibling guide (55 leaves total)
+  exactly once; every sibling is reachable; leaf links/anchors resolve from
+  their own directory.
 - `## Bad to good` exists only on required/allowed high-impact `golang` guides
   and all `golang-echo` refs; Cobra uses `## Common mistakes`; it is absent from
   hubs, catalog guides, `modern-go` leaves, and all other guides.
-- Modernization router/tree coverage: `guides/modern-go/modern-go.md` route
-  table covers all five sibling guides, each has its checklist/verify/related
-  links and no forced bad/good section, and relative references resolve.
+- Modernization/catalog coverage: `guides/modern-go/modern-go.md` routes all
+  five sibling guides and `guides/popular-libraries/popular-libraries.md` routes
+  all six catalog siblings; each leaf is reachable and relative references
+  resolve.
 - Relative links and anchors resolve; each skill installs and links alone.
 - No v4 Echo APIs outside the marked table in `SKILL.md`; no SSE/WebSocket
   content in `golang-echo`.

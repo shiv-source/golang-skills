@@ -130,8 +130,8 @@ server starts, binds, or shuts down.
 ## Related references
 
 - Read `http-services.md` for the hub to request/middleware/testing leaves.
-- Read `../streaming-and-realtime/streaming-and-realtime.md` for long-lived
-  streaming deadlines and backpressure.
+- Read `../streaming-and-realtime/streaming-http.md` for long-lived streaming
+  deadlines, flushing, and shutdown.
 
 ## Sources
 

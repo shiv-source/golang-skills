@@ -48,8 +48,8 @@ Choosing an HTTP, API, or auth package for Go 1.27.
 
 ## Related references
 
-- Read `../security/security.md` for trust boundaries.
-- Read `../ecosystem-packages/ecosystem-packages.md` for dependency policy.
+- Read `../security/trust-boundaries.md` for trust rules.
+- Read `../ecosystem-packages/ecosystem-packages.md` for package policy.
 
 ## Sources
 
