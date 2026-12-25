@@ -51,6 +51,7 @@ docs/design/markdown-formatting.md        # Markdown formatting standard and rol
 .agents/README.md                         # agent-team pipeline contract, stages, handoffs, ownership
 .agents/agents/*.md                       # project agent/teammate role definitions
 .agents/commands/team.md                  # /team kickoff command
+.agents/commands/team-discuss.md          # /team-discuss design-only discussion command
 .agents/templates/*.md                    # run, handoff, design, evidence, verification, review, release templates
 .agents/skills/README.md                  # vendored skill provenance, license, overrides, update flow
 .agents/skills/LICENSE                    # upstream MIT license for vendored skills
@@ -231,6 +232,18 @@ supported.
   ownership live in [.agents/README.md](.agents/README.md). Rules in this file
   remain authoritative; link to them instead of copying them into agents,
   commands, or templates.
+- `/team-discuss <idea>` is design-only: it produces a user-approved
+  `design.md` and stops without tracked edits or build authors. `/team <task>`
+  always requires user clarification and explicit design approval before any
+  build task, build author, tracked-file edit, commit, or push; the initial
+  request is never approval. `/team` may reuse a named approved `/team-discuss`
+  run in place after verifying both files and matching scope.
+- Only `team-lead` talks to the user and invokes `AskUserQuestion`; teammates
+  route questions to `main` for consolidation. The lead writes `run.md`;
+  `skill-architect` writes `design.md`. Exact gate states and writers live in
+  [.agents/README.md](.agents/README.md#user-design-gate); `/team-discuss`
+  usage and troubleshooting live in
+  [docs/agent-teams.md](docs/agent-teams.md#discussing-a-new-feature-before-building).
 - Vendored upstream skills live in `.agents/skills/`, pinned by
   `skills-lock.json` and assigned through agent `skills:` frontmatter.
   [.agents/skills/README.md](.agents/skills/README.md) owns provenance, the MIT
@@ -243,8 +256,9 @@ supported.
   already well used. Review PR-authored files and integration metadata (lock
   entries, symlinks, and `skills:` wiring) instead.
 - `.agents/runs/` holds per-run handoffs and artifacts and is local scratch
-  like `.plans/`. Use the pipeline only for team runs; small or sequential
-  tasks skip it.
+  like `.plans/`. Use the pipeline for team runs and design-only
+  `/team-discuss` runs; small or sequential `/team` tasks skip the run, but
+  the lead still confirms intended tracked edits with the user before editing.
 - Only Claude Code is wired now. Adding another tool's agent directory is
   future work and requires its own format and symlink compatibility check.
 
@@ -281,10 +295,12 @@ When changing agent assets or the `.agents/` scaffold, also run
 `docs/agent-teams.md`, `tools/check_agent_assets`, and its unit tests under `tools/check_agent_assets/tests/`),
 `jq empty .claude/settings.json`, and `jq empty skills-lock.json`. When
 vendored skills change, also run `npx skills list` and `npx skills check`.
-Smoke-test `/team`, named-agent delegation, and teammate spawning in an
-interactive Claude Code session; task tools and teammate spawning do not run
-headless. List role definitions with `ls .claude/agents/` or by asking Claude
-to list subagents; the `/agents` wizard was removed.
+Smoke-test `/team`, `/team-discuss`, the user design gate (clarification,
+approval, changes-requested, stop, and reuse paths), named-agent delegation,
+and teammate spawning in an interactive Claude Code session; task tools and
+teammate spawning do not run headless. List role definitions with
+`ls .claude/agents/` or by asking Claude to list subagents; the `/agents`
+wizard was removed.
 
 PR labels are applied by `.github/workflows/label-pr.yml` using path rules in
 `.github/labeler.yml`, and PR authors are assigned by
@@ -323,21 +339,24 @@ Verify Go skill changes manually and with the Go 1.27 fixture:
   `go test -count=1 -race ./...`, `golangci-lint run ./...`), the Echo/Cobra
   fixtures (`go test -mod=readonly ./...`), and `git diff --check main...HEAD`.
 - Agent team assets: `npm run check:agents` passes — `.claude/agents`,
-  `.claude/commands`, and `.claude/skills` symlinks resolve; each
-  `.agents/agents/*.md` `name` matches its filename, frontmatter uses supported
-  tool names and installed `skills:` entries, every specialist (every role
-  except `team-lead`) lists `SendMessage` and the shared Task tools
-  (`TaskCreate`, `TaskGet`, `TaskList`, `TaskUpdate`), report-only roles
-  (`skill-architect`, `source-researcher`, `verifier`, `reviewer`) omit `Edit`
-  and `NotebookEdit`, no agent lists `Bash` with `Grep`/`Glob`, and every
-  `Agent(...)` handle names a defined agent; `.agents/templates/*.md` cover the
-  required sections; vendored `.agents/skills/<name>/**` files, `LICENSE`,
-  `README.md`, and `skills-lock.json` validate, including the lock schema,
-  shared commit, computed hashes, and matching pinned commit in
-  `.agents/skills/README.md` and `docs/agent-teams.md`; `.claude/settings.json`
-  contains exactly the required `env` keys/values; required scratch entries
-  (`.agents/runs/`, `.plans/`, `.superpowers/`, `.playwright-mcp/`) stay
-  ignored without unignore negations.
+  `.claude/commands`, and `.claude/skills` symlinks resolve; both required
+  commands (`team.md`, `team-discuss.md`) have valid frontmatter and a
+  non-empty body, adopt `.agents/agents/team-lead.md`, and set
+  `disable-model-invocation: true`; each `.agents/agents/*.md` `name` matches
+  its filename, frontmatter uses supported tool names and installed `skills:`
+  entries, every specialist (every role except `team-lead`) lists
+  `SendMessage` and the shared Task tools (`TaskCreate`, `TaskGet`, `TaskList`,
+  `TaskUpdate`), report-only roles (`skill-architect`, `source-researcher`,
+  `verifier`, `reviewer`) omit `Edit` and `NotebookEdit`, no agent lists
+  `Bash` with `Grep`/`Glob`, and every `Agent(...)` handle names a defined
+  agent; `.agents/templates/*.md` cover the required sections; vendored
+  `.agents/skills/<name>/**` files, `LICENSE`, `README.md`, and
+  `skills-lock.json` validate, including the lock schema, shared commit,
+  computed hashes, and matching pinned commit in `.agents/skills/README.md`
+  and `docs/agent-teams.md`; `.claude/settings.json` contains exactly the
+  required `env` keys/values; required scratch entries (`.agents/runs/`,
+  `.plans/`, `.superpowers/`, `.playwright-mcp/`) stay ignored without unignore
+  negations.
 
 A verification claim names the command and its observed result. If no command
 exists, say the check was manual.

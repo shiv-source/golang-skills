@@ -21,7 +21,7 @@ Thanks for helping improve Go Agent Skills. This repository holds version-gated 
 2. Make a focused change. Follow existing terminology, heading order, and examples.
 3. Update `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` when behavior, scope, or repository files change; keep the `AGENTS.md` Repo Map synchronized.
 4. Verify the change (see below).
-5. For larger or parallel changes, use the project agent team described in [docs/agent-teams.md](docs/agent-teams.md); pipeline runs live under ignored `.agents/runs/`.
+5. For larger or parallel changes, use the project agent team described in [docs/agent-teams.md](docs/agent-teams.md): run `/team-discuss <idea>` for a design-only conversation with the architect that stops at an approved design, and `/team <task>` for a team run that requires user clarification and explicit design approval before build. Pipeline runs live under ignored `.agents/runs/`.
 6. Commit with a conventional subject:
 
    ```text
@@ -67,7 +67,7 @@ npm run check:md
 
 - `npm run check:md` runs Prettier, markdownlint, the Python policy checker, and
   the policy unit tests together.
-- Run `npm run check:agents` when changing `.agents/`, `.claude/`, or `docs/agent-teams.md`.
+- Run `npm run check:agents` when changing `.agents/`, `.claude/`, or `docs/agent-teams.md`; it validates both `/team` and `/team-discuss` commands, the agent/template/settings scaffold, and vendored skill provenance. Smoke-test `/team`, `/team-discuss`, and the user design gate in an interactive Claude Code session; task tools and teammate spawning do not run headless.
 - Run `git diff --check main...HEAD` (or against your branch's base).
 - For PR workflow changes, open or update a same-repository pull request and check `gh pr view --json labels,assignees`.
 - Manually check frontmatter, heading order, character budgets, relative links and anchors, routing coverage across all three skills (including all 18 `guides/` hubs, `modern-go.md` siblings, and `popular-libraries.md` siblings), and 1–2 related-reference limits.

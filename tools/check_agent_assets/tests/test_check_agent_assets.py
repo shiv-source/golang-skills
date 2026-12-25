@@ -21,6 +21,8 @@ from tools import check_agent_assets as checker
 COMMIT = "522986dabe61efd8bee711a6ffe30df679cf6195"
 OTHER_COMMIT = "b" * 40
 COORDINATION = "SendMessage, TaskCreate, TaskGet, TaskList, TaskUpdate"
+REQUIRED_COMMANDS = ("team.md", "team-discuss.md")
+LEAD_ROLE = ".agents/agents/team-lead.md"
 
 
 class AgentAssetsTest(unittest.TestCase):
@@ -133,6 +135,11 @@ class AgentAssetsTest(unittest.TestCase):
             "---\ndescription: Start a run\ndisable-model-invocation: true\n---\n\n"
             "Adopt `.agents/agents/team-lead.md` and run the task.\n",
         )
+        self.write(
+            ".agents/commands/team-discuss.md",
+            "---\ndescription: Discuss a feature\ndisable-model-invocation: true\n---\n\n"
+            "Adopt `.agents/agents/team-lead.md` and run a design-only discussion.\n",
+        )
         for filename, sections in checker.TEMPLATE_SECTIONS.items():
             self.write(
                 f".agents/templates/{filename}",
@@ -156,6 +163,12 @@ class AgentAssetsTest(unittest.TestCase):
 
     def rules(self) -> list[str]:
         return [finding.rule for finding in self.findings()]
+
+    def read_required_commands(self) -> dict[str, str]:
+        return {
+            name: (self.root / ".agents/commands" / name).read_text(encoding="utf-8")
+            for name in REQUIRED_COMMANDS
+        }
 
     def test_valid_fixture_passes(self) -> None:
         self.assertEqual(self.rules(), [])
@@ -364,6 +377,185 @@ class AgentAssetsTest(unittest.TestCase):
         self.assertIn("command-frontmatter", rules)
         self.assertIn("command-lead-role", rules)
         self.assertIn("command-invocation", rules)
+
+    def test_required_commands_missing_individually_and_together(self) -> None:
+        expected = {
+            "team.md": ".agents/commands/team.md",
+            "team-discuss.md": ".agents/commands/team-discuss.md",
+        }
+        for name, path in expected.items():
+            with self.subTest(missing=name):
+                original = (self.root / path).read_text(encoding="utf-8")
+                (self.root / path).unlink()
+                try:
+                    findings = self.findings()
+                    self.assertEqual(
+                        [(finding.path, finding.rule) for finding in findings],
+                        [(path, "command-missing")],
+                    )
+                    self.assertEqual(
+                        findings[0].message, f"{name} command is required"
+                    )
+                finally:
+                    self.write(path, original)
+        self.write(
+            ".agents/commands/extra.md",
+            "---\ndescription: Extra command\n---\n\nDo work.\n",
+        )
+        for path in expected.values():
+            (self.root / path).unlink()
+        findings = self.findings()
+        self.assertEqual(
+            sorted((finding.path, finding.rule) for finding in findings),
+            sorted((path, "command-missing") for path in expected.values()),
+        )
+        self.assertEqual(
+            sorted(finding.message for finding in findings),
+            ["team-discuss.md command is required", "team.md command is required"],
+        )
+
+    def test_required_commands_missing_or_invalid_frontmatter(self) -> None:
+        originals = self.read_required_commands()
+        cases = {
+            "missing": "# Command\n\nDo work.\n",
+            "unclosed": "---\ndescription: Run\n\nDo work.\n",
+            "invalid": "---\ndescription: Run\nnot a valid line\n---\n\nDo work.\n",
+        }
+        for name in REQUIRED_COMMANDS:
+            path = f".agents/commands/{name}"
+            for label, content in cases.items():
+                with self.subTest(command=name, case=label):
+                    self.write(path, content)
+                    try:
+                        findings = self.findings()
+                        self.assertEqual(
+                            [(finding.path, finding.rule) for finding in findings],
+                            [(path, "command-frontmatter")],
+                        )
+                        self.assertIn(
+                            "missing or invalid frontmatter", findings[0].message
+                        )
+                    finally:
+                        self.write(path, originals[name])
+
+    def test_required_commands_require_description(self) -> None:
+        originals = self.read_required_commands()
+        cases = {
+            "missing": (
+                "---\ndisable-model-invocation: true\n---\n\n"
+                f"Adopt `{LEAD_ROLE}`.\n"
+            ),
+            "empty": (
+                '---\ndescription: ""\ndisable-model-invocation: true\n---\n\n'
+                f"Adopt `{LEAD_ROLE}`.\n"
+            ),
+        }
+        for name in REQUIRED_COMMANDS:
+            path = f".agents/commands/{name}"
+            for label, content in cases.items():
+                with self.subTest(command=name, case=label):
+                    self.write(path, content)
+                    try:
+                        findings = self.findings()
+                        self.assertEqual(
+                            [(finding.path, finding.rule) for finding in findings],
+                            [(path, "command-frontmatter")],
+                        )
+                        self.assertEqual(
+                            findings[0].message, "description must not be empty"
+                        )
+                    finally:
+                        self.write(path, originals[name])
+
+    def test_required_commands_require_body(self) -> None:
+        originals = self.read_required_commands()
+        content = "---\ndescription: Run\ndisable-model-invocation: true\n---\n\n  \n"
+        for name in REQUIRED_COMMANDS:
+            path = f".agents/commands/{name}"
+            with self.subTest(command=name):
+                self.write(path, content)
+                try:
+                    findings = self.findings()
+                    self.assertEqual(
+                        [(finding.path, finding.rule) for finding in findings],
+                        [(path, "command-body"), (path, "command-lead-role")],
+                    )
+                    self.assertEqual(
+                        findings[0].message, "command body must not be empty"
+                    )
+                finally:
+                    self.write(path, originals[name])
+
+    def test_required_commands_must_adopt_team_lead(self) -> None:
+        originals = self.read_required_commands()
+        content = (
+            "---\ndescription: Run\ndisable-model-invocation: true\n---\n\n"
+            "Do work.\n"
+        )
+        for name in REQUIRED_COMMANDS:
+            path = f".agents/commands/{name}"
+            with self.subTest(command=name):
+                self.write(path, content)
+                try:
+                    findings = self.findings()
+                    self.assertEqual(
+                        [(finding.path, finding.rule) for finding in findings],
+                        [(path, "command-lead-role")],
+                    )
+                    self.assertEqual(
+                        findings[0].message,
+                        f"{name} command must adopt {LEAD_ROLE}",
+                    )
+                finally:
+                    self.write(path, originals[name])
+
+    def test_required_commands_require_explicit_invocation(self) -> None:
+        originals = self.read_required_commands()
+        cases = {
+            "missing": (
+                "---\ndescription: Run\n---\n\n"
+                f"Adopt `{LEAD_ROLE}`.\n"
+            ),
+            "false": (
+                "---\ndescription: Run\ndisable-model-invocation: false\n---\n\n"
+                f"Adopt `{LEAD_ROLE}`.\n"
+            ),
+        }
+        for name in REQUIRED_COMMANDS:
+            path = f".agents/commands/{name}"
+            for label, content in cases.items():
+                with self.subTest(command=name, case=label):
+                    self.write(path, content)
+                    try:
+                        findings = self.findings()
+                        self.assertEqual(
+                            [(finding.path, finding.rule) for finding in findings],
+                            [(path, "command-invocation")],
+                        )
+                        self.assertEqual(
+                            findings[0].message,
+                            f"{name} command must set disable-model-invocation: true",
+                        )
+                    finally:
+                        self.write(path, originals[name])
+
+    def test_extra_command_without_lead_role_or_invocation_is_not_flagged(self) -> None:
+        self.write(
+            ".agents/commands/extra.md",
+            "---\ndescription: Run a custom command\n---\n\nDo custom work.\n",
+        )
+        self.assertEqual(self.rules(), [])
+
+    def test_extra_command_keeps_only_generic_checks(self) -> None:
+        self.write(".agents/commands/extra.md", "---\n---\n")
+        findings = self.findings()
+        self.assertEqual(
+            [(finding.path, finding.rule) for finding in findings],
+            [
+                (".agents/commands/extra.md", "command-frontmatter"),
+                (".agents/commands/extra.md", "command-body"),
+            ],
+        )
 
     def test_malformed_frontmatter_is_flagged(self) -> None:
         cases = [
