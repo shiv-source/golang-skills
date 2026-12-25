@@ -129,11 +129,12 @@ for secret-bearing files (`../security/security.md`).
 
 ## Time, money, and UUID
 
-Store/transmit `time.Time` in UTC; convert only for display and handle
-`time.LoadLocation` errors. Use `time.Duration`, not unitless `int`; document
-JSON RFC 3339 zone/precision and never mix seconds/milliseconds. Never use
-`float64` for money—use minor units or a decimal type and round explicitly.
-Test DST boundaries and leap days where local calendars matter.
+Time, zone, and calendar rules live in `../time/time.md`. Store/transmit
+`time.Time` in UTC; convert only for display and handle `time.LoadLocation`
+errors. Use `time.Duration`, not unitless `int`; document JSON RFC 3339
+zone/precision and never mix seconds/milliseconds. Never use `float64` for
+money—use minor units or a decimal type and round explicitly. Test DST
+boundaries and leap days where local calendars matter.
 
 Go 1.27 has a standard `uuid` package:
 
