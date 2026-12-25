@@ -18,7 +18,7 @@ command output.
 
 The repository enforces skill structure, routing, links, anchors, and budgets,
 but has no documented Markdown formatting standard or automated formatting
-check. The audit of 136 Markdown files found 88 prose lines over 100 characters
+check. The audit of the existing files found 88 prose lines over 100 characters
 across 38 files, one double blank-line block, inconsistent use of `text`
 fences, and one conceptual ASCII flow diagram in
 `skills/golang-echo/references/architecture.md`. The existing Mermaid diagram
@@ -53,11 +53,14 @@ Rejected:
   emphasis, links, and fences.
 - **markdownlint** owns standard lint rules: heading levels, single H1, list
   indentation, fence languages, table shape, blank lines, trailing whitespace,
-  and line-length policy.
+  and trailing-newline mechanics. Its line-length rule (MD013) is disabled:
+  Prettier wraps prose, while repository-specific width exceptions live in the
+  Python policy checker.
 - `scripts/markdown_policy.py` owns repository policy: Mermaid-over-ASCII
-  checks, required `skill` headings and frontmatter shape, and other rules that
-  are not meaningful to generic Markdown tools. Its checks are unit-tested with
-  temporary fixtures.
+  checks, required `skill` headings and frontmatter shape, prose width with
+  exemptions for tables, fenced code, frontmatter, and long URL/link bullets,
+  and other rules that are not meaningful to generic Markdown tools. Its checks
+  are unit-tested with temporary fixtures.
 - `package.json` and `package-lock.json` pin Prettier and markdownlint-cli2.
   There is no CI workflow; verification remains an explicit manual command
   documented in `AGENTS.md` and `CONTRIBUTING.md`.
@@ -101,8 +104,9 @@ required sections take precedence. Formatting must not change a rule's meaning.
   and never split an inline code span or a link.
 - Tables, fenced code, frontmatter, and a single long URL/link bullet may
   exceed 80 columns. Do not split a URL to satisfy width.
-- Prettier applies `proseWrap: always` at `printWidth: 80`; markdownlint
-  enforces line-length exceptions for tables, code, and frontmatter.
+- Prettier applies `proseWrap: always` at `printWidth: 80`; markdownlint's
+  line-length rule is disabled because repository width exemptions belong to
+  the Python policy checker.
 - Keep one sentence or idea per line when practical; do not hard-wrap short
   headings, table rows, or frontmatter scalars.
 
@@ -119,8 +123,8 @@ required sections take precedence. Formatting must not change a rule's meaning.
 ### Tables
 
 - Every table has one header row and one separator row.
-- Use leading and trailing pipes, single spaces around cell content, and a
-  consistent column count on every row.
+- Use leading and trailing pipes and a consistent column count on every row.
+  Prettier owns cell padding and alignment; markdownlint validates table shape.
 - Do not put blank lines inside a table. Keep one row per line even when a cell
   is long.
 - Table prose is exempt from the 80-column wrapping rule.
@@ -168,10 +172,12 @@ python3 -m unittest discover -s scripts -p 'test_markdown_policy.py'
 - Scope formatting/lint commands to `skills/**/*.md` and `docs/**/*.md`; root
   docs remain untouched.
 - Prettier config lives in `.prettierrc.json`/`.prettierignore`; markdownlint
-  config lives in `.markdownlint-cli2.jsonc`.
+  config lives in `.markdownlint-cli2.jsonc` and disables MD013 in favor of the
+  policy checker's width rule.
 - The Python policy checker never duplicates generic Prettier/markdownlint
-  rules. It checks Mermaid-over-ASCII, required skill headings/frontmatter, and
-  other repository-only Markdown rules.
+  rules. It checks Mermaid-over-ASCII, required skill headings/frontmatter,
+  prose width with the documented exemptions, and other repository-only
+  Markdown rules.
 - `scripts/markdown_policy.py check` exits non-zero with `path:line` diagnostics
   and is testable with temporary fixtures. No `fix` command is required.
 - No Mermaid CLI and no CI workflow are added.
