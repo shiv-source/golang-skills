@@ -18,7 +18,7 @@ use a normal session or one subagent.
   templates/*.md             # tracked templates for pipeline artifacts
   skills/README.md           # vendored skill provenance, overrides, update flow
   skills/LICENSE             # upstream MIT license for vendored skills
-  skills/<name>/SKILL.md     # vendored upstream skills (unmodified)
+  skills/<name>/**           # vendored upstream skill folders: SKILL.md plus helper/script files, unmodified
   runs/                      # ignored per-run state (local scratch)
 ```
 
@@ -51,18 +51,43 @@ never be committed.
 
 ## Agent definition conventions
 
-`scripts/check_agent_assets.py` (`npm run check:agents`) enforces these conventions:
+`tools/check_agent_assets` (`npm run check:agents`) enforces these rules:
 
 - Agent frontmatter has `name` matching the filename (lowercase hyphenated), a trigger-oriented `description` starting
   with the `Use when` prefix, `tools`, and `model: inherit`.
 - `skills` is an optional YAML list of installed skills; every listed skill must exist under `.agents/skills/`, and
-  agents that list skills must include `Skill` in `tools`.
+  agents that list skills must include `Skill` in `tools`. Supported forms: omitted, a single-line flow list
+  (`skills: [a, b]`, quoted items, optional trailing comment after `]`, and empty `skills: []`), or a block list of
+  `- item` lines indented or at the key's level (quoted items, optional trailing comments outside quotes, and blank or
+  comment-only lines before or between items). Rejected with an `agent-skills` finding: non-list scalars
+  (`skills: brainstorming`, `skills: null`), empty or null block values, multi-line or unclosed flow lists, comments or
+  nested values inside flow lists, mappings, trailing commas, empty items, and unterminated or trailing-junk quoted
+  items.
 - Only `team-lead` may invoke `Agent(...)`, and every handle names a defined agent. `team-lead` is required.
-- Specialists list `SendMessage` and the shared Task tools (`TaskCreate`, `TaskGet`, `TaskList`, `TaskUpdate`) for
-  coordination; report-only roles use `Write` only for their run artifact.
+- Every specialist (every role except `team-lead`) lists `SendMessage` and the shared Task tools (`TaskCreate`,
+  `TaskGet`, `TaskList`, `TaskUpdate`); `team-lead` is exempt from this coordination requirement.
+- Report-only roles (`skill-architect`, `source-researcher`, `verifier`, `reviewer`) do not list `Edit` or
+  `NotebookEdit`.
+- Agents that list `Grep` or `Glob` do not list `Bash`.
 - Commands have frontmatter `description`; `team.md` is required, adopts `.agents/agents/team-lead.md`, and sets
   `disable-model-invocation: true` so only a user can start a team run.
-- The 7 templates cover the required stage sections and `.agents/runs/` stays ignored.
+- The 7 templates cover the required stage sections.
+- `.claude/settings.json` contains exactly the required `env` keys with value `"1"` (no extra top-level or `env` keys);
+  changing settings requires updating the validator, tests, and `docs/agent-teams.md` together.
+- Required scratch entries (`.agents/runs/`, `.plans/`, `.superpowers/`, `.playwright-mcp/`) stay in `.gitignore`
+  without unignore negations.
+- Vendored `.agents/skills/<name>/**` folders (exactly the four required folders, with `SKILL.md` and upstream helpers)
+  plus `.agents/skills/LICENSE` and `.agents/skills/README.md` are present, and `skills-lock.json` validates: lock
+  schema (version and fields), shared commit, computed hashes over each skill folder, and pinned-commit agreement with
+  `.agents/skills/README.md` and `docs/agent-teams.md`.
+
+Manual conventions (not checked by the script):
+
+- Report-only roles use `Write` only for their assigned run artifact and stay read-only on tracked files.
+- Role prompts enforce each agent's editing scope.
+- `verifier` uses `Bash` only for checks.
+- `team-lead` uses `ListAgents` and `TaskStop` for monitoring and shutdown.
+- `skills:` assignments match the tables in `docs/agent-teams.md` and `.agents/skills/README.md`.
 
 ## Vendored skills
 
@@ -141,8 +166,9 @@ under the run directory and return a summary; the lead links that artifact from 
 When `.agents/`, `.claude/`, or `docs/agent-teams.md` change, run:
 
 - `npm run check:md` for Markdown under `skills/` and `docs/`.
-- `npm run check:agents` — Prettier on authored `.agents` Markdown (vendored skills excluded) and `docs/agent-teams.md`,
-  `scripts/check_agent_assets.py` (including local `skills-lock.json` hash validation), and its unit tests.
+- `npm run check:agents` — Prettier on authored `.agents` Markdown (vendored `.agents/skills/*/` folders excluded) and
+  `docs/agent-teams.md`, `tools/check_agent_assets` (including lock/provenance and pinned-SHA validation), and its unit
+  tests under `tools/check_agent_assets/tests/`.
 - `npx skills list` and `npx skills check` when vendored skills change.
 - `jq empty .claude/settings.json` and `jq empty skills-lock.json`.
 - `git diff --check main` plus trailing-whitespace checks on untracked files from

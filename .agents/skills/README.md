@@ -8,12 +8,22 @@ Project skills copied from [obra/superpowers](https://github.com/obra/superpower
 - **Source:** <https://github.com/obra/superpowers>
 - **Pinned commit:** `522986dabe61efd8bee711a6ffe30df679cf6195`
 - **License:** MIT, Copyright (c) 2025 Jesse Vincent (see [LICENSE](LICENSE))
-- **Install method:** `npx skills add` pinned to the commit above, with
-  `--skill brainstorming --skill writing-plans --skill verification-before-completion --skill receiving-code-review -a claude-code -y --no-gitignore`
-- **Lock file:** `skills-lock.json` at the repository root records each skill's source, commit, path, and content hash.
+- **Restore from lock:** run `npx skills install --frozen-lockfile -a claude-code` (help-verified flags; preview with
+  `npx skills install --dry-run --frozen-lockfile -a claude-code`). Restoring replays `skills-lock.json`, and
+  `npx skills check` verifies the installed skills.
+- **Initial add:** run
+  `npx skills add obra/superpowers --skill brainstorming --skill writing-plans --skill verification-before-completion --skill receiving-code-review -a claude-code -y --no-gitignore`.
+  In observed `npx skills` 1.12.2, `add` exposes no commit-pin flag; `skills-lock.json` pins the commit, so check it
+  after any add or update.
+- **Lock file:** `skills-lock.json` at the repository root is the source of truth and records each skill's source,
+  commit, path, and content hash. `npm run check:agents` validates the lock schema (version and fields), the shared
+  commit across all entries, the computed content hashes, and that the pinned commit is recorded in both this README and
+  `docs/agent-teams.md`.
 
-Canonical skill folders live in `.agents/skills/<name>/`. Claude Code discovers them through the `.claude/skills`
-symlink, which resolves to `../.agents/skills`.
+Canonical skill folders live in `.agents/skills/<name>/`; each holds the upstream `SKILL.md` plus any upstream helper or
+script files shipped with that skill (for example, `brainstorming` includes helper docs and `scripts/`), all unmodified
+and covered by the folder's computed hash. Claude Code discovers them through the `.claude/skills` symlink, which
+resolves to `../.agents/skills`.
 
 ## Installed skills
 
@@ -43,9 +53,19 @@ process differs from this repository, the repository wins:
 
 ## Updating
 
-Vendored files are not edited by hand. To update, run `npx skills update` (or re-run the pinned `npx skills add` command
-with a newer commit), verify `.claude/skills` still symlinks to `.agents/skills`, update the pinned commit here, and run
-`npm run check:agents` plus `npx skills check`.
+Vendored files are not edited by hand. Keep all four entries on one shared commit.
+
+1. Run `npx skills update -p -y` (observed flags: `-p` updates project skills only; `-y` skips the scope prompt), or
+   re-run the verified add flow. Do not hand-edit vendored files.
+2. Review `git diff skills-lock.json`, `git status --short`, and `npx skills list`; confirm the intended commit, hashes,
+   and skill folders changed, and confirm `.claude/skills` is still a symlink to `../.agents/skills`.
+3. Update the pinned commit in both `.agents/skills/README.md` and `docs/agent-teams.md` to the new shared commit in
+   `skills-lock.json`. `npm run check:agents` fails until the lock and both docs agree.
+4. Run `npx skills check`, `npm run check:agents`, and `jq empty skills-lock.json`; record the observed results.
+5. If helper files or skills changed, update assignments and overrides in this README and the roster/tables in
+   `docs/agent-teams.md`; keep all four entries on one shared commit.
+
+`npm run check:agents` validates the lock schema, shared commit, hashes, and both pinned SHA references.
 
 Authored Markdown in `.agents/` (including this README) is Prettier-checked by `npm run check:agents`; vendored skill
-folders keep their upstream formatting.
+folders under `.agents/skills/*/` keep their upstream formatting and are excluded by `.prettierignore`.

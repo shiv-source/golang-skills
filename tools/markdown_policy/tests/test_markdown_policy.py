@@ -5,15 +5,18 @@ from __future__ import annotations
 
 import contextlib
 import io
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+REPO_ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(REPO_ROOT))
 
-import markdown_policy as policy
+from tools import markdown_policy as policy
+from tools.markdown_policy import cli as policy_cli
 
 
 class PolicyTest(unittest.TestCase):
@@ -302,16 +305,22 @@ class PolicyTest(unittest.TestCase):
             policy.check_paths([str(missing)], root=self.root)
 
     def test_policy_runs_from_another_working_directory(self) -> None:
-        repo_root = Path(policy.__file__).resolve().parent.parent
+        self.assertEqual(policy_cli.REPO_ROOT, REPO_ROOT)
+        env = os.environ.copy()
+        env["PYTHONPATH"] = os.pathsep.join(
+            filter(None, [str(REPO_ROOT), env.get("PYTHONPATH")])
+        )
         result = subprocess.run(
             [
                 sys.executable,
-                str(repo_root / "scripts" / "markdown_policy.py"),
+                "-m",
+                "tools.markdown_policy",
                 "check",
-                str(repo_root / "skills"),
-                str(repo_root / "docs"),
+                str(REPO_ROOT / "skills"),
+                str(REPO_ROOT / "docs"),
             ],
             cwd=self.root,
+            env=env,
             capture_output=True,
             text=True,
         )

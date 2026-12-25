@@ -48,27 +48,28 @@ Rejected:
   blank lines, trailing whitespace, and trailing-newline mechanics. Config explicitly sets `MD003` to `atx`, `MD004` to
   `dash`, `MD010` `code_blocks: false`, `MD029` to `one_or_ordered`, and disables `MD013` because Prettier owns
   wrapping. Existing MD038 cases are rewritten rather than globally disabled.
-- `scripts/markdown_policy.py` owns repository policy only: heuristic Mermaid-over-ASCII checks on `text` fences
-  (box-drawing characters, arrows, and ASCII boxes) with an explicit `<!-- markdown-policy: allow-text -->` annotation
-  for intentional templates/literal output, `SKILL.md` frontmatter shape (plain, quoted, and block-scalar YAML subsets),
+- `tools/markdown_policy` owns repository policy only: heuristic Mermaid-over-ASCII checks on `text` fences (box-drawing
+  characters, arrows, and ASCII boxes) with an explicit `<!-- markdown-policy: allow-text -->` annotation for
+  intentional templates/literal output, `SKILL.md` frontmatter shape (plain, quoted, and block-scalar YAML subsets),
   relative link/image and duplicate-heading anchor validation, and normalized character budgets for `SKILL.md`, `golang`
   guides, and all `golang-<package>` references. It is Python 3 standard library only, unit-tested with temporary
   fixtures, exits 1 on findings, and exits 2 on missing or empty inputs.
 - Because Prettier pads and aligns tables, character budgets are measured on normalized Markdown content: table cell
   padding and separator expansion, prose wrapping whitespace outside fences, and blockquote markers are collapsed or
   excluded, while fenced code/frontmatter retain raw content. The normalized count is implemented and tested in
-  `scripts/markdown_policy.py`; `AGENTS.md` and `CONTRIBUTING.md` are updated to state the definition.
+  `tools/markdown_policy`; `AGENTS.md` and `CONTRIBUTING.md` are updated to state the definition.
 - `package.json` and `package-lock.json` own the exact installed tool versions; `.npmrc` sets `save-exact=true` so
   future dependency installs stay exact. `.nvmrc` pins the Node toolchain version for local tooling and the workflow
   reads it through `node-version-file`; package.json preserves the documented minimum Node version. `.gitignore` adds
   `node_modules/` and `__pycache__/`. `.github/workflows/markdown.yml` runs the Markdown checks on pushes and pull
   requests, pins actions to verified commit SHAs, and uses a base-aware whitespace check.
 - **Agent assets:** authored `.agents` Markdown (agent definitions, commands, templates, the pipeline README, and
-  `.agents/skills/README.md`) is Prettier-formatted and validated by `scripts/check_agent_assets.py` through
-  `npm run check:agents`, which CI runs alongside `check:md`. Vendored upstream skills under `.agents/skills/**` keep
-  their upstream formatting and are excluded from Prettier. Agent assets stay outside markdownlint and
-  `markdown_policy.py` because agent/command definitions carry YAML frontmatter for tool roles and template placeholders
-  are intentional; `.agents/README.md` owns their conventions.
+  `.agents/skills/README.md`) is Prettier-formatted and validated by `tools/check_agent_assets` through
+  `npm run check:agents`, which CI runs alongside `check:md`. Vendored upstream skill folders under `.agents/skills/*/`
+  keep their upstream formatting and are excluded by `.prettierignore`; `.agents/skills/README.md` remains authored and
+  checked by `npm run check:agents`, and `.agents/runs/` scratch is also ignored by `.prettierignore`. Agent assets stay
+  outside markdownlint and `tools/markdown_policy` because agent/command definitions carry YAML frontmatter for tool
+  roles and template placeholders are intentional; `.agents/README.md` owns their conventions.
 - Formatting is enforced by checks and deterministic formatting, not by rewriting prose semantics. Any
   generated/formatting diff is reviewed for content intent.
 
@@ -79,7 +80,8 @@ Rejected:
 Apply these rules to every Markdown file under `skills/**/*.md` and `docs/**/*.md`. Root docs (`README.md`, `AGENTS.md`,
 `CONTRIBUTING.md`, `SECURITY.md`) are outside this rollout but may adopt the rules later. Authored agent Markdown under
 `.agents/` is outside this document-Markdown standard except for Prettier formatting, which `npm run check:agents`
-checks; vendored skills under `.agents/skills/**` keep upstream formatting. `.agents/README.md` owns agent conventions.
+checks; vendored skill folders under `.agents/skills/*/` keep upstream formatting, and `.prettierignore` excludes them
+and `.agents/runs/` scratch. `.agents/README.md` owns agent conventions.
 
 Existing skill contracts for headings, route tables, character budgets, and required sections take precedence.
 Formatting must not change a rule's meaning.
@@ -154,7 +156,7 @@ Formatting must not change a rule's meaning.
 ### Links and HTML
 
 - Use descriptive inline links and relative paths for repository documents.
-- Preserve existing anchors and link targets; `scripts/markdown_policy.py` validates relative links, images, and heading
+- Preserve existing anchors and link targets; `tools/markdown_policy` validates relative links, images, and heading
   anchors (including duplicate-heading `-1` suffixes) across scoped files.
 - Avoid inline HTML outside code examples.
 
@@ -167,10 +169,12 @@ npm run check:md
 git diff --check main...HEAD
 ```
 
-- `npm run check:md` runs Prettier, markdownlint, `scripts/markdown_policy.py check skills docs`, and the policy unit
-  tests in one command; local and CI checks use this same entry point.
+- `npm run check:md` runs Prettier, markdownlint, `python3 -m tools.markdown_policy check skills docs`, and the policy
+  unit tests in one command; local and CI checks use this same entry point.
 - Scope formatting/lint commands to `skills/**/*.md` and `docs/**/*.md`; root docs remain outside automated formatting.
-  `.prettierignore` root-anchors the root docs and excludes `node_modules/` and local scratch directories.
+  `.prettierignore` root-anchors the root docs and excludes `node_modules/`, local scratch directories (`.plans/`,
+  `.superpowers/`, `.playwright-mcp/`, `.agents/runs/`), and vendored `.agents/skills/*/` folders while leaving
+  `.agents/skills/README.md` authored and checked.
 - `.prettierrc.json` sets `proseWrap: always`, `printWidth: 120`, `embeddedLanguageFormatting: "off"`, LF endings, and
   two-space indentation.
 - `.markdownlint-cli2.jsonc` references the version-matched official schema for editor validation and autocomplete;
@@ -180,7 +184,7 @@ git diff --check main...HEAD
   `MD046: fenced`, `MD048: backtick`, and `MD055: leading_and_trailing`. It sets `noInlineConfig: true` (fix issues
   rather than disabling rules inline; existing MD038 cases are rewritten) and `gitignore: ".gitignore"` for safe broad
   runs. Table alignment stays with Prettier, so `MD060` uses its default `any`.
-- `scripts/markdown_policy.py` owns heuristic Mermaid-over-ASCII checks with an explicit
+- `tools/markdown_policy` owns heuristic Mermaid-over-ASCII checks with an explicit
   `<!-- markdown-policy: allow-text -->` annotation for intentional templates/literal output; `SKILL.md` frontmatter
   shape; relative link/image and heading-anchor resolution; and normalized character budgets for `SKILL.md`, `golang`
   guides, and all `golang-<package>` references. It exits 1 with `path:line` diagnostics on findings, exits 2 on
@@ -197,8 +201,8 @@ git diff --check main...HEAD
 
 0. **Design record:** revise this document for the hybrid toolchain and review findings.
 1. **Tooling and tests:** add `package.json`/lockfile, Prettier and markdownlint configs, `.gitignore` entries,
-   `scripts/markdown_policy.py`, and its unit tests. Do not run a mass format yet; verify tooling on fixtures and a
-   small slice.
+   `tools/markdown_policy/`, and its unit tests under `tools/markdown_policy/tests/`. Do not run a mass format yet;
+   verify tooling on fixtures and a small slice.
 2. **Docs and Cobra:** format and lint `docs/` and `skills/golang-cobra/`.
 3. **Echo:** format and lint `skills/golang-echo/`; replace the ASCII request/dependency flow with Mermaid and keep the
    directory layout as `text`.

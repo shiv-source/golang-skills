@@ -41,6 +41,9 @@ Project settings in `.claude/settings.json` enable teams and task tools for this
 }
 ```
 
+`npm run check:agents` enforces `env` as the only top-level key and exactly these two `env` keys with value `"1"`;
+changing settings requires updating the validator, its tests, and this section together.
+
 `.claude/agents`, `.claude/commands`, and `.claude/skills` are symlinks to `../.agents/agents`, `../.agents/commands`,
 and `../.agents/skills`, so the canonical files under `.agents/` are what Claude Code loads. Restart a session after
 changing settings or wiring; the skill watcher can also be refreshed with `/reload-skills`. `teammateMode` is
@@ -67,24 +70,37 @@ use that named agent or start a session with `claude --agent <name>`.
 
 All definitions live in `.agents/agents/` and use `model: inherit`. Author agents use `Bash` for `rg`/`find`,
 formatting, and self-checks. Roles that use `Grep`/`Glob` omit `Bash` so those tools resolve on macOS; `verifier` keeps
-`Bash` for its commands. Report-only specialists may use `Write` only for their assigned `.agents/runs/` artifact. Every
-specialist definition also lists `SendMessage` and the shared task tools (`TaskCreate`, `TaskGet`, `TaskList`,
-`TaskUpdate`) for coordination; in-process teammates receive them automatically, and explicit listing keeps split-pane
-teammates consistent. Descriptions are trigger-oriented (they start with the `Use when` prefix) for automatic
-delegation; `npm run check:agents` enforces these conventions. Agents may list assigned vendored skills in YAML-list
-`skills:` frontmatter; subagents and main-session agents preload them, while teammates invoke them explicitly with the
-`Skill` tool (preloading does not carry to teammates).
+`Bash` for its commands. `team-lead` additionally lists `ListAgents` and `TaskStop` for monitoring and shutdown.
 
-| Agent                                                         | Mission                                                                           | Tools                                                                                       | Writes or artifact                                               |
-| ------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| [`team-lead`](../.agents/agents/team-lead.md)                 | Coordinates the run, gates stages, spawns and steers teammates                    | `Read, Write, Edit, Bash`, `Agent(...)`, task and message tools, `Skill`, `AskUserQuestion` | `run.md`, handoffs, `release.md`; minimal integration fixes only |
-| [`skill-architect`](../.agents/agents/skill-architect.md)     | Design authority for boundaries, routing, budgets, ownership, acceptance criteria | `Read, Grep, Glob, Write, Skill`                                                            | `design.md`; read-only on tracked files                          |
-| [`golang-author`](../.agents/agents/golang-author.md)         | Writes core Go 1.27 guides under `skills/golang/**`                               | `Read, Write, Edit, Bash, Skill`                                                            | Assigned `skills/golang/**`; handoff `## Result`                 |
-| [`package-author`](../.agents/agents/package-author.md)       | Writes Echo v5.5, Cobra v1.10, or future `skills/golang-<package>/**` refs        | `Read, Write, Edit, Bash, Skill`                                                            | Assigned package-skill paths; handoff `## Result`                |
-| [`source-researcher`](../.agents/agents/source-researcher.md) | Verifies version and API claims against official sources                          | `Read, Grep, Glob, WebFetch, WebSearch, Write, Skill`                                       | `evidence/<topic>.md`; read-only on tracked files                |
-| [`repo-steward`](../.agents/agents/repo-steward.md)           | Maintains repo docs, `.agents/` scaffold, scripts, CI, Repo Map                   | `Read, Write, Edit, Bash, Skill`                                                            | Repo tooling/docs/scaffold only; never `skills/**`               |
-| [`verifier`](../.agents/agents/verifier.md)                   | Runs contract and Go verification gates and records evidence                      | `Read, Bash, Write, Skill`                                                                  | `verification/verify-NN.md`; no tracked edits                    |
-| [`reviewer`](../.agents/agents/reviewer.md)                   | Independent static review for contract, correctness, security, evidence           | `Read, Grep, Glob, Write, Skill`                                                            | `reviews/review-NN.md`; no tracked edits                         |
+`npm run check:agents` enforces the agent frontmatter, `skills:` entries, `Agent(...)` handles, and tool rules: every
+specialist (every role except `team-lead`) lists `SendMessage` and the shared task tools (`TaskCreate`, `TaskGet`,
+`TaskList`, `TaskUpdate`); `team-lead` is exempt from that coordination check. Report-only roles (`skill-architect`,
+`source-researcher`, `verifier`, `reviewer`) do not list `Edit` or `NotebookEdit`, and no agent lists `Bash` together
+with `Grep` or `Glob`. In-process teammates receive the coordination tools automatically, and explicit listing keeps
+split-pane teammates consistent. Descriptions are trigger-oriented (they start with the `Use when` prefix) for automatic
+delegation.
+
+Manual conventions (not checked by the script): report-only roles use `Write` only for their assigned `.agents/runs/`
+artifact and stay read-only on tracked files; role prompts enforce editing scope and read-only behavior; `verifier` uses
+`Bash` only for checks; `team-lead` uses `ListAgents`/`TaskStop` for monitoring and shutdown; runtime tool use is
+manual; and `skills:` assignments match the tables in this document and `.agents/skills/README.md`. Agents may list
+assigned vendored skills in YAML-list `skills:` frontmatter; subagents and main-session agents preload them, while
+teammates invoke them explicitly with the `Skill` tool (preloading does not carry to teammates).
+
+| Agent                                                         | Mission                                                                           | Tools                                                                                                                                                                          | Writes or artifact                                               |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| [`team-lead`](../.agents/agents/team-lead.md)                 | Coordinates the run, gates stages, spawns and steers teammates                    | `Read, Write, Edit, Bash`, `Agent(...)`, task and message tools (`TaskCreate, TaskGet, TaskList, TaskUpdate, TaskStop, SendMessage`), `ListAgents`, `Skill`, `AskUserQuestion` | `run.md`, handoffs, `release.md`; minimal integration fixes only |
+| [`skill-architect`](../.agents/agents/skill-architect.md)     | Design authority for boundaries, routing, budgets, ownership, acceptance criteria | `Read, Grep, Glob, Write, Skill`                                                                                                                                               | `design.md`; read-only on tracked files                          |
+| [`golang-author`](../.agents/agents/golang-author.md)         | Writes core Go 1.27 guides under `skills/golang/**`                               | `Read, Write, Edit, Bash, Skill`                                                                                                                                               | Assigned `skills/golang/**`; handoff `## Result`                 |
+| [`package-author`](../.agents/agents/package-author.md)       | Writes Echo v5.5, Cobra v1.10, or future `skills/golang-<package>/**` refs        | `Read, Write, Edit, Bash, Skill`                                                                                                                                               | Assigned package-skill paths; handoff `## Result`                |
+| [`source-researcher`](../.agents/agents/source-researcher.md) | Verifies version and API claims against official sources                          | `Read, Grep, Glob, WebFetch, WebSearch, Write, Skill`                                                                                                                          | `evidence/<topic>.md`; read-only on tracked files                |
+| [`repo-steward`](../.agents/agents/repo-steward.md)           | Maintains repo docs, `.agents/` scaffold, tools, CI, Repo Map                     | `Read, Write, Edit, Bash, Skill`                                                                                                                                               | Repo tooling/docs/scaffold only; never `skills/**`               |
+| [`verifier`](../.agents/agents/verifier.md)                   | Runs contract and Go verification gates and records evidence                      | `Read, Bash, Write, Skill`                                                                                                                                                     | `verification/verify-NN.md`; no tracked edits                    |
+| [`reviewer`](../.agents/agents/reviewer.md)                   | Independent static review for contract, correctness, security, evidence           | `Read, Grep, Glob, Write, Skill`                                                                                                                                               | `reviews/review-NN.md`; no tracked edits                         |
+
+Specialist rows list role-specific tools and abbreviate the shared coordination tools (`SendMessage`, `TaskCreate`,
+`TaskGet`, `TaskList`, `TaskUpdate`) described above; the `team-lead` row lists those tools plus its additional
+coordination tools (`TaskStop`, `ListAgents`), and `Agent(...)` lists spawnable handles.
 
 `package-author` can be spawned twice under distinct names (for example `echo-author` and `cobra-author`) for disjoint
 directories.
@@ -93,9 +109,13 @@ directories.
 
 Four upstream skills from [obra/superpowers](https://github.com/obra/superpowers) are installed under `.agents/skills/`
 at pinned commit `522986dabe61efd8bee711a6ffe30df679cf6195` (MIT, Copyright (c) 2025 Jesse Vincent; see
-[.agents/skills/LICENSE](../.agents/skills/LICENSE)). `skills-lock.json` records their source, commit, path, and content
-hash; the `.claude/skills` symlink exposes them to Claude Code. See
-[.agents/skills/README.md](../.agents/skills/README.md) for provenance and update flow; keep vendored files unmodified.
+[.agents/skills/LICENSE](../.agents/skills/LICENSE)). Each `.agents/skills/<name>/` folder holds the upstream `SKILL.md`
+plus the helper or script files shipped with that skill (for example, `brainstorming` includes helper docs and a
+`scripts/` folder), all vendored unmodified and covered by the skill folder's `computedHash`. `skills-lock.json` is the
+source of truth for their source, commit, path, and content hash; `npm run check:agents` validates the lock schema,
+shared commit, hashes, and pinned-SHA agreement with `.agents/skills/README.md` and this document. The `.claude/skills`
+symlink exposes them to Claude Code. See [.agents/skills/README.md](../.agents/skills/README.md) for provenance and
+update flow; keep vendored files unmodified.
 
 | Skill                            | Assigned agents                                                                                                                | Use                                                                                  |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
@@ -234,17 +254,17 @@ git diff --check main
 
 ## Troubleshooting
 
-| Problem                               | Check or fix                                                                                                                                                                                                                                                         |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Teammates are not spawning            | Confirm an interactive session, not `-p`/SDK; ensure the `Agent` call has a `subagent_type` and `name` and does not pass `isolation`                                                                                                                                 |
-| Task tools are missing                | Confirm `.claude/settings.json` sets `CLAUDE_CODE_ENABLE_TODO_TOOLS=1`; restart the session                                                                                                                                                                          |
-| `/team` or project agents are missing | Run `npm run check:agents` to confirm `.claude/agents`, `.claude/commands`, and `.claude/skills` symlinks resolve; list roles with `ls .claude/agents/` or ask Claude to list subagents (the `/agents` wizard was removed); restart the session after wiring changes |
-| Task status lags behind               | The lead checks `TaskList` and updates `run.md`; teammates update tasks when they finish                                                                                                                                                                             |
-| Agent asset validation fails          | Run `npm run check:agents`; it validates symlinks, settings, frontmatter, handles, templates, skills, lock hashes, and ignore rules                                                                                                                                  |
-| Vendored skill missing or unassigned  | Run `npm run check:agents`; restore from the lock with `npx skills install`, confirm `.claude/skills` symlink resolves, and check agent `skills:` lists                                                                                                              |
-| Teammate stopped after resume         | In-process teammates can stop on resume; respawn it with its handoff context                                                                                                                                                                                         |
-| Split panes unavailable               | Use the default `in-process` mode, or install tmux/iTerm2 (`it2`) for `auto`/`tmux`/`iterm2`                                                                                                                                                                         |
-| Custom gateway model caveat           | All roles use `model: inherit`, so teammates inherit the lead's model and ignore `CLAUDE_CODE_SUBAGENT_MODEL`; name a model in the spawn prompt or set `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` (v2.1.257+) to override                                                  |
+| Problem                               | Check or fix                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Teammates are not spawning            | Confirm an interactive session, not `-p`/SDK; ensure the `Agent` call has a `subagent_type` and `name` and does not pass `isolation`                                                                                                                                                                          |
+| Task tools are missing                | Confirm `.claude/settings.json` sets `CLAUDE_CODE_ENABLE_TODO_TOOLS=1`; restart the session                                                                                                                                                                                                                   |
+| `/team` or project agents are missing | Run `npm run check:agents` to confirm `.claude/agents`, `.claude/commands`, and `.claude/skills` symlinks resolve; list roles with `ls .claude/agents/` or ask Claude to list subagents (the `/agents` wizard was removed); restart the session after wiring changes                                          |
+| Task status lags behind               | The lead checks `TaskList` and updates `run.md`; teammates update tasks when they finish                                                                                                                                                                                                                      |
+| Agent asset validation fails          | Run `npm run check:agents`; it validates symlinks, exact settings keys/values, agent frontmatter/tools/handles/coordination, templates, vendored skill/lock provenance and hashes, and required `.gitignore` scratch ignores without unignore negations                                                       |
+| Vendored skill missing or unassigned  | Run `npm run check:agents`; restore from the lock with `npx skills install --frozen-lockfile -a claude-code` (see [.agents/skills/README.md](../.agents/skills/README.md) for the update flow), confirm `.claude/skills` still resolves to `../.agents/skills` after restore, and check agent `skills:` lists |
+| Teammate stopped after resume         | In-process teammates can stop on resume; respawn it with its handoff context                                                                                                                                                                                                                                  |
+| Split panes unavailable               | Use the default `in-process` mode, or install tmux/iTerm2 (`it2`) for `auto`/`tmux`/`iterm2`                                                                                                                                                                                                                  |
+| Custom gateway model caveat           | All roles use `model: inherit`, so teammates inherit the lead's model and ignore `CLAUDE_CODE_SUBAGENT_MODEL`; name a model in the spawn prompt or set `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` (v2.1.257+) to override                                                                                           |
 
 ## Scope
 

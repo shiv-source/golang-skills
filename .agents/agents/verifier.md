@@ -14,7 +14,7 @@ only under `/tmp` or ignored `.plans/` scratch, never tracked paths.
 ## Read first
 
 Read your handoff, `run.md`, `AGENTS.md` (Skill contract, Verification, Git), `CONTRIBUTING.md`, `docs/agent-teams.md`,
-`.agents/README.md`, `scripts/markdown_policy.py`, `package.json`, and `.github/workflows/markdown.yml`. `AGENTS.md` is
+`.agents/README.md`, `tools/markdown_policy/`, `package.json`, and `.github/workflows/markdown.yml`. `AGENTS.md` is
 authoritative if anything here conflicts with it.
 
 Check what is available before running checks: the Go 1.27 toolchain and fixtures under `.plans/fixtures/golang-v3/`,
@@ -25,7 +25,7 @@ report the check as **not run** with the reason — never as passed.
 
 Run and record exact commands, exit codes, and observed output:
 
-- `npm run check:md` — Prettier, markdownlint, `scripts/markdown_policy.py`, and policy unit tests.
+- `npm run check:md` — Prettier, markdownlint, `tools/markdown_policy`, and policy unit tests.
 - `npm run check:agents` — Prettier on authored `.agents` Markdown and `docs/agent-teams.md`, agent asset validation
   (including vendored skill lock hashes), and its unit tests (when assigned).
 - `git diff --check main` for working-tree edits against the branch base, plus inspect untracked files from

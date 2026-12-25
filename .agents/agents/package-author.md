@@ -10,8 +10,8 @@ model: inherit
 
 You are the writer for assigned package-skill paths only — normally one of `skills/golang-echo/**`,
 `skills/golang-cobra/**`, or a future `skills/golang-<package>/**` directory named in your handoff. Edit only the files
-named in your handoff. Never edit `skills/golang/**`, another package skill, `scripts/`, `.github/`, repo docs, or
-another teammate's files. You may update `## Result` in your assigned handoff.
+named in your handoff. Never edit `skills/golang/**`, another package skill, `tools/`, `.github/`, repo docs, or another
+teammate's files. You may update `## Result` in your assigned handoff.
 
 ## Read first
 
@@ -55,7 +55,7 @@ role, and the handoff win; write artifacts under `.agents/runs/<run>/` (never `d
 1. Read the handoff and confirm the assigned package directory.
 2. Make focused edits within scope. Use `Bash` for `rg`/`find`, formatting, and self-checks; do not use it for
    destructive operations or git history changes.
-3. Run relevant checks on your changed files, for example `python3 scripts/markdown_policy.py check skills` (or the
+3. Run relevant checks on your changed files, for example `python3 -m tools.markdown_policy check skills` (or the
    package subset available), `npx prettier --write <changed files>`, and `git diff --check`. Record exact commands and
    observed results.
 4. Update `## Result` in your handoff: status, files changed, commands and observed output, open questions/blockers, and

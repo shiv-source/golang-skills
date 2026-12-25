@@ -38,7 +38,7 @@ ci:
 tooling:
   - changed-files:
       - any-glob-to-any-file:
-          - "scripts/**"
+          - "tools/**"
           - "package.json"
           - "package-lock.json"
           - ".prettierrc.json"

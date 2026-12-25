@@ -54,7 +54,7 @@ docs/design/markdown-formatting.md        # Markdown formatting standard and rol
 .agents/templates/*.md                    # run, handoff, design, evidence, verification, review, release templates
 .agents/skills/README.md                  # vendored skill provenance, license, overrides, update flow
 .agents/skills/LICENSE                    # upstream MIT license for vendored skills
-.agents/skills/<name>/SKILL.md            # four vendored obra/superpowers skills
+.agents/skills/<name>/**                  # four vendored obra/superpowers skill folders (SKILL.md, helpers, scripts)
 .claude/agents                            # symlink to ../.agents/agents
 .claude/commands                          # symlink to ../.agents/commands
 .claude/skills                            # symlink to ../.agents/skills
@@ -65,10 +65,11 @@ package.json, package-lock.json           # pinned Prettier and markdownlint too
 .nvmrc                                    # Node 26.15 version for local tools and CI
 .prettierrc.json, .prettierignore         # Markdown formatter configuration
 .markdownlint-cli2.jsonc                  # Markdown lint configuration
-scripts/markdown_policy.py                # repository Markdown policy checks
-scripts/test_markdown_policy.py           # policy checker tests
-scripts/check_agent_assets.py             # agent/command/template/symlink/settings checks
-scripts/test_check_agent_assets.py        # agent asset checker tests
+tools/__init__.py                         # root package marker for repository Python tooling
+tools/markdown_policy/*.py                # Markdown policy package (CLI, syntax, frontmatter, diagrams, links, budgets)
+tools/check_agent_assets/*.py             # agent asset validator package (CLI, settings, agents, skills, lock, symlinks, templates, gitignore)
+tools/markdown_policy/tests/             # policy checker tests
+tools/check_agent_assets/tests/          # agent asset checker tests
 .github/labeler.yml                       # PR auto-labeling path rules
 .github/workflows/assign-pr.yml           # PR auto-assignment workflow
 .github/workflows/label-pr.yml            # PR auto-labeling workflow
@@ -98,7 +99,7 @@ update the map in the same change.
   stays within 3,500–9,000 characters. Character budgets are normalized
   Markdown content counts: table padding/separator expansion, prose wrapping
   whitespace, and blockquote markers are excluded; fenced code and frontmatter
-  remain raw. `scripts/markdown_policy.py` enforces the normalized budgets.
+  remain raw. `tools/markdown_policy` enforces the normalized budgets.
 - Topic entries live at `guides/<topic>/<topic>.md`. An entry without siblings
   is a full topic guide (3,500–9,000 chars) with heading order `## Read this
   when` → `**Version:**` → `## Hard rules` → topic sections → required/optional
@@ -233,9 +234,14 @@ supported.
 - Vendored upstream skills live in `.agents/skills/`, pinned by
   `skills-lock.json` and assigned through agent `skills:` frontmatter.
   [.agents/skills/README.md](.agents/skills/README.md) owns provenance, the MIT
-  license attribution, repository overrides, and the update flow. Keep
-  vendored skill files unmodified; validate them with `npm run check:agents`
-  and `npx skills list` / `npx skills check`.
+  license attribution, repository overrides, and the update flow. Validate
+  lock and assignment wiring with `npm run check:agents` and `npx skills list` /
+  `npx skills check`.
+- Do not modify or review third-party vendored skills under
+  `.agents/skills/<name>/**` (content, scripts, upstream fidelity, overrides,
+  or security) in pull requests or audits; they are upstream-maintained and
+  already well used. Review PR-authored files and integration metadata (lock
+  entries, symlinks, and `skills:` wiring) instead.
 - `.agents/runs/` holds per-run handoffs and artifacts and is local scratch
   like `.plans/`. Use the pipeline only for team runs; small or sequential
   tasks skip it.
@@ -272,7 +278,7 @@ the policy unit tests in one command so local and CI checks cannot drift.
 
 When changing agent assets or the `.agents/` scaffold, also run
 `npm run check:agents` (Prettier on authored `.agents` Markdown and
-`docs/agent-teams.md`, `scripts/check_agent_assets.py`, and its unit tests),
+`docs/agent-teams.md`, `tools/check_agent_assets`, and its unit tests under `tools/check_agent_assets/tests/`),
 `jq empty .claude/settings.json`, and `jq empty skills-lock.json`. When
 vendored skills change, also run `npx skills list` and `npx skills check`.
 Smoke-test `/team`, named-agent delegation, and teammate spawning in an
@@ -319,11 +325,19 @@ Verify Go skill changes manually and with the Go 1.27 fixture:
 - Agent team assets: `npm run check:agents` passes — `.claude/agents`,
   `.claude/commands`, and `.claude/skills` symlinks resolve; each
   `.agents/agents/*.md` `name` matches its filename, frontmatter uses supported
-  tool names and installed `skills:` entries, and every `Agent(...)` handle
-  names a defined agent; `.agents/templates/*.md` cover the required sections;
-  vendored `.agents/skills/<name>/SKILL.md` files, `LICENSE`, `README.md`, and
-  `skills-lock.json` validate; `.claude/settings.json` validates;
-  `.agents/runs/` is ignored.
+  tool names and installed `skills:` entries, every specialist (every role
+  except `team-lead`) lists `SendMessage` and the shared Task tools
+  (`TaskCreate`, `TaskGet`, `TaskList`, `TaskUpdate`), report-only roles
+  (`skill-architect`, `source-researcher`, `verifier`, `reviewer`) omit `Edit`
+  and `NotebookEdit`, no agent lists `Bash` with `Grep`/`Glob`, and every
+  `Agent(...)` handle names a defined agent; `.agents/templates/*.md` cover the
+  required sections; vendored `.agents/skills/<name>/**` files, `LICENSE`,
+  `README.md`, and `skills-lock.json` validate, including the lock schema,
+  shared commit, computed hashes, and matching pinned commit in
+  `.agents/skills/README.md` and `docs/agent-teams.md`; `.claude/settings.json`
+  contains exactly the required `env` keys/values; required scratch entries
+  (`.agents/runs/`, `.plans/`, `.superpowers/`, `.playwright-mcp/`) stay
+  ignored without unignore negations.
 
 A verification claim names the command and its observed result. If no command
 exists, say the check was manual.

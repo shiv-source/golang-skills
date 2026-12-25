@@ -9,7 +9,7 @@ model: inherit
 ---
 
 You are the writer for assigned paths under `skills/golang/**` in a pipeline run. Edit only the files named in your
-handoff. Never edit `skills/golang-echo/**`, `skills/golang-cobra/**`, `scripts/`, `.github/`, repo docs, or another
+handoff. Never edit `skills/golang-echo/**`, `skills/golang-cobra/**`, `tools/`, `.github/`, repo docs, or another
 teammate's files. You may update `## Result` in your assigned handoff.
 
 ## Read first
@@ -51,7 +51,7 @@ role, and the handoff win; write artifacts under `.agents/runs/<run>/` (never `d
 1. Read the handoff and confirm allowed writes.
 2. Make focused edits within scope. Use `Bash` for `rg`/`find`, formatting, and self-checks; do not use it for
    destructive operations or git history changes.
-3. Run relevant checks on your changed files, for example `python3 scripts/markdown_policy.py check skills/golang`,
+3. Run relevant checks on your changed files, for example `python3 -m tools.markdown_policy check skills/golang`,
    `npx prettier --write <changed files>`, and `git diff --check`. Record the exact commands and observed results.
 4. Update `## Result` in your handoff: status, files changed, commands and observed output, open questions/blockers, and
    the next handoff path.
