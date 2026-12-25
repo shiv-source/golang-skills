@@ -5,23 +5,22 @@
 Defining or reviewing JSON success/error shapes, request metadata, page/offset
 pagination, or the single writer for `data`, `meta`, and `error`.
 
-**Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0 on 2026-12-25;
-module declares `go 1.25.0`).
+**Version:** Go 1.27.x, Echo v5.5.x (v5.5.0 verified 2026-12-25).
 
 ## Hard rules
 
-- One JSON envelope: success `{"data": ..., "meta": {...}}`, errors
-  `{"error": {...}, "meta": {...}}` with no `data`; choose this or RFC 9457
-  Problem Details, never both (`responses-and-errors.md`).
-- HTTP status is authoritative (no `success` bool/duplicated status). `meta` has
-  `request_id` + list-only `pagination`; 204/304/HEAD/files/streams/HTML stay
-  outside; 201 returns `data` + `Location`.
+- One JSON envelope: success `{"data": ..., "meta": {...}}`; errors
+  `{"error": {...}, "meta": {...}}` with no `data`; choose this or RFC 9457,
+  never both (`responses-and-errors.md`).
+- HTTP status is authoritative; `meta` has `request_id` + list-only
+  `pagination`; 204/304/HEAD/files/streams/HTML stay outside; 201 returns
+  `data` + `Location`.
 - One writer: responders for success, central `HTTPErrorHandler` for errors; no
-  direct `c.JSON` or error bodies in middleware.
-- Page/offset: `page` default 1, `per_page` default 20 max 100; missing/empty use
-  defaults, invalid return 400 (never clamp); bound offset before SQL.
-- `total_pages` ceiling division (`0` empty); past-end 200 `data: []` with real
-  totals; empty lists `[]`; hide 5xx causes, log once with request ID.
+  direct `c.JSON`.
+- Page/offset: `page` default 1, `per_page` default 20 max 100; invalid returns
+  400 (never clamp); bind offset before SQL.
+- `total_pages` is ceiling division (`0` empty); past-end 200 is empty; hide 5xx
+  causes, log once.
 
 ## Shapes
 
@@ -39,17 +38,8 @@ List (`?page=2&per_page=20`):
    "page": 2, "per_page": 20, "total_items": 145, "total_pages": 8}}}
 ```
 
-Error (422; `details` optional):
-
-```json
-{"error": {"code": "validation_failed", "message": "Request validation failed.",
-  "details": [{"field": "name", "code": "required", "message": "Name is required."}]},
- "meta": {"request_id": "01J..."}}
-```
-
-- `error.code` is stable snake_case; `message` is safe; `details` lists safe
-  field errors (`validation_failed` for 400/422). `meta.request_id` copies the
-  RequestID response header (`middleware.md`); `pagination` is list-only.
+- `error.code` is stable snake_case; `message` and `details` are client-safe;
+  `meta.request_id` copies the header; `pagination` is list-only.
 
 ## Go types and writers
 
@@ -189,6 +179,10 @@ func newErrorHandler(logger *slog.Logger) echo.HTTPErrorHandler {
 			body.Code = "validation_failed"
 			body.Details = details
 		}
+		if be, ok := errors.AsType[*echo.BindingError](err); ok {
+			body.Code = "invalid_binding"
+			body.Details = []FieldDetail{{Field: be.Field, Code: "bind", Message: "invalid value"}}
+		}
 		_ = c.JSON(status, ErrorEnvelope{Error: body, Meta: requestMeta(c)})
 	}
 }
@@ -200,6 +194,8 @@ var errorCodeByStatus = map[int]string{
 	http.StatusRequestEntityTooLarge: "payload_too_large",
 	http.StatusUnprocessableEntity:   "validation_failed",
 	http.StatusTooManyRequests:       "rate_limited",
+	499: "client_closed_request", http.StatusBadGateway: "bad_gateway",
+	http.StatusServiceUnavailable: "service_unavailable", http.StatusGatewayTimeout: "gateway_timeout",
 }
 
 func errorCode(status int) string {
@@ -213,6 +209,9 @@ func errorCode(status int) string {
 }
 
 func safeMessage(status int, err error) string {
+	if status == 499 {
+		return "request canceled"
+	}
 	if status >= http.StatusInternalServerError {
 		return http.StatusText(status)
 	}
@@ -243,6 +242,7 @@ func validationDetails(err error) []FieldDetail {
 ## Bad to good
 
 ```go
+// Partial: ResourceHandler has svc.
 // Bad: raw JSON, bare array, unvalidated pagination.
 func (h *ResourceHandler) List(c *echo.Context) error {
 	items, _ := h.svc.List(c.Request().Context(), 0, 0)
@@ -251,6 +251,7 @@ func (h *ResourceHandler) List(c *echo.Context) error {
 ```
 
 ```go
+// Partial: ResourceHandler has svc; parsePageQuery/respondList are defined above.
 // Good: validated page query, one responder, [] for empty lists.
 func (h *ResourceHandler) List(c *echo.Context) error {
 	q, err := parsePageQuery(c)

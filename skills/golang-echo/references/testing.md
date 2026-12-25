@@ -204,10 +204,10 @@ go test -race ./...
 ## Bad to good
 
 ```go
-// Bad: shared global router; only a handler test for auth middleware.
+// Bad: shared global router, no auth middleware; protected path unchecked.
 var router = echo.New()
 
-func TestPrivate_HandlerOnly(t *testing.T) {
+func TestPrivate_NoAuthMiddleware(t *testing.T) {
 	router.GET("/private", listPrivate)
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/private", nil))

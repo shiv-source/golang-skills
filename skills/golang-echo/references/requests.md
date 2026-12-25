@@ -128,9 +128,10 @@ if err != nil {
 ```
 
 - Scalar generics support bool, string, numbers, `time.Duration`, `time.Time`,
-  and custom unmarshalers; conversion errors map client-safely. Repeated values
-  use plural helpers (`QueryParams[T]`, `FormValues[T]`, `ParseValues[T]`), not
-  slice-as-scalar `T`.
+  and custom unmarshalers; conversion errors map client-safely and binding
+  failures are `*echo.BindingError` (map field details in the central handler).
+  Repeated values use plural helpers (`QueryParams[T]`, `FormValues[T]`,
+  `ParseValues[T]`), not slice-as-scalar `T`.
 - For single-source multi-field parsing use `QueryParamsBinder(c)`,
   `PathValuesBinder(c)`, or `FormFieldBinder(c)`:
 

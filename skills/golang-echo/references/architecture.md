@@ -149,36 +149,26 @@ func (h *ResourceHandler) Create(c *echo.Context) error {
 ## Bad to good
 
 ```go
-// Bad: binds a domain model, mixes persistence in the handler, leaks errors.
-func (h *ResourceHandler) Create(c *echo.Context) error {
-	var model Resource
-	if err := c.Bind(&model); err != nil {
-		return c.JSON(http.StatusBadRequest, map[string]string{"error": err.Error()})
-	}
-	if err := h.store.Save(c.Request().Context(), model); err != nil {
+// Partial: ResourceHandler has a store; mapResource maps domain to output.
+// Bad: persistence in the handler, raw model, and leaked errors.
+func (h *ResourceHandler) List(c *echo.Context) error {
+	items, err := h.store.List(c.Request().Context())
+	if err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": err.Error()})
 	}
-	return c.JSON(http.StatusCreated, model)
+	return c.JSON(http.StatusOK, items)
 }
 ```
 
 ```go
-// Good: bind DTO, validate, call service, one shared responder.
-func (h *ResourceHandler) Create(c *echo.Context) error {
-	var req CreateResourceRequest
-	if err := c.Bind(&req); err != nil {
-		return err
-	}
-	if err := c.ValidateCtx(&req); err != nil {
-		return err
-	}
-	resource, err := h.svc.Create(c.Request().Context(), CreateResourceInput{
-		Name: req.Name, Tags: req.Tags,
-	})
+// Partial: ResourceHandler has svc and respond; respondData writes the shared envelope.
+// Good: thin handler calls the service and maps the result through one boundary.
+func (h *ResourceHandler) List(c *echo.Context) error {
+	items, err := h.svc.List(c.Request().Context())
 	if err != nil {
 		return err
 	}
-	return respondData(c, http.StatusCreated, toResourceResponse(resource))
+	return respondData(c, http.StatusOK, mapResource(items))
 }
 ```
 
