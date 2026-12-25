@@ -1,4 +1,5 @@
 {
+  "$schema": "https://raw.githubusercontent.com/DavidAnson/markdownlint-cli2/v0.25.0/schema/markdownlint-cli2-config-schema.json",
   "config": {
     "default": true,
     "MD003": { "style": "atx" },
