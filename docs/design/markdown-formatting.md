@@ -63,6 +63,12 @@ Rejected:
   reads it through `node-version-file`; package.json preserves the documented minimum Node version. `.gitignore` adds
   `node_modules/` and `__pycache__/`. `.github/workflows/markdown.yml` runs the Markdown checks on pushes and pull
   requests, pins actions to verified commit SHAs, and uses a base-aware whitespace check.
+- **Agent assets:** authored `.agents` Markdown (agent definitions, commands, templates, the pipeline README, and
+  `.agents/skills/README.md`) is Prettier-formatted and validated by `scripts/check_agent_assets.py` through
+  `npm run check:agents`, which CI runs alongside `check:md`. Vendored upstream skills under `.agents/skills/**` keep
+  their upstream formatting and are excluded from Prettier. Agent assets stay outside markdownlint and
+  `markdown_policy.py` because agent/command definitions carry YAML frontmatter for tool roles and template placeholders
+  are intentional; `.agents/README.md` owns their conventions.
 - Formatting is enforced by checks and deterministic formatting, not by rewriting prose semantics. Any
   generated/formatting diff is reviewed for content intent.
 
@@ -71,7 +77,9 @@ Rejected:
 ### Scope
 
 Apply these rules to every Markdown file under `skills/**/*.md` and `docs/**/*.md`. Root docs (`README.md`, `AGENTS.md`,
-`CONTRIBUTING.md`, `SECURITY.md`) are outside this rollout but may adopt the rules later.
+`CONTRIBUTING.md`, `SECURITY.md`) are outside this rollout but may adopt the rules later. Authored agent Markdown under
+`.agents/` is outside this document-Markdown standard except for Prettier formatting, which `npm run check:agents`
+checks; vendored skills under `.agents/skills/**` keep upstream formatting. `.agents/README.md` owns agent conventions.
 
 Existing skill contracts for headings, route tables, character budgets, and required sections take precedence.
 Formatting must not change a rule's meaning.
@@ -80,8 +88,8 @@ Formatting must not change a rule's meaning.
 
 - Use UTF-8, one final newline, no trailing whitespace, and no tabs outside fenced code.
 - Separate blocks with one blank line; do not leave double blank lines.
-- YAML frontmatter appears only on `SKILL.md` files (`name` and `description`). References, guides, and design docs do
-  not carry frontmatter.
+- Within this scope, YAML frontmatter appears only on `SKILL.md` files (`name` and `description`). References, guides,
+  and design docs do not carry frontmatter.
 - Frontmatter is checked structurally (plain, quoted, or folded/literal block-scalar scalars; keys `name` then
   `description`), not as arbitrary prose.
 

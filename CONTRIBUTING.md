@@ -7,6 +7,7 @@ Thanks for helping improve Go Agent Skills. This repository holds version-gated 
 - Read [README.md](README.md) for the product overview.
 - Read [AGENTS.md](AGENTS.md) for the skill contract, verification rules, and Git workflow.
 - Read [docs/skill-architecture.md](docs/skill-architecture.md) before adding or changing a package skill; the core `golang` skill stays package-agnostic, and third-party package guidance lives under `skills/golang-<package>/`.
+- Vendored agent skills under `.agents/skills/` are pinned in `skills-lock.json` and maintained via [.agents/skills/README.md](.agents/skills/README.md); do not edit vendored files by hand.
 - Open an issue to discuss larger changes before writing code or docs.
 
 ## Workflow
@@ -20,7 +21,8 @@ Thanks for helping improve Go Agent Skills. This repository holds version-gated 
 2. Make a focused change. Follow existing terminology, heading order, and examples.
 3. Update `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` when behavior, scope, or repository files change; keep the `AGENTS.md` Repo Map synchronized.
 4. Verify the change (see below).
-5. Commit with a conventional subject:
+5. For larger or parallel changes, use the project agent team described in [docs/agent-teams.md](docs/agent-teams.md); pipeline runs live under ignored `.agents/runs/`.
+6. Commit with a conventional subject:
 
    ```text
    feat(golang): add ...
@@ -29,7 +31,7 @@ Thanks for helping improve Go Agent Skills. This repository holds version-gated 
    refactor(golang-cobra): simplify ...
    ```
 
-6. Open a pull request against `main`. Include what changed, why, and the verification commands with their results. Do not rewrite published history.
+7. Open a pull request against `main`. Include what changed, why, and the verification commands with their results. Do not rewrite published history.
 
 ## Pull request labels
 
@@ -65,6 +67,7 @@ npm run check:md
 
 - `npm run check:md` runs Prettier, markdownlint, the Python policy checker, and
   the policy unit tests together.
+- Run `npm run check:agents` when changing `.agents/`, `.claude/`, or `docs/agent-teams.md`.
 - Run `git diff --check main...HEAD` (or against your branch's base).
 - For PR workflow changes, open or update a same-repository pull request and check `gh pr view --json labels,assignees`.
 - Manually check frontmatter, heading order, character budgets, relative links and anchors, routing coverage across all three skills (including all 18 `guides/` hubs, `modern-go.md` siblings, and `popular-libraries.md` siblings), and 1–2 related-reference limits.
@@ -75,7 +78,7 @@ Report the commands you ran and their observed results. If a check was manual, s
 
 ## What not to commit
 
-`.plans/`, `.superpowers/`, and `.playwright-mcp/` are local scratch and are ignored. Never commit local plans, evidence, or generated tool output.
+`.agents/runs/`, `.plans/`, `.superpowers/`, and `.playwright-mcp/` are local scratch and are ignored. Never commit local plans, evidence, pipeline runs, or generated tool output.
 
 ## Security and license
 

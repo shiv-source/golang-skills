@@ -45,8 +45,21 @@ README.md                                 # product overview
 CONTRIBUTING.md                           # contribution workflow and verification
 AGENTS.md                                 # agent and contributor contract
 docs/index.md                             # documentation map and entry point
+docs/agent-teams.md                       # Claude Code team roster, presets, and .agents/ pipeline playbook
 docs/skill-architecture.md                # core/package ownership and routing model
 docs/design/markdown-formatting.md        # Markdown formatting standard and rollout
+.agents/README.md                         # agent-team pipeline contract, stages, handoffs, ownership
+.agents/agents/*.md                       # project agent/teammate role definitions
+.agents/commands/team.md                  # /team kickoff command
+.agents/templates/*.md                    # run, handoff, design, evidence, verification, review, release templates
+.agents/skills/README.md                  # vendored skill provenance, license, overrides, update flow
+.agents/skills/LICENSE                    # upstream MIT license for vendored skills
+.agents/skills/<name>/SKILL.md            # four vendored obra/superpowers skills
+.claude/agents                            # symlink to ../.agents/agents
+.claude/commands                          # symlink to ../.agents/commands
+.claude/skills                            # symlink to ../.agents/skills
+.claude/settings.json                     # project Claude Code settings (agent teams and task tools)
+skills-lock.json                          # skills CLI lock (vendored source commit and content hashes)
 package.json, package-lock.json           # pinned Prettier and markdownlint tooling
 .npmrc                                    # exact dependency saves (save-exact=true)
 .nvmrc                                    # Node 26.15 version for local tools and CI
@@ -54,21 +67,23 @@ package.json, package-lock.json           # pinned Prettier and markdownlint too
 .markdownlint-cli2.jsonc                  # Markdown lint configuration
 scripts/markdown_policy.py                # repository Markdown policy checks
 scripts/test_markdown_policy.py           # policy checker tests
+scripts/check_agent_assets.py             # agent/command/template/symlink/settings checks
+scripts/test_check_agent_assets.py        # agent asset checker tests
 .github/labeler.yml                       # PR auto-labeling path rules
 .github/workflows/assign-pr.yml           # PR auto-assignment workflow
 .github/workflows/label-pr.yml            # PR auto-labeling workflow
 .github/workflows/markdown.yml            # Markdown formatting CI workflow
 SECURITY.md                               # trust model and reporting
 LICENSE                                   # MIT license
-.plans/, .superpowers/                    # ignored local scratch
+.agents/runs/, .plans/, .superpowers/     # ignored local scratch
 ```
 
-`.plans/`, `.superpowers/`, and `.playwright-mcp/` are local scratch and must not
-be committed.
+`.agents/runs/`, `.plans/`, `.superpowers/`, and `.playwright-mcp/` are local
+scratch and must not be committed.
 
 Keep this `## Repo Map` synchronized with the files: when you add, move, or
-retire a reference, skill directory, or tracked document, update the map in the
-same change.
+retire a reference, skill directory, agent/pipeline asset, or tracked document,
+update the map in the same change.
 
 ## Rules
 
@@ -191,13 +206,41 @@ supported.
 
 - Documentation index: `docs/index.md`. Product overview: `README.md`.
   Contributor workflow: `CONTRIBUTING.md`. Agent/repository contract:
-  `AGENTS.md`. Security: `SECURITY.md`. Skill-family ownership and layout:
+  `AGENTS.md`. Security: `SECURITY.md`. Agent-team playbook:
+  `docs/agent-teams.md`. Skill-family ownership and layout:
   `docs/skill-architecture.md`. Markdown formatting standard and rollout:
   `docs/design/markdown-formatting.md`. Keep these files current and update
   `docs/index.md` when a document under `docs/` is added, moved, or retired.
 - Local plans: `.plans/YYYY-MM-DD-NNN-<slug>.md`, git-ignored and never linked
   from tracked docs.
+- Agent pipeline runs: `.agents/runs/YYYY-MM-DD-NNN-<slug>/`, git-ignored and
+  never committed or linked from tracked docs.
 - Replace stale content in place; do not leave a superseded copy behind.
+
+### Agent teams
+
+- Canonical agent assets live under `.agents/`: roles in `.agents/agents/`,
+  commands in `.agents/commands/`, templates in `.agents/templates/`, vendored
+  skills in `.agents/skills/`, and the stage/handoff contract in
+  `.agents/README.md`. `.claude/agents`, `.claude/commands`, and
+  `.claude/skills` are symlinks to the canonical directories;
+  `.claude/settings.json` enables agent teams and task tools.
+- Workflow, team presets, and guardrails live in
+  [docs/agent-teams.md](docs/agent-teams.md); stage gates and artifact
+  ownership live in [.agents/README.md](.agents/README.md). Rules in this file
+  remain authoritative; link to them instead of copying them into agents,
+  commands, or templates.
+- Vendored upstream skills live in `.agents/skills/`, pinned by
+  `skills-lock.json` and assigned through agent `skills:` frontmatter.
+  [.agents/skills/README.md](.agents/skills/README.md) owns provenance, the MIT
+  license attribution, repository overrides, and the update flow. Keep
+  vendored skill files unmodified; validate them with `npm run check:agents`
+  and `npx skills list` / `npx skills check`.
+- `.agents/runs/` holds per-run handoffs and artifacts and is local scratch
+  like `.plans/`. Use the pipeline only for team runs; small or sequential
+  tasks skip it.
+- Only Claude Code is wired now. Adding another tool's agent directory is
+  future work and requires its own format and symlink compatibility check.
 
 ## Skill Quality
 
@@ -226,6 +269,14 @@ git diff --check main...HEAD
 
 `npm run check:md` runs Prettier, markdownlint, the Python policy checker, and
 the policy unit tests in one command so local and CI checks cannot drift.
+
+When changing agent assets or the `.agents/` scaffold, also run
+`npm run check:agents` (Prettier on authored `.agents` Markdown and
+`docs/agent-teams.md`, `scripts/check_agent_assets.py`, and its unit tests),
+`jq empty .claude/settings.json`, and `jq empty skills-lock.json`. When
+vendored skills change, also run `npx skills list` and `npx skills check`.
+Smoke-test `/agents` and `/team` in an interactive Claude Code session; task
+tools and teammate spawning do not run headless.
 
 PR labels are applied by `.github/workflows/label-pr.yml` using path rules in
 `.github/labeler.yml`, and PR authors are assigned by
@@ -263,6 +314,14 @@ Verify Go skill changes manually and with the Go 1.27 fixture:
   config. Run the core fixture (`gofmt -l .`, `go vet ./...`,
   `go test -count=1 -race ./...`, `golangci-lint run ./...`), the Echo/Cobra
   fixtures (`go test -mod=readonly ./...`), and `git diff --check main...HEAD`.
+- Agent team assets: `npm run check:agents` passes — `.claude/agents`,
+  `.claude/commands`, and `.claude/skills` symlinks resolve; each
+  `.agents/agents/*.md` `name` matches its filename, frontmatter uses supported
+  tool names and installed `skills:` entries, and every `Agent(...)` handle
+  names a defined agent; `.agents/templates/*.md` cover the required sections;
+  vendored `.agents/skills/<name>/SKILL.md` files, `LICENSE`, `README.md`, and
+  `skills-lock.json` validate; `.claude/settings.json` validates;
+  `.agents/runs/` is ignored.
 
 A verification claim names the command and its observed result. If no command
 exists, say the check was manual.
@@ -272,8 +331,8 @@ exists, say the check was manual.
 - Branch from `main`; do not use a worktree unless asked.
 - Use conventional commit subjects: `feat(golang): ...`, `fix(golang): ...`,
   `docs: ...`, `refactor(golang): ...`.
-- Keep commits focused. Do not commit `.plans/`, `.playwright-mcp/`, or
-  `.superpowers/`.
+- Keep commits focused. Do not commit `.agents/runs/`, `.plans/`,
+  `.playwright-mcp/`, or `.superpowers/`.
 - Never push, merge to `main`, or open a pull request unless explicitly asked.
 - Never rewrite published history.
 

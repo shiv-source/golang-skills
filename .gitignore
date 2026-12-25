@@ -1,6 +1,7 @@
 # Local plans and execution scratch
 .plans/
 .superpowers/
+.agents/runs/
 
 # Tool output
 .playwright-mcp/
