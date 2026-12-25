@@ -67,6 +67,9 @@ answers, and timestamp.
 | <path>                      | <agent name> | write/edit     | <task ID>           |
 | `.agents/runs/<run>/run.md` | team-lead    | write/edit     | board and run state |
 
+Include every changed path or area, area report owners (`verification/verify-NN-<area>.md`,
+`reviews/review-NN-<area>.md` only for an approved Heavy split), and `evidence/**`; one writer per file set.
+
 ## Task board
 
 Mirror the shared `TaskList` and update at every task or stage transition.
@@ -85,10 +88,11 @@ dependencies rather than as a separate TaskList status.
 ## Artifact index
 
 - Design: `design.md`
-- Evidence: `evidence/<topic>.md`
+- Evidence: `evidence/<topic>.md`; frozen `evidence/changes-files.txt`, `evidence/changes.diff`
+  (`evidence/diff-<area>.patch` if split), `evidence/content-hashes.txt`, and `evidence/removed/<path>`
 - Handoffs: `handoffs/`
-- Verification: `verification/verify-01.md`
-- Reviews: `reviews/review-01.md`
+- Verification: `verification/verify-01.md` (`verify-01-<area>.md` only for an approved Heavy split)
+- Reviews: `reviews/review-01.md` (`review-01-<area>.md` only for an approved Heavy split)
 - Release: `release.md`
 
 ## Stage history

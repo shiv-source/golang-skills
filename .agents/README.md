@@ -5,10 +5,22 @@ project agent roles, kickoff commands, and pipeline templates; `.claude/agents` 
 it so Claude Code discovers them. Repository rules in [AGENTS.md](../AGENTS.md) remain authoritative; the operator
 playbook is [docs/agent-teams.md](../docs/agent-teams.md).
 
+This file owns the stage/gate state table, handoff protocol, ownership, coordination, lifecycle, lean run rules, frozen
+evidence/delta rules, area artifact naming, prompt and command ceilings, and the verification matrix. `AGENTS.md` owns
+repository policy, [docs/agent-teams.md](../docs/agent-teams.md) is the operator playbook linking here, role prompts own
+role procedure, templates own artifact formats, `tools/check_agent_assets` owns validation, and
+[`.agents/skills/README.md`](skills/README.md) owns vendor overrides and assignments. Full gate transition tables live
+only here; safety invariants may be mirrored in commands and role prompts.
+
 Use this pipeline for **team runs** that split work across multiple agents and for design-only `/team-discuss <idea>`
-discussions that stop at an approved design. Small or sequential tasks skip the pipeline and use a normal session or one
-subagent; if the lead handles a small `/team` task directly, it confirms the intended tracked edits with the user before
-editing.
+discussions that stop at an approved design. The pipeline is lean by default: risk tiers and active/spawn caps
+([Risk tiers and lean runs](#risk-tiers-and-lean-runs)), scoped reads
+([Read scopes and context packs](#read-scopes-and-context-packs)), soft artifact targets
+([Lean artifacts](#lean-artifacts)), and mechanical prompt/command ceilings
+([Prompt and command ceilings](#prompt-and-command-ceilings)) reduce fixed context without weakening any gate. Only the
+Small/sequential tier skips the run (≤ ~2 files **and** no design decisions **and** no skill/validator/policy/gate
+impact; serial or single-writer work alone does not qualify): the lead either directs the user to a normal session or
+confirms the exact intended tracked edits with the user via `AskUserQuestion` before editing.
 
 ## Layout
 
@@ -37,16 +49,22 @@ Claude Code wiring:
 Per-run state lives at `.agents/runs/<YYYY-MM-DD-NNN-slug>/`:
 
 ```text
-run.md                       # lead-maintained goal, Design approval, user design gate, ownership map, task board, stage history
-design.md                    # skill-architect output with Status and User approval
+run.md                              # lead-maintained goal, Design approval, gate, ownership map, task board, stage history
+design.md                           # skill-architect output with Status and User approval
 handoffs/
   T1-lead-to-golang-author.md
   T2-golang-author-to-verifier.md
   ...
-evidence/<topic>.md          # source-researcher outputs
-verification/verify-01.md    # verifier outputs; increment per rework round
-reviews/review-01.md         # reviewer outputs; increment per rework round
-release.md                   # final integration/release summary
+evidence/<topic>.md                 # source-researcher claims/evidence
+evidence/changes-files.txt          # lead-owned frozen manifest (base, exclusions, status/diff/untracked)
+evidence/changes.diff               # lead-owned scoped diff; diff-<area>.patch when large or disjoint
+evidence/content-hashes.txt         # lead-owned mirror of PASS content hashes from verify-NN.md
+evidence/removed/<path>             # removed-content artifact when deletion coverage is omitted
+verification/verify-01.md           # verifier output; increment per rework round
+verification/verify-01-<area>.md    # approved Heavy split only; primary verifier synthesizes verify-NN.md
+reviews/review-01.md                # reviewer output; increment per rework round
+reviews/review-01-<area>.md         # approved Heavy split only; primary reviewer synthesizes review-NN.md
+release.md                          # final integration/release summary
 ```
 
 `.agents/runs/` is local scratch like `.plans/`, `.superpowers/`, and `.playwright-mcp/`; it is gitignored and must
@@ -58,6 +76,8 @@ never be committed.
 
 - Agent frontmatter has `name` matching the filename (lowercase hyphenated), a trigger-oriented `description` starting
   with the `Use when` prefix, `tools`, and `model: inherit`.
+- Agent prompts and commands stay within raw-character ceilings enforced by `agent-prompt-size` and `command-size` (see
+  [Prompt and command ceilings](#prompt-and-command-ceilings)).
 - `skills` is an optional YAML list of installed skills; every listed skill must exist under `.agents/skills/`, and
   agents that list skills must include `Skill` in `tools`. Supported forms: omitted, a single-line flow list
   (`skills: [a, b]`, quoted items, optional trailing comment after `]`, and empty `skills: []`), or a block list of
@@ -75,7 +95,11 @@ never be committed.
 - Commands have frontmatter `description` and a non-empty body. `team.md` and `team-discuss.md` are both required; each
   adopts `.agents/agents/team-lead.md` and sets `disable-model-invocation: true` so only a user can start a team run or
   design-only discussion. Extra non-required commands keep only the generic frontmatter, description, and body checks.
-- The 7 templates cover the required stage sections.
+- The 7 templates cover the required stage sections; `TEMPLATE_SECTIONS` stays unchanged and is verified by the tracked
+  static gate-preservation tests.
+- Tracked static gate-preservation tests in `tools/check_agent_assets/tests/test_check_agent_assets.py` read the final
+  repository assets and assert unchanged gate state/approval values, safety/gate markers, lead-only `AskUserQuestion`,
+  and unchanged `TEMPLATE_SECTIONS`; they run under `npm run check:agents`.
 - `.claude/settings.json` contains exactly the required `env` keys with value `"1"` (no extra top-level or `env` keys);
   changing settings requires updating the validator, tests, and `docs/agent-teams.md` together.
 - Required scratch entries (`.agents/runs/`, `.plans/`, `.superpowers/`, `.playwright-mcp/`) stay in `.gitignore`
@@ -96,15 +120,122 @@ Manual conventions (not checked by the script):
 - `team-lead` writes `run.md` and handoffs; `skill-architect` writes `design.md` and applies user decisions relayed by
   the lead.
 - `skills:` assignments match the tables in `docs/agent-teams.md` and `.agents/skills/README.md`.
+- Writers and `repo-steward` never commit, push, merge, rewrite history, or run destructive Git; `verifier` runs
+  read-only checks; the lead follows the Git scope in [Ownership rules](#ownership-rules).
 
 ## Vendored skills
 
 Upstream skills from [obra/superpowers](https://github.com/obra/superpowers) are vendored under `.agents/skills/` and
 assigned through agent `skills:` frontmatter. [`.agents/skills/README.md`](skills/README.md) records the pinned commit,
 MIT license attribution, assignments, overrides, and update flow. Vendored files stay unmodified so `skills-lock.json`
-hashes and `npx skills check` remain valid. `team-lead` and `skill-architect` use `brainstorming` and `writing-plans`;
-every agent uses `verification-before-completion`; authors and `repo-steward` use `receiving-code-review`. Teammates do
-not inherit `skills:` preloading, so they invoke assigned skills explicitly with the `Skill` tool.
+hashes and `npx skills check` remain valid. `team-lead` and `skill-architect` use `brainstorming` only for vague or
+multi-option design work and `writing-plans` only for non-trivial multi-task breakdowns; every agent uses
+`verification-before-completion` before completion claims; authors and `repo-steward` use `receiving-code-review` on
+rework. Teammates do not inherit `skills:` preloading, so they invoke assigned skills explicitly with the `Skill` tool.
+`npx skills list` and `npx skills check` are read-only; never run mutating `add`, `update`, or non-dry-run `install`.
+
+## Risk tiers and lean runs
+
+The lead coordinates and is not counted as an active teammate. `active` means concurrently running teammates besides the
+lead; `spawns` means all teammates spawned for the run (lead excluded), including the design-stage `skill-architect`,
+the optional `source-researcher`, split area agents, and any stopped attempts. Small/sequential is the only no-run path;
+every fresh run-based tier includes `skill-architect`, `design.md`, and the user design gate — a compact design is
+shorter, not omitted. "Design already fixed" applies only through verified named approved-run reuse. Reuse requires an
+explicitly named run path per [User design gate](#user-design-gate) and never skips independent verification or review.
+
+| Tier             | Objective trigger                                                                                                                                            | Teammates (spawns; max active besides lead)                                                                                                                                                                                                                                                                                                                                                 | Gates                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Small/sequential | ≤ ~2 files **and** no design decisions **and** no skill/validator/policy/gate impact; serial execution or a single writer alone does **not** qualify         | Lead only; no run/artifacts; pre-edit `AskUserQuestion` confirmation                                                                                                                                                                                                                                                                                                                        | Existing lightweight confirmation only                                              |
+| Light            | Docs/config/agent-asset wording or small repo-doc updates; typically ≤ ~10 files and 1 layer; no skill content, validator/policy logic, or gate-logic change | Fresh: `skill-architect` (compact design) → one `repo-steward` writer → verifier → reviewer = **≤4 spawns** (reuse ≤3); max active 2 (typically 1 during build)                                                                                                                                                                                                                             | User design gate, independent verify, independent review, evidence, frozen manifest |
+| Standard         | Skill guide/reference authoring in 1–2 dirs, or validator/tooling behavior; typically ≤ ~20 files and ≤2 layers                                              | **≤5 spawns total** including `skill-architect`, optional `source-researcher`, writer(s) (`golang-author`/`package-author` per skill dir and/or `repo-steward` per tooling/docs layer), verifier, reviewer (up to 2 writer/researcher spawns with architect; reuse omits architect → ≤4); combinations exceeding 5 → Heavy; max active 3                                                    | Same, full                                                                          |
+| Heavy            | New package skill, > ~20 files, ≥3 layers/cross-layer release, security-sensitive, or approved split verifier/reviewer (>~25 files or disjoint risk areas)   | Full preset incl. `repo-steward`; **≤8 spawns fresh** (architect + optional researcher + up to 4 writers, i.e., up to 5 writer/researcher spawns + verifier + reviewer) or **≤7 reuse** (no architect; up to 5 writer/researcher spawns + verifier + reviewer); design/handoff-declared split verifier/reviewer adds +1 per extra area agent, capped **≤10 fresh / ≤9 reuse**; max active 4 | Same, full; one canonical verdict via synthesis owner                               |
+
+Rules:
+
+- Default to **2–3 active** teammates besides the lead (heavy exception ≤4); spawn caps include the optional researcher
+  and split agents. If the needed role set exceeds a cap, reduce writers, drop the researcher, or re-scope/upgrade with
+  user approval.
+- Verifier and reviewer are independent and sequential by default. Split them only under approved Heavy conditions with
+  area artifacts and one canonical synthesis verdict ([Ownership rules](#ownership-rules)); declare the split in the
+  design/handoff.
+- Merge small same-layer tasks without sharing files. `repo-steward` owns tooling/docs/scaffold writes and never edits
+  `skills/**`.
+- Give `source-researcher` one bounded attempt per claim set; mark blocked claims `unverified` with a reason and respawn
+  only with new scope or evidence. The lead stops stalled roles once.
+- Keep `skill-architect` available through the gate (respawn it to apply state changes); shut it down after approval
+  unless a re-gate is likely. Other roles stop as soon as their artifact is complete or read; `TaskStop` is the fallback
+  and `release.md` records shutdown.
+
+## Read scopes and context packs
+
+Every handoff is the context pack: read the handoff and `run.md` first, then only the sections the task requires using
+heading/offset reads. Handoff `## Inputs to read first` caps at ≤8 `path` + section/anchor or `full` items, and handoffs
+link `design.md` sections for rationale instead of restating them. Never read full docs outside this matrix unless the
+handoff says `full`.
+
+**Fallback:** `AGENTS.md` wins on any conflict. If a referenced path or section is missing, read the owning contract
+file in full, or stop and report to the lead/verifier and record the missing reference in the artifact/handoff; never
+guess. The `SKILL.md` floor applies only to missing skill references.
+
+Full owning-layer reads for verifier/reviewer (record files read in `verify-NN.md` / `review-NN.md`):
+
+- Pipeline / agent-assets change: full `.agents/README.md` (state table, handoff protocol, ownership, coordination,
+  lifecycle, verification, lean rules), `AGENTS.md` Agent teams/Verification/Git/Repo Map/Definition of Done,
+  `docs/agent-teams.md` pipeline sections (activation, discussing, roster, presets, run sequence, verification gate,
+  guardrails, troubleshooting), and changed commands/agents/templates.
+- Skill content change: full `AGENTS.md` Skill contract/Go/Skill Quality/Verification/Git/Repo Map/Definition of Done,
+  full `docs/skill-architecture.md`, changed `SKILL.md`/guides/references, related templates.
+- Validator/tooling change: full `AGENTS.md` Verification/Git/Repo Map/Definition of Done, `.agents/README.md`
+  verification/ownership/handoff/lean rules, changed `tools/check_agent_assets/**`, `package.json`, tests.
+
+| Role                               | Always first                                                                                                                                                                                                                      | Read only when task/change requires it                                                                                                         | Not by default                                                         |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `team-lead`                        | Handoff/run state; `AGENTS.md` Rules, Verification, Git, **Repo Map, Definition of Done**; `.agents/README.md` gate/handoff/ownership/coordination/lean rules; `docs/agent-teams.md` presets/run sequence/verification/guardrails | `docs/skill-architecture.md` + skill files for skill scope; full docs for cross-layer                                                          | Unrelated guides/skills, vendor, prior runs                            |
+| `skill-architect`                  | Handoff, `run.md`, task files/evidence, `.agents/README.md` gate/ownership/handoff, design template                                                                                                                               | `AGENTS.md` Skill contract/Go/Skill Quality when skill; `docs/skill-architecture.md` for boundaries; `docs/agent-teams.md` for pipeline design | Unrelated guides/skills, vendor                                        |
+| `golang-author` / `package-author` | Handoff, `run.md`; `AGENTS.md` Skill contract + Go; assigned `SKILL.md`, hubs/leaves/references, `evidence/*.md`                                                                                                                  | `docs/skill-architecture.md` for boundaries; `docs/agent-teams.md` role/guardrail sections                                                     | Unrelated guides/skills/docs, vendor, other handoffs                   |
+| `source-researcher`                | Handoff, `run.md`, `AGENTS.md` version rules, evidence template, named claims/sources                                                                                                                                             | Relevant guide `## Sources` or docs when the claim lives there                                                                                 | Full skill tree/docs unless claim is about them                        |
+| `repo-steward`                     | Handoff, `run.md`; `AGENTS.md` Repo Map/Verification/Git (+ Skill contract if mirroring); `CONTRIBUTING.md` Verify/What not commit; assigned files                                                                                | `docs/index.md` for added/moved/retired docs; `.agents/README.md`/`docs/agent-teams.md`/`docs/skill-architecture.md` when assigned             | Skill content unless referenced, vendor, other handoffs                |
+| `verifier`                         | Handoff, `run.md`, design acceptance/verification; full owning-layer files per change class above; change-class matrix; frozen manifest/diff + changed paths                                                                      | Tools source only to diagnose a failure; working files for diff context                                                                        | Unrelated guides/skills/vendor, old artifacts, duplicate runs          |
+| `reviewer`                         | Handoff, design scope/acceptance, `verify-NN.md`, scoped manifest/diff + changed files; full owning-layer files per change class above                                                                                            | Working files for diff context; validator source when validator changed; relevant evidence                                                     | All handoffs, unchanged docs/agents/templates, vendor, unrelated files |
+
+## Lean artifacts
+
+All required template sections and fields stay required; these are default soft targets. Evidence-rich exceptions are
+allowed with a stated reason: exact commands, observed results, and failure evidence always win.
+
+| Artifact     | Default target                                                 | Content rules                                                                                                                                                                                                                                                                                                                                          |
+| ------------ | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Handoff      | ≤80 lines (≤120 only for a new-behavior spec one writer needs) | Goal 1–3 lines; inputs ≤8 paths + sections; exact allowed/out-of-scope; 3–6 criteria; task-specific constraints + links; command subset/reference; Result cites verification and lists files + one line per command result (full output only failures); no restating design/`AGENTS.md`; include frozen manifest/diff paths for verify/review handoffs |
+| Design       | ≤300 lines (≤400 heavy; stated exception)                      | Decisions/ownership/acceptance/questions/risks; reference findings/evidence by ID; single-writer detail in handoff; no long command blocks/test lists                                                                                                                                                                                                  |
+| Verification | ≤~100 lines; ≤~15 grouped command rows first round             | One row per logical check: exit code + key observed result; full output only failures/load-bearing; counts + new/failed test names (not all `-v`); group N/A; delta rows on re-verify cite prior rows; owning-layer read list and smoke pending/waiver recorded; content-hash snapshot at PASS; no duplicate direct runs unless failure                |
+| Review       | ≤~80 lines                                                     | Findings first with `file:line`/evidence/fix; checked-and-clear one line per area; cite verify (no re-proof); record actual inputs/read list/lines read, removed-line audit, area synthesis if split, limitations, verdict                                                                                                                             |
+| Evidence     | ≤~100 lines                                                    | Claims table; mark blocked claims `unverified`; manifest/diff/content hashes/removed-content artifacts listed; no duplicate prose                                                                                                                                                                                                                      |
+| Release      | ≤~60 lines                                                     | Link design/verify/review/area reports; changed files; commands/results summary; commit/PR status; smoke pass or explicit user acceptance reference; shutdown; final artifact bytes/spawns; no re-pasted logs                                                                                                                                          |
+| Run          | Keep structural size                                           | Required fields/board/stage history; artifact index/ownership includes area reports/evidence; no prose duplication                                                                                                                                                                                                                                     |
+| Frozen diff  | Scoped/split                                                   | Full manifest incl. untracked; content diff only review scope; no vendor/out-of-scope; no duplicate new-file reads; deletion/rename evidence per [Frozen evidence and delta re-verification](#frozen-evidence-and-delta-re-verification)                                                                                                               |
+
+## Prompt and command ceilings
+
+`tools/check_agent_assets` enforces raw file character ceilings through rules `agent-prompt-size` and `command-size`.
+The counted unit is `len(path.read_text(encoding="utf-8"))` — the whole file including frontmatter and body with LF line
+endings — via the shared `raw_char_count` helper, with no normalization.
+
+- `AGENT_PROMPT_CEILINGS` sets an explicit ceiling for each current role: `team-lead` 16,000, `skill-architect` 6,000,
+  `golang-author` 4,500, `package-author` 5,000, `source-researcher` 4,500, `repo-steward` 5,500, `verifier` 7,000,
+  `reviewer` 7,000; `AGENT_PROMPT_DEFAULT_CEILING` is 7,000 (the largest current non-lead role ceiling) for new roles.
+- `COMMAND_CEILINGS` sets `team.md` 4,000 and `team-discuss.md` 3,500; `COMMAND_DEFAULT_CEILING` is 4,000 for extra
+  commands.
+- Calibration: `ceiling = ceil(trimmed_chars * 1.15 / 500) * 500` (15% margin, rounded up to the nearest 500). Changing
+  a prompt or command, or adding a role or command, requires updating these constants and their tests deliberately.
+- Rules report path, actual chars, and ceiling with the existing message formats. Boundary tests cover N (pass) and N+1
+  (fail) for role-specific/default agent ceilings and required/extra command ceilings; current repository assets pass.
+- Tracked static gate-preservation tests live in `tools/check_agent_assets/tests/test_check_agent_assets.py` (run by
+  `npm run check:agents`): they read the final repository assets and assert unchanged gate state/approval values,
+  approval-before-build and design-only markers, reuse invalidation, clarification format, lead-only
+  `AskUserQuestion`/route-to-main, architect keep/respawn and sole `design.md` writer, ownership, and unchanged
+  `TEMPLATE_SECTIONS`.
+- Do not weaken or bypass a ceiling to fit a prompt; calibrate and update constants/tests instead. Run-artifact targets
+  stay soft; there are no hard run-artifact budgets.
 
 ## Stages and gates
 
@@ -117,7 +248,12 @@ not inherit `skills:` preloading, so they invoke assigned skills explicitly with
 | `review`  | `reviewer`                                                                      | Verification passes                                                       | `reviews/review-NN.md`                                                                                                 | No blocking or important findings, or findings return to owner for rework                                                                                                                |
 | `release` | `team-lead` + `repo-steward`                                                    | Review clean                                                              | Docs/Repo Map sync, final verification, `release.md`                                                                   | No unintended or stray files (intended uncommitted changes allowed when no commit was requested); commands and observed results reported; teammates shut down; commit/PR only when asked |
 
-Rework loops through `build` → `verify` → `review`, incrementing `-NN` round numbers every time.
+Rework loops through `build` → `verify` → `review`, incrementing `-NN` round numbers every time. Verifier and reviewer
+are independent and sequential by default; split only under approved Heavy conditions
+([Risk tiers and lean runs](#risk-tiers-and-lean-runs)) with area reports (`verify-NN-<area>.md`, `review-NN-<area>.md`)
+and one canonical verdict from the primary synthesis owner. Release checks the `AGENTS.md` Repo Map and Definition of
+Done and records smoke pass or explicit user waiver before commit/PR/merge; headless smoke pending blocks release
+([Headless smoke gate](#headless-smoke-gate)).
 
 ### User design gate
 
@@ -126,11 +262,13 @@ build work: no build task, build-author spawn, tracked-file edit, commit, push, 
 explicitly approves a `Status: proposed` design. The initial `/team` request, task text, clarification answers, file
 presence, and old runs that lack the approval fields are never approval.
 
-`team-lead` writes `run.md`, records the gate in its `## User design gate` section, and is the only user communicator.
-`skill-architect` writes `design.md` and applies user decisions relayed by the lead. Teammates never ask the user
-directly; they send questions to `main`. The lead consolidates each question round with context in the user's terms, 2–4
-concrete options and trade-offs, one recommendation, and blocking impact, asks via `AskUserQuestion`, records the
-questions, answers, and timestamp in `run.md`, and relays the answers to `skill-architect`.
+`team-lead` writes `run.md`, records the gate in its `## User design gate` section, and is the only user communicator;
+only `team-lead` invokes `AskUserQuestion`, and teammates route questions to `main`. `skill-architect` is the sole
+`design.md` writer and applies user decisions relayed by the lead. **Clarification format:** consolidate each question
+round with context in the user's terms, 2–4 concrete options and trade-offs, one recommendation, and blocking impact;
+ask via `AskUserQuestion`, record questions, answers, and timestamps in `run.md`, and relay answers to
+`skill-architect`, repeating until no blocking questions remain; record non-blocking defaults as explicit assumptions in
+`design.md`.
 
 | Gate step                      | Writer(s)                                | `run.md` `Design approval` | `design.md` `Status` | `design.md` `User approval` |
 | ------------------------------ | ---------------------------------------- | -------------------------- | -------------------- | --------------------------- |
@@ -151,20 +289,27 @@ Gate rules:
 - `design.md` `Status` values are `draft`, `proposed`, `approved`, and `rejected`; `User approval` values are `pending`,
   `approved`, `changes_requested`, and `stopped`. Approval is valid only when both files agree; on mismatch, treat the
   design as unapproved, reset `run.md` to `pending` and `design.md` to `draft`/`pending`, and run the gate again.
-- `/team-discuss` stops at approved design: the lead marks the design-only run `Status: completed`, shuts down spawned
-  teammates, and reports the run and design paths. A later `/team <task> <run-or-design-path>` reuses the named run in
-  place only after verifying `run.md` `Design approval: approved`, `design.md` `Status: approved` /
-  `User approval: approved`, no pending change requests or unresolved questions, and matching task scope and acceptance
-  criteria; it then reopens the run at `Current stage: build`, `Status: in_progress`. No auto-discovery: reuse requires
-  an explicit named path. Unapproved, stopped, missing-field, or scope-changed runs never build; they re-enter the gate
-  or create a fresh run (ask the user before reopening a stopped run).
+- **Design-only and reuse invalidation.** `/team-discuss` stops at approved design: the lead marks the design-only run
+  `Status: completed`, shuts down spawned teammates, and reports the run and design paths. A later
+  `/team <task> <run-or-design-path>` reuses the named run in place only after verifying `run.md`
+  `Design approval: approved`, `design.md` `Status: approved` / `User approval: approved`, no pending change requests,
+  unresolved questions, or later user answers, and matching task scope and acceptance criteria; it then reopens the run
+  at `Current stage: build`, `Status: in_progress`. Reuse invalidation: reuse requires an explicitly named path (no
+  auto-discovery) and rejects stopped runs, missing or mismatched approval fields, and new scope; unapproved, stopped,
+  missing-field, mismatched, or scope-changed runs never build; they re-enter the gate or create a fresh run (ask the
+  user before reopening a stopped run).
 - Changes requested reset the design to `draft`/`changes_requested`, then revised `proposed`/`pending`, and the lead
   asks again. Stop sets `Design approval: stopped`, `Status: rejected`, `User approval: stopped`, and ends without
   build. Ambiguous or combined answers (for example approval plus an unresolved change) are not approval.
-- A material scope or acceptance-criteria change after approval freezes edits and re-gates before build resumes; minor
-  implementation choices inside the approved design do not.
-- A small or sequential `/team` task skips the run and `design.md`; the lead either directs the user to a normal session
-  or shows the exact intended tracked change and confirms it via `AskUserQuestion` before editing.
+- **Mid-build re-gate.** A material scope or acceptance-criteria change after approval freezes edits and re-gates before
+  build resumes: the lead asks the user, `skill-architect` resets `design.md` to `Status: proposed` /
+  `User approval: pending`, and the lead resets `run.md` `Design approval: pending`; fresh explicit approval is required
+  before build resumes. Minor implementation choices inside the approved design do not.
+- **Small/sequential.** No-run work qualifies only for ≤ ~2 files, no design decisions, and no
+  skill/validator/policy/gate impact (serial or single-writer alone does not qualify); the lead either directs the user
+  to a normal session or shows the exact intended tracked change and confirms it via `AskUserQuestion` before editing.
+- **Architect keep/respawn.** `skill-architect` is the sole `design.md` writer; keep/respawn it through the gate to
+  apply state changes (the lead never edits `design.md`) and shut it down after approval unless a re-gate is likely.
 - The `## User design gate` section in `.agents/templates/run.md` is a documented template convention;
   `tools/check_agent_assets` validates command structure, not gate prose. Keep the state rules above as the source of
   truth when editing commands, prompts, templates, or docs.
@@ -175,11 +320,15 @@ Every stage transition uses a handoff file copied from `.agents/templates/handof
 lead's conversation, so each handoff is self-contained:
 
 - Header: run ID, task ID, stage, status (`ready`, `in_progress`, `blocked`, `done`), from/to, owner, timestamps,
-  dependencies, artifact links.
-- Brief: goal, inputs to read first, allowed writes, out-of-scope paths, deliverable, acceptance criteria,
-  constraints/version floors, commands, and stop/escalate conditions.
+  dependencies, artifact links; verify/review handoffs name the frozen manifest and scoped diff paths.
+- Brief: goal (1–3 lines), inputs to read first (≤8 `path` + section/anchor or `full` items; no full-doc reads outside
+  [Read scopes and context packs](#read-scopes-and-context-packs) unless marked `full`), allowed writes, out-of-scope
+  paths, deliverable, 3–6 acceptance criteria, task-specific constraints/version floors (link owner files instead of
+  copying), command subset/reference, and stop/escalate conditions. Link `design.md` sections rather than restating
+  them, and stay within the [Lean artifacts](#lean-artifacts) soft target (≤80 lines; ≤120 for a new-behavior spec).
 - `## Result`: filled by the receiving writer (`golang-author`, `package-author`, `repo-steward`) with files changed,
-  commands and observed results, blockers, and next handoff path.
+  commands and observed results (cite verification; one line per command result, full output only for failures),
+  blockers, and next handoff path.
 
 Report-only specialists (`skill-architect`, `source-researcher`, `verifier`, `reviewer`) write only their own artifact
 under the run directory and return a summary; the lead links that artifact from `run.md` and the handoff. The lead owns
@@ -189,18 +338,33 @@ records the gate in `run.md`.
 
 ## Ownership rules
 
-- One writer per file set. Before build, the lead records a disjoint ownership map in `run.md` and `design.md`.
+- One writer per file set. Before build, the lead records a disjoint ownership map in `run.md` and `design.md` covering
+  every changed path or area, including area reports (`verification/verify-NN-<area>.md`, `reviews/review-NN-<area>.md`
+  only for an approved Heavy split) and `evidence/**`.
 - For the user design gate, `team-lead` is the only writer of `run.md` and the only user communicator; `skill-architect`
-  is the only writer of `design.md` and applies decisions relayed by the lead.
+  is the only writer of `design.md` and applies decisions relayed by the lead. Keep/respawn the architect through the
+  gate; the lead never edits `design.md`.
 - `team-lead` does not edit skill guidance; skill content belongs to `golang-author` (`skills/golang/**`) and
-  `package-author` (`skills/golang-<package>/**`). `repo-steward` never edits `skills/**`.
+  `package-author` (`skills/golang-<package>/**`). Tooling/docs/scaffold work belongs to `repo-steward`, who never edits
+  `skills/**`. The lead makes no unassigned writes and only minimal integration fixes when required.
 - `skill-architect`, `source-researcher`, `verifier`, and `reviewer` never edit tracked files. Their `Write` tool is
   only for their assigned run artifact.
-- Edits freeze after build. Verification and review run on frozen files; any rework returns to build and repeats verify
-  → review.
+- Default one verifier and one reviewer write canonical `verification/verify-NN.md` and `reviews/review-NN.md`. Only an
+  approved Heavy split may add area agents writing `verification/verify-NN-<area>.md` and `reviews/review-NN-<area>.md`;
+  the designated primary verifier/reviewer owns canonical synthesis, confirms every changed path is covered by exactly
+  one area, links area reports, and writes the single stage verdict.
+- Edits freeze after build. Verification and review run on frozen files
+  ([Frozen evidence and delta re-verification](#frozen-evidence-and-delta-re-verification)); any rework returns to build
+  and repeats verify → review.
 - Never include secrets, tokens, personal data, or private URLs; use `<redacted>` in examples.
-- Teammates never commit, push, merge, or rewrite history. Only the lead commits when the user asks; pushing, merging,
-  or opening a PR requires an explicit request.
+- Writers and `repo-steward` never commit, push, merge, rewrite history, or run destructive/history-mutating Git
+  (`reset --hard`, `rebase`, `clean -f`, force-push); they run only assigned formatting/self-checks. `verifier` runs
+  read-only checks and never edits tracked files. The lead follows `AGENTS.md` Git rules: `git add`/`git commit` only
+  when the user explicitly asks, and push, merge, or open a PR only when explicitly asked; never rewrite published
+  history or run destructive Git.
+- Release checks: the lead syncs docs via `repo-steward` when needed, confirms the `AGENTS.md` Repo Map covers added,
+  moved, or retired files and the `AGENTS.md` Definition of Done is satisfied, and records the smoke pass or explicit
+  user waiver in `release.md`; headless pending smoke blocks release.
 
 ## Coordination
 
@@ -212,44 +376,162 @@ records the gate in `run.md`.
 - The lead consolidates open questions with context, 2–4 options and trade-offs, a recommendation, and blocking impact;
   records the questions, answers, and timestamp in `run.md` `## User design gate`; and relays decisions to
   `skill-architect`. The lead never edits `design.md`.
-- Only the lead spawns teammates; nested teams are not supported. The lead waits for teammates instead of doing their
-  work, monitors progress, resolves blockers, and shuts teammates down at release.
+- Only the lead spawns teammates; nested teams are not supported. Keep active teammates at 2–3 by default (heavy ≤4) and
+  within the tier spawn caps ([Risk tiers and lean runs](#risk-tiers-and-lean-runs)). The lead waits for teammates
+  instead of doing their work, monitors progress, resolves blockers, stops stalled roles once, and shuts teammates down
+  as soon as their artifact is complete/read and at release (`TaskStop` fallback); `release.md` records shutdown.
 - Send one message per recipient; there is no broadcast.
 
 ## Lifecycle
 
-1. Lead handles intake: `/team-discuss <idea>` starts a design-only run; `/team <task>` first checks for an explicitly
-   named approved run to reuse in place, then initializes a fresh run with `Design approval: pending` and creates only
-   design and optional evidence tasks. Small or sequential `/team` tasks skip the run and use pre-edit confirmation.
-2. Lead writes handoffs and spawns only the design teammates needed (`skill-architect`, plus `source-researcher` when
-   evidence is required) for the task preset (see [docs/agent-teams.md](../docs/agent-teams.md)).
+1. Lead handles intake and selects a risk tier ([Risk tiers and lean runs](#risk-tiers-and-lean-runs)):
+   `/team-discuss <idea>` starts a design-only run; `/team <task>` first checks for an explicitly named approved run to
+   reuse in place (rejecting stopped, missing, mismatched, or new-scope runs; no auto-discovery), then initializes a
+   fresh run with `Design approval: pending` and creates only design and optional evidence tasks. Only qualifying
+   Small/sequential work skips the run and uses pre-edit confirmation.
+2. Lead writes lean handoffs (≤8 inputs; [Lean artifacts](#lean-artifacts)) and spawns only the design teammates needed
+   (`skill-architect`, plus `source-researcher` for one bounded evidence attempt) within the tier caps; keep/respawn
+   `skill-architect` through the gate. See [docs/agent-teams.md](../docs/agent-teams.md#team-presets).
 3. Teammates claim and update their tasks, do their assigned work, write their artifacts or handoff results, and message
    the lead on blockers; the lead mirrors live `TaskList` state in `run.md`.
-4. Lead runs the user design gate: consolidate questions, ask with `AskUserQuestion`, record answers in `run.md`, relay
-   to `skill-architect`, and ask the user to approve, request changes, or stop. Repeat until approved or stopped.
-   `/team-discuss` ends here at approved design with `Status: completed`; no build authors or tracked edits occur.
+4. Lead runs the user design gate: consolidate questions in the clarification format, ask with `AskUserQuestion`, record
+   answers in `run.md`, relay to `skill-architect`, and ask the user to approve, request changes, or stop. Repeat until
+   approved or stopped. `/team-discuss` ends here at approved design with `Status: completed`; no build authors or
+   tracked edits occur.
 5. Only after explicit approval recorded in both `run.md` and `design.md`, the lead expands the ownership map, creates
-   build tasks, and spawns only the build teammates needed (see [docs/agent-teams.md](../docs/agent-teams.md)).
-6. Lead freezes edits, runs verify → review, and loops rework as needed. A material scope change after approval re-opens
-   the design gate.
-7. Lead releases, shuts down teammates, and reports exact commands and observed results.
+   build/verify/review tasks, and spawns only the build teammates needed (`golang-author`, `package-author`, and/or
+   `repo-steward` for tooling/docs) within default 2–3 active (heavy ≤4) and tier spawn caps. Verifier and reviewer stay
+   independent and sequential unless an approved Heavy split adds area agents with one canonical synthesis verdict. See
+   [docs/agent-teams.md](../docs/agent-teams.md#team-presets).
+6. Lead freezes edits, validates the frozen manifest/diff against the ownership map and working tree, runs verify →
+   review, and loops rework as needed. A material scope or acceptance-criteria change after approval re-opens the design
+   gate. Headless smoke is recorded as `manual/unverified (pending)`; interactive smoke passes or explicit user waiver
+   is required before commit/PR/merge ([Headless smoke gate](#headless-smoke-gate)).
+7. Lead releases: syncs docs/Repo Map via `repo-steward` when needed, checks the `AGENTS.md` Definition of Done, writes
+   `release.md` (final artifact sizes, total spawns, shutdown, smoke pass or waiver), shuts down teammates, and reports
+   exact commands and observed results. Commit only when the user explicitly asks; push, merge, or open a PR only when
+   explicitly asked.
 
-## Verification of this scaffold
+## Frozen evidence and delta re-verification
+
+- **Manifest and base.** State the comparison base (`main`/`origin/main` or branch base commit) in the evidence header
+  and handoff. Build `evidence/changes-files.txt` from the union of `git status --porcelain=v1`,
+  `git diff --name-status <base>`, `git diff --name-status --cached <base>` when staged, and
+  `git ls-files --others --exclude-standard`; include a header with base, exclusions, and each section. Exclusions are
+  limited to documented out-of-scope paths (for example `.agents/skills/*/**` vendor content, or `skills/**` when
+  unchanged/out of scope).
+- **Scoped diff and untracked content.** Capture `evidence/changes.diff` for paths under review from
+  `git diff <base> -- . ':(exclude)...'`, plus frozen untracked content via `git diff --no-index /dev/null <path>` (exit
+  1 expected) or a temp-index intent-to-add without touching the real index/staging; never commit or stage surprises.
+  Split into `evidence/diff-<area>.patch` when >~2,000 lines or disjoint reviewer areas; each reviewer reads only its
+  area plus the shared manifest.
+- **Deletion/rename coverage.** Record renames/copies with `git diff -M --name-status` and include deletion
+  hunks/content in the frozen diff for any deletion or rename whose behavior is not demonstrably covered by paired
+  replacement code and verification tests. If omission is allowed, require per-deleted-path verifier coverage evidence
+  and an inspectable removed-content artifact (`evidence/removed/<path>` from `git show <base>:<path>`); never omit
+  deleted logic without coverage evidence. Reviewer tools have no Bash/git, so all needed evidence stays in artifacts.
+- **One evidence owner.** `verify-NN.md` records commands and observed results (plus optional area reports); the
+  reviewer cites it, `release.md` cites it, and handoff Results cite it. The verifier compares the frozen manifest, the
+  ownership map, and the `git status`/untracked list; do not re-enumerate in prose. Frozen artifacts under `evidence/`
+  are lead-owned; the verifier validates them.
+- **Strict re-verification.** At `PASS`, the verifier records the content snapshot in `verify-NN.md`: base/manifest hash
+  plus a SHA-256 or `git hash-object` content hash for every intended tracked and untracked file, with the exact
+  command. The lead mirrors it to `evidence/content-hashes.txt`. Delta re-verification is allowed only for non-normative
+  prose/metadata edits that are not owned by gate or skill contracts. **Behavioral (not delta-eligible; full
+  change-class checks required):** any change under `.agents/commands/**`, `.agents/agents/**`, `.agents/templates/**`,
+  gate/rule text in `.agents/README.md`, `docs/agent-teams.md`, or `AGENTS.md`, `tools/check_agent_assets/**` or
+  `tools/markdown_policy/**`, skill guides/references/examples/code blocks/contracts/headings/budgets, `.claude/**`, or
+  settings/lock. For eligible edits, re-run affected Markdown/link/policy checks plus scope/manifest, record delta rows,
+  and compare content hashes; never use mtime. Any behavioral delta or failure triggers full affected class checks;
+  never claim carried-forward checks were re-run.
+
+## Verification matrix
+
+The verifier owns `verify-NN.md` command evidence; the reviewer cites it, and `release.md` cites it. Record exact
+commands with exit codes and observed results; skipped checks need reasons; never claim a check passed unless observed.
+Frozen artifacts and delta re-verification follow
+[Frozen evidence and delta re-verification](#frozen-evidence-and-delta-re-verification). Change classes and owning-layer
+reads follow [Read scopes and context packs](#read-scopes-and-context-packs).
+
+Mandatory baseline for every change class:
+
+- **Scope/manifest:** `git status --porcelain=v1`, `git diff --name-status <base>` (plus `--cached` when staged), and
+  `git ls-files --others --exclude-standard`; compare the ownership map and working tree.
+- **Whitespace:** `git diff --check <base>` (main or the stated base) plus an untracked trailing-whitespace check over
+  `git ls-files --others --exclude-standard` (for example
+  `git ls-files --others --exclude-standard -z | xargs -0 grep -n '[[:blank:]]$'`; exit 1 means none).
+- **JSON:** `jq empty .claude/settings.json skills-lock.json` whenever `.agents/`, `.claude/`, or `docs/agent-teams.md`
+  changes, or any JSON changes.
+- **Markdown:** `npm run check:md` whenever `skills/**`/`docs/**` Markdown, `tools/markdown_policy/**`, or any Markdown
+  changes.
+- **Agent assets:** `npm run check:agents` whenever `.agents/**`, `.claude/**`, `docs/agent-teams.md`, or
+  `tools/check_agent_assets/**` changes.
+
+| Class                      | Additional first-round checks                                                                                                                                                                                                                                                                   | Skip unless applicable                                                                                                      |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Pipeline docs/agent assets | Baseline + `check:md` + `check:agents` + `jq empty` (baseline) + read-only `npx skills list`/`npx skills check` for `.agents/`/`.claude/`/`docs/agent-teams.md` changes + ceiling/boundary/static gate tests + smoke pass or explicit user waiver pending; direct tool commands only on failure | Go fixtures and skill-content scans (no `skills/**` change); mutating `npx skills` commands; verbose test-name dumps        |
+| Skill content              | Baseline; `check:md`; `check:agents` only if pipeline/assets also touched; route/heading/budget/`Bad to good` scans scoped to changed dirs/hubs; Go fixtures for changed examples; Echo/Cobra per changed package                                                                               | `npx skills` unless vendor/lock; pipeline-only `jq`; unrelated fixtures/docs                                                |
+| Validator/tooling          | Baseline; `check:md` (always for `tools/markdown_policy/**`); `check:agents` (validator + tests); new-test coverage; targeted unit test only to debug                                                                                                                                           | Go fixtures unless skill examples changed; `npx skills` unless vendor/lock or `.agents/`/docs touched; repeated direct runs |
+
+`npx skills`: never run mutating `add`, `update`, or non-dry-run `install`; run `list`/`check` per the matrix and
+`AGENTS.md` contract. Use scoped `rg` (`-l`/counts; exclude `.agents/runs/**` and vendor unless in scope) and record
+summary counts/matches rather than broad dumps; avoid duplicate `git status` snapshots.
+
+**Removed-line audit.** The reviewer compares old/new commands and prompts in the frozen diff, confirms every removed
+normative safety rule moved to an owner file or is intentionally redundant, and records the audit in `review-NN.md`.
+
+**Metric owners.** The verifier records baselines and `wc -l -c` for run/design/handoffs/evidence/verify/tools/diff/
+command rows/spawns in `verify-NN.md`; the reviewer records actual inputs, read list, lines read, and review size in
+`review-NN.md`; the lead captures frozen evidence, mirrors content hashes, and records final review/release bytes, total
+spawns, and shutdown in `release.md`. Label metrics hard or report-only; persisted runs have no token telemetry, so use
+these proxies.
+
+### Headless smoke gate
+
+Smoke-test `/team`, `/team-discuss`, the user design gate, named-agent delegation, and teammate spawning in an
+interactive Claude Code session. Task tools and teammate spawning do not run headless, so headless sessions record smoke
+as `manual/unverified (pending)` and never as a pass. For pipeline, gate, prompt, command, template, or
+`docs/agent-teams.md` changes, interactive smoke must pass before commit, push, merge, or PR, or the user must
+explicitly accept unverified smoke recorded in `run.md`/`release.md`; otherwise the release is blocked.
+
+Smoke cases:
+
+1. `/team-discuss`: empty, small, or fully specified input; vague/multi-option uses `brainstorming`; clarification round
+   format; draft → proposed; approve marks `completed` with no build; changes-requested loop; stop; ambiguous/combined
+   answers are not approval; build request redirect; teammate shutdown.
+2. `/team`: blocks build tasks/authors/tracked edits before approval in both files; approval recording; mismatch reset;
+   changes/stop loops; small/sequential pre-edit confirmation; named approved-run reuse; reuse invalidation (stopped,
+   missing fields, mismatch, new scope, no auto-discovery); mid-build scope-change re-gate; clarification format;
+   lead-only `AskUserQuestion`; teammate routing to `main`; architect keep/respawn through gate; shutdown.
+3. Light-tier run: compact `design.md` plus user gate; scoped reads; lean handoff/artifacts; matrix checks; reviewer
+   scope; ceiling/static tests.
+4. Release: lead checks Repo Map and Definition of Done; headless smoke pending blocks release without explicit user
+   waiver; lead runs `git add`/`git commit` only when the user asks and pushes, merges, or opens a PR only when
+   explicitly asked.
+
+### Scaffold and change verification commands
 
 When `.agents/`, `.claude/`, or `docs/agent-teams.md` change, run:
 
-- `npm run check:md` for Markdown under `skills/` and `docs/`.
-- `npm run check:agents` — Prettier on authored `.agents` Markdown (vendored `.agents/skills/*/` folders excluded) and
-  `docs/agent-teams.md`, `tools/check_agent_assets` (including both required command definitions, lock/provenance, and
-  pinned-SHA validation), and its unit tests under `tools/check_agent_assets/tests/`.
-- `npx skills list` and `npx skills check` when vendored skills change.
-- `jq empty .claude/settings.json` and `jq empty skills-lock.json`.
-- Smoke-test `/team`, `/team-discuss`, the user design gate, and teammate spawning in an interactive Claude Code
-  session; headless sessions cannot spawn teammates, so record those checks as not run rather than passed.
-- `git diff --check main` plus trailing-whitespace checks on untracked files from
-  `git ls-files --others --exclude-standard`.
-- Confirm `.claude/agents`, `.claude/commands`, and `.claude/skills` symlinks resolve and `.agents/runs/` is ignored
-  (`check:agents` validates these).
+```bash
+npm run check:md
+npm run check:agents
+jq empty .claude/settings.json
+jq empty skills-lock.json
+npx skills list
+npx skills check
+git diff --check main
+git ls-files --others --exclude-standard -z | xargs -0 grep -n '[[:blank:]]$'
+```
+
+`npm run check:agents` runs Prettier on authored `.agents` Markdown (vendored `.agents/skills/*/` excluded) and
+`docs/agent-teams.md`, `tools/check_agent_assets` (required commands, agent frontmatter/tools/handles/coordination,
+prompt and command size ceilings, templates, lock/provenance, pinned SHA, settings, symlinks, scratch ignores), and its
+unit tests under `tools/check_agent_assets/tests/` (including ceiling boundary and static gate-preservation tests).
+`npm run check:md` runs Prettier, markdownlint, the Python policy checker, and the 14 policy unit tests. Smoke-test in
+an interactive session separately per [Headless smoke gate](#headless-smoke-gate). Confirm `.claude/agents`,
+`.claude/commands`, and `.claude/skills` symlinks resolve and `.agents/runs/` is ignored (`check:agents` validates
+these).
 
 ## Scope
 

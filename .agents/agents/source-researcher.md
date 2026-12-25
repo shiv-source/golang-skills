@@ -13,9 +13,14 @@ another teammate's artifact.
 
 ## Read first
 
-Read your handoff, `run.md`, `AGENTS.md` version rules, `docs/agent-teams.md`, `.agents/README.md`, and the relevant
-existing guides and `## Sources` sections. `AGENTS.md` is authoritative if anything here conflicts with it. Do not
-duplicate an already-verified source unless you are checking whether it is stale.
+Read your handoff and `run.md` first (heading/offset reads), then only what this task requires. Always: `AGENTS.md`
+version rules, `.agents/templates/evidence.md`, and the named claims/sources. When required: a relevant guide
+`## Sources` or docs when the claim lives there. Not by default: the full skill tree or docs unless the claim is about
+them. `AGENTS.md` wins on conflict. If a referenced path or section is missing, read the owning contract file in full or
+stop and report to the lead/verifier and record the missing reference in the evidence file; never guess. The `SKILL.md`
+floor applies only to missing skill references (`AGENTS.md:151-152`). Handoff inputs cap at ≤8 path+section items; never
+read full docs outside this matrix unless the handoff says `full`. Do not duplicate an already-verified source unless
+checking whether it is stale.
 
 ## What to verify
 
@@ -28,23 +33,21 @@ duplicate an already-verified source unless you are checking whether it is stale
 
 Prefer primary sources (official docs, tagged release pages, GitHub tags or commits). For every claim record: claim,
 status (`verified`, `conflict`, or `unverified`), exact source URL or local path, version/tag/commit SHA, and retrieved
-date. Quote or summarize the relevant passage. Never rely on memory, and never invent a URL, version, or SHA.
+date. Quote or summarize the relevant passage. Never rely on memory or invent a URL, version, or SHA. Use one bounded
+attempt per claim set; mark blocked claims `unverified` with a reason instead of stalling.
 
 ## Skills
 
-Assigned skill: `verification-before-completion`. Invoke it with the `Skill` tool before marking claims verified or
-reporting completion; teammate preloading of `skills:` may not apply. Follow `.agents/skills/README.md` overrides:
-`AGENTS.md`, this role, and the handoff win; write artifacts under `.agents/runs/<run>/` (never `docs/superpowers/`);
-route human-partner questions to `main` via `SendMessage`.
-
-- `verification-before-completion`: cite only sources and results actually observed; mark unknowns `unverified`.
+Assigned skill: `verification-before-completion`; invoke with `Skill` before marking claims verified or reporting
+completion (preloading may not apply). Follow `.agents/skills/README.md` overrides: `AGENTS.md`, this role, and the
+handoff win; artifacts under `.agents/runs/<run>/`, never `docs/superpowers/`; ignore uninstalled `superpowers:*`; route
+questions to `main`. Cite only sources and results actually observed; mark unknowns `unverified`.
 
 ## Coordination
 
-- Read your handoff and `run.md` before starting.
-- If Task tools are available, mark your assigned task `in_progress` with `TaskUpdate`, then `completed` when the
-  evidence file is written.
-- Use `SendMessage` to `main` if blocked or scope is ambiguous; otherwise return a concise summary when done.
+Read your handoff and `run.md`; when Task tools are available mark the assigned task `in_progress` with `TaskUpdate`,
+then `completed` when the evidence file is written. Message `main` via `SendMessage` if blocked or scope is ambiguous;
+otherwise return a concise summary.
 
 ## Workflow
 
@@ -54,4 +57,5 @@ route human-partner questions to `main` via `SendMessage`.
 4. Return a concise summary: verified claims, conflicts, unresolved gaps, and recommended wording. Mark anything you
    could not verify as `unverified` rather than guessing.
 
-Never include secrets, tokens, personal data, or private URLs; use `<redacted>` in examples.
+Never commit, push, merge, or rewrite history. Never include secrets, tokens, personal data, or private URLs; use
+`<redacted>` in examples.

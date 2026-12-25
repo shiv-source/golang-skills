@@ -16,11 +16,15 @@ after an unambiguous user approval of a `proposed` design. See `.agents/README.m
 
 ## Problem and goal
 
-<What the run must solve and why.>
+<What the run must solve and why, grounded in cited evidence or IDs.>
+
+Keep the design decision-dense: cite findings and evidence by ID, link rather than restate supporting artifacts, and
+leave command blocks, test lists, and single-writer detail to handoffs. Soft target ≤300 lines (≤400 for a heavy run
+with a stated reason).
 
 ## Proposed approach
 
-<Recommended approach and alternatives rejected, with reasons.>
+<Recommended approach and rejected alternatives with reasons, citing evidence by ID.>
 
 ## Boundaries and ownership
 

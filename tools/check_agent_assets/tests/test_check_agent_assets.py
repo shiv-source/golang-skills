@@ -17,6 +17,17 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT))
 
 from tools import check_agent_assets as checker
+from tools.check_agent_assets.agents import (
+    AGENT_PROMPT_CEILINGS,
+    AGENT_PROMPT_DEFAULT_CEILING,
+    check_agents,
+    raw_char_count,
+)
+from tools.check_agent_assets.commands import (
+    COMMAND_CEILINGS,
+    COMMAND_DEFAULT_CEILING,
+    check_commands,
+)
 
 COMMIT = "522986dabe61efd8bee711a6ffe30df679cf6195"
 OTHER_COMMIT = "b" * 40
@@ -65,6 +76,34 @@ class AgentAssetsTest(unittest.TestCase):
             "model: inherit\n"
             "---\n\nPrompt.\n",
         )
+
+    def agent_fixture_text(self, name: str) -> str:
+        tools = (
+            "Read, Skill, Agent(helper)"
+            if name == "team-lead"
+            else f"Read, {COORDINATION}"
+        )
+        return (
+            "---\n"
+            f"name: {name}\n"
+            "description: Use when testing.\n"
+            f"tools: {tools}\n"
+            "model: inherit\n"
+            "---\n\nPrompt.\n"
+        )
+
+    def command_fixture_text(self) -> str:
+        return (
+            "---\n"
+            "description: Run a command\n"
+            "disable-model-invocation: true\n"
+            "---\n\n"
+            f"Adopt `{LEAD_ROLE}` and run the task.\n"
+        )
+
+    def write_sized(self, relative: str, base: str, size: int) -> Path:
+        self.assertGreaterEqual(size, len(base))
+        return self.write(relative, base + "x" * (size - len(base)))
 
     def build_valid_fixture(self) -> None:
         self.write(
@@ -1165,6 +1204,671 @@ class AgentAssetsTest(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             self.assertEqual(checker.main(["."]), 0)
         self.assertEqual(out.getvalue(), "")
+
+    def test_current_repository_agent_and_command_assets_pass_size_checks(
+        self,
+    ) -> None:
+        self.assertEqual(check_agents(REPO_ROOT), [])
+        self.assertEqual(check_commands(REPO_ROOT), [])
+
+    def test_ceiling_maps_cover_explicit_roles_and_commands(self) -> None:
+        self.assertEqual(
+            set(AGENT_PROMPT_CEILINGS),
+            {
+                "team-lead",
+                "skill-architect",
+                "golang-author",
+                "package-author",
+                "source-researcher",
+                "repo-steward",
+                "verifier",
+                "reviewer",
+            },
+        )
+        self.assertEqual(set(COMMAND_CEILINGS), set(REQUIRED_COMMANDS))
+
+    def test_agent_prompt_ceiling_boundary_for_role_ceilings(self) -> None:
+        for role, ceiling in sorted(AGENT_PROMPT_CEILINGS.items()):
+            rel = f".agents/agents/{role}.md"
+            base = self.agent_fixture_text(role)
+            with self.subTest(role=role, chars=ceiling):
+                self.write_sized(rel, base, ceiling)
+                self.assertEqual(raw_char_count(self.root / rel), ceiling)
+                self.assertEqual(self.rules(), [])
+            with self.subTest(role=role, chars=ceiling + 1):
+                self.write_sized(rel, base, ceiling + 1)
+                self.assertEqual(raw_char_count(self.root / rel), ceiling + 1)
+                findings = self.findings()
+                self.assertEqual(
+                    [(finding.path, finding.rule) for finding in findings],
+                    [(rel, "agent-prompt-size")],
+                )
+                self.assertIn(f"{ceiling + 1} chars", findings[0].message)
+                self.assertIn(f"ceiling {ceiling}", findings[0].message)
+                self.write_sized(rel, base, ceiling)
+
+    def test_agent_prompt_ceiling_boundary_for_default_ceiling(self) -> None:
+        self.assertNotIn("helper", AGENT_PROMPT_CEILINGS)
+        rel = ".agents/agents/helper.md"
+        base = self.agent_fixture_text("helper")
+        with self.subTest(chars=AGENT_PROMPT_DEFAULT_CEILING):
+            self.write_sized(rel, base, AGENT_PROMPT_DEFAULT_CEILING)
+            self.assertEqual(
+                raw_char_count(self.root / rel), AGENT_PROMPT_DEFAULT_CEILING
+            )
+            self.assertEqual(self.rules(), [])
+        with self.subTest(chars=AGENT_PROMPT_DEFAULT_CEILING + 1):
+            self.write_sized(rel, base, AGENT_PROMPT_DEFAULT_CEILING + 1)
+            self.assertEqual(
+                raw_char_count(self.root / rel), AGENT_PROMPT_DEFAULT_CEILING + 1
+            )
+            findings = self.findings()
+            self.assertEqual(
+                [(finding.path, finding.rule) for finding in findings],
+                [(rel, "agent-prompt-size")],
+            )
+            self.assertIn(
+                f"{AGENT_PROMPT_DEFAULT_CEILING + 1} chars", findings[0].message
+            )
+            self.assertIn(
+                f"ceiling {AGENT_PROMPT_DEFAULT_CEILING}", findings[0].message
+            )
+
+    def test_command_ceiling_boundary_for_required_commands(self) -> None:
+        for name, ceiling in sorted(COMMAND_CEILINGS.items()):
+            rel = f".agents/commands/{name}"
+            base = self.command_fixture_text()
+            with self.subTest(command=name, chars=ceiling):
+                self.write_sized(rel, base, ceiling)
+                self.assertEqual(raw_char_count(self.root / rel), ceiling)
+                self.assertEqual(self.rules(), [])
+            with self.subTest(command=name, chars=ceiling + 1):
+                self.write_sized(rel, base, ceiling + 1)
+                self.assertEqual(raw_char_count(self.root / rel), ceiling + 1)
+                findings = self.findings()
+                self.assertEqual(
+                    [(finding.path, finding.rule) for finding in findings],
+                    [(rel, "command-size")],
+                )
+                self.assertIn(f"{ceiling + 1} chars", findings[0].message)
+                self.assertIn(f"ceiling {ceiling}", findings[0].message)
+                self.write_sized(rel, base, ceiling)
+
+    def test_command_ceiling_boundary_for_default_ceiling(self) -> None:
+        self.assertNotIn("extra.md", COMMAND_CEILINGS)
+        rel = ".agents/commands/extra.md"
+        base = self.command_fixture_text()
+        with self.subTest(chars=COMMAND_DEFAULT_CEILING):
+            self.write_sized(rel, base, COMMAND_DEFAULT_CEILING)
+            self.assertEqual(
+                raw_char_count(self.root / rel), COMMAND_DEFAULT_CEILING
+            )
+            self.assertEqual(self.rules(), [])
+        with self.subTest(chars=COMMAND_DEFAULT_CEILING + 1):
+            self.write_sized(rel, base, COMMAND_DEFAULT_CEILING + 1)
+            self.assertEqual(
+                raw_char_count(self.root / rel), COMMAND_DEFAULT_CEILING + 1
+            )
+            findings = self.findings()
+            self.assertEqual(
+                [(finding.path, finding.rule) for finding in findings],
+                [(rel, "command-size")],
+            )
+            self.assertIn(
+                f"{COMMAND_DEFAULT_CEILING + 1} chars", findings[0].message
+            )
+            self.assertIn(
+                f"ceiling {COMMAND_DEFAULT_CEILING}", findings[0].message
+            )
+
+
+class StaticGatePreservationTest(unittest.TestCase):
+    """Static gate-preservation checks against the final repository assets."""
+
+    STATE_TABLE_HEADER = (
+        "Gate step",
+        "Writer(s)",
+        "`run.md` `Design approval`",
+        "`design.md` `Status`",
+        "`design.md` `User approval`",
+    )
+    STATE_TABLE_ROWS = [
+        [
+            "Run initialized",
+            "lead (`run.md`); architect (`design.md`)",
+            "`pending`",
+            "`draft`",
+            "`pending`",
+        ],
+        [
+            "Draft / clarification rounds",
+            "architect; lead relays answers",
+            "`pending`",
+            "`draft`",
+            "`pending`",
+        ],
+        [
+            "Ready for user decision",
+            "architect sets design; lead presents",
+            "`pending`",
+            "`proposed`",
+            "`pending`",
+        ],
+        [
+            "User approves",
+            "architect updates; lead records",
+            "`approved`",
+            "`approved`",
+            "`approved`",
+        ],
+        [
+            "User requests changes",
+            "lead records; architect updates",
+            "`changes_requested`",
+            "`draft`",
+            "`changes_requested`",
+        ],
+        [
+            "Re-proposed after revision",
+            "architect updates; lead records",
+            "`pending`",
+            "`proposed`",
+            "`pending`",
+        ],
+        [
+            "User stops",
+            "lead records; architect updates",
+            "`stopped`",
+            "`rejected`",
+            "`stopped`",
+        ],
+        [
+            "`/team` reuses approved design",
+            "lead verifies both files",
+            "`approved` (unchanged)",
+            "`approved`",
+            "`approved`",
+        ],
+        [
+            "Mid-build scope change re-gate",
+            "lead + architect",
+            "`pending`",
+            "`proposed`",
+            "`pending`",
+        ],
+    ]
+    EXPECTED_TEMPLATE_SECTIONS = {
+        "run.md": [
+            "## Goal and acceptance criteria",
+            "## Non-goals and out of scope",
+            "## Constraints and required reading",
+            "## Ownership map",
+            "## Task board",
+            "## Blockers and escalations",
+            "## Artifact index",
+            "## Stage history",
+        ],
+        "handoff.md": [
+            "## Goal and deliverable",
+            "## Inputs to read first",
+            "## Scope",
+            "## Acceptance criteria",
+            "## Constraints and version floors",
+            "## Commands to run",
+            "## Stop and escalate conditions",
+            "## Result",
+        ],
+        "design.md": [
+            "## Problem and goal",
+            "## Proposed approach",
+            "## Boundaries and ownership",
+            "## Task breakdown and dependencies",
+            "## Contract and version constraints",
+            "## Risks, edge cases, and open questions",
+            "## Acceptance checklist",
+        ],
+        "evidence.md": [
+            "## Claims verified",
+            "## Conflicts and gaps",
+            "## Recommended wording and implications",
+            "## Sources",
+        ],
+        "verification.md": [
+            "## Scope and environment",
+            "## Commands and observed results",
+            "## Failures",
+            "## Skipped checks",
+            "## Verdict",
+        ],
+        "review.md": [
+            "## Scope and inputs",
+            "## Findings",
+            "## Checked and clear",
+            "## Limitations",
+            "## Verdict",
+        ],
+        "release.md": [
+            "## Summary of changes",
+            "## Docs and Repo Map sync",
+            "## Validation evidence",
+            "## Commit and pull request",
+            "## Teammates",
+            "## Residual risks and follow-ups",
+        ],
+    }
+
+    @staticmethod
+    def normalize(text: str) -> str:
+        return " ".join(text.split())
+
+    def read_normalized(self, relative_path: str) -> str:
+        return self.normalize(
+            (REPO_ROOT / relative_path).read_text(encoding="utf-8")
+        )
+
+    def assert_markers(self, relative_path: str, *markers: str) -> None:
+        text = self.read_normalized(relative_path)
+        for marker in markers:
+            normalized_marker = self.normalize(marker)
+            with self.subTest(
+                path=relative_path, marker=normalized_marker[:120]
+            ):
+                self.assertIn(normalized_marker, text)
+
+    @staticmethod
+    def table_cells(line: str) -> list[str]:
+        normalized = " ".join(line.strip().split())
+        if normalized.startswith("|"):
+            normalized = normalized[1:]
+        if normalized.endswith("|"):
+            normalized = normalized[:-1]
+        return [" ".join(cell.split()) for cell in normalized.split("|")]
+
+    def table_rows(
+        self, relative_path: str, header: tuple[str, ...]
+    ) -> list[list[str]]:
+        lines = (REPO_ROOT / relative_path).read_text(
+            encoding="utf-8"
+        ).splitlines()
+        expected_header = tuple(self.normalize(cell) for cell in header)
+        for index, line in enumerate(lines):
+            if not line.lstrip().startswith("|"):
+                continue
+            if tuple(self.table_cells(line)) != expected_header:
+                continue
+            rows: list[list[str]] = []
+            for row_line in lines[index + 1 :]:
+                if not row_line.lstrip().startswith("|"):
+                    break
+                cells = self.table_cells(row_line)
+                if all(
+                    cell and set(cell) <= {"-", ":", " "} for cell in cells
+                ):
+                    continue
+                rows.append(cells)
+            return rows
+        return []
+
+    @classmethod
+    def frontmatter_field(cls, text: str, key: str) -> str | None:
+        lines = text.splitlines()
+        if not lines or lines[0].strip() != "---":
+            return None
+        end = next(
+            (
+                index
+                for index in range(1, len(lines))
+                if lines[index].strip() == "---"
+            ),
+            None,
+        )
+        if end is None:
+            return None
+        prefix = f"{key}:"
+        for index in range(1, end):
+            if not lines[index].startswith(prefix):
+                continue
+            parts = [lines[index][len(prefix) :].strip()]
+            for continuation in lines[index + 1 : end]:
+                if not continuation[:1].isspace():
+                    break
+                value = continuation.strip()
+                if value and not value.startswith("#"):
+                    parts.append(value)
+            return cls.normalize(" ".join(parts))
+        return None
+
+    @staticmethod
+    def split_tools(value: str) -> list[str]:
+        items: list[str] = []
+        parts: list[str] = []
+        depth = 0
+        for char in value:
+            if char == "(":
+                depth += 1
+            elif char == ")":
+                depth -= 1
+            if char == "," and depth == 0:
+                items.append("".join(parts).strip())
+                parts = []
+            else:
+                parts.append(char)
+        remainder = "".join(parts).strip()
+        if remainder:
+            items.append(remainder)
+        return items
+
+    def test_static_state_table_and_approval_rules_unchanged(self) -> None:
+        rows = self.table_rows(
+            ".agents/README.md", self.STATE_TABLE_HEADER
+        )
+        self.assertEqual(rows, self.STATE_TABLE_ROWS)
+        self.assert_markers(
+            ".agents/README.md",
+            "`Design approval` is `pending` while the design is drafted, clarified, proposed, or re-proposed; `changes_requested` only while revising after a change request; `approved` unlocks build; `stopped` ends the run.",
+            "`design.md` `Status` values are `draft`, `proposed`, `approved`, and `rejected`; `User approval` values are `pending`, `approved`, `changes_requested`, and `stopped`.",
+        )
+
+    def test_static_run_and_design_templates_keep_state_values(self) -> None:
+        self.assert_markers(
+            ".agents/templates/run.md",
+            "`Design approval` values: `pending`, `changes_requested`, `approved`, `stopped`.",
+            "| Design approval | pending |",
+            "Decision: <pending / approved / changes_requested / stopped>",
+            "Status presented: <draft / proposed>",
+            "`Status: completed`; stop sets `Status: stopped`; `/team` reuse reopens `Current stage: build`, `Status: in_progress`.",
+        )
+        self.assert_markers(
+            ".agents/templates/design.md",
+            "| Status | draft / proposed / approved / rejected |",
+            "| User approval | pending / approved / changes_requested / stopped |",
+            "Only `skill-architect` writes `Status` and `User approval`; the lead relays user decisions and records the matching `Design approval` in `run.md` (`pending`, `approved`, `changes_requested`, or `stopped`).",
+            "Approval is valid only when `Status: approved`, `User approval: approved`, and `run.md` `Design approval: approved` agree",
+        )
+
+    def test_static_approval_before_build_and_design_only_markers(self) -> None:
+        self.assert_markers(
+            ".agents/commands/team.md",
+            "No build tasks, build authors, or tracked edits before explicit approval in both `run.md` and `design.md`.",
+            "Never infer approval from the request, clarification answers, a draft, or an ambiguous/combined answer; only unambiguous approval of `proposed` counts.",
+            "design-only requests go to `/team-discuss <idea>`.",
+        )
+        self.assert_markers(
+            ".agents/commands/team-discuss.md",
+            "Adopt `.agents/agents/team-lead.md` as facilitator for a design-only discussion",
+            "`/team-discuss` is design-only: never create build tasks, spawn build authors, edit tracked files, commit, push, or open a PR.",
+            "Never record `approved` without an unambiguous approval answer; treat ambiguous or combined answers as not approved.",
+            "**Stop without build.** On approval, record stage history, shut down spawned teammates, report the run and design paths, and stop.",
+            "If the user asks to implement, direct them to `/team <task>` with the approved run path.",
+        )
+        self.assert_markers(
+            ".agents/README.md",
+            "no build task, build-author spawn, tracked-file edit, commit, push, or pull request happens until the user explicitly approves a `Status: proposed` design",
+            "The initial `/team` request, task text, clarification answers, file presence, and old runs that lack the approval fields are never approval.",
+            "`/team-discuss` stops at approved design: the lead marks the design-only run `Status: completed`, shuts down spawned teammates, and reports the run and design paths.",
+        )
+        self.assert_markers(
+            ".agents/agents/team-lead.md",
+            "Only an unambiguous user approval of a `proposed` design unlocks build — never the initial request, task text, clarification answers, a draft's presence, or an ambiguous or combined answer.",
+            "Never spawn build authors, create build tasks, expand the ownership map for build, edit tracked files, commit, push, or open a PR before both approval fields are recorded",
+            "`/team-discuss` stops at an approved design without build; `/team` requires this gate before build.",
+        )
+        self.assert_markers(
+            ".agents/agents/skill-architect.md",
+            "`Status` is `draft`, `proposed`, `approved`, or `rejected`; `User approval` is `pending`, `approved`, `changes_requested`, or `stopped`.",
+            "never set `approved` without an unambiguous relayed approval after `proposed`",
+        )
+        self.assert_markers(
+            "docs/agent-teams.md",
+            "`/team` must not create build tasks, spawn build authors, or edit tracked files until the user explicitly approves a `Status: proposed` design recorded in both `run.md` and `design.md`.",
+            "`/team-discuss <idea>` is the design-only entry point.",
+            "`/team-discuss` never builds.",
+        )
+
+    def test_static_regate_and_reuse_invalidation_markers(self) -> None:
+        self.assert_markers(
+            ".agents/commands/team.md",
+            "**Mid-build scope change.** Freeze edits and re-gate; resume build only after fresh explicit approval.",
+            "Reject stopped, missing, or mismatched fields, or new scope; no auto-discovery, never infer approval.",
+        )
+        self.assert_markers(
+            ".agents/README.md",
+            "**Mid-build re-gate.** A material scope or acceptance-criteria change after approval freezes edits and re-gates before build resumes",
+            "and the lead resets `run.md` `Design approval: pending`; fresh explicit approval is required before build resumes",
+            "Reuse invalidation: reuse requires an explicitly named path (no auto-discovery) and rejects stopped runs, missing or mismatched approval fields, and new scope",
+            "unapproved, stopped, missing-field, mismatched, or scope-changed runs never build",
+        )
+        self.assert_markers(
+            ".agents/agents/team-lead.md",
+            "**Mid-build re-gate.** If a material scope or acceptance-criteria change emerges after approval, freeze edits, ask the user, have `skill-architect` reset `design.md` to `Status: proposed`, `User approval: pending` and `run.md` to `Design approval: pending`, and obtain fresh explicit approval before resuming build",
+            "Only when the user names a `.agents/runs/<run>/` or design path (no auto-discovery)",
+            "Reject reuse — never infer approval — for stopped runs, missing or mismatched approval fields, new scope, a design path without a verifiable approved run, or no named path",
+        )
+        self.assert_markers(
+            "docs/agent-teams.md",
+            "A material scope or acceptance-criteria change after approval freezes edits and re-gates before build resumes.",
+            "No auto-discovery: without a named path, initialize a fresh run with `Design approval: pending`",
+            "Reuse invalidation rejects stopped runs, missing fields, mismatched approval fields, and new scope; re-enter the gate or create a fresh run and never auto-discover runs",
+        )
+
+    def test_static_clarification_and_user_channel_markers(self) -> None:
+        self.assert_markers(
+            ".agents/commands/team.md",
+            "Ask with context in the user's terms, 2–4 options/trade-offs, one recommendation, and blocking impact",
+            "Only the lead talks to the user and invokes `AskUserQuestion`; teammates route questions to `main`.",
+        )
+        self.assert_markers(
+            ".agents/commands/team-discuss.md",
+            "Consolidate open questions with context in the user's terms, 2–4 options and trade-offs, one recommendation, and blocking impact",
+            "Only the lead talks to the user and invokes `AskUserQuestion`; teammates route questions to `main`.",
+        )
+        self.assert_markers(
+            ".agents/README.md",
+            "**Clarification format:** consolidate each question round with context in the user's terms, 2–4 concrete options and trade-offs, one recommendation, and blocking impact",
+            "only `team-lead` invokes `AskUserQuestion`, and teammates route questions to `main`.",
+            "`team-lead` is the only role that lists `AskUserQuestion` and is the sole user communicator; teammates never ask the user directly and route questions to `main`.",
+        )
+        self.assert_markers(
+            ".agents/agents/team-lead.md",
+            "each carries context in the user's terms, 2–4 options with trade-offs, one recommendation, and blocking impact (`blocking` or `non-blocking`).",
+            "You are the sole user communicator and the only agent that invokes `AskUserQuestion`.",
+            "Teammates never contact the user; they route questions to `main` and you consolidate them.",
+        )
+        self.assert_markers(
+            ".agents/agents/skill-architect.md",
+            "open questions (user terms, 2–4 options/trade-offs, one recommendation, blocking impact)",
+            "route questions to `main` via `SendMessage`; never ask the user directly or invoke `AskUserQuestion`.",
+        )
+        self.assert_markers(
+            "docs/agent-teams.md",
+            "Consolidate open questions in the clarification format (context, 2–4 options and trade-offs, recommendation, blocking impact)",
+            "Only `team-lead` talks to the user and invokes `AskUserQuestion`. Teammates route questions to `main`",
+        )
+        self.assert_markers(
+            ".agents/templates/run.md",
+            "Record each consolidated question round (context, options/trade-offs, recommendation, blocking impact), the user's answers, and timestamp.",
+        )
+        self.assert_markers(
+            ".agents/templates/design.md",
+            "Each open question carries context in the user's terms, 2–4 concrete options with trade-offs, one recommendation, blocking impact (`blocking` or `non-blocking`), and the answer recorded by the lead.",
+        )
+        for agent_path in sorted((REPO_ROOT / ".agents/agents").glob("*.md")):
+            if agent_path.stem == "team-lead":
+                continue
+            with self.subTest(role=agent_path.stem):
+                self.assertIn(
+                    "route questions to `main`",
+                    self.normalize(agent_path.read_text(encoding="utf-8")),
+                )
+
+    def test_static_architect_ownership_and_shutdown_markers(self) -> None:
+        self.assert_markers(
+            ".agents/README.md",
+            "**Architect keep/respawn.** `skill-architect` is the sole `design.md` writer; keep/respawn it through the gate to apply state changes (the lead never edits `design.md`) and shut it down after approval unless a re-gate is likely.",
+            "One writer per file set.",
+            "For the user design gate, `team-lead` is the only writer of `run.md` and the only user communicator; `skill-architect` is the only writer of `design.md` and applies decisions relayed by the lead.",
+            "Other roles stop as soon as their artifact is complete or read; `TaskStop` is the fallback and `release.md` records shutdown.",
+        )
+        self.assert_markers(
+            ".agents/commands/team.md",
+            "`skill-architect` is sole `design.md` writer (keep/respawn through the gate)",
+            "Only the lead writes `run.md`",
+            "disjoint ownership",
+            "shut down teammates",
+        )
+        self.assert_markers(
+            ".agents/commands/team-discuss.md",
+            "it is the sole writer of `design.md` (keep or respawn the architect through the gate)",
+            "Only the lead writes `run.md`",
+            "shut down spawned teammates",
+        )
+        self.assert_markers(
+            ".agents/agents/team-lead.md",
+            "`skill-architect` is the sole writer of `design.md`; keep it available through the gate (respawn it to apply state changes) and shut it down after approval unless a re-gate is likely.",
+            "You write `run.md`, handoffs, and `release.md`; never edit `design.md`.",
+            "one writer per file set always.",
+            "tell every teammate to shut down (`TaskStop` if needed); other roles stop once their artifact is complete or read.",
+        )
+        self.assert_markers(
+            ".agents/agents/skill-architect.md",
+            "keep it available through the gate (respawn if stopped) as the sole `design.md` writer.",
+            "write only `.agents/runs/<run>/design.md`",
+            "Never edit `run.md`, tracked files, or another artifact",
+        )
+        for role in ("golang-author", "package-author", "repo-steward"):
+            with self.subTest(role=role):
+                self.assert_markers(
+                    f".agents/agents/{role}.md",
+                    "Edit only the files named in your handoff.",
+                )
+        self.assert_markers(
+            ".agents/agents/repo-steward.md",
+            "Never edit `skills/**` guidance",
+        )
+        self.assert_markers(
+            ".agents/agents/source-researcher.md",
+            "You are read-only on tracked repository files.",
+        )
+        self.assert_markers(
+            ".agents/agents/verifier.md",
+            "Never edit tracked files or fix issues; use `Write` only for the assigned `.agents/runs/<run>/verification/verify-NN.md`",
+        )
+        self.assert_markers(
+            ".agents/agents/reviewer.md",
+            "You are read-only on tracked files; use `Write` only for the assigned `.agents/runs/<run>/reviews/review-NN.md`",
+        )
+        self.assert_markers(
+            "docs/agent-teams.md",
+            "`skill-architect` is the sole writer of `design.md`; the lead keeps or respawns it through the gate.",
+            "One writer per file set and an ownership map covering every changed path and area report.",
+            "shut down finished teammates (`TaskStop` fallback; `release.md` records shutdown)",
+        )
+        self.assert_markers(
+            ".agents/templates/design.md",
+            "Only `skill-architect` writes `Status` and `User approval`; the lead relays user decisions and records the matching `Design approval` in `run.md`",
+        )
+        self.assert_markers(
+            ".agents/templates/run.md",
+            "one writer per file set.",
+        )
+        self.assert_markers(
+            ".agents/templates/handoff.md",
+            "One writer per file set; keep allowed and out-of-scope paths exact.",
+        )
+        self.assert_markers(
+            ".agents/templates/release.md",
+            "All teammates shut down or stopped",
+        )
+
+    def test_static_git_and_tool_scope_markers(self) -> None:
+        for role in ("golang-author", "package-author", "repo-steward"):
+            with self.subTest(role=role):
+                self.assert_markers(
+                    f".agents/agents/{role}.md",
+                    "Never commit, push, merge, rewrite history, or run destructive Git (`reset --hard`, `rebase`, `clean -f`, force-push).",
+                    "assigned reads (`rg`/`find`), formatting/self-checks",
+                )
+        self.assert_markers(
+            ".agents/agents/source-researcher.md",
+            "Never commit, push, merge, or rewrite history.",
+        )
+        self.assert_markers(
+            ".agents/agents/skill-architect.md",
+            "Never commit, push, merge, or rewrite history.",
+        )
+        self.assert_markers(
+            ".agents/agents/verifier.md",
+            "Run read-only checks only; never edit tracked files, commit, push, merge, rewrite history, or run destructive Git",
+        )
+        self.assert_markers(
+            ".agents/agents/reviewer.md",
+            "Never edit tracked files, commit, push, merge, or rewrite history",
+        )
+        self.assert_markers(
+            ".agents/README.md",
+            "Writers and `repo-steward` never commit, push, merge, rewrite history, or run destructive/history-mutating Git (`reset --hard`, `rebase`, `clean -f`, force-push); they run only assigned formatting/self-checks. `verifier` runs read-only checks and never edits tracked files.",
+            "The lead follows `AGENTS.md` Git rules: `git add`/`git commit` only when the user explicitly asks, and push, merge, or open a PR only when explicitly asked; never rewrite published history or run destructive Git.",
+        )
+        self.assert_markers(
+            ".agents/agents/team-lead.md",
+            "Run `git add`/`git commit` only when the user explicitly asks; push, merge, or open a pull request only when explicitly asked; never rewrite published history or run destructive Git (`reset --hard`, `rebase`, `clean -f`, force-push)",
+        )
+        self.assert_markers(
+            ".agents/commands/team.md",
+            "Commit only when the user asks; push, merge, or open a PR only when explicitly asked; never rewrite published history.",
+        )
+        self.assert_markers(
+            ".agents/commands/team-discuss.md",
+            "never create build tasks, spawn build authors, edit tracked files, commit, push, or open a PR.",
+        )
+        self.assert_markers(
+            "docs/agent-teams.md",
+            "**Scoped Git.** Writers and `repo-steward` never commit, push, merge, rewrite history, or run destructive Git; `verifier` runs read-only checks. The lead runs `git add`/`git commit` only when the user explicitly asks and pushes, merges, or opens a PR only when explicitly asked.",
+            "Writers and `repo-steward` never commit, push, merge, rewrite history, or run destructive Git; `verifier` is read-only. Only `team-lead` stages/commits when the user explicitly asks, and pushes, merges, or opens a PR only when explicitly asked",
+        )
+        self.assert_markers(
+            "AGENTS.md",
+            "Never push, merge to `main`, or open a pull request unless explicitly asked.",
+            "Never rewrite published history.",
+        )
+        self.assert_markers(
+            ".agents/templates/release.md",
+            "Git scope: commit only when the user asks; push, merge, or open a PR only when explicitly asked.",
+        )
+        self.assert_markers(
+            ".agents/templates/review.md",
+            "Git/tool scope: <writers and stewards never commit, push, merge, or rewrite history; the lead stages or commits only when the user asks and pushes, merges, or opens a PR only when explicitly asked>",
+        )
+
+    def test_static_only_team_lead_lists_ask_user_question(self) -> None:
+        agent_paths = sorted((REPO_ROOT / ".agents/agents").glob("*.md"))
+        self.assertGreater(len(agent_paths), 1)
+        self.assertIn("team-lead", {path.stem for path in agent_paths})
+        for agent_path in agent_paths:
+            text = agent_path.read_text(encoding="utf-8")
+            tools_value = self.frontmatter_field(text, "tools")
+            with self.subTest(role=agent_path.stem):
+                self.assertIsNotNone(tools_value)
+                tools = set(self.split_tools(tools_value or ""))
+                if agent_path.stem == "team-lead":
+                    self.assertIn("AskUserQuestion", tools)
+                else:
+                    self.assertNotIn("AskUserQuestion", tools)
+
+    def test_static_template_sections_unchanged_and_covered(self) -> None:
+        from tools.check_agent_assets.templates import check_templates
+
+        self.assertEqual(
+            checker.TEMPLATE_SECTIONS, self.EXPECTED_TEMPLATE_SECTIONS
+        )
+        self.assertEqual(check_templates(REPO_ROOT), [])
+        template_files = sorted(
+            path.name
+            for path in (REPO_ROOT / ".agents/templates").glob("*.md")
+        )
+        self.assertEqual(
+            template_files, sorted(self.EXPECTED_TEMPLATE_SECTIONS)
+        )
 
 
 if __name__ == "__main__":

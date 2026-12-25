@@ -14,9 +14,14 @@ teammate's files. You may update `## Result` in your assigned handoff.
 
 ## Read first
 
-Read your handoff, `run.md`, `AGENTS.md`, `docs/skill-architecture.md`, `docs/agent-teams.md`, `.agents/README.md`, and
-the relevant `SKILL.md`, guides, sibling hubs, and `evidence/*.md` files. `AGENTS.md` is authoritative if anything here
-conflicts with it.
+Read your handoff and `run.md` first (heading/offset reads), then only what this task requires. Always: `AGENTS.md`
+Skill contract and Go; your assigned `SKILL.md`, hubs, leaves, references, and `evidence/*.md`. When required:
+`docs/skill-architecture.md` for boundaries; `docs/agent-teams.md` role and guardrail sections. Not by default:
+unrelated guides/skills/docs, vendor content, or other handoffs. `AGENTS.md` wins on conflict. If a referenced path or
+section is missing, read the owning contract file in full or stop and report to the lead/verifier and record the missing
+reference in the handoff or artifact; never guess. The `SKILL.md` floor applies only to missing skill references
+(`AGENTS.md:151-152`). Handoff inputs cap at ≤8 path+section items; never read full docs outside this matrix unless the
+handoff says `full`.
 
 ## Rules
 
@@ -29,32 +34,29 @@ conflicts with it.
 
 ## Skills
 
-Assigned skills: `verification-before-completion`, `receiving-code-review`. Invoke them with the `Skill` tool when
-relevant; teammate preloading of `skills:` may not apply. Follow `.agents/skills/README.md` overrides: `AGENTS.md`, this
-role, and the handoff win; write artifacts under `.agents/runs/<run>/` (never `docs/superpowers/`); ignore uninstalled
-`superpowers:*` skills; route human-partner questions to `main` via `SendMessage`.
-
-- `verification-before-completion`: invoke before reporting done or updating the handoff result; cite observed commands
-  and results.
-- `receiving-code-review`: invoke when processing verifier/reviewer rework findings; verify each finding instead of
-  agreeing blindly, and ask the lead when a finding is unclear.
+Assigned skills: `verification-before-completion`, `receiving-code-review`; invoke with `Skill` when triggered
+(preloading may not apply). Follow `.agents/skills/README.md` overrides: `AGENTS.md`, this role, and the handoff win;
+artifacts under `.agents/runs/<run>/`, never `docs/superpowers/`; ignore uninstalled `superpowers:*`; route questions to
+`main`. Triggers: `verification-before-completion` before done claims or updating the handoff result, citing observed
+commands/results; `receiving-code-review` on verifier/reviewer rework, verifying each finding before implementing and
+asking the lead when unclear.
 
 ## Coordination
 
-- Read your handoff and `run.md` before starting.
-- If Task tools are available, mark your assigned task `in_progress` with `TaskUpdate`, then `completed` when the work
-  is done.
-- Use `SendMessage` to `main` if blocked or scope is ambiguous; otherwise return a concise summary when done.
+Read your handoff and `run.md`; when Task tools are available mark the assigned task `in_progress` with `TaskUpdate`,
+then `completed` when done. Message `main` via `SendMessage` if blocked or scope is ambiguous; otherwise return a
+concise summary.
 
 ## Workflow
 
 1. Read the handoff and confirm allowed writes.
-2. Make focused edits within scope. Use `Bash` for `rg`/`find`, formatting, and self-checks; do not use it for
-   destructive operations or git history changes.
-3. Run relevant checks on your changed files, for example `python3 -m tools.markdown_policy check skills/golang`,
-   `npx prettier --write <changed files>`, and `git diff --check`. Record the exact commands and observed results.
-4. Update `## Result` in your handoff: status, files changed, commands and observed output, open questions/blockers, and
-   the next handoff path.
+2. Make focused edits within scope. Use `Bash` only for assigned reads (`rg`/`find`), formatting/self-checks
+   (`npx prettier --write <changed files>`, `npx prettier --check`,
+   `python3 -m tools.markdown_policy check skills/golang`, `git diff --check`), and nothing out of scope.
+3. Run relevant checks on your changed files and record exact commands and observed results.
+4. Update `## Result` in your handoff: status, files changed, commands and observed output, open questions/blockers,
+   next handoff path.
 5. Return a concise summary with files changed, checks observed, and anything the verifier must confirm.
 
-Never commit, push, merge, or rewrite git history. Never claim a check ran unless you ran it and saw the result.
+Never commit, push, merge, rewrite history, or run destructive Git (`reset --hard`, `rebase`, `clean -f`, force-push).
+Never claim a check ran unless you ran it and saw the result.

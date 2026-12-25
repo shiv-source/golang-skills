@@ -56,6 +56,40 @@ BASH_CONFLICT_TOOLS = frozenset({"Grep", "Glob"})
 AGENT_NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 AGENT_TOOL_RE = re.compile(r"^Agent\((.*)\)$")
 
+# Prompt ceilings are raw file character counts: the whole file (frontmatter
+# and body, LF newlines) as returned by raw_char_count, with no normalization.
+#
+# Calibrated after T2a/T2b trimming on 2026-12-25 with
+# ceiling = ceil(trimmed_chars * 1.15 / 500) * 500 (15% margin, rounded up to
+# the nearest 500):
+#   team-lead: 13707 -> 16000
+#   skill-architect: 5145 -> 6000
+#   golang-author: 3829 -> 4500
+#   package-author: 4232 -> 5000
+#   source-researcher: 3695 -> 4500
+#   repo-steward: 4398 -> 5500
+#   verifier: 5844 -> 7000
+#   reviewer: 5820 -> 7000
+# Extra or new roles use AGENT_PROMPT_DEFAULT_CEILING, the largest current
+# non-lead role ceiling. Changing a prompt or adding a role requires updating
+# these constants and the tests deliberately.
+AGENT_PROMPT_CEILINGS = {
+    "team-lead": 16000,
+    "skill-architect": 6000,
+    "golang-author": 4500,
+    "package-author": 5000,
+    "source-researcher": 4500,
+    "repo-steward": 5500,
+    "verifier": 7000,
+    "reviewer": 7000,
+}
+AGENT_PROMPT_DEFAULT_CEILING = 7000
+
+
+def raw_char_count(path: Path) -> int:
+    """Return the raw whole-file character count used by size ceilings."""
+    return len(path.read_text(encoding="utf-8"))
+
 
 def _split_tools(value: str) -> list[str]:
     items: list[str] = []
@@ -96,6 +130,16 @@ def check_agents(root: Path) -> list[Finding]:
     for path in paths:
         rel = path.relative_to(root).as_posix()
         role = path.stem
+        size = raw_char_count(path)
+        ceiling = AGENT_PROMPT_CEILINGS.get(role, AGENT_PROMPT_DEFAULT_CEILING)
+        if size > ceiling:
+            findings.append(
+                Finding(
+                    rel,
+                    "agent-prompt-size",
+                    f"prompt is {size} chars, exceeds ceiling {ceiling}",
+                )
+            )
         fields, _body = _parse_frontmatter(path.read_text(encoding="utf-8"))
         if fields is None:
             findings.append(
