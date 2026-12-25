@@ -4,6 +4,8 @@
 
 # Tool output
 .playwright-mcp/
+node_modules/
+__pycache__/
 
 # macOS
 .DS_Store

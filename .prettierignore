@@ -1,0 +1,8 @@
+README.md
+AGENTS.md
+CONTRIBUTING.md
+SECURITY.md
+node_modules/
+.plans/
+.superpowers/
+.playwright-mcp/

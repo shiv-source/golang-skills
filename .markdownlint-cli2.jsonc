@@ -1,0 +1,9 @@
+{
+  "config": {
+    "MD003": { "style": "atx" },
+    "MD004": { "style": "dash" },
+    "MD010": { "code_blocks": false },
+    "MD013": false,
+    "MD029": { "style": "one_or_ordered" }
+  }
+}

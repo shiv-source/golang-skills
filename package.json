@@ -1,0 +1,15 @@
+{
+  "name": "golang-skills",
+  "private": true,
+  "engines": {
+    "node": ">=22.20"
+  },
+  "scripts": {
+    "format:md": "prettier --write \"skills/**/*.md\" \"docs/**/*.md\"",
+    "check:md": "prettier --check \"skills/**/*.md\" \"docs/**/*.md\" && markdownlint-cli2 \"skills/**/*.md\" \"docs/**/*.md\""
+  },
+  "devDependencies": {
+    "markdownlint-cli2": "0.25.0",
+    "prettier": "3.10.3"
+  }
+}
