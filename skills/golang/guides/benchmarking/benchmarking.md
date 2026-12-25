@@ -114,6 +114,21 @@ go tool pprof -diff_base=old.out new.out
 - Keep correctness tests and `-race` green; performance work must not trade away
   bounds checks, cancellation, or limits.
 
+## Load and soak tests
+
+- Microbenchmarks do not prove service capacity. Use a load test with a
+  defined arrival model, concurrency, dataset, runtime, and environment; record
+  p50/p95/p99 latency, throughput, error rate, saturation, and queue age.
+- Run a soak test long enough to expose leaks, GC creep, connection churn, and
+  disk/log growth; monitor memory, goroutines, file descriptors, and pool
+  waiters.
+- Test the real deployment topology (proxy, TLS, database, downstream) with
+  production-like limits; validate backpressure, timeouts, retries, and
+  graceful shutdown under load.
+- Keep load-test tooling and scenarios reproducible, outside unit CI, and
+  report the command, workload, and observed output. Do not use load-test
+  results to claim a microbenchmark improvement.
+
 ## Checklist
 
 - [ ] The benchmark uses `b.Loop`, with setup outside the loop.

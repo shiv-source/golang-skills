@@ -45,6 +45,11 @@ blocks. Verify dependency versions on pkg.go.dev.
   verify affected rows.
 - Do not let an administrator or support path bypass tenant isolation silently;
   make privileged access auditable and tested.
+- Multi-tenancy: choose and document the isolation model (tenant column + RLS,
+  schema per tenant, or pool per tenant); derive tenant from the verified
+  credential, never the request body/query. Scope caches, queues, cursors, and
+  metrics by tenant, enforce per-tenant quotas, and make offboarding delete or
+  export data with an auditable workflow.
 - Error responses follow the API contract (`404` vs generic `403`) without
   disclosing whether another tenant's object exists.
 

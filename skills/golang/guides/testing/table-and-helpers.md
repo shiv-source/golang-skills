@@ -79,6 +79,13 @@ func TestParse(t *testing.T) {
 - For deterministic crypto randomness use
   `testing/cryptotest.SetGlobalRandom(t, seed)` instead of deprecated
   `tls.Config.Rand` or real entropy.
+- Store fixtures under `testdata/` (ignored by the `go` tool) and load them
+  with `os.DirFS` or `fstest.MapFS`; use fixture builders/factories for valid
+  defaults, keep binary/large fixtures separate, and never place secrets or
+  production data in the repository.
+- Reuse one seed per test run for reproducible randomization; commit fuzz
+  corpus files under `testdata/fuzz/<Target>/` and keep helper state scoped
+  per test (no package-global mutable fixtures).
 
 ## Bad to good
 

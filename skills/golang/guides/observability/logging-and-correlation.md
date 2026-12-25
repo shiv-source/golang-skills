@@ -75,6 +75,19 @@ func newLogger(w io.Writer) *slog.Logger {
 - Correlate logs to traces via the span's trace/span IDs from the request
   context; keep log volume bounded and sample noisy Debug paths.
 
+## Audit events
+
+- Keep audit logs separate from debug/access logs: schema, retention, access
+  controls, and append-only/tamper-evident storage are security requirements.
+- Record actor, action, target, tenant, outcome, timestamp, request ID, and
+  authorization decision; never record passwords, tokens, cookies, or full
+  sensitive payloads.
+- Emit audit events server-side for security-relevant successes and denials,
+  including privileged/admin actions and authorization failures; do not rely on
+  clients to report them.
+- Make audit writes reliable and observable; a dropped audit event is a
+  security finding, not a best-effort log line.
+
 ## Bad to good
 
 ```go

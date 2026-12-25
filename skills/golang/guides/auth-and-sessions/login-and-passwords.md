@@ -29,6 +29,11 @@ building blocks. Verify the library's current release on pkg.go.dev.
   verification/reset tokens single-use, short-lived, random, and stored hashed.
 - Reject or pre-hash bcrypt passwords longer than 72 bytes deliberately;
   `bcrypt.ErrPasswordTooLong` is not a generic server error.
+- Require a second factor or step-up proof for privileged actions. Passkeys
+  must validate RP ID/origin, a single-use challenge, and user verification;
+  TOTP is symmetric shared-secret auth with clock-skew/replay rules. Store
+  recovery codes hashed and single-use, rate-limit attempts, and do not treat
+  SMS as the only second factor. Package APIs belong in future package skills.
 
 ## Registration and login contract
 
