@@ -39,18 +39,17 @@ e.Use(middleware.GzipWithConfig(middleware.GzipConfig{
 }))
 ```
 
-- `GzipConfig` defaults: `Skipper: DefaultSkipper`, `Level: -1`,
-  `MinLength: 0`.
+- `GzipConfig` defaults: `Skipper: DefaultSkipper`, `Level: -1`, `MinLength: 0`.
 - In v5.5.0 source, valid `Level` is `-2..9`; `Level: 0` is normalized to `-1`,
   and negative `MinLength` normalizes to `0`. Invalid config fails
   `ToMiddleware`; `GzipWithConfig` panics through the constructor wrapper.
 - `Gzip` adds `Vary: Accept-Encoding` on every non-skipped response and honors
   `Accept-Encoding` quality values (`gzip;q=0` disables gzip; `x-gzip` is
   accepted). Responses with a non-identity `Content-Encoding` pass through.
-- `MinLength` buffers short bodies until the threshold is crossed and sends
-  them uncompressed; compressing small responses can increase bytes and wastes
-  CPU on both sides. Choose a threshold based on payload sizes rather than
-  copying a number blindly.
+- `MinLength` buffers short bodies until the threshold is crossed and sends them
+  uncompressed; compressing small responses can increase bytes and wastes CPU on
+  both sides. Choose a threshold based on payload sizes rather than copying a
+  number blindly.
 - Responses with a non-identity `Content-Encoding` set by a handler/reverse
   proxy are assumed encoded and pass through; set the header only when the body
   is encoded accordingly.
@@ -89,8 +88,7 @@ e.Use(middleware.DecompressWithConfig(middleware.DecompressConfig{
 ## Testing and operational checks
 
 - Mock `Accept-Encoding` with `httptest.NewRequest`, decompress response bytes
-  with `compress/gzip` in tests, and assert `Vary` includes
-  `Accept-Encoding`.
+  with `compress/gzip` in tests, and assert `Vary` includes `Accept-Encoding`.
 - Test `gzip;q=0` (no compression), short body below `MinLength`, `Skipper`
   route, and handler-set `Content-Encoding` passthrough.
 - For Decompress tests, gzip a request body, set `Content-Encoding: gzip`, and
@@ -127,15 +125,15 @@ api.Use(middleware.DecompressWithConfig(middleware.DecompressConfig{
 api.POST("/items", createItem)
 ```
 
-| Do not write | Write |
-| --- | --- |
-| `Gzip` before auth/logging or no skipper for metrics | Gzip inner; explicit `Skipper` for metrics/static/streams |
-| Compressing tiny responses | Set `MinLength`; measure payload sizes |
-| Setting `Content-Encoding` manually without encoding | Let Gzip set encoding; set header only on encoded body |
-| Double-compressing pre-encoded responses | Pass through when `Content-Encoding` exists |
-| `Decompress` with default 100 MB cap | Tighter `MaxDecompressedSize` + `BodyLimit` before bind |
-| Global `Decompress` when only one endpoint accepts gzip bodies | Route/group-scoped `DecompressWithConfig` |
-| Ignoring invalid gzip config/levels | Validate config at startup; test `ToMiddleware` errors |
+| Do not write                                                   | Write                                                     |
+| -------------------------------------------------------------- | --------------------------------------------------------- |
+| `Gzip` before auth/logging or no skipper for metrics           | Gzip inner; explicit `Skipper` for metrics/static/streams |
+| Compressing tiny responses                                     | Set `MinLength`; measure payload sizes                    |
+| Setting `Content-Encoding` manually without encoding           | Let Gzip set encoding; set header only on encoded body    |
+| Double-compressing pre-encoded responses                       | Pass through when `Content-Encoding` exists               |
+| `Decompress` with default 100 MB cap                           | Tighter `MaxDecompressedSize` + `BodyLimit` before bind   |
+| Global `Decompress` when only one endpoint accepts gzip bodies | Route/group-scoped `DecompressWithConfig`                 |
+| Ignoring invalid gzip config/levels                            | Validate config at startup; test `ToMiddleware` errors    |
 
 ## Checklist
 

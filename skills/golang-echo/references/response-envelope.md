@@ -273,7 +273,8 @@ func (h *ResourceHandler) List(c *echo.Context) error {
 - [ ] One responder + central error writer; no direct `c.JSON`; `Committed`/HEAD
       guards; `meta.request_id` matches header; `pagination` list-only.
 - [ ] Tests cover defaults, `page=2`, `per_page=100`, invalid (400), empty
-      (`data: []`, `total_pages: 0`), past-end 200 empty, totals, 201 `Location`.
+      (`data: []`, `total_pages: 0`), past-end 200 empty, totals, 201
+      `Location`.
 - [ ] 204/HEAD/304/files/streams/templates stay outside.
 
 ## Related references

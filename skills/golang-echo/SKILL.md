@@ -10,8 +10,8 @@ description: Use when building, modifying, or reviewing an Echo v5 web service o
 **Go 1.27.x only. The module's `go` line is law.** Read `go.mod` first.
 
 - Below Go 1.27, recommend an upgrade; never downgrade `go` or add shims.
-- **Echo v5.5.x only.** Verified against **v5.5.0** (released 2026-12-12;
-  module `go 1.25.0`); docs lag at v5.4.4, so verify the pinned tag.
+- **Echo v5.5.x only.** Verified against **v5.5.0** (released 2026-12-12; module
+  `go 1.25.0`); docs lag at v5.4.4, so verify the pinned tag.
 - Never copy v4 patterns; only the v4 table below may show them.
 - Requires companion `golang` skill for Go rules, referenced by skill name.
 - In review, report a below-1.27 module or behavior contradicting the pinned
@@ -27,25 +27,25 @@ description: Use when building, modifying, or reviewing an Echo v5 web service o
 
 ## Route the task
 
-| Request | Read |
-| --- | --- |
-| Architecture, DI, boundaries, layout, config, slog, customization, errors, observability | `architecture.md` |
-| Router config, context pooling, routes, params, groups, `Pre`/`Use`, static, HEAD | `routing.md` |
-| Binding, DTOs, validation, generic/fluent/custom binders, limits, uploads | `requests.md` |
+| Request                                                                                                    | Read                      |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------- |
+| Architecture, DI, boundaries, layout, config, slog, customization, errors, observability                   | `architecture.md`         |
+| Router config, context pooling, routes, params, groups, `Pre`/`Use`, static, HEAD                          | `routing.md`              |
+| Binding, DTOs, validation, generic/fluent/custom binders, limits, uploads                                  | `requests.md`             |
 | Responses, HEAD/no-body, hooks, streaming/JSONP, HTTPError, central handler, Problem Details, cancellation | `responses-and-errors.md` |
-| JSON response envelope (`data`/`meta`/`error`), page/offset pagination | `response-envelope.md` |
-| Templates (`Renderer`, `c.Render`, escaping) | `templates.md` |
-| Cookies (`SetCookie`/`Cookie`/`Cookies`, flags) | `cookies.md` |
-| Middleware order, Recover, RequestID/Logger, CORS, CSRF, Secure, rate limits, BodyLimit/proxy/static, auth | `middleware.md` |
-| Redirect middleware (HTTPS/www redirects) | `redirect.md` |
-| Auto TLS (`autocert`, TLSConfig) | `auto-tls.md` |
-| Gzip/Decompress (config, Vary) | `gzip.md` |
-| `StartConfig`, timeouts, shutdown, TLS, trusted proxies/scheme, deployment | `operations.md` |
-| `httptest`/`ServeHTTP`, `echotest`, security/proxy/stream/lifecycle tests, fakes, race | `testing.md` |
-| Ordinary Go errors, context, concurrency, security, tests, config, layout, packages, tooling | `golang` skill references |
+| JSON response envelope (`data`/`meta`/`error`), page/offset pagination                                     | `response-envelope.md`    |
+| Templates (`Renderer`, `c.Render`, escaping)                                                               | `templates.md`            |
+| Cookies (`SetCookie`/`Cookie`/`Cookies`, flags)                                                            | `cookies.md`              |
+| Middleware order, Recover, RequestID/Logger, CORS, CSRF, Secure, rate limits, BodyLimit/proxy/static, auth | `middleware.md`           |
+| Redirect middleware (HTTPS/www redirects)                                                                  | `redirect.md`             |
+| Auto TLS (`autocert`, TLSConfig)                                                                           | `auto-tls.md`             |
+| Gzip/Decompress (config, Vary)                                                                             | `gzip.md`                 |
+| `StartConfig`, timeouts, shutdown, TLS, trusted proxies/scheme, deployment                                 | `operations.md`           |
+| `httptest`/`ServeHTTP`, `echotest`, security/proxy/stream/lifecycle tests, fakes, race                     | `testing.md`              |
+| Ordinary Go errors, context, concurrency, security, tests, config, layout, packages, tooling               | `golang` skill references |
 
-Load one primary reference; add a second only for a named boundary. The
-`golang` companion owns Go-level policy.
+Load one primary reference; add a second only for a named boundary. The `golang`
+companion owns Go-level policy.
 
 ## Hard rules
 
@@ -54,8 +54,8 @@ Load one primary reference; add a second only for a named boundary. The
 - Use constructors and explicit DI (`NewServer`, injected handler interfaces),
   no mutable package-level route/middleware/validator/logger state. Keep
   handlers thin: bind DTO, validate, call service with request context.
-- Domain/service packages do not import Echo/HTTP types. Bind request DTOs,
-  map explicitly to domain types, use separate output DTOs; never bind DB/domain
+- Domain/service packages do not import Echo/HTTP types. Bind request DTOs, map
+  explicitly to domain types, use separate output DTOs; never bind DB/domain
   entities (mass assignment).
 - A handler is `func(c *echo.Context) error`; return errors, write no second
   error response, and never retain a pooled `*echo.Context` in a goroutine or
@@ -82,13 +82,14 @@ Load one primary reference; add a second only for a named boundary. The
   uploads, and leave path-unescaping options off.
 - Static files behind guards use `Echo.Static`/`Group.Static`, never
   `middleware.Static` with `Use`/`Group.Use`. `AutoHandleHEAD` runs GET handlers
-  in full for HEAD; enable only for safe, cheap GETs or use explicit HEAD routes.
+  in full for HEAD; enable only for safe, cheap GETs or use explicit HEAD
+  routes.
 - Order: `Recover`, `RequestID`, `RequestLogger`, `Secure`, `CORS`, cheap
   limits, auth on protected groups, `Gzip` inner; cheap rejects precede auth.
 - `CORS` uses explicit origins and `Use`, never `Pre` or wildcard+credentials.
-  Configure CSRF cookie flags/`Sec-Fetch-Site`; `Secure` needs explicit HSTS/CSP.
-  Rate-limit identity follows trusted proxy config and a shared store. Log
-  allowlisted fields only; never credentials, cookies, tokens, queries, or
+  Configure CSRF cookie flags/`Sec-Fetch-Site`; `Secure` needs explicit
+  HSTS/CSP. Rate-limit identity follows trusted proxy config and a shared store.
+  Log allowlisted fields only; never credentials, cookies, tokens, queries, or
   bodies.
 - Echo core has no JWT middleware. Use `echo-jwt/v5` or strict owned middleware:
   signature/algorithm allowlist/issuer/audience/expiry, never `none`, keys from
@@ -112,25 +113,27 @@ Load one primary reference; add a second only for a named boundary. The
 - Use `golang` skill rules for errors (`%w`, `errors.Is`/`errors.AsType`),
   context, concurrency, locking, secrets, tests, layout, and tooling. Prefer
   stdlib or maintained Go 1.27.x packages; do not hand-roll validation, JWT,
-  UUIDs, password hashing, migrations, or retries.
-  No secrets, tokens, personal data, or private URLs; use `<redacted>`.
+  UUIDs, password hashing, migrations, or retries. No secrets, tokens, personal
+  data, or private URLs; use `<redacted>`.
 
 ## Top v4 mistakes to avoid
 
 <!-- v4-do-not-write:start -->
-| Do not write (v4) | Write (v5) |
-| --- | --- |
-| `func(c echo.Context) error` | `func(c *echo.Context) error` |
-| `e.Routes()` | `e.Router().Routes()` |
-| `middleware.Logger()` or `LoggerWithConfig` | `middleware.RequestLogger()` or `RequestLoggerWithConfig` |
-| `middleware.Timeout(d)` | `middleware.ContextTimeout(d)` |
-| `middleware.JWT(...)` | external `echo-jwt/v5` or owned middleware |
-| `c.FormParam("x")` | `c.FormValue("x")` |
-| `c.Response().Committed` | `echo.UnwrapResponse(c.Response())`, then `resp.Committed` |
-| `e.StartTLS(...)`, `e.StartAutoTLS(...)`, `e.StartH2Server(...)` | `StartConfig.StartTLS(...)` |
-| `e.Shutdown(ctx)` / `e.Close()` | `StartConfig{GracefulTimeout}.Start(ctx, e)` |
-| `HTTPErrorHandler(err, c)` | `func(c *echo.Context, err error)` |
-| `echo.Map` | `map[string]any` |
+
+| Do not write (v4)                                                | Write (v5)                                                 |
+| ---------------------------------------------------------------- | ---------------------------------------------------------- |
+| `func(c echo.Context) error`                                     | `func(c *echo.Context) error`                              |
+| `e.Routes()`                                                     | `e.Router().Routes()`                                      |
+| `middleware.Logger()` or `LoggerWithConfig`                      | `middleware.RequestLogger()` or `RequestLoggerWithConfig`  |
+| `middleware.Timeout(d)`                                          | `middleware.ContextTimeout(d)`                             |
+| `middleware.JWT(...)`                                            | external `echo-jwt/v5` or owned middleware                 |
+| `c.FormParam("x")`                                               | `c.FormValue("x")`                                         |
+| `c.Response().Committed`                                         | `echo.UnwrapResponse(c.Response())`, then `resp.Committed` |
+| `e.StartTLS(...)`, `e.StartAutoTLS(...)`, `e.StartH2Server(...)` | `StartConfig.StartTLS(...)`                                |
+| `e.Shutdown(ctx)` / `e.Close()`                                  | `StartConfig{GracefulTimeout}.Start(ctx, e)`               |
+| `HTTPErrorHandler(err, c)`                                       | `func(c *echo.Context, err error)`                         |
+| `echo.Map`                                                       | `map[string]any`                                           |
+
 <!-- v4-do-not-write:end -->
 
 ## Workflow
@@ -164,8 +167,10 @@ Echo tag.
 - "Bind the model and filter fields later" / "decode JSON again after `Bind`."
 - "Keep the context pointer for a background job" / "write error JSON twice."
 - "Type-assert `*echo.HTTPError` for 404/405" / "CORS wildcard + credentials."
-- "Trust `X-Forwarded-*` from any peer" / "`e.Start` defaults are production-ready."
-- "Global timeout is fine for long-lived streams" / "`middleware.Static` under a group is guarded."
+- "Trust `X-Forwarded-*` from any peer" / "`e.Start` defaults are
+  production-ready."
+- "Global timeout is fine for long-lived streams" / "`middleware.Static` under a
+  group is guarded."
 - "Docs said so; check the v5.5.0 source."
 
 ## Sources

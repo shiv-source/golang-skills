@@ -28,13 +28,18 @@ skill.
 
 ## Request and dependency flow
 
-```text
-HTTP request
-  -> Echo router + global/group/route middleware
-  -> handler: Bind DTO -> Validate -> call Service(ctx, input)
-  -> service/use case -> repository/domain (no Echo imports)
-  -> handler maps result to response DTO or returns a domain error
-  -> one HTTPErrorHandler maps errors to one response contract
+```mermaid
+flowchart LR
+    req["HTTP request"] --> mw["Echo router + global/group/route middleware"]
+    mw --> handler["Handler: bind DTO, validate"]
+    handler --> service["Service/use case"]
+    service --> domain["Repository/domain (no Echo imports)"]
+    service -->|result| handler
+    handler -->|success| dto["Response DTO"]
+    handler -->|error| err["Domain error"]
+    err --> eh["HTTPErrorHandler"]
+    dto --> out["Response contract"]
+    eh --> out
 ```
 
 Use `main.go` for one binary and `cmd/server/main.go` for several; keep features
@@ -78,8 +83,8 @@ func NewServer(resources ResourceService, logger *slog.Logger, validator echo.Va
 
 - Prefer consumer-side interfaces (`ResourceHandler` only needs `Create`, tests
   use a fake). Do not create one giant `Store` interface for every type.
-- Constructors return fresh routers with closed-over dependencies; avoid
-  package variables for routes, validators, or loggers.
+- Constructors return fresh routers with closed-over dependencies; avoid package
+  variables for routes, validators, or loggers.
 - Use `e.Group` for privilege/version boundaries (public, auth, admin); apply
   auth to the protected group, not globally with handler exclusions.
 - `main` builds dependencies, loads typed config, creates the router, runs
@@ -113,8 +118,8 @@ func (h *ResourceHandler) Create(c *echo.Context) error {
 }
 ```
 
-- `c.Bind` errors carry 400/413/415; return them unchanged and write no
-  response in the handler. Register one validator at startup (`requests.md`).
+- `c.Bind` errors carry 400/413/415; return them unchanged and write no response
+  in the handler. Register one validator at startup (`requests.md`).
 - Handlers may return `*echo.HTTPError` for transport-only failures; map
   application/domain errors in `HTTPErrorHandler` (`responses-and-errors.md`).
   Handlers use the shared success responder so success/error shapes match
@@ -126,8 +131,8 @@ func (h *ResourceHandler) Create(c *echo.Context) error {
 ## Configuration, logging, and customization
 
 - Load config into a typed struct near startup, validate it, and inject values
-  into constructors. Do not read environment variables inside handlers.
-  Secrets come from environment/secret stores, never defaults or logs.
+  into constructors. Do not read environment variables inside handlers. Secrets
+  come from environment/secret stores, never defaults or logs.
 - Configure `slog` once (JSON handler in production), pass a logger, or derive
   request fields via RequestID/RequestLogger (`middleware.md`, `operations.md`).
 - `echo.Config` (`Logger`, `HTTPErrorHandler`, `Router`, `OnAddRoute`,

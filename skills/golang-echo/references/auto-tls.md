@@ -25,8 +25,8 @@ module declares `go 1.25.0`).
 - `StartTLS(ctx, h, certFile, keyFile)` is for static certificate files; string
   paths are `fs.FS`-relative to `CertFilesystem` (default `os.DirFS(".")`) and
   leading `/` is rejected (use relative paths, `[]byte`, or `os.DirFS("/")`
-  without the slash). It clones non-nil `TLSConfig` and adds the certificate.
-  Do not use it as the autocert path.
+  without the slash). It clones non-nil `TLSConfig` and adds the certificate. Do
+  not use it as the autocert path.
 - Redirect HTTP to HTTPS deliberately with `HTTPSRedirect` in `Pre` and correct
   scheme/proxy trust; do not expose plaintext HTTP unintentionally.
 
@@ -49,19 +49,20 @@ cfg := echo.StartConfig{
 err := cfg.Start(ctx, e)
 ```
 
-- `m.TLSConfig()` does not set `MinVersion`; set it explicitly (TLS 1.2 floor
-  or 1.3 where clients allow). `Address: ":443"` (or the edge's configured
-  port) serves HTTPS with certificates provided by `autocert`. Use a persistent
+- `m.TLSConfig()` does not set `MinVersion`; set it explicitly (TLS 1.2 floor or
+  1.3 where clients allow). `Address: ":443"` (or the edge's configured port)
+  serves HTTPS with certificates provided by `autocert`. Use a persistent
   `DirCache`/custom cache so restarts do not re-request certificates.
 - `HostWhitelist` restricts issuance to expected hostnames; dynamic multi-tenant
   deployments need a deliberate host policy rather than an open manager.
-- `m.TLSConfig()` enables TLS-ALPN-01. For HTTP-01, serve `m.HTTPHandler(fallback)`
-  on port 80: it answers `/.well-known/acme-challenge/` and delegates other
-  paths to `fallback`. A nil fallback makes autocert redirect GET/HEAD to HTTPS
-  and return 400 for other methods; pass a fallback that redirects non-challenge
-  traffic if requests can arrive on port 80.
-- `HTTPSRedirect` (and an HTTP listener on port 80 if needed) should canonicalize
-  traffic. `Context.Scheme()` behind a proxy/CDN needs explicit
+- `m.TLSConfig()` enables TLS-ALPN-01. For HTTP-01, serve
+  `m.HTTPHandler(fallback)` on port 80: it answers
+  `/.well-known/acme-challenge/` and delegates other paths to `fallback`. A nil
+  fallback makes autocert redirect GET/HEAD to HTTPS and return 400 for other
+  methods; pass a fallback that redirects non-challenge traffic if requests can
+  arrive on port 80.
+- `HTTPSRedirect` (and an HTTP listener on port 80 if needed) should
+  canonicalize traffic. `Context.Scheme()` behind a proxy/CDN needs explicit
   `TrustIPRange`/`SchemeExtractor` setup (see `redirect.md` and
   `operations.md`); otherwise redirect loops or missing HSTS/secure cookies.
 - Handle startup/shutdown errors once; use a signal context and
@@ -114,9 +115,9 @@ err := s.ListenAndServeTLS("", "")
 - Do not mix static certificate loading with autocert's `GetCertificate`/ALPN
   config, and do not rely on `StartTLS` mutating a shared caller `TLSConfig`.
 - HTTP/2 is negotiated over TLS when `NextProtos` includes `h2` (as
-  `m.TLSConfig()` does); verify with a TLS deployment, not h2c/plaintext. For edge TLS
-  termination, do not run autocert in the app; use `Start` behind the proxy with
-  correct `SchemeExtractor`/`IPExtractor` trust.
+  `m.TLSConfig()` does); verify with a TLS deployment, not h2c/plaintext. For
+  edge TLS termination, do not run autocert in the app; use `Start` behind the
+  proxy with correct `SchemeExtractor`/`IPExtractor` trust.
 
 ## Operations and testing
 
@@ -124,8 +125,8 @@ err := s.ListenAndServeTLS("", "")
   `operations.md`; log startup/shutdown errors once and never commit or log
   private keys/certificates.
 - Test issuance logic without Let's Encrypt: assert `m.TLSConfig()` has
-  `GetCertificate` and `acme.ALPNProto`, set and assert `MinVersion`, compile the
-  custom server shape, and check host policy rejects unknown hosts and cache
+  `GetCertificate` and `acme.ALPNProto`, set and assert `MinVersion`, compile
+  the custom server shape, and check host policy rejects unknown hosts and cache
   directory is writable.
 - In staging, test the TLS handshake and HTTP→HTTPS redirect with trusted proxy
   headers; never disable TLS verification.
@@ -158,14 +159,14 @@ s := &http.Server{
 }
 ```
 
-| Do not write | Write |
-| --- | --- |
+| Do not write                                              | Write                                                                                                          |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | Removed v4 auto-TLS start API or per-request cert loading | `tlsConfig := m.TLSConfig(); tlsConfig.MinVersion = tls.VersionTLS12` then `StartConfig{TLSConfig: tlsConfig}` |
-| Autocert with no host policy/cache | `HostWhitelist` + persistent cache + TOS prompt |
-| `GetCertificate` without `acme.ALPNProto` | `NextProtos: []string{acme.ALPNProto}` |
-| Sharing mutable `TLSConfig` expecting `StartTLS` mutation | Set certificates explicitly; v5.5.0 clones config |
-| `TLSConfig` without `MinVersion` | Set `MinVersion` explicitly after `m.TLSConfig()` |
-| Plaintext HTTP without redirect/trust plan | `HTTPSRedirect` + trusted proxy scheme config |
+| Autocert with no host policy/cache                        | `HostWhitelist` + persistent cache + TOS prompt                                                                |
+| `GetCertificate` without `acme.ALPNProto`                 | `NextProtos: []string{acme.ALPNProto}`                                                                         |
+| Sharing mutable `TLSConfig` expecting `StartTLS` mutation | Set certificates explicitly; v5.5.0 clones config                                                              |
+| `TLSConfig` without `MinVersion`                          | Set `MinVersion` explicitly after `m.TLSConfig()`                                                              |
+| Plaintext HTTP without redirect/trust plan                | `HTTPSRedirect` + trusted proxy scheme config                                                                  |
 
 ## Checklist
 

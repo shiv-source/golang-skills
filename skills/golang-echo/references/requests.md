@@ -42,9 +42,9 @@ if err := c.Bind(&req); err != nil {
 - Headers are excluded from `c.Bind`. The single-source functions are
   `echo.BindPathValues`, `echo.BindQueryParams`, `echo.BindBody`, and
   `echo.BindHeaders`.
-- In Echo v5.5.0 `BindBody` matches media types case-insensitively; nil
-  embedded scalar pointers with tags are allocated during binding; map values
-  support only `string`, `[]string`, or `any` (other map types return 400).
+- In Echo v5.5.0 `BindBody` matches media types case-insensitively; nil embedded
+  scalar pointers with tags are allocated during binding; map values support
+  only `string`, `[]string`, or `any` (other map types return 400).
 - Repeated query/param/form/header values bind to slice fields. A pointer DTO
   field (`*bool`, `*string`) distinguishes absent from zero.
 - Struct fields honor `BindUnmarshaler.UnmarshalParam(string) error` and
@@ -100,7 +100,8 @@ func (a validatorAdapter) ValidateCtx(ctx context.Context, i any) error {
   `c.ValidateCtx(&req)` uses the request context when the adapter implements
   `ValidateCtx(context.Context, any) error`; otherwise it calls `Validate`.
 - Choose 400 (Echo examples) or 422 (semantic validation) per contract; map
-  field errors to a stable client-safe shape in one place (`response-envelope.md`).
+  field errors to a stable client-safe shape in one place
+  (`response-envelope.md`).
 - Return non-validation errors unchanged; only validation errors map as
   validation failures. Missing validator is `echo.ErrValidatorNotRegistered`
   (500). Map validation once in the central `HTTPErrorHandler`:
@@ -155,15 +156,16 @@ if err := echo.QueryParamsBinder(c).
 ## Limits and uploads
 
 - `middleware.BodyLimit(limitBytes)` rejects oversized `Content-Length` early
-  and wraps reads so chunked/lying requests fail with 413 when crossed; it
-  takes bytes in v5 and must run before binding (default JSON buffers the body).
+  and wraps reads so chunked/lying requests fail with 413 when crossed; it takes
+  bytes in v5 and must run before binding (default JSON buffers the body).
 - `FormParseMaxMemory` is the multipart memory allowance (default 32 MB;
   `Config.FormParseMaxMemory` overrides when > 0); net/http spills parts beyond
   it to temporary files, so it is not a per-file cap.
 - `c.MultipartForm()`/`FormValues()` pass the configured memory limit;
   `FormFile` uses net/http's default unless already parsed. Parse once and call
   `r.MultipartForm.RemoveAll()` in direct tests (the server cleans up after
-  handlers). Check `FileHeader.Size` and stream with `fh.Open()`, never `ReadAll`:
+  handlers). Check `FileHeader.Size` and stream with `fh.Open()`, never
+  `ReadAll`:
 
 ```go
 // Partial: c is the handler context and maxUploadBytes is a configured cap.
@@ -219,11 +221,11 @@ func (h *ResourceHandler) Create(c *echo.Context) error {
 - [ ] One DTO per request; input/domain/output separated; mass assignment
       prevented.
 - [ ] Bind errors returned unchanged; 400/413/415 covered by tests.
-- [ ] Empty body, pointer fields, repeated values, and map/embedded cases
-      are defined.
+- [ ] Empty body, pointer fields, repeated values, and map/embedded cases are
+      defined.
 - [ ] One validator registered; 400 vs 422 contract documented and tested.
-- [ ] `BodyLimit`, `FormParseMaxMemory`, per-file cap, and cleanup/streaming
-      are set and tested.
+- [ ] `BodyLimit`, `FormParseMaxMemory`, per-file cap, and cleanup/streaming are
+      set and tested.
 
 ## Related references
 

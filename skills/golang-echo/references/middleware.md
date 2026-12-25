@@ -111,8 +111,8 @@ handler commits the response, so later middleware cannot change status/body.
 - `RateLimiterWithConfig` requires a `Store`; `NewRateLimiterMemoryStore` is
   per-instance, not shared across replicas. Default identity is `c.RealIP()`;
   use trusted identity (`RealIP` after `IPExtractor`, API key, auth subject) and
-  put per-IP limits before auth, per-user after. Default extractor errors map
-  to 403; default `DenyHandler` returns 429. A shared store that implements
+  put per-IP limits before auth, per-user after. Default extractor errors map to
+  403; default `DenyHandler` returns 429. A shared store that implements
   `RateLimiterStoreContext`/`AllowContext` can set `Retry-After`/rate headers;
   otherwise set them in `DenyHandler`.
 - `BodyLimit` belongs before binding; limits/uploads are in `requests.md`
@@ -135,8 +135,8 @@ handler commits the response, so later middleware cannot change status/body.
   constant-time comparisons; missing/invalid keys default 401; load keys from
   secrets. Apply auth after Recover/logging/CORS/cheap guards and check
   ownership where the data lives.
-- `BasicAuth`/`BasicAuthWithConfig` parse Basic credentials; use a
-  constant-time validator, send only over TLS, and keep credentials out of logs.
+- `BasicAuth`/`BasicAuthWithConfig` parse Basic credentials; use a constant-time
+  validator, send only over TLS, and keep credentials out of logs.
 - JWT is external `github.com/labstack/echo-jwt/v5`: verify algorithm allowlist,
   keys, issuer, audience, expiry; never accept `none`; map failures to 401
   without leaking parser detail; keep tokens out of logs.

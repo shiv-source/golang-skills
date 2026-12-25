@@ -64,15 +64,16 @@ e := echo.NewWithConfig(echo.Config{
 
 ## Route metadata and reversal
 
-- Registration and `e.Router().Routes()` return `RouteInfo{Name, Method, Path,
-  Parameters}`; without `Route.Name`, `Name` is `METHOD:path`.
+- Registration and `e.Router().Routes()` return
+  `RouteInfo{Name, Method, Path, Parameters}`; without `Route.Name`, `Name` is
+  `METHOD:path`.
 - `c.RouteInfo()` returns the matched route; `Name` is explicit only (empty for
   plain `e.GET`). 404/405 without `RouteNotFound` report sentinel names
   `echo_route_not_found_name`/`echo_route_method_not_allowed_name`.
 - `Routes()` includes group `RouteNotFound` entries; take it after registration
   before serving. `Routes.Reverse` returns `(string, error)`; check `err` from
-  `path, err := routes.Reverse("resource", id)` (route not found). Missing params
-  stay `:name`/labels; values are not escaped.
+  `path, err := routes.Reverse("resource", id)` (route not found). Missing
+  params stay `:name`/labels; values are not escaped.
 
 ## Groups and middleware placement
 
@@ -124,8 +125,8 @@ e.StaticFS("/static", echo.MustSubFS(embedded, "dist"))
   `e.Static` serves GET routes. Mounts without a trailing slash register a
   prefix redirect plus `prefix+"/*"`, preventing `/assetsadmin` from reaching
   `<root>/admin`; directories serve `index.html` when present.
-- `middleware.Static` under `Echo.Use`/`Group.Use` runs before route guards;
-  use `Echo.Static`/`StaticFS` or a guarded group variant for protected assets.
+- `middleware.Static` under `Echo.Use`/`Group.Use` runs before route guards; use
+  `Echo.Static`/`StaticFS` or a guarded group variant for protected assets.
 - Keep `StaticConfig.EnablePathUnescaping`,
   `Config.EnablePathUnescapingStaticFiles`, and `UnescapePathParamValues` off:
   unescaping changes the resolved file and can bypass route guards.
@@ -167,8 +168,8 @@ guard.Static("/files", "assets")
 ## Checklist
 
 - [ ] Router config is explicit; duplicate routes fail or are deliberate.
-- [ ] Params, wildcards, precedence, trailing slashes, 404/405, and `Allow`
-      have tests.
+- [ ] Params, wildcards, precedence, trailing slashes, 404/405, and `Allow` have
+      tests.
 - [ ] Group paths start with `/`; auth/404 middleware behavior is intentional.
 - [ ] Context is never retained; goroutines use the right context policy.
 - [ ] Static mounts carry their guards; unescaping stays off; embed paths are

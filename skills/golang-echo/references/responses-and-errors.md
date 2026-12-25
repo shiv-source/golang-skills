@@ -2,9 +2,9 @@
 
 ## Read this when
 
-Writing responses or mapping failures: response helpers, HEAD/no-body,
-response hooks/commit state, streaming/JSONP, `HTTPError`/status resolution,
-central `HTTPErrorHandler`, RFC 9457 Problem Details, cancellation, or timeouts.
+Writing responses or mapping failures: response helpers, HEAD/no-body, response
+hooks/commit state, streaming/JSONP, `HTTPError`/status resolution, central
+`HTTPErrorHandler`, RFC 9457 Problem Details, cancellation, or timeouts.
 
 **Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0 on 2026-12-25;
 module declares `go 1.25.0`).
@@ -16,15 +16,15 @@ module declares `go 1.25.0`).
 - Return errors to one `HTTPErrorHandler`; handlers/middleware do not write
   error bodies. Status comes from `echo.StatusCode(err)`/`HTTPStatusCoder`,
   never a `*echo.HTTPError` type assertion for 404/405.
-- HEAD, 204, and 304 have no body: use `c.NoContent`; custom error handlers
-  must branch on HEAD. A recorder may retain a HEAD body even though a real
-  server drops it, so write none.
+- HEAD, 204, and 304 have no body: use `c.NoContent`; custom error handlers must
+  branch on HEAD. A recorder may retain a HEAD body even though a real server
+  drops it, so write none.
 - Hide 5xx detail from clients; log the cause once with request ID/path.
 - A canceled request is 499, a deadline is 504, and deliberate unavailability
   is 503. `ContextTimeout` maps `DeadlineExceeded` to 503 by default; override
   its `ErrorHandler` when 504 is the contract.
-- Hooks never write directly; they run around commit/write and clear on
-  `Reset`. Register them per request, never on a shared context.
+- Hooks never write directly; they run around commit/write and clear on `Reset`.
+  Register them per request, never on a shared context.
 
 ## Response helpers
 
@@ -62,9 +62,9 @@ module declares `go 1.25.0`).
 - For long-lived chunked streams, write status/content type first, stop on
   `c.Request().Context().Done()`, flush with
   `http.NewResponseController(c.Response())`, and treat a write error as
-  terminal. Do not put global `ContextTimeout` over long streams; use
-  per-route timeout/skipper or deadlines, and leave server `WriteTimeout`
-  sufficient (`operations.md`).
+  terminal. Do not put global `ContextTimeout` over long streams; use per-route
+  timeout/skipper or deadlines, and leave server `WriteTimeout` sufficient
+  (`operations.md`).
 - JSONP: callbacks must be empty, a JS identifier, or dotted identifiers;
   invalid returns 400 wrapping `ErrInvalidJSONPCallback`. JSONP adds `nosniff`
   and wraps the writer for custom `JSONSerializer` (use `echo.UnwrapResponse`);
@@ -122,9 +122,9 @@ func newSimpleErrorHandler(logger *slog.Logger) echo.HTTPErrorHandler {
 - Unknown errors are 500; 502/503 are upstream/deliberate. Log 5xx once with
   request ID/path; return safe messages.
 - RFC 9457: `ProblemDetailsHTTPErrorHandler(false)` sends
-  `application/problem+json`; use `*echo.ProblemError`/`ProblemErrorer`.
-  `false` hides wrapped/raw causes but uses `HTTPError.Message` as `Detail`;
-  keep messages safe. It does not log; wrap it; 404/405 use status text. Pick one
+  `application/problem+json`; use `*echo.ProblemError`/`ProblemErrorer`. `false`
+  hides wrapped/raw causes but uses `HTTPError.Message` as `Detail`; keep
+  messages safe. It does not log; wrap it; 404/405 use status text. Pick one
   envelope per API: JSON envelope or Problem Details.
 
 ## Cancellation and timeouts
@@ -173,7 +173,6 @@ func (h *ResourceHandler) Show(c *echo.Context) error {
 	return respondData(c, http.StatusOK, toResourceResponse(resource))
 }
 ```
-
 
 ## Checklist
 

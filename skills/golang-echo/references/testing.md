@@ -2,9 +2,9 @@
 
 ## Read this when
 
-Writing or reviewing Echo tests: `httptest`/`ServeHTTP` route tests,
-`echotest` handler helpers, table tests, middleware/security/proxy/stream
-tests, lifecycle/shutdown, fakes/DI, or race checks.
+Writing or reviewing Echo tests: `httptest`/`ServeHTTP` route tests, `echotest`
+handler helpers, table tests, middleware/security/proxy/stream tests,
+lifecycle/shutdown, fakes/DI, or race checks.
 
 **Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0 on 2026-12-25;
 module declares `go 1.25.0`).
@@ -106,19 +106,19 @@ func TestPathParam_InvalidID(t *testing.T) {
 
 - Use interfaces at service/repository boundaries and small fakes; assert the
   handler passes `c.Request().Context()` and request DTO values to the fake.
-- Test error mapping separately: central handler maps status/envelope; 5xx
-  hides detail while logs contain the cause (capture slog). Keep fixtures
-  deterministic; no real network/DB unless integration-scoped; `t.Parallel`
-  only with isolated state/files.
+- Test error mapping separately: central handler maps status/envelope; 5xx hides
+  detail while logs contain the cause (capture slog). Keep fixtures
+  deterministic; no real network/DB unless integration-scoped; `t.Parallel` only
+  with isolated state/files.
 
 ## Security and middleware tests
 
 - **Order:** append markers/headers in middleware; assert order and that an
   inner handler never runs when auth/rate limit rejects (`middleware.md`).
-- **CORS/CSRF:** test allowed/disallowed origins, preflight 204 + `Vary: Origin`,
-  `Sec-Fetch-Site` same-origin/cross-site, token fallback, cookie flags, and
-  custom CSRF `ErrorHandler`. Default nil handler returns 403; a custom handler
-  returning nil without writing yields empty 200.
+- **CORS/CSRF:** test allowed/disallowed origins, preflight 204 +
+  `Vary: Origin`, `Sec-Fetch-Site` same-origin/cross-site, token fallback,
+  cookie flags, and custom CSRF `ErrorHandler`. Default nil handler returns 403;
+  a custom handler returning nil without writing yields empty 200.
 - **Rate limit/proxy:** inject a small store/clock or assert 429 + identity;
   configure `IPExtractor`; spoofed `X-Forwarded-For` must not change buckets.
   `httptest.NewRequest` sets untrusted `RemoteAddr`; set a private address or

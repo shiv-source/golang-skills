@@ -17,8 +17,8 @@ module declares `go 1.25.0`).
 - Never store secrets, tokens, or personal data in unsigned/plaintext cookies.
   Cookie values are client-controlled input; sign/encrypt or use a server-side
   session ID/store when integrity or confidentiality is required.
-- Treat `http.ErrNoCookie` as expected missing client state (401/403 or a
-  public response), not a 500.
+- Treat `http.ErrNoCookie` as expected missing client state (401/403 or a public
+  response), not a 500.
 - Never log cookie names/values or include them in error messages. Keep cookie
   values small and validate their format/length before lookup.
 - CSRF cookies/tokens complement authentication; they do not replace it. Align
@@ -114,8 +114,8 @@ func clearSessionCookie(c *echo.Context) {
   `req.AddCookie(&http.Cookie{...})`; assert `rec.Result().Cookies()` rather
   than parsing raw headers manually.
 - For CSRF-protected forms, test that `middleware.CSRF` sets/reads the cookie
-  with the configured flags and that the token lookup source matches the
-  client. Never log CSRF tokens.
+  with the configured flags and that the token lookup source matches the client.
+  Never log CSRF tokens.
 
 ## Bad to good
 
@@ -140,20 +140,20 @@ func setSessionCookie(c *echo.Context, id string) error {
 }
 ```
 
-| Do not write | Write |
-| --- | --- |
-| Cookie without `Secure`/`HttpOnly`/`SameSite` | Explicit flags matched to HTTPS and client flow |
+| Do not write                                      | Write                                                    |
+| ------------------------------------------------- | -------------------------------------------------------- |
+| Cookie without `Secure`/`HttpOnly`/`SameSite`     | Explicit flags matched to HTTPS and client flow          |
 | Session/token stored in unsigned plaintext cookie | Signed/encrypted session store or server-side session ID |
-| `fmt.Println(cookie.Value)` or logging cookies | No cookie logging; test assertions only |
-| Treating every `c.Cookie` error as 500 | Handle `http.ErrNoCookie` as expected auth/state outcome |
-| Empty `Path`/wrong `Domain` when deleting | Match original cookie `Path`/`Domain`/attributes |
-| Cookie value trusted without validation | Verify signature/server lookup; reject unknown values |
-| Using CSRF cookie as authentication proof | CSRF complements auth; authenticate independently |
+| `fmt.Println(cookie.Value)` or logging cookies    | No cookie logging; test assertions only                  |
+| Treating every `c.Cookie` error as 500            | Handle `http.ErrNoCookie` as expected auth/state outcome |
+| Empty `Path`/wrong `Domain` when deleting         | Match original cookie `Path`/`Domain`/attributes         |
+| Cookie value trusted without validation           | Verify signature/server lookup; reject unknown values    |
+| Using CSRF cookie as authentication proof         | CSRF complements auth; authenticate independently        |
 
 ## Checklist
 
-- [ ] Cookies set with explicit `Path`, expiry, `Secure`, `HttpOnly`, `SameSite`;
-      deletion/session behavior defined.
+- [ ] Cookies set with explicit `Path`, expiry, `Secure`, `HttpOnly`,
+      `SameSite`; deletion/session behavior defined.
 - [ ] Cookie values validated/verified as untrusted; no secrets or cookie values
       logged.
 - [ ] Missing cookies (`http.ErrNoCookie`) handled as expected client state.

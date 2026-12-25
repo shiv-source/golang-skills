@@ -67,8 +67,8 @@ Register it the same way: `e.Renderer = &Renderer{templates: templates}`.
   output and map render errors correctly.
 - If you augment `map[string]any` data with helpers, create a new map per
   request rather than mutating shared data or a package-level template map.
-- Custom renderers can expose request-scoped helpers (for example CSRF tokens
-  or route reversal); keep helper access read-only and thread-safe.
+- Custom renderers can expose request-scoped helpers (for example CSRF tokens or
+  route reversal); keep helper access read-only and thread-safe.
 
 ## Rendering and links
 
@@ -101,18 +101,17 @@ func renderPage(c *echo.Context) error {
   separately if the product genuinely allows it.
 - Template names should be constants or an allowlist. Never concatenate a
   request value into a filename or template path.
-- For forms protected by CSRF middleware, read the token from
-  `c.Get("csrf")` or the configured `CSRFConfig.ContextKey` and pass it in the
-  template data. Keep template token names aligned with the client and cookie
-  configuration.
+- For forms protected by CSRF middleware, read the token from `c.Get("csrf")` or
+  the configured `CSRFConfig.ContextKey` and pass it in the template data. Keep
+  template token names aligned with the client and cookie configuration.
 
 ## Testing
 
 - Cover a successful render: status, `Content-Type`, exact/escaped HTML, and
   link output from `RouteInfo().Reverse`.
-- Cover an unknown template, a malformed value, and a renderer error: assert
-  the central error handler produces the documented status/envelope and no
-  partial HTML is committed.
+- Cover an unknown template, a malformed value, and a renderer error: assert the
+  central error handler produces the documented status/envelope and no partial
+  HTML is committed.
 - Test escaping with a value containing `<script>` or quotes; it must appear
   escaped, not as `template.HTML`.
 - Test CSRF form rendering includes the configured token field when CSRF
@@ -138,15 +137,15 @@ func (h *PageHandler) Render(c *echo.Context) error {
 }
 ```
 
-| Do not write | Write |
-| --- | --- |
-| `text/template` for HTML or `template.ParseFiles` inside a handler | `html/template` precompiled at startup; shared `Renderer` |
-| Ignoring `c.Render` errors or writing raw partial HTML | Return `err` to the central `HTTPErrorHandler`; let Echo buffer |
-| `template.HTML(userInput)` | Keep contextual escaping; sanitize rich HTML separately |
-| Hardcoded links / old router-wide reverse helper | `RouteInfo.Reverse` returns `string`; `Routes.Reverse` returns `(string, error)` and needs its error checked |
-| Request-provided template filename used directly | Allowlist names or fixed map |
-| Mutating shared renderer/template maps per request | Build request-local data/maps; keep renderer concurrency-safe |
-| Writing to `c.Response()` inside a renderer | Write only to the provided `io.Writer` |
+| Do not write                                                       | Write                                                                                                        |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `text/template` for HTML or `template.ParseFiles` inside a handler | `html/template` precompiled at startup; shared `Renderer`                                                    |
+| Ignoring `c.Render` errors or writing raw partial HTML             | Return `err` to the central `HTTPErrorHandler`; let Echo buffer                                              |
+| `template.HTML(userInput)`                                         | Keep contextual escaping; sanitize rich HTML separately                                                      |
+| Hardcoded links / old router-wide reverse helper                   | `RouteInfo.Reverse` returns `string`; `Routes.Reverse` returns `(string, error)` and needs its error checked |
+| Request-provided template filename used directly                   | Allowlist names or fixed map                                                                                 |
+| Mutating shared renderer/template maps per request                 | Build request-local data/maps; keep renderer concurrency-safe                                                |
+| Writing to `c.Response()` inside a renderer                        | Write only to the provided `io.Writer`                                                                       |
 
 ## Checklist
 

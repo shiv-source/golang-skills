@@ -97,9 +97,9 @@ err := cfg.StartTLS(ctx, e, "cert.pem", "key.pem")
 
 - `StartTLS(ctx, h, certFile, keyFile)` takes `fs.FS`-relative paths or
   `[]byte`; `CertFilesystem` defaults to `os.DirFS(".")` and rejects leading
-  `/`. Use a relative path, `[]byte` (`os.ReadFile`/`embed`), or
-  `os.DirFS("/")` without the slash. Nil `TLSConfig` uses TLS 1.2 + h2; supplied
-  configs keep `MinVersion` and are cloned in v5.5.0.
+  `/`. Use a relative path, `[]byte` (`os.ReadFile`/`embed`), or `os.DirFS("/")`
+  without the slash. Nil `TLSConfig` uses TLS 1.2 + h2; supplied configs keep
+  `MinVersion` and are cloned in v5.5.0.
 - v5.5.0 clones non-nil `TLSConfig` and sets a fresh `Certificates` slice
   instead of mutating caller config. Setups sharing one config with
   `tls.NewListener`/`GetConfigForClient` no longer get Echo's certificate
@@ -119,10 +119,10 @@ e.SchemeExtractor = echo.ExtractSchemeFromHeaders(echo.TrustIPRange(proxyNet))
 ```
 
 - `Context.RealIP()` defaults to the direct peer (`RemoteAddr`) in v5.
-  `ExtractIPDirect()` makes that explicit. Forwarded IP headers are trusted
-  only when you enable `ExtractIPFromXFFHeader` or `ExtractIPFromRealIPHeader`;
-  those trust loopback, link-local, and private peers by default, controllable
-  with `TrustLoopback`, `TrustLinkLocal`, `TrustPrivateNet`, `TrustIPRange`.
+  `ExtractIPDirect()` makes that explicit. Forwarded IP headers are trusted only
+  when you enable `ExtractIPFromXFFHeader` or `ExtractIPFromRealIPHeader`; those
+  trust loopback, link-local, and private peers by default, controllable with
+  `TrustLoopback`, `TrustLinkLocal`, `TrustPrivateNet`, `TrustIPRange`.
 - `Context.Scheme()` defaults to `ExtractSchemeFromHeaders()`, trusting
   forwarded scheme headers only from loopback, link-local, private, or
   Unix-socket peers. When `X-Forwarded-Proto` is present, only its last value is
@@ -147,8 +147,8 @@ e.SchemeExtractor = echo.ExtractSchemeFromHeaders(echo.TrustIPRange(proxyNet))
   RequestLogger, never tokens/bodies/queries. Log startup/shutdown errors once;
   `HideBanner`/`HidePort` keep startup to one line.
 - Expose liveness/readiness separately; skip rate limits/CSRF for health checks
-  with a skipper. Run `gofmt`, `go vet`, `go build`, `go test`, and `go test
-  -race` in CI; verify shutdown with lifecycle tests (`testing.md`) and
+  with a skipper. Run `gofmt`, `go vet`, `go build`, `go test`, and
+  `go test -race` in CI; verify shutdown with lifecycle tests (`testing.md`) and
   `GracefulTimeout` shorter than orchestrator grace.
 
 ## Bad to good
