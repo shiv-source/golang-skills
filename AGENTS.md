@@ -45,30 +45,47 @@ README.md                                 # product overview
 CONTRIBUTING.md                           # contribution workflow and verification
 AGENTS.md                                 # agent and contributor contract
 docs/index.md                             # documentation map and entry point
+docs/agent-teams.md                       # Claude Code team roster, presets, and .agents/ pipeline playbook
 docs/skill-architecture.md                # core/package ownership and routing model
 docs/design/markdown-formatting.md        # Markdown formatting standard and rollout
+.agents/README.md                         # agent-team pipeline contract, stages, handoffs, ownership
+.agents/agents/*.md                       # project agent/teammate role definitions
+.agents/commands/team.md                  # /team kickoff command
+.agents/commands/team-discuss.md          # /team-discuss design-only discussion command
+.agents/templates/*.md                    # run, handoff, design, evidence, verification, review, release templates
+.agents/skills/README.md                  # vendored skill provenance, license, overrides, update flow
+.agents/skills/LICENSE                    # upstream MIT license for vendored skills
+.agents/skills/<name>/**                  # four vendored obra/superpowers skill folders (SKILL.md, helpers, scripts)
+.claude/agents                            # symlink to ../.agents/agents
+.claude/commands                          # symlink to ../.agents/commands
+.claude/skills                            # symlink to ../.agents/skills
+.claude/settings.json                     # project Claude Code settings (agent teams and task tools)
+skills-lock.json                          # skills CLI lock (vendored source commit and content hashes)
 package.json, package-lock.json           # pinned Prettier and markdownlint tooling
 .npmrc                                    # exact dependency saves (save-exact=true)
 .nvmrc                                    # Node 26.15 version for local tools and CI
 .prettierrc.json, .prettierignore         # Markdown formatter configuration
 .markdownlint-cli2.jsonc                  # Markdown lint configuration
-scripts/markdown_policy.py                # repository Markdown policy checks
-scripts/test_markdown_policy.py           # policy checker tests
+tools/__init__.py                         # root package marker for repository Python tooling
+tools/markdown_policy/*.py                # Markdown policy package (CLI, syntax, frontmatter, diagrams, links, budgets)
+tools/check_agent_assets/*.py             # agent asset validator package (CLI, settings, agents, skills, lock, symlinks, templates, gitignore)
+tools/markdown_policy/tests/             # policy checker tests
+tools/check_agent_assets/tests/          # agent asset checker tests
 .github/labeler.yml                       # PR auto-labeling path rules
 .github/workflows/assign-pr.yml           # PR auto-assignment workflow
 .github/workflows/label-pr.yml            # PR auto-labeling workflow
 .github/workflows/markdown.yml            # Markdown formatting CI workflow
 SECURITY.md                               # trust model and reporting
 LICENSE                                   # MIT license
-.plans/, .superpowers/                    # ignored local scratch
+.agents/runs/, .plans/, .superpowers/     # ignored local scratch
 ```
 
-`.plans/`, `.superpowers/`, and `.playwright-mcp/` are local scratch and must not
-be committed.
+`.agents/runs/`, `.plans/`, `.superpowers/`, and `.playwright-mcp/` are local
+scratch and must not be committed.
 
 Keep this `## Repo Map` synchronized with the files: when you add, move, or
-retire a reference, skill directory, or tracked document, update the map in the
-same change.
+retire a reference, skill directory, agent/pipeline asset, or tracked document,
+update the map in the same change.
 
 ## Rules
 
@@ -83,7 +100,7 @@ same change.
   stays within 3,500–9,000 characters. Character budgets are normalized
   Markdown content counts: table padding/separator expansion, prose wrapping
   whitespace, and blockquote markers are excluded; fenced code and frontmatter
-  remain raw. `scripts/markdown_policy.py` enforces the normalized budgets.
+  remain raw. `tools/markdown_policy` enforces the normalized budgets.
 - Topic entries live at `guides/<topic>/<topic>.md`. An entry without siblings
   is a full topic guide (3,500–9,000 chars) with heading order `## Read this
   when` → `**Version:**` → `## Hard rules` → topic sections → required/optional
@@ -191,13 +208,98 @@ supported.
 
 - Documentation index: `docs/index.md`. Product overview: `README.md`.
   Contributor workflow: `CONTRIBUTING.md`. Agent/repository contract:
-  `AGENTS.md`. Security: `SECURITY.md`. Skill-family ownership and layout:
+  `AGENTS.md`. Security: `SECURITY.md`. Agent-team playbook:
+  `docs/agent-teams.md`. Skill-family ownership and layout:
   `docs/skill-architecture.md`. Markdown formatting standard and rollout:
   `docs/design/markdown-formatting.md`. Keep these files current and update
   `docs/index.md` when a document under `docs/` is added, moved, or retired.
 - Local plans: `.plans/YYYY-MM-DD-NNN-<slug>.md`, git-ignored and never linked
   from tracked docs.
+- Agent pipeline runs: `.agents/runs/YYYY-MM-DD-NNN-<slug>/`, git-ignored and
+  never committed or linked from tracked docs.
 - Replace stale content in place; do not leave a superseded copy behind.
+
+### Agent teams
+
+- Canonical agent assets live under `.agents/`: roles in `.agents/agents/`,
+  commands in `.agents/commands/`, templates in `.agents/templates/`, vendored
+  skills in `.agents/skills/`, and the stage/handoff contract in
+  `.agents/README.md`. `.claude/agents`, `.claude/commands`, and
+  `.claude/skills` are symlinks to the canonical directories;
+  `.claude/settings.json` enables agent teams and task tools.
+- Workflow, risk-tier presets, and guardrails live in
+  [docs/agent-teams.md](docs/agent-teams.md); stage gates, artifact ownership,
+  risk tiers, read scopes, lean artifact targets, prompt/command ceilings,
+  frozen evidence/delta rules, and the verification matrix live in
+  [.agents/README.md](.agents/README.md). Rules in this file remain
+  authoritative; link to them instead of copying them into agents, commands, or
+  templates.
+- Risk tiers are Small/sequential, Light, Standard, and Heavy. Default to 2–3
+  active teammates besides the lead (heavy exception ≤4), respect tier spawn
+  caps (spawns include the design architect, optional researcher, split area
+  agents, and stopped attempts), merge small same-layer tasks without sharing
+  files, and keep verifier and reviewer independent and sequential unless an
+  approved Heavy split adds area reports (`verify-NN-<area>.md`,
+  `review-NN-<area>.md`) with one canonical synthesis verdict. Small/sequential
+  is the only no-run path: ≤ ~2 files, no design decisions, and no
+  skill/validator/policy/gate impact; serial or single-writer work alone does
+  not qualify. Every fresh run-based tier includes `skill-architect`,
+  `design.md`, and the user design gate.
+- `/team-discuss <idea>` is design-only: it produces a user-approved
+  `design.md` and stops without tracked edits or build authors. `/team <task>`
+  always requires user clarification and explicit design approval before any
+  build task, build author, tracked-file edit, commit, or push; the initial
+  request is never approval. `/team` may reuse a named approved `/team-discuss`
+  run in place only after verifying both files, matching scope, and no pending
+  changes or unresolved questions.
+- Only `team-lead` talks to the user and invokes `AskUserQuestion`; teammates
+  route questions to `main` for consolidation. The lead writes `run.md`;
+  `skill-architect` is the sole `design.md` writer and is kept or respawned
+  through the gate when state changes are needed. Exact gate states, writer
+  ownership, clarification format (context in the user's terms, 2–4 options
+  and trade-offs, one recommendation, blocking impact), mismatch reset,
+  mid-build re-gate, reuse rejection (stopped, missing, mismatched, or new
+  scope; no auto-discovery), and shutdown rules live in
+  [.agents/README.md](.agents/README.md#user-design-gate); `/team-discuss`
+  usage and troubleshooting live in
+  [docs/agent-teams.md](docs/agent-teams.md#discussing-a-new-feature-before-building).
+- Writers and `repo-steward` never commit, push, merge, rewrite history, or run
+  destructive/history-mutating Git; `verifier` runs read-only checks only. The
+  lead follows the Git rules below: `git add`/`git commit` only when the user
+  explicitly asks, and push, merge, or PR only when explicitly asked.
+- Frozen evidence uses a stated base and exclusions: `evidence/changes-files.txt`
+  records `git status --porcelain=v1`, `git diff --name-status <base>` (plus
+  cached), and untracked files; `evidence/changes.diff` includes scoped changes
+  plus frozen untracked content (`git diff --no-index /dev/null <path>`).
+  Deletion/rename changes include content hunks in the frozen diff unless
+  demonstrably covered by paired replacement code and tests; omitting content
+  requires per-path verifier coverage evidence and an inspectable
+  `evidence/removed/<path>` artifact. Never use mtime as unchanged-tree proof;
+  PASS content hashes (mirrored to `evidence/content-hashes.txt`) enable delta
+  re-verification only for non-normative prose/metadata, and behavioral changes
+  rerun full checks.
+- Before commit, push, merge, or PR for pipeline/gate changes, interactive
+  smoke must pass or the user must explicitly accept unverified smoke recorded
+  in `run.md`/`release.md`; otherwise the release is blocked. Headless smoke
+  is recorded as `manual/unverified (pending)`, never a pass.
+- Vendored upstream skills live in `.agents/skills/`, pinned by
+  `skills-lock.json` and assigned through agent `skills:` frontmatter.
+  [.agents/skills/README.md](.agents/skills/README.md) owns provenance, the MIT
+  license attribution, repository overrides, and the update flow. Validate
+  lock and assignment wiring with `npm run check:agents` and `npx skills list` /
+  `npx skills check`.
+- Do not modify or review third-party vendored skills under
+  `.agents/skills/<name>/**` (content, scripts, upstream fidelity, overrides,
+  or security) in pull requests or audits; they are upstream-maintained and
+  already well used. Review PR-authored files and integration metadata (lock
+  entries, symlinks, and `skills:` wiring) instead.
+- `.agents/runs/` holds per-run handoffs and artifacts and is local scratch
+  like `.plans/`. Use the pipeline for team runs and design-only
+  `/team-discuss` runs; qualifying Small/sequential `/team` work skips the run,
+  but the lead still confirms intended tracked edits with the user before
+  editing.
+- Only Claude Code is wired now. Adding another tool's agent directory is
+  future work and requires its own format and symlink compatibility check.
 
 ## Skill Quality
 
@@ -221,11 +323,39 @@ requests. Go contract and Go fixture checks remain manual.
 ```bash
 npm ci --ignore-scripts --no-audit --no-fund
 npm run check:md
-git diff --check main...HEAD
+git diff --check main
 ```
 
 `npm run check:md` runs Prettier, markdownlint, the Python policy checker, and
 the policy unit tests in one command so local and CI checks cannot drift.
+Compare against the stated base (`main` or the branch base commit) and check
+untracked files from `git ls-files --others --exclude-standard` for trailing
+whitespace; `main...HEAD` covers only committed history.
+
+When changing `.agents/**`, `.claude/**`, `docs/agent-teams.md`, or
+`tools/check_agent_assets/**`, also run `npm run check:agents` (Prettier on
+authored `.agents` Markdown and `docs/agent-teams.md`,
+`tools/check_agent_assets`, and its unit tests under
+`tools/check_agent_assets/tests/`, including prompt/command ceiling boundary
+and static gate-preservation tests), `jq empty .claude/settings.json`, and
+`jq empty skills-lock.json`. Run `npx skills list` and `npx skills check`
+(read-only; never mutating `add`, `update`, or non-dry-run `install`) where the
+change-class verification matrix requires them (`.agents/`/`.claude/`/
+`docs/agent-teams.md` or vendored skill/lock changes). Also record the scope
+manifest (`git status --porcelain=v1`, `git diff --name-status <base>`, cached
+diff, `git ls-files --others --exclude-standard`) and `jq empty` for JSON
+changes. Smoke-test `/team`, `/team-discuss`, the user design gate
+(clarification, approval, changes-requested, stop, reuse, mid-build re-gate,
+and mismatch reset), named-agent delegation, and teammate spawning in an
+interactive Claude Code session; task tools and teammate spawning do not run
+headless, so record smoke as `manual/unverified (pending)`, never a pass. For
+pipeline/gate changes, interactive smoke must pass or the user must explicitly
+accept unverified smoke recorded in `run.md`/`release.md` before commit, push,
+merge, or PR; otherwise release is blocked. List role definitions with
+`ls .claude/agents/` or by asking Claude to list subagents; the `/agents`
+wizard was removed. Change classes and frozen evidence rules live in
+[.agents/README.md](.agents/README.md#verification-matrix) and
+[.agents/README.md](.agents/README.md#frozen-evidence-and-delta-re-verification).
 
 PR labels are applied by `.github/workflows/label-pr.yml` using path rules in
 `.github/labeler.yml`, and PR authors are assigned by
@@ -262,7 +392,41 @@ Verify Go skill changes manually and with the Go 1.27 fixture:
 - Go examples compile under Go 1.27.x and are gofmt/lint-clean under the starter
   config. Run the core fixture (`gofmt -l .`, `go vet ./...`,
   `go test -count=1 -race ./...`, `golangci-lint run ./...`), the Echo/Cobra
-  fixtures (`go test -mod=readonly ./...`), and `git diff --check main...HEAD`.
+  fixtures (`go test -mod=readonly ./...`), and `git diff --check main`.
+- Agent team assets: `npm run check:agents` passes — `.claude/agents`,
+  `.claude/commands`, and `.claude/skills` symlinks resolve; both required
+  commands (`team.md`, `team-discuss.md`) have valid frontmatter and a
+  non-empty body, adopt `.agents/agents/team-lead.md`, and set
+  `disable-model-invocation: true`; each `.agents/agents/*.md` `name` matches
+  its filename, frontmatter uses supported tool names and installed `skills:`
+  entries, every specialist (every role except `team-lead`) lists
+  `SendMessage` and the shared Task tools (`TaskCreate`, `TaskGet`, `TaskList`,
+  `TaskUpdate`), report-only roles (`skill-architect`, `source-researcher`,
+  `verifier`, `reviewer`) omit `Edit` and `NotebookEdit`, no agent lists
+  `Bash` with `Grep`/`Glob`, and every `Agent(...)` handle names a defined
+  agent; agent prompts and commands stay within raw-character ceilings
+  (`agent-prompt-size` per-role plus default; `command-size` per required
+  command plus default) with N/N+1 boundary tests; `.agents/templates/*.md`
+  cover the required sections and tracked static gate-preservation tests assert
+  unchanged state/approval values, gate-edge markers (approval-before-build,
+  design-only `/team-discuss`, mid-build re-gate, reuse invalidation,
+  clarification format, lead-only `AskUserQuestion`/route-to-main, architect
+  keep/respawn and sole `design.md` writer, ownership), and unchanged
+  `TEMPLATE_SECTIONS`; vendored `.agents/skills/<name>/**` files, `LICENSE`,
+  `README.md`, and `skills-lock.json` validate, including the lock schema,
+  shared commit, computed hashes, and matching pinned commit in
+  `.agents/skills/README.md` and `docs/agent-teams.md`; `.claude/settings.json`
+  contains exactly the required `env` keys/values; required scratch entries
+  (`.agents/runs/`, `.plans/`, `.superpowers/`, `.playwright-mcp/`) stay
+  ignored without unignore negations.
+- Agent pipeline verification: verify the frozen manifest (stated base,
+  exclusions, tracked/cached/untracked), scoped diff including frozen untracked
+  content, deletion/rename hunks or coverage evidence plus
+  `evidence/removed/<path>`, PASS content hashes, `jq`/`check:md`/`check:agents`
+  per change class, smoke pass or explicit user waiver, and Repo Map/Definition
+  of Done; rules live in
+  [.agents/README.md](.agents/README.md#frozen-evidence-and-delta-re-verification)
+  and [.agents/README.md](.agents/README.md#verification-matrix).
 
 A verification claim names the command and its observed result. If no command
 exists, say the check was manual.
@@ -272,8 +436,8 @@ exists, say the check was manual.
 - Branch from `main`; do not use a worktree unless asked.
 - Use conventional commit subjects: `feat(golang): ...`, `fix(golang): ...`,
   `docs: ...`, `refactor(golang): ...`.
-- Keep commits focused. Do not commit `.plans/`, `.playwright-mcp/`, or
-  `.superpowers/`.
+- Keep commits focused. Do not commit `.agents/runs/`, `.plans/`,
+  `.playwright-mcp/`, or `.superpowers/`.
 - Never push, merge to `main`, or open a pull request unless explicitly asked.
 - Never rewrite published history.
 

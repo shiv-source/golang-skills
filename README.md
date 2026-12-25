@@ -81,6 +81,7 @@ Use golang-cobra to add a --verbose persistent flag to this Cobra CLI.
 
 - [Documentation index](docs/index.md) — map of repository documents and design records
 - [Skill architecture](docs/skill-architecture.md) — core and package-skill ownership, layout, and routing
+- [Agent teams](docs/agent-teams.md) — Claude Code team roster, presets, and `.agents/` handoff pipeline
 - [Markdown formatting standard](docs/design/markdown-formatting.md) — hybrid Prettier, markdownlint, and Python policy checks
 - [Contributing](CONTRIBUTING.md) — workflow, conventions, and verification
 - [Security policy](SECURITY.md) — trust model and reporting

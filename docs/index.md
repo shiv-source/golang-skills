@@ -9,6 +9,7 @@ contributor contracts.
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | [Skill architecture](skill-architecture.md)                   | Core and package-skill ownership, boundaries, layout, routing, and adding a package skill        |
 | [Markdown formatting standard](design/markdown-formatting.md) | Hybrid Prettier, markdownlint, and Python policy checks, formatting scope, budgets, verification |
+| [Agent teams](agent-teams.md)                                 | Claude Code team roster, team presets, `.agents/` handoff pipeline, verification, and guardrails |
 
 ## Repository documents
 

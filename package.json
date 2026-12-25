@@ -6,7 +6,9 @@
   },
   "scripts": {
     "format:md": "prettier --write \"skills/**/*.md\" \"docs/**/*.md\"",
-    "check:md": "prettier --check \"skills/**/*.md\" \"docs/**/*.md\" && markdownlint-cli2 \"skills/**/*.md\" \"docs/**/*.md\" && python3 scripts/markdown_policy.py check skills docs && python3 -m unittest discover -s scripts -p \"test_markdown_policy.py\""
+    "format:agents": "prettier --write \".agents/README.md\" \".agents/agents/*.md\" \".agents/commands/*.md\" \".agents/templates/*.md\" \".agents/skills/README.md\" \"docs/agent-teams.md\"",
+    "check:md": "prettier --check \"skills/**/*.md\" \"docs/**/*.md\" && markdownlint-cli2 \"skills/**/*.md\" \"docs/**/*.md\" && python3 -m tools.markdown_policy check skills docs && python3 -m unittest discover -s tools/markdown_policy/tests -p \"test_markdown_policy.py\"",
+    "check:agents": "prettier --check \".agents/README.md\" \".agents/agents/*.md\" \".agents/commands/*.md\" \".agents/templates/*.md\" \".agents/skills/README.md\" \"docs/agent-teams.md\" && python3 -m tools.check_agent_assets && python3 -m unittest discover -s tools/check_agent_assets/tests -p \"test_check_agent_assets.py\""
   },
   "devDependencies": {
     "markdownlint-cli2": "0.25.0",
