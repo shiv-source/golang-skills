@@ -58,10 +58,10 @@ Rejected:
   padding and separator expansion, prose wrapping whitespace outside fences, and blockquote markers are collapsed or
   excluded, while fenced code/frontmatter retain raw content. The normalized count is implemented and tested in
   `scripts/markdown_policy.py`; `AGENTS.md` and `CONTRIBUTING.md` are updated to state the definition.
-- `package.json` and `package-lock.json` pin Prettier 3.10.3 and markdownlint-cli2 0.25.0; `.npmrc` sets
-  `save-exact=true` so future dependency installs stay exact. `.nvmrc` pins Node 26.15 for local tooling and the
-  workflow reads it through `node-version-file`; package.json preserves the documented Node 22.20+ minimum. `.gitignore`
-  adds `node_modules/` and `__pycache__/`. `.github/workflows/markdown.yml` runs the Markdown checks on pushes and pull
+- `package.json` and `package-lock.json` own the exact installed tool versions; `.npmrc` sets `save-exact=true` so
+  future dependency installs stay exact. `.nvmrc` pins the Node toolchain version for local tooling and the workflow
+  reads it through `node-version-file`; package.json preserves the documented minimum Node version. `.gitignore` adds
+  `node_modules/` and `__pycache__/`. `.github/workflows/markdown.yml` runs the Markdown checks on pushes and pull
   requests, pins actions to verified commit SHAs, and uses a base-aware whitespace check.
 - Formatting is enforced by checks and deterministic formatting, not by rewriting prose semantics. Any
   generated/formatting diff is reviewed for content intent.
