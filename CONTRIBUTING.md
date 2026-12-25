@@ -37,6 +37,10 @@ Pull requests from branches in this repository are labeled automatically from th
 
 Fork and Dependabot pull requests are skipped because the `pull_request` trigger gives them a read-only token; maintainers label them manually. To change the mapping, update `.github/labeler.yml` and keep this list current.
 
+## Pull request assignment
+
+Pull requests from branches in this repository are automatically assigned to their author by `.github/workflows/assign-pr.yml` when opened or reopened. Existing assignees are preserved, and the author is not re-added later if removed. Fork and Dependabot pull requests are skipped for the same reason as labeling; maintainers assign them manually.
+
 ## Skill conventions
 
 - **Go 1.27.x only.** A module below 1.27 gets an upgrade recommendation, not a compatibility layer. Do not add pre-1.27 fallbacks.
@@ -62,7 +66,7 @@ npm run check:md
 - `npm run check:md` runs Prettier, markdownlint, the Python policy checker, and
   the policy unit tests together.
 - Run `git diff --check main...HEAD` (or against your branch's base).
-- For label-rule changes, open or update a same-repository pull request and check `gh pr view --json labels`.
+- For PR workflow changes, open or update a same-repository pull request and check `gh pr view --json labels,assignees`.
 - Manually check frontmatter, heading order, character budgets, relative links and anchors, routing coverage across all three skills (including all 18 `guides/` hubs, `modern-go.md` siblings, and `popular-libraries.md` siblings), and 1–2 related-reference limits.
 - Compile-check changed Go examples with Go 1.27.x. For fixture runs, execute `test -z "$(gofmt -l .)"`, `go vet ./...`, `go test -count=1 -race ./...`, `go mod tidy -diff`, and `golangci-lint run ./...` with the starter config in the core fixture; run `go test -mod=readonly ./...` in the Echo and Cobra fixtures.
 - Confirm no pre-1.27 patterns or Echo v4 APIs were introduced, keep SSE/WebSocket guidance out of `golang-echo`, and keep Cobra on `## Common mistakes` (not `## Bad to good`).
