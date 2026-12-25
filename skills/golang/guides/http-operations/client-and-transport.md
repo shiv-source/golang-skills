@@ -127,27 +127,31 @@ func fetch(ctx context.Context, url string) ([]byte, error) {
 ```
 
 ```go
-// Good: shared timeout client, body close, status check, bounded read.
-func fetch(ctx context.Context, client *http.Client, url string) ([]byte, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+// Good: shared timeout client, body close, status check, bounded read, safe errors.
+func fetch(ctx context.Context, client *http.Client, rawURL string) ([]byte, error) {
+	if client == nil || client.Timeout <= 0 {
+		return nil, errors.New("client must have a positive timeout")
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("build request: %w", err)
 	}
+	target := req.URL.Host + req.URL.Path
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("get %s: %w", url, err)
+		return nil, fmt.Errorf("get %s: %w", target, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, fmt.Errorf("get %s: status %d", url, resp.StatusCode)
+		return nil, fmt.Errorf("get %s: status %d", target, resp.StatusCode)
 	}
 	const maxBody = 2 << 20
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBody+1))
 	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", url, err)
+		return nil, fmt.Errorf("read %s: %w", target, err)
 	}
 	if len(body) > maxBody {
-		return nil, fmt.Errorf("get %s: body exceeds %d bytes", url, maxBody)
+		return nil, fmt.Errorf("get %s: body exceeds %d bytes", target, maxBody)
 	}
 	return body, nil
 }

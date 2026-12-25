@@ -15,9 +15,9 @@ use `testing.F` and `testdata/fuzz/` for reproducers.
   corpus small because `go test` runs it.
 - Assert the parser's documented invariant, not a lossy round trip. Fuzz a
   parser/decoder, not a network call or database.
-- Run one package at a time:
+- Run one package and one target at a time:
   `go test -fuzz=FuzzParse -fuzztime=30s .`; `./...` is rejected when it
-  matches more than one package.
+  matches more than one package, and `-fuzz` must match exactly one target.
 - Commit the minimal reproducer from `testdata/fuzz/FuzzParse/`; never delete a
   failing input to make the suite green.
 
@@ -34,8 +34,14 @@ func FuzzParse(f *testing.F) {
 		if err != nil {
 			return
 		}
-		if strings.Join(got, ",") != strings.TrimSpace(in) {
-			t.Fatalf("round trip mismatch for %q", in)
+		for _, tok := range got {
+			if tok == "" || strings.TrimSpace(tok) != tok {
+				t.Fatalf("non-canonical token %q in %q", tok, in)
+			}
+		}
+		again, err := Parse(strings.Join(got, ","))
+		if err != nil || !slices.Equal(again, got) {
+			t.Fatalf("parse is not idempotent for %q: %v", in, again)
 		}
 	})
 }

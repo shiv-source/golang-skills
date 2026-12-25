@@ -67,7 +67,7 @@ func newGopher() Gopher {
 
 - **Generalized function type inference.** A generic function can be assigned,
   converted, or sent without explicit type arguments when the target type
-  determines them; see `../language-and-idioms/language-and-idioms.md#generics`.
+  determines them; see `../language-and-idioms/generics.md`.
 
 ## Go 1.27 standard library and runtime
 
@@ -90,8 +90,8 @@ func newGopher() Gopher {
 
 Also: `go test -json` adds `OutputType`; tools accept `@file` response files;
 `go tool trace -http=:port` binds loopback; tracebacks include pprof labels
-(`GODEBUG=tracebacklabels=0`); `vet` warns on `%w` with `*E`; `simd` /
-`archsimd` are experimental (`GOEXPERIMENT=simd`).
+(`GODEBUG=tracebacklabels=0`); `vet` warns on `%w` with `*E`; `simd` and
+`simd/archsimd` are experimental (`GOEXPERIMENT=simd`).
 
 ## Current-patch PQC and security baseline
 
@@ -120,28 +120,25 @@ disable PQ. See `../security/security.md`.
 
 - **Removed GODEBUG settings.** `tls10server`, `tlsrsakex`, `tls3des`,
   `tlsunsafeekm`, `x509keypairleaf`, `gotypesalias`, and `asynctimerchan` are
-  removed or permanently fixed. A `godebug` line in `go.mod` or `//go:debug`
-  pinning an old value now fails the build; use the final pre-removal default.
-- **JSON v2 strictness.** v2 rejects duplicate object names and invalid UTF-8,
-  matches fields case-sensitively, and marshals nil slices/maps as `[]`/`{}`.
-  `GOEXPERIMENT=nojsonv2` is only a temporary bridge; test real payloads before
-  changing (`../data-json-io/data-json-io.md`).
-- **Size-specialized allocator.** Go 1.27 allocates small objects faster;
-  `GOEXPERIMENT=nosizespecializedmalloc` is only a diagnostic opt-out
+  removed/fixed; pinning old values now fails the build.
+- **JSON v2 strictness.** Duplicate names, invalid UTF-8, case matching, and
+  nil `[]`/`{}` change behavior; test payloads before switching
+  (`../data-json-io/data-json-io.md`).
+- **Size-specialized allocator.** Small objects allocate faster;
+  `GOEXPERIMENT=nosizespecializedmalloc` is diagnostic only
   (`../performance/performance.md`).
 - **Platform floor.** Darwin requires macOS 13+; `linux/ppc64` uses ELFv2 ABI.
-  Check deployment targets before the bump (`../modules-and-tooling/modules-and-tooling.md`).
-- **Tracebacks.** `go 1.27+` modules include `runtime/pprof` goroutine labels in
-  tracebacks; `GODEBUG=tracebacklabels=0` disables them if labels leak sensitive
-  data (`../troubleshooting/troubleshooting.md`).
-- **Compressed output.** The new `compress/flate` encoder can change compressed
-  bytes and hashes across `archive/zip`, `compress/gzip`, `compress/zlib`, and
-  `image/png`; re-baseline golden archives and checksums.
+- **Tracebacks.** `go 1.27+` modules include pprof goroutine labels;
+  `GODEBUG=tracebacklabels=0` disables them if they leak data.
+- **Compressed output.** The new `compress/flate` encoder changes bytes/hashes
+  in zip, gzip, zlib, and PNG; re-baseline golden files.
 - **ServeMux redirects.** Trailing-slash redirects changed from `301` to `307`;
-  verify method-preserving behavior.
-- **URL host strictness.** `net/url.Parse` rejects malformed hosts with extra
-  colons such as `http://::1/` and `http://localhost:80:80/`;
-  `GODEBUG=urlstrictcolons=0` restores old parsing temporarily.
+  verify method preservation.
+- **ECDSA hash length.** `crypto/ecdsa` signing with non-nil `SignerOpts` now
+  errors when the hash does not match the digest length.
+- **URL host strictness (Go 1.26 behavior).** Since Go 1.26,
+  `GODEBUG=urlstrictcolons=0` restores the old malformed-host parsing; verify
+  when upgrading from Go 1.25 or earlier.
 - **UnixConn EOF.** `net.UnixConn` read methods return `io.EOF` directly instead
   of wrapping it in `net.OpError`; update error-type assumptions and tests.
 - **Toolchain.** `go` removed `bzr` support; migrate dependencies hosted on bzr

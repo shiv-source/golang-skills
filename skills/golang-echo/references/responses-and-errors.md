@@ -150,6 +150,7 @@ e.Use(middleware.ContextTimeoutWithConfig(middleware.ContextTimeoutConfig{
 ## Bad to good
 
 ```go
+// Partial: Handler/svc; respondData/toResourceResponse app-owned.
 // Bad: writes an error body and returns the error for a second response.
 func (h *ResourceHandler) Show(c *echo.Context) error {
 	resource, err := h.svc.Find(c.Request().Context(), c.Param("id"))
@@ -162,6 +163,7 @@ func (h *ResourceHandler) Show(c *echo.Context) error {
 ```
 
 ```go
+// Partial: Handler/svc; respondData/toResourceResponse app-owned.
 // Good: return the error; the central handler commits once with a safe message.
 func (h *ResourceHandler) Show(c *echo.Context) error {
 	resource, err := h.svc.Find(c.Request().Context(), c.Param("id"))

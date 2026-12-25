@@ -17,7 +17,7 @@ Before handing off code or a review.
 
 ## Order
 1. **Version gate.** `go` 1.27.x; older module is an upgrade prerequisite; current patch; review changed code against 1.27; run `go vet`/`go test` for `stdversion`. Ref: `../modern-go/modern-go.md`.
-2. **Scope/layout.** Generated/vendor boundary; `cmd/`/`internal/`/`pkg/` by audience; existing layout wins. Ref: `../style-and-design/style-and-design.md#scope`, `../modules-and-tooling/modules-and-tooling.md#layout`.
+2. **Scope/layout.** Generated/vendor boundary; `cmd/`/`internal/`/`pkg/` by audience; existing layout wins. Ref: `../style-and-design/style-and-design.md#scope`, `../modules-and-tooling/modules-and-dependencies.md#versions-and-layout`.
 3. **Naming/comments.** Follow `../naming-conventions/naming-conventions.md`; doc comments start with the name; package comment adjacent; document units and concurrency. Ref: `../naming-conventions/naming-conventions.md`, `../style-and-design/style-and-design.md`.
 4. **Language/idioms.** 1.27 values, pointers, slices, maps, strings, generics, range; no pre-1.27 shims; flag nil map write, retained subslice, `x := x`. Ref: `../language-and-idioms/language-and-idioms.md`.
 5. **Design/functions.** Named magic values; one job per function; validating constructors; useful zero values; no mode flags or long parameter lists. Ref: `../style-and-design/style-and-design.md`.

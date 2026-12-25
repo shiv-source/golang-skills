@@ -23,7 +23,7 @@ Choosing a data or messaging package for a Go 1.27 project.
 | `github.com/golang-migrate/migrate/v4` | Migrations | A migration CLI | Many drivers |
 | `github.com/pressly/goose/v3` | Migrations | SQL or Go migrations | Pick one migration tool |
 | `github.com/redis/go-redis/v9` | Redis client | Redis | Context-first API |
-| `go.mongodb.org/mongo-driver` | MongoDB driver | MongoDB | Check the current major |
+| `go.mongodb.org/mongo-driver/v2` | MongoDB driver | MongoDB | Use v2; v1 is legacy |
 | `github.com/elastic/go-elasticsearch/v8` | Elasticsearch client | Elasticsearch | Version match |
 | `github.com/meilisearch/meilisearch-go` | Meilisearch client | Meilisearch | Vendor API |
 

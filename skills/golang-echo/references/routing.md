@@ -14,7 +14,8 @@ module declares `go 1.25.0`).
 - `echo.HandlerFunc` is `func(c *echo.Context) error`; return errors and never
   retain a pooled `*echo.Context`. In-request goroutines get copied values +
   request context; detached work uses `context.WithoutCancel` + own timeout.
-- Build routes and middleware before serving; never mutate `Echo` after start.
+- Build routes before serving; never mutate `Echo` after start. Dynamic routes
+  use `echo.NewConcurrentRouter`; middleware stays startup-only.
 - `echo.New()` sets `AllowOverwritingRoute: true`; set an explicit
   `RouterConfig` with `false` when a duplicate method+path must fail.
 - Match priority is static → param → wildcard; a method-specific route beats
@@ -149,7 +150,7 @@ e.StaticFS("/static", echo.MustSubFS(embedded, "dist"))
 ## Bad to good
 
 ```go
-// Partial: e is *echo.Echo.
+// Partial: e is *echo.Echo; requireAuth, serveFiles, middleware are app-owned.
 // Bad: static middleware runs in Use before route guards.
 e.Use(middleware.Static("assets"))
 guard := e.Group("/admin", requireAuth)
@@ -157,7 +158,7 @@ guard.GET("/files/*", serveFiles)
 ```
 
 ```go
-// Partial: e is *echo.Echo.
+// Partial: e is *echo.Echo; requireAuth, middleware are app-owned.
 // Good: guarded static routes on the group that owns access.
 guard := e.Group("/admin", requireAuth)
 guard.Static("/files", "assets")

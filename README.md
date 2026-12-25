@@ -12,7 +12,7 @@ Version-gated, production-minded Go skills for AI coding agents. Each skill comb
 
 | Skill | What it covers | Supported versions |
 | --- | --- | --- |
-| [`golang`](skills/golang/SKILL.md) | Ordinary Go code, review, refactoring, tests, benchmarks and performance, concurrency, networking, standard-library HTTP and streaming, auth and sessions, files, configuration, packages, API and architecture, modernization, linting | Go 1.27.x |
+| [`golang`](skills/golang/SKILL.md) | Ordinary Go code, review, refactoring, tests, benchmarks and performance, concurrency, time and scheduling, caching, background jobs, networking, standard-library HTTP and streaming, auth and sessions, files, configuration, packages, API and architecture, modernization, linting | Go 1.27.x |
 | [`golang-echo`](skills/golang-echo/SKILL.md) | Echo v5 services: architecture, routing, binding, responses and errors, JSON envelopes, pagination, templates, cookies, middleware, redirects, Auto TLS, Gzip, operations, tests | Go 1.27.x · Echo v5.5.x |
 | [`golang-cobra`](skills/golang-cobra/SKILL.md) | Cobra CLIs: commands, flags and Viper, completion and docs, CLI UX, exit codes, tests | Go 1.27.x · Cobra v1.10.x |
 
@@ -74,11 +74,12 @@ Use golang-cobra to add a --verbose persistent flag to this Cobra CLI.
 
 - **`SKILL.md` is the judgment layer.** It holds the hard rules, version gates, and a route table.
 - **Guides load lazily.** A task reads one topic guide—or a topic hub plus one focused sibling—instead of loading the entire skill.
-- **Framework skills compose with `golang`.** Echo and Cobra references stay focused on framework behavior and point to `golang` for Go-level rules.
+- **Package skills compose with `golang`.** `golang` owns the Go language, standard library, and cross-cutting best practices; third-party package guidance lives in `skills/golang-<package>/` skills such as `golang-echo` and `golang-cobra`, and points to `golang` for Go-level rules.
 - **Guidance is version-gated.** Go 1.27.x is the floor; below that, the skills recommend an upgrade rather than a compatibility branch.
 
 ## Documentation
 
+- [Skill architecture](docs/skill-architecture.md) — core and package-skill ownership, layout, and routing
 - [Contributing](CONTRIBUTING.md) — workflow, conventions, and verification
 - [Security policy](SECURITY.md) — trust model and reporting
 - [AGENTS.md](AGENTS.md) — skill contract and repository rules

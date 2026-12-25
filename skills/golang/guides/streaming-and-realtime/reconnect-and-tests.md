@@ -59,7 +59,8 @@ under cancellation, slow consumers, and proxy buffering.
 - Test proxy buffering/compression assumptions in an environment that mirrors
   the deployment when possible; unit tests cannot prove proxy flush behavior.
 - Assert no goroutine leaks and run `go test -race ./...`; use `goleak` or the
-  `goroutineleak` profile where appropriate (`../testing/golden-and-running.md`).
+  `goroutineleak` profile where appropriate
+  (`../troubleshooting/hangs-leaks-and-deadlocks.md`).
 - Keep tests deterministic: inject clocks/tickers or use `synctest`; avoid
   arbitrary sleeps and timing tolerances.
 

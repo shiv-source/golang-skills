@@ -9,9 +9,14 @@ Reusable agent skills for Go 1.27.x, maintained as their own repository so Go
 guidance, modernization, framework skills, and package catalog can evolve
 independently.
 
+The core `golang` skill owns the Go language, standard library, and
+cross-cutting best practices. Third-party package guidance lives in
+`skills/golang-<package>/` skills; see
+[docs/skill-architecture.md](docs/skill-architecture.md).
+
 | Skill | Owns | Shape |
 | --- | --- | --- |
-| `golang` | Ordinary Go 1.27 code, review, stdlib HTTP, configuration, packages, modernization, linting | 33 topic entries under `guides/<topic>/<topic>.md` (15 hubs, including `modern-go.md` and `popular-libraries.md`) plus 55 routed sibling guides |
+| `golang` | Ordinary Go 1.27 code, review, stdlib HTTP, configuration, packages, modernization, linting | 36 topic entries under `guides/<topic>/<topic>.md` (20 hubs, including `modern-go.md` and `popular-libraries.md`) plus 78 routed sibling guides |
 | `golang-echo` | Echo v5 services, architecture, routing, requests, response envelopes/pagination, templates, cookies, middleware, redirects/Auto TLS/Gzip, operations, tests | Thirteen flat references; requires `golang` skill |
 | `golang-cobra` | Cobra CLIs, flags/Viper, completion/docs, CLI UX, tests | Five flat references; requires `golang` skill |
 
@@ -24,13 +29,14 @@ independently.
 
 ```text
 skills/golang/SKILL.md                    # Go 1.27 judgment layer and router
-skills/golang/guides/<topic>/<topic>.md   # 33 topic entries; 15 hubs route 55 sibling guides
+skills/golang/guides/<topic>/<topic>.md   # 36 topic entries; 20 hubs route 78 sibling guides
 skills/golang/guides/modern-go/*.md       # modern-go.md hub + 5 modernization guides
 skills/golang/guides/popular-libraries/*.md # popular-libraries.md hub + 6 catalog guides
-# Split hubs: security (3), http-services (4), configuration (3), testing (5),
-# auth-and-sessions (4), streaming-and-realtime (4), os-and-files (3), safety (3),
-# observability (3), networking (3), troubleshooting (3), http-operations (3),
-# concurrency (3)
+# Split hubs: security (3), http-services (7), configuration (3), testing (7),
+# auth-and-sessions (4), streaming-and-realtime (4), os-and-files (3), safety (4),
+# observability (3), networking (3), troubleshooting (3), http-operations (4),
+# concurrency (3), time (3), caching (3), background-jobs (2),
+# language-and-idioms (4), modules-and-tooling (4)
 skills/golang-echo/SKILL.md               # Echo v5 judgment layer and router
 skills/golang-echo/references/*.md        # 13 flat Echo v5 references
 skills/golang-cobra/SKILL.md              # Cobra judgment layer and router
@@ -38,6 +44,7 @@ skills/golang-cobra/references/*.md       # 5 flat Cobra references
 README.md                                 # product overview
 CONTRIBUTING.md                           # contribution workflow and verification
 AGENTS.md                                 # agent and contributor contract
+docs/skill-architecture.md                # core/package ownership and routing model
 SECURITY.md                               # trust model and reporting
 LICENSE, NOTICE                           # Apache 2.0 and attribution
 .plans/, .superpowers/                    # ignored local scratch
@@ -90,11 +97,15 @@ same change.
   may stay only while they teach a unique lesson; all other guides omit
   `Bad to good`. Never add it to satisfy a template or
   duplicate prose/another guide. Examples stay domain-neutral and
-  compile-checkable. Every `golang-echo` reference needs paired `## Bad to
+  compile-checkable. Each pair uses the same scenario/signature, names every
+  app-owned symbol in a `// Partial:` header (or compiles in the fixture),
+  fixes every defect named in Bad without introducing a new violation, and
+  shows critical checks in code—not only in comments. Every `golang-echo`
+  reference needs paired `## Bad to
   good` Go examples; every `golang-cobra` reference uses a `## Common mistakes`
   table, not `## Bad to good`. Both companion skills end with `## Related
   references` and `## Sources`.
-- `SKILL.md` routes all 33 entries by convention: `topic.md` means
+- `SKILL.md` routes all 36 entries by convention: `topic.md` means
   `guides/<topic>/<topic>.md`. A task loads one primary guide; if it is a hub,
   add one routed sibling in the same directory (two files). Three files are
   allowed only for a cross-layer review or package selection
@@ -142,20 +153,27 @@ supported.
   `version: "2"`; `default: standard` plus explicit high-signal linters; pinned
   binary; targeted exclusions/`//nolint` with reasons; no global disable of core
   linters. Details live in `lint.md`.
-- Keep framework guidance in its dedicated skill: Echo in `skills/golang-echo`,
-  Cobra in `skills/golang-cobra`. Both skills keep references flat directly
-  under their `references/` directory (no nested directory or index) and name
-  every reference in `SKILL.md`. Both require the `golang` skill installed
-  alongside and reference it by skill name (never sibling paths or a local
-  baseline copy); neither carries `go-baseline.md`. SSE and WebSocket
-  integration stay out of `golang-echo` (generic realtime HTTP belongs to
+- Keep third-party package guidance in a dedicated skill under
+  `skills/golang-<package>/`: Echo in `skills/golang-echo`, Cobra in
+  `skills/golang-cobra`, and future packages by the same pattern. Core
+  `golang` content stays package-agnostic; see
+  [docs/skill-architecture.md](docs/skill-architecture.md). Core guides must
+  not teach third-party import paths, API signatures, config fields, generator
+  flags, or package version tables; split the package-agnostic rule into core
+  and link the package skill by name. Package skills keep
+  references flat directly under their `references/` directory (no nested
+  directory or index) and name every reference in `SKILL.md`. They require the
+  `golang` skill installed alongside and reference it by skill name (never
+  sibling paths or a local baseline copy); none carries `go-baseline.md`. SSE
+  and WebSocket integration stay out of `golang-echo` (generic realtime HTTP
+  belongs to
   `skills/golang/guides/streaming-and-realtime/streaming-and-realtime.md`).
 
 ### Docs and plans
 
 - Product overview: `README.md`. Contributor workflow: `CONTRIBUTING.md`.
-  Agent/repository contract: `AGENTS.md`. Security: `SECURITY.md`. There is no
-  separate `docs/` tree; keep these files current.
+  Agent/repository contract: `AGENTS.md`. Security: `SECURITY.md`. Skill-family
+  ownership and layout: `docs/skill-architecture.md`. Keep these files current.
 - Local plans: `.plans/YYYY-MM-DD-NNN-<slug>.md`, git-ignored and never linked
   from tracked docs.
 - Replace stale content in place; do not leave a superseded copy behind.

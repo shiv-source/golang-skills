@@ -112,7 +112,7 @@ e.Use(middleware.HTTPSRedirect())
 ```
 
 ```go
-// Partial: e is *echo.Echo.
+// Partial: e is *echo.Echo; proxyNet is the trusted proxy CIDR set.
 // Good: pre-routing redirect and an explicit trusted proxy scheme extractor.
 e.SchemeExtractor = echo.ExtractSchemeFromHeaders(echo.TrustIPRange(proxyNet))
 e.Pre(middleware.HTTPSRedirect())

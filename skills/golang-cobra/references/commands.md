@@ -101,7 +101,9 @@ func NewServeCmd(deps Deps) (*cobra.Command, error) {
 - `Aliases []string` is for familiar shorthand or compatible renames only;
   hidden commands are internal/debug helpers; deprecated commands announce a
   replacement and stay out of help/completion. Check name collisions with
-  `root.Find([]string{name})`.
+  `root.Find([]string{name})`. Use `SuggestFor`, `SuggestionsMinimumDistance`,
+  `DisableSuggestions`, and `EnablePrefixMatching` to match suggestion UX;
+  `TraverseChildren` lets parent flags parse before child execution.
 
 ## Hooks and context
 

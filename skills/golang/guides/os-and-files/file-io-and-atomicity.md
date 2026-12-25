@@ -117,7 +117,7 @@ func convert(dir, name string) error {
 ```
 
 ```go
-// Good: Root-confined open/output, descriptor I/O, argument slice, checked errors.
+// Good: Root-confined input, temp output, checked close/sync, then rename.
 func convert(ctx context.Context, dir, name string) error {
 	root, err := os.OpenRoot(dir)
 	if err != nil {
@@ -131,22 +131,32 @@ func convert(ctx context.Context, dir, name string) error {
 	}
 	defer func() { _ = f.Close() }()
 
-	out, err := root.OpenFile("out.png", os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
+	tmp, err := os.CreateTemp(dir, ".convert-*.png")
 	if err != nil {
 		return err
 	}
-	defer func() { _ = out.Close() }()
+	tmpName := filepath.Base(tmp.Name())
+	defer func() {
+		_ = root.Remove(tmpName) // no-op after a successful rename
+		_ = tmp.Close()
+	}()
 
 	// The child reads stdin and writes stdout; never hand it f.Name().
 	cmd := exec.CommandContext(ctx, "convert", "-", "png:-")
 	cmd.Stdin = f
-	cmd.Stdout = out
+	cmd.Stdout = tmp
 	cmd.Stderr = io.Discard
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("convert %s: %w", name, err)
 	}
-	if err := out.Sync(); err != nil {
+	if err := tmp.Sync(); err != nil {
 		return fmt.Errorf("sync %s: %w", name, err)
+	}
+	if err := tmp.Close(); err != nil {
+		return fmt.Errorf("close %s: %w", name, err)
+	}
+	if err := root.Rename(tmpName, "out.png"); err != nil {
+		return fmt.Errorf("rename output for %s: %w", name, err)
 	}
 	return nil
 }

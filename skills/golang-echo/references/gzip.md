@@ -110,16 +110,17 @@ e.GET("/items", listItems)
 ```
 
 ```go
-// Partial: e is *echo.Echo.
-// Good: bounded per-route decompression; central handler maps malformed gzip.
+// Partial: e is *echo.Echo; centralErrorHandler owns committed/logging/envelope.
+// Good: BodyLimit before bounded per-route decompression; central handler maps gzip.
 e.HTTPErrorHandler = func(c *echo.Context, err error) {
 	if errors.Is(err, gzip.ErrHeader) || errors.Is(err, gzip.ErrChecksum) ||
 		errors.Is(err, io.ErrUnexpectedEOF) {
 		err = echo.NewHTTPError(http.StatusBadRequest, "invalid gzip body").Wrap(err)
 	}
-	echo.DefaultHTTPErrorHandler(false)(c, err)
+	centralErrorHandler(c, err)
 }
 api := e.Group("/api")
+api.Use(middleware.BodyLimit(1 << 20))
 api.Use(middleware.DecompressWithConfig(middleware.DecompressConfig{
 	MaxDecompressedSize: 1 << 20,
 }))

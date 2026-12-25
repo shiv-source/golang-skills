@@ -143,7 +143,7 @@ func (h *PageHandler) Render(c *echo.Context) error {
 | `text/template` for HTML or `template.ParseFiles` inside a handler | `html/template` precompiled at startup; shared `Renderer` |
 | Ignoring `c.Render` errors or writing raw partial HTML | Return `err` to the central `HTTPErrorHandler`; let Echo buffer |
 | `template.HTML(userInput)` | Keep contextual escaping; sanitize rich HTML separately |
-| Hardcoded links / old router-wide reverse helper | `c.RouteInfo().Reverse` or `Routes.Reverse` with error check |
+| Hardcoded links / old router-wide reverse helper | `RouteInfo.Reverse` returns `string`; `Routes.Reverse` returns `(string, error)` and needs its error checked |
 | Request-provided template filename used directly | Allowlist names or fixed map |
 | Mutating shared renderer/template maps per request | Build request-local data/maps; keep renderer concurrency-safe |
 | Writing to `c.Response()` inside a renderer | Write only to the provided `io.Writer` |

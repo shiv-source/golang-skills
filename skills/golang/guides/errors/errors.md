@@ -131,7 +131,7 @@ if errors.As(err, &c) && c.Timeout() { ... }
 ## Bad to good
 
 ```go
-// Bad: loses the cause, leaks internal detail, and uses a bare type assertion.
+// Bad: loses the cause, leaks internal detail, and checks only the top-level error.
 func (s *Service) Load(ctx context.Context, id string) (*User, error) {
 	u, err := s.store.User(ctx, id)
 	if err != nil {
@@ -141,6 +141,7 @@ func (s *Service) Load(ctx context.Context, id string) (*User, error) {
 }
 
 func handle(err error) {
+	// A wrapped *NotFoundError fails this direct type assertion.
 	if e, ok := err.(*NotFoundError); ok {
 		log.Printf("not found: %v", e)
 	}

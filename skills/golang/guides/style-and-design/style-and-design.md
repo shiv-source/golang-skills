@@ -183,7 +183,7 @@ by `../architecture/architecture.md`. At this layer:
 Place a package by audience: `cmd/` for binaries, `internal/` for private
 code, and `pkg/` for genuinely reusable packages. One responsibility per
 package; no `pkg/util` or `internal/common`. The detailed layout, exceptions,
-and module-boundary rules live in `../modules-and-tooling/modules-and-tooling.md#layout`.
+and module-boundary rules live in `../modules-and-tooling/modules-and-dependencies.md#versions-and-layout`.
 
 ## Verify
 

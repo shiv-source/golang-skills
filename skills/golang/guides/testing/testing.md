@@ -33,6 +33,8 @@ and `testing/cryptotest` are Go 1.26+; `httptest.NewTestServer` and
 | Time-dependent/concurrent tests, `synctest`, deterministic crypto | [time-and-concurrency.md](time-and-concurrency.md) |
 | `httptest` mechanics, in-memory servers/TLS, request construction, synctest integration | [http-tests.md](http-tests.md) |
 | Golden files, test doubles/fakes, running/coverage/shuffle | [golden-and-running.md](golden-and-running.md) |
+| Real database/queue/container integration and end-to-end boundaries | [integration-and-e2e.md](integration-and-e2e.md) |
+| JSON test output, artifacts, coverage merging, CI reporting, flakes | [ci-and-reporting.md](ci-and-reporting.md) |
 
 Load the hub plus one leaf; add a second leaf only for a cross-layer review.
 

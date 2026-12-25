@@ -49,6 +49,10 @@ defaults, and FIPS v1.26.0 require the current 1.27 security patch.
   apply. Do not copy old cipher or curve lists without measuring interoperability.
 - Keep verification and hostname checking on. Configure `GetCertificate` for
   rotation; set `NextProtos` explicitly for HTTP/2 or ACME ALPN where needed.
+- mTLS: require `ClientAuth: tls.RequireAndVerifyClientCert`, set explicit
+  `ClientCAs`, verify SAN/identity and certificate EKU/expiry, and rotate the
+  CA with overlap. Do not use the client certificate's CN as the only
+  authorization grant; test expired, revoked, wrong-EKU, and wrong-host certs.
 - Test handshakes with real client/server pairs and current-patch toolchains.
   Check certificate chains, expiry, SNI, ALPN, and failure paths.
 - Go 1.27 TLS adds `ConnectionState.LocalCertificate`,

@@ -79,20 +79,30 @@ func TestParse(t *testing.T) {
 - For deterministic crypto randomness use
   `testing/cryptotest.SetGlobalRandom(t, seed)` instead of deprecated
   `tls.Config.Rand` or real entropy.
+- Store fixtures under `testdata/` (ignored by the `go` tool) and load them
+  with `os.DirFS` or `fstest.MapFS`; use fixture builders/factories for valid
+  defaults, keep binary/large fixtures separate, and never place secrets or
+  production data in the repository.
+- Reuse one seed per test run for reproducible randomization; commit fuzz
+  corpus files under `testdata/fuzz/<Target>/` and keep helper state scoped
+  per test (no package-global mutable fixtures).
 
 ## Bad to good
 
 ```go
+// Partial: cases is []struct{name, in string; wantErr error}; run returns error.
 // Bad: wall-clock sleep and t.Fatal from a goroutine.
 func TestWorker(t *testing.T) {
 	for _, tc := range cases {
-		go func() { t.Fatal(tc.err) }()
+		tc := tc
+		go func() { t.Fatal(tc.wantErr) }()
 	}
 	time.Sleep(100 * time.Millisecond)
 }
 ```
 
 ```go
+// Partial: cases is []struct{name, in string; wantErr error}; run returns error.
 // Good: named subtests, t.Context, synctest, and failures on the test goroutine.
 func TestWorker(t *testing.T) {
 	for _, tc := range cases {

@@ -87,21 +87,20 @@ func createOrder(w http.ResponseWriter, r *http.Request) {
 ## Bad to good
 
 ```go
-// Bad: default mux, no timeouts, no body limit, and leaked error text.
-func main() {
-	http.HandleFunc("/orders", func(w http.ResponseWriter, r *http.Request) {
-		var req CreateOrderRequest
-		_ = json.NewDecoder(r.Body).Decode(&req)
-		if err := service.Create(r.Context(), req); err != nil {
-			http.Error(w, err.Error(), 500)
-		}
-	})
-	http.ListenAndServe(":8080", nil)
+// Partial: CreateOrderRequest, service, writeError, and writeJSON are app-owned.
+// Bad: no body limit, unchecked decode, no validation, and leaked error text.
+func createOrder(w http.ResponseWriter, r *http.Request) {
+	var req CreateOrderRequest
+	_ = json.NewDecoder(r.Body).Decode(&req)
+	if err := service.Create(r.Context(), req); err != nil {
+		http.Error(w, err.Error(), 500)
+	}
 }
 ```
 
 ```go
-// Good: use the configured server from routing-and-server; bound/validate/map errors.
+// Partial: CreateOrderRequest, service, writeError, and writeJSON are app-owned.
+// Good: bound, validate, map errors, and write the response once.
 func createOrder(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 	var req CreateOrderRequest

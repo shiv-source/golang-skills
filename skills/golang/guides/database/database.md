@@ -94,15 +94,29 @@ if err := tx.Commit(); err != nil {
 - `db.Conn(ctx)` checks out one connection for session-scoped state:
   `SET search_path`, `SET timezone`, advisory locks, `LISTEN`/`NOTIFY`, or a
   temporary table. Keep the section short because it holds a pool slot.
-- `database/sql` does not reset session state. `Close` returns the connection to
-  the pool with its `search_path`, timezone, and settings intact, so a later
-  request can inherit another tenant's schema or clock. Before `Close`, run
-  `RESET ALL` (or `DISCARD ALL` where the server supports it) on every path,
-  including errors, and roll back an open transaction. When state cannot be
-  reset reliably, use a dedicated connection or pool per tenant instead.
+- `database/sql` resets session state only when the driver implements
+  `driver.SessionResetter`; verify your driver and do not rely on an implicit
+  reset. `Close` can return a connection with `search_path`, timezone, and
+  settings intact, so a later request can inherit another tenant's schema or
+  clock. Before `Close`, run `RESET ALL` (or `DISCARD ALL` where supported) on
+  every path, including errors, and roll back an open transaction. When state
+  cannot be reset reliably, use a dedicated connection or pool per tenant.
 - `Conn.Raw` exposes the driver connection for one callback only. A `Conn` after
   `Close` returns `sql.ErrConnDone`; a `Tx` after commit or rollback returns
   `sql.ErrTxDone`.
+
+## Locking and concurrent writes
+
+- Use `SELECT ... FOR UPDATE` only inside a transaction and lock rows in a
+  consistent order; `SKIP LOCKED` is for queue-style workers where skipping is
+  safe, not for correctness-critical reads.
+- Prefer optimistic concurrency (`version` column or compare-and-swap `UPDATE`)
+  when conflicts are rare; return a conflict to the caller instead of
+  overwriting another writer.
+- Use `INSERT ... ON CONFLICT`/upserts for idempotent writes; make the
+  conflict target explicit and return the row when the caller needs it.
+- Keep transactions short, avoid network calls between acquire and commit, and
+  set lock/statement timeouts so a stuck transaction cannot pin a worker.
 
 ## Drivers, `sqlc`, and 1.27 APIs
 
@@ -132,6 +146,10 @@ if err := tx.Commit(); err != nil {
   migrations ordered and idempotent where the tool allows.
 - Test against a copy of the production schema. Run migrations as a separate
   deploy step or under an advisory lock, never from every replica at startup.
+- Migration tests cover fresh install, upgrade from the current production
+  schema, backfill idempotence, and rollback/forward-recovery expectations.
+  Run them against a container/real database in CI, including two migrators
+  racing, and assert the application still works during expand/contract.
 
 ## Checklist
 

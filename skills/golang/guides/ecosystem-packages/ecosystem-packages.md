@@ -19,9 +19,10 @@ maintenance, license, and security on pkg.go.dev before adding.
   second for the same job.
 - Record why a dependency exists, and remove it when it no longer earns its
   place.
-- Use Go 1.27 standard packages where they now replace a dependency: `uuid`,
-  `encoding/json/v2`/`jsontext`, `crypto/mldsa`, `errors.AsType`, `os.Root`.
-  Do not keep a third-party UUID package by habit.
+- Use standard packages where they replace a dependency: Go 1.27 adds `uuid`,
+  `encoding/json/v2`/`jsontext`, and `crypto/mldsa`; `errors.AsType` (1.26) and
+  `os.Root` (1.24) are also available in 1.27. Do not keep a third-party UUID
+  package by habit.
 - Use `../popular-libraries/popular-libraries.md` to choose one catalog file; never load all six.
 
 ## Dependency versions

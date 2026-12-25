@@ -67,6 +67,9 @@ dependencies, then rerun it. A transitive dependency is not a waiver.
   the trust and patch surface.
 - Pin tool and CI versions; do not run `@latest` in CI. Keep generated files
   reproducible and review diffs before release.
+- Generate an SBOM (CycloneDX or SPDX) and build provenance for each release;
+  include the Go toolchain, module graph, and binary hash. Verify artifacts
+  with `go version -m`, then sign/attest and check before deployment.
 - For parsers and protocol decoders, fuzz the documented invariant and commit
   minimal reproducers from `testdata/fuzz/`.
 

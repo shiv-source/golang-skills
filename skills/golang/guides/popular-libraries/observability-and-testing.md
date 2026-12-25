@@ -32,7 +32,7 @@ Choosing an observability or testing package for a Go 1.27 project.
 | `github.com/testcontainers/testcontainers-go` | Container fixtures | Real Postgres/Redis in tests | Docker required |
 | `github.com/ory/dockertest/v3` | Container fixtures | A lighter container harness | Docker required |
 | `github.com/DATA-DOG/go-sqlmock` | SQL mocks | Unit-testing queries | Does not test SQL semantics |
-| `github.com/pashagolub/pgxmock/v4` | pgx mocks | pgx unit tests | Version must match pgx |
+| `github.com/pashagolub/pgxmock/v5` | pgx mocks | pgx unit tests | Version must match pgx |
 | `github.com/brianvoe/gofakeit/v7` | Fake data | Test fixtures | Do not use in production |
 
 ## Related references

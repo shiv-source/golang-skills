@@ -111,7 +111,7 @@ func TestPushRejectsExtraArgs(t *testing.T) {
 | `os.Args = []string{...}` in a test | `root.SetArgs([]string{...})` |
 | Execute a subcommand global directly | Fresh `NewRootCmd()` + execute through root with subcommand args |
 | `exec.Command` for every unit test | In-memory command/tests with injected fakes |
-| `gl := root.Flags().Lookup(...); ...` across tests | Fresh tree per test; no shared flag state |
+| `gl := root.Flags().Lookup(...); ...` assumed shared across tests | Fresh tree per test; no shared flag state |
 | `time.Sleep` to wait for command goroutine | Context cancellation + channel/`testing/synctest` |
 | Assert exact full `--help` output | Assert behavior/output fields; smoke-test help contains key text |
 

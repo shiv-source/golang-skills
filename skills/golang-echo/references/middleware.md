@@ -6,8 +6,7 @@ Ordering/configuring Echo middleware: levels, custom middleware, Recover,
 RequestID/RequestLogger, CORS, CSRF, Secure headers, rate limits, Gzip/Proxy/
 Static cautions, KeyAuth, or JWT integration.
 
-**Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0 on 2026-12-25;
-module declares `go 1.25.0`).
+**Version:** Go 1.27.x, Echo v5.5.x (v5.5.0, 2026-12-25).
 
 ## Hard rules
 
@@ -48,10 +47,9 @@ func tagResponse(next echo.HandlerFunc) echo.HandlerFunc {
 
 ## Recover, RequestID, and RequestLogger
 
-- `Recover()` recovers panics; with stack capture enabled (default) it returns a
-  `PanicStackError` (`StackSize` default 4 KB; v5.5.0 rejects negative), while
-  `DisablePrintStack: true` returns the recovered error unwrapped. It does not
-  log: the central logger must log the error/stack; clients see only safe 5xx.
+- `Recover()` returns `PanicStackError` (`StackSize` default 4 KB), or the
+  recovered error when `DisablePrintStack` is true. It does not log; log the
+  stack centrally and send clients only a safe 5xx.
 - `RequestID()` copies an inbound ID or generates one and sets the response
   header; `RequestIDHandler` can attach a logger. Trust inbound IDs only behind
   an overwriting proxy; otherwise generate crypto-random/UUIDv7.
@@ -85,13 +83,11 @@ handler commits the response, so later middleware cannot change status/body.
 - Use `CORS("https://app.example.com", ...)` or `CORSWithConfig`; `AllowOrigins`
   is mandatory unless `UnsafeAllowOriginFunc` replaces it. Zero origins fail
   `ToMiddleware` and panic in the constructor.
-- Any `*` makes the origin wildcard; Echo refuses `*` with `AllowCredentials`
-  (`ToMiddleware` error; `CORSWithConfig` panics). List trusted origins or
-  validate full scheme/host/port dynamically; beware look-alike domains.
-- Register before auth/CSRF so preflight succeeds. Empty `AllowMethods` uses the
-  router's `Allow` header. Disallowed preflight origins get no CORS allow
-  headers (only `Vary: Origin`) and return 204; allowed preflight adds
-  `Vary: Origin`/`Access-Control-Request-*`. v5.5.0 echoes origin spelling.
+- `*` is a wildcard and Echo rejects it with `AllowCredentials` (error/panic);
+  list trusted origins or validate scheme/host/port dynamically.
+- Register before auth/CSRF. Empty `AllowMethods` uses router `Allow`.
+  Disallowed preflights get only `Vary: Origin` and return 204; allowed add
+  `Vary: Origin`/`Access-Control-Request-*`.
 
 ## CSRF and secure headers
 
@@ -107,9 +103,8 @@ handler commits the response, so later middleware cannot change status/body.
   empty 200 OK; write/return a deliberate 403 instead.
 - `DefaultSecureConfig` sets `X-XSS-Protection`, `nosniff`, and `SAMEORIGIN`;
   HSTS/CSP are off. `SecureWithConfig` replaces defaults: start from
-  `DefaultSecureConfig` and set every field. HSTS sends only when
-  `HSTSMaxAge != 0` and `c.Scheme()` is `https`; set CSP starting from
-  `default-src 'self'`.
+  `DefaultSecureConfig` and set every field. HSTS needs `HSTSMaxAge != 0` and
+  `https`; start CSP from `default-src 'self'`.
 
 ## Rate limiting, body, compression, proxy, static
 
@@ -117,7 +112,9 @@ handler commits the response, so later middleware cannot change status/body.
   per-instance, not shared across replicas. Default identity is `c.RealIP()`;
   use trusted identity (`RealIP` after `IPExtractor`, API key, auth subject) and
   put per-IP limits before auth, per-user after. Default extractor errors map
-  to 403; default `DenyHandler` returns 429.
+  to 403; default `DenyHandler` returns 429. A shared store that implements
+  `RateLimiterStoreContext`/`AllowContext` can set `Retry-After`/rate headers;
+  otherwise set them in `DenyHandler`.
 - `BodyLimit` belongs before binding; limits/uploads are in `requests.md`
   (`gzip.md` covers `Decompress` order).
 - `Proxy`/`Rewrite` after routing reject `.`/`..` segments and absolute/relative
@@ -138,6 +135,8 @@ handler commits the response, so later middleware cannot change status/body.
   constant-time comparisons; missing/invalid keys default 401; load keys from
   secrets. Apply auth after Recover/logging/CORS/cheap guards and check
   ownership where the data lives.
+- `BasicAuth`/`BasicAuthWithConfig` parse Basic credentials; use a
+  constant-time validator, send only over TLS, and keep credentials out of logs.
 - JWT is external `github.com/labstack/echo-jwt/v5`: verify algorithm allowlist,
   keys, issuer, audience, expiry; never accept `none`; map failures to 401
   without leaking parser detail; keep tokens out of logs.
@@ -145,7 +144,7 @@ handler commits the response, so later middleware cannot change status/body.
 ## Bad to good
 
 ```go
-// Partial: e is *echo.Echo.
+// Partial: e *echo.Echo; validateKey, limiterStore, listResources app-owned.
 // Bad: CORS in Pre, auth first, Recover last.
 e.Pre(middleware.CORS("https://app.example.com"))
 e.Use(middleware.KeyAuth(validateKey))
@@ -153,7 +152,7 @@ e.Use(middleware.Recover())
 ```
 
 ```go
-// Partial: e is *echo.Echo.
+// Partial: e *echo.Echo; validateKey, limiterStore, listResources app-owned.
 // Good: Recover first, cheap guards before auth, origins via Use.
 e.Use(middleware.Recover())
 e.Use(middleware.RequestID())

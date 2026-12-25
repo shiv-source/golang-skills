@@ -63,7 +63,8 @@ go version -m ./bin/service
 
 - `dlv debug ./cmd/app` builds with `-N -l`; `dlv test ./pkg` compiles a test
   binary; `dlv exec ./bin/app` and `dlv attach <pid>` reuse a binary. Build with
-  `go build -gcflags=all="-N -l" ./cmd/app` for optimized-local access.
+  `go build -gcflags=all="-N -l" ./cmd/app` to disable optimization and inlining
+  so Delve can inspect source and local variables.
 - Headless: `dlv debug --headless --listen=127.0.0.1:2345`, then
   `dlv connect 127.0.0.1:2345`.
 - For a hang, `goroutines`, `goroutine <id>`, and `bt` show the wait state, but

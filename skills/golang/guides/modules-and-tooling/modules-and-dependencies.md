@@ -1,0 +1,114 @@
+# Modules and Dependencies
+
+## Read this when
+
+Setting module versions, choosing layout, running `go fix`/vet/format, reading
+docs, or managing dependencies and workspaces.
+
+**Version:** Go 1.27.x only. `go doc package@version` and `go doc -ex` are
+available; `go mod tidy` merges duplicate require blocks for `go 1.27+`.
+
+## Hard rules
+
+- `go` is the language version and minimum toolchain; use `1.27.x`. `toolchain`
+  may be newer but grants no newer language features.
+- Use current 1.27 security patches for checksum/PQC/FIPS fixes without pinning
+  a patch in `go.mod`.
+- Place packages by audience (`cmd/`, `internal/`, `pkg/` only when reusable);
+  follow an existing deliberate layout.
+- Use `//go:build`, never `// +build`; keep `gofmt`/`go vet` clean.
+- Run `go fix` on a clean branch, preview with `-diff`, and keep only
+  test-passing changes.
+
+## Versions and layout
+
+```go
+module example.com/app
+
+go 1.27
+```
+
+- `go` is the language version and minimum toolchain. Set it to `1.27.x`
+  deliberately; `go mod init` writes the running toolchain's version.
+- `GOTOOLCHAIN=auto` downloads the needed toolchain; pin `GOTOOLCHAIN=local`
+  in CI when downloads are forbidden.
+- In a workspace, each module keeps its own `go` line; `go.work` does not raise
+  a module's floor.
+- `cmd/<name>/` is a thin `main` and wiring; `internal/<area>/` is private;
+  `pkg/<area>/` is only for code reused outside the module. Do not create
+  `pkg/` when nothing is reusable.
+- One responsibility per package; no `pkg/util` or `internal/common`. Keep
+  `main` to parsing flags, building dependencies, calling `run`, and translating
+  the exit code.
+
+## `go fix`, vet, and format
+
+```bash
+go fix -diff ./...
+go tool fix help
+go fix -any ./...            # only the interface{}->any modernizer
+GOOS=linux GOARCH=amd64 go fix ./...
+go vet ./...
+```
+
+- Go 1.27 includes `atomictypes`, `embedlit`, `slicesbackward`, and
+  `unsafefuncs`; the `waitgroup` analyzer is now `waitgroupgo`.
+- Go 1.26 added the rewritten `go fix`, `//go:fix inline`, and `newexpr`,
+  `forvar`, `mapsloop`, `minmax`, `rangeint`, `stringscut`.
+- `go fix` skips generated files; fix the generator instead. Run until a fixed
+  point and review semantic conflicts.
+- `go test` runs `stdversion` vet by default in Go 1.27. Vet also covers
+  `printf` (including `%w` pointer checks), `waitgroup`, `hostport`, and
+  loop-variable mistakes.
+- Run `gofmt` before every commit. Go 1.27 fixed column-alignment decisions
+  across architectures; review formatting-only diffs separately. Keep imports
+  grouped and sorted; `goimports` is optional.
+
+## Docs and dependencies
+
+```bash
+go doc example.com/app/internal/order
+go doc example.com/pkg@v1.2.3   # Go 1.27
+go doc -ex example.com/pkg      # executable examples
+go list ./... | xargs -n1 go doc
+```
+
+- `ExampleX` examples are runnable tests; use them for public APIs.
+- `go get example.com/pkg@latest` then `go mod tidy`. Read `go.mod`/`go.sum`
+  diffs; a new indirect dependency is still a dependency.
+- Run `govulncheck ./...`, semantic import versioning for v2+, and keep
+  `GOPRIVATE`/`GONOSUMDB` scoped; never disable the checksum DB globally.
+- Do not vendor unless the repository already vendors or the build needs it.
+  `replace` is local/temporary; remove before release. `retract` withdraws a bad
+  version.
+- `go.work` is for local multi-module development; do not commit it unless the
+  repository already does.
+
+```bash
+go work init ./app ./shared
+go work use ./tools
+go work sync
+```
+
+## Verify
+
+```bash
+test -z "$(gofmt -l .)"
+go vet ./...
+go build ./...
+go test ./...
+go mod tidy -diff
+```
+
+## Related references
+
+- Read `code-generation.md` for generated files and tool pinning.
+- Read `../ecosystem-packages/ecosystem-packages.md` for dependency selection policy.
+
+## Sources
+
+- [Go modules reference](https://go.dev/ref/mod)
+- [Organizing a Go module](https://go.dev/doc/modules/layout)
+- [Go toolchains](https://go.dev/doc/toolchain)
+- [Using go fix to modernize Go code](https://go.dev/blog/gofix)
+- [Go 1.27 release notes](https://go.dev/doc/go1.27)
