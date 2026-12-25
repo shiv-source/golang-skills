@@ -6,7 +6,7 @@
   },
   "scripts": {
     "format:md": "prettier --write \"skills/**/*.md\" \"docs/**/*.md\"",
-    "check:md": "prettier --check \"skills/**/*.md\" \"docs/**/*.md\" && markdownlint-cli2 \"skills/**/*.md\" \"docs/**/*.md\""
+    "check:md": "prettier --check \"skills/**/*.md\" \"docs/**/*.md\" && markdownlint-cli2 \"skills/**/*.md\" \"docs/**/*.md\" && python3 scripts/markdown_policy.py check skills docs && python3 -m unittest discover -s scripts -p \"test_markdown_policy.py\""
   },
   "devDependencies": {
     "markdownlint-cli2": "0.25.0",
