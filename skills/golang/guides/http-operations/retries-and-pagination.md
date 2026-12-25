@@ -5,15 +5,15 @@
 Adding retry logic, idempotency, rate limiting, circuit breakers, `Retry-After`
 handling, or cursor/keyset pagination to HTTP clients or APIs.
 
-**Version:** Go 1.27.x, standard library. HTTP semantics/status codes follow
-RFC 9110; rate-limit `Retry-After` and 429 follow RFC 9110/RFC 6585.
+**Version:** Go 1.27.x, standard library. HTTP semantics/status codes follow RFC
+9110; rate-limit `Retry-After` and 429 follow RFC 9110/RFC 6585.
 
 ## Hard rules
 
 - Retry only idempotent requests, or a POST that carries an idempotency key with
   a stored result. Do not retry a non-idempotent request without a key.
-- Retry `429`, `5xx`, and transient network errors; do not retry `4xx` validation
-  failures. Never retry after context cancellation/deadline.
+- Retry `429`, `5xx`, and transient network errors; do not retry `4xx`
+  validation failures. Never retry after context cancellation/deadline.
 - Use jitter, a total deadline, a bounded attempt count, and a retry budget.
   Honor `Retry-After`. Do not retry into an outage; use a circuit breaker when a
   dependency is failing.
@@ -43,14 +43,16 @@ RFC 9110; rate-limit `Retry-After` and 429 follow RFC 9110/RFC 6585.
   exceeds the budget, fail fast. Do not sleep past context cancellation.
 - Close/drain the previous response body before retrying; reuse a shared client/
   transport with per-attempt timeouts inside a total context deadline.
-- Circuit breaker: open on a failure threshold, fail fast with a bounded recovery
-  probe, and avoid retrying while open; metrics/logs expose state transitions.
+- Circuit breaker: open on a failure threshold, fail fast with a bounded
+  recovery probe, and avoid retrying while open; metrics/logs expose state
+  transitions.
 - Server side: rate limit per tenant and IP with bounded token buckets/queues;
   return `429` + `Retry-After`, or `503` when overloaded. Bound every queue and
   reject rather than buffering unboundedly.
 - Tests: attempt counts/time budget, jitter bounds with a seeded clock, status
   retry matrix, `Retry-After` parsing/cancellation, idempotency replay/storage
-  expiry, non-idempotent ambiguity, circuit open/half-open, and overload 429/503.
+  expiry, non-idempotent ambiguity, circuit open/half-open, and overload
+  429/503.
 
 ## Pagination
 
@@ -62,15 +64,16 @@ RFC 9110; rate-limit `Retry-After` and 429 follow RFC 9110/RFC 6585.
 - Make cursors opaque and signed/encrypted if clients must not forge or inspect
   them; bind filters, sort, and tenant to the cursor and reject mismatches.
 - Cap `limit` (default and maximum); reject negative/absurd page sizes with a
-  clear 4xx error. Use the same cap in SQL/backing queries to prevent huge reads.
+  clear 4xx error. Use the same cap in SQL/backing queries to prevent huge
+  reads.
 - Do not compute a total count on every page unless the API contract requires
   it; counting large tables is expensive and racy. Cache or provide explicit
   count endpoints.
 - For offset pagination that cannot change, clamp offset/limit before use and
   document consistency expectations; still prefer keyset for large sets.
-- Keyset query shape: `WHERE (sort_key, id) > ($1, $2) ORDER BY sort_key, id
-  LIMIT $3`; add matching indexes and verify query plans
-  (`../database/database.md`).
+- Keyset query shape:
+  `WHERE (sort_key, id) > ($1, $2) ORDER BY sort_key, id LIMIT $3`; add matching
+  indexes and verify query plans (`../database/database.md`).
 - Return stable resource representations and avoid leaking internal row
   ordering; handle duplicate/simultaneous inserts at the cursor boundary.
 - Tests: boundaries (empty, exact page, last page), duplicate/skip detection
@@ -81,8 +84,8 @@ RFC 9110; rate-limit `Retry-After` and 429 follow RFC 9110/RFC 6585.
 
 - [ ] Retries apply only to idempotent/keyed requests; non-idempotent ambiguity
       is rejected or resolved via stored idempotency result.
-- [ ] Status policy handles 429/5xx/transient errors, not 4xx validation; context
-      cancellation stops retries immediately.
+- [ ] Status policy handles 429/5xx/transient errors, not 4xx validation;
+      context cancellation stops retries immediately.
 - [ ] Backoff uses jitter/cap, a total deadline, bounded attempts, and a retry
       budget; `Retry-After` is honored up to the deadline.
 - [ ] Response bodies are closed before retry; circuit breaker and server rate

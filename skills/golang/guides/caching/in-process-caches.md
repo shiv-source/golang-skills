@@ -6,21 +6,21 @@ Implementing a local TTL/LRU cache, using `sync.Map`, cleaning up expired
 entries, or debugging memory growth and stale values.
 
 **Version:** Go 1.27.x. `sync.Map` is for specific concurrency shapes, not a
-general eviction policy; `runtime.AddCleanup` and weak references are covered
-in `../safety/object-lifetime.md`.
+general eviction policy; `runtime.AddCleanup` and weak references are covered in
+`../safety/object-lifetime.md`.
 
 ## Hard rules
 
 - Bound entries and estimated bytes; choose eviction (TTL, LRU, FIFO) and make
   it observable. An unbounded map is a memory leak with extra steps.
 - Guard a normal map with a mutex for read-modify-write operations; use
-  `sync.Map` only when keys are mostly stable and writes are rare and
-  measured (`../concurrency/synchronization.md`).
+  `sync.Map` only when keys are mostly stable and writes are rare and measured
+  (`../concurrency/synchronization.md`).
 - Never store a value that callers can mutate without cloning or an immutable
   contract.
 - Do not let cache hits bypass validation, authorization, or schema checks.
-- Stop cleanup goroutines on shutdown and tie them to an owner; avoid a
-  cleanup ticker per cache instance in a hot path.
+- Stop cleanup goroutines on shutdown and tie them to an owner; avoid a cleanup
+  ticker per cache instance in a hot path.
 - Test expiry, eviction, concurrent reads/writes, shutdown, and memory bounds.
 
 ## A bounded cache skeleton
@@ -57,9 +57,9 @@ func (c *Cache[V]) Get(key string) (V, bool) {
   mutex; take a value snapshot under the lock and release before doing work.
 - A simple TTL map is not an LRU. If you need LRU, use a library or maintain a
   bounded list under the same lock; measure contention first.
-- For single-flight fills, callers must share errors safely and must not
-  receive a canceled request's error for another caller; use a short-lived
-  operation context or a package that handles this explicitly.
+- For single-flight fills, callers must share errors safely and must not receive
+  a canceled request's error for another caller; use a short-lived operation
+  context or a package that handles this explicitly.
 
 ## Memory and lifecycle
 
@@ -67,8 +67,8 @@ func (c *Cache[V]) Get(key string) (V, bool) {
   entry count; large values can exhaust memory despite a small count.
 - Remove expired entries lazily on access plus a bounded periodic sweep; do not
   scan the whole map on every lookup.
-- Invalidate all entries on tenant/schema changes or use a generation in keys;
-  a global `clear` is a write-lock spike, so measure it.
+- Invalidate all entries on tenant/schema changes or use a generation in keys; a
+  global `clear` is a write-lock spike, so measure it.
 - Expose hits, misses, evictions, size, and expired entries; logs belong at
   startup/shutdown, not per lookup.
 

@@ -2,8 +2,8 @@
 
 ## Read this when
 
-Designing or reviewing source precedence: defaults, files, environment,
-flags, explicit overrides, changed-flag behavior, or zero-value/unset handling.
+Designing or reviewing source precedence: defaults, files, environment, flags,
+explicit overrides, changed-flag behavior, or zero-value/unset handling.
 
 **Version:** Go 1.27.x only. Viper v1.21.0 precedence verified 2026-12-25;
 `pflag` flag semantics are standard CLI behavior.
@@ -21,13 +21,13 @@ flags, explicit overrides, changed-flag behavior, or zero-value/unset handling.
 
 ## Precedence table
 
-| Rank | Source | Rule |
-| --- | --- | --- |
-| 1 | explicit override | `Set` or a test injection; highest |
-| 2 | flag | only a changed flag wins |
-| 3 | environment | `APP_` prefix, `-` becomes `_`; empty value is unset |
-| 4 | file | YAML, JSON, or TOML; missing optional file is allowed |
-| 5 | default | in code, documented |
+| Rank | Source            | Rule                                                  |
+| ---- | ----------------- | ----------------------------------------------------- |
+| 1    | explicit override | `Set` or a test injection; highest                    |
+| 2    | flag              | only a changed flag wins                              |
+| 3    | environment       | `APP_` prefix, `-` becomes `_`; empty value is unset  |
+| 4    | file              | YAML, JSON, or TOML; missing optional file is allowed |
+| 5    | default           | in code, documented                                   |
 
 - Flags express one run's intent; env configures a deployment; the file is the
   baseline; defaults live in code.
@@ -39,14 +39,14 @@ flags, explicit overrides, changed-flag behavior, or zero-value/unset handling.
 
 ## Test matrix
 
-| Case | Expected winner |
-| --- | --- |
-| Default only | default |
-| File overrides default | file |
-| Env overrides file | env |
-| Changed flag overrides env/file | flag |
-| Unchanged flag at default | env/file/default, not flag |
-| Explicit `Set`/test injection | explicit override |
+| Case                            | Expected winner            |
+| ------------------------------- | -------------------------- |
+| Default only                    | default                    |
+| File overrides default          | file                       |
+| Env overrides file              | env                        |
+| Changed flag overrides env/file | flag                       |
+| Unchanged flag at default       | env/file/default, not flag |
+| Explicit `Set`/test injection   | explicit override          |
 
 - Table-test each rank and assert the winner, not just that loading succeeded.
 - Use `t.TempDir` for files and `t.Setenv` for env; keep tests serial because

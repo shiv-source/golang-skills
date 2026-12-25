@@ -23,7 +23,8 @@ maintenance, license, and security on pkg.go.dev before adding.
   `encoding/json/v2`/`jsontext`, and `crypto/mldsa`; `errors.AsType` (1.26) and
   `os.Root` (1.24) are also available in 1.27. Do not keep a third-party UUID
   package by habit.
-- Use `../popular-libraries/popular-libraries.md` to choose one catalog file; never load all six.
+- Use `../popular-libraries/popular-libraries.md` to choose one catalog file;
+  never load all six.
 
 ## Dependency versions
 
@@ -65,11 +66,11 @@ endorsement.
 
 For a **new project with no existing choice**:
 
-| Task | First choice | Import | If repo already uses |
-| --- | --- | --- | --- |
-| Web / HTTP service | Echo v5 | `github.com/labstack/echo/v5` | `net/http`, chi, Gin, Fiber — follow repo; v4 only for existing v4 repo |
-| CLI | Cobra | `github.com/spf13/cobra` | `flag`, urfave/cli, kong — follow repo |
-| Configuration | Viper | `github.com/spf13/viper` | koanf, env-only, custom loader — follow repo |
+| Task               | First choice | Import                        | If repo already uses                                                    |
+| ------------------ | ------------ | ----------------------------- | ----------------------------------------------------------------------- |
+| Web / HTTP service | Echo v5      | `github.com/labstack/echo/v5` | `net/http`, chi, Gin, Fiber — follow repo; v4 only for existing v4 repo |
+| CLI                | Cobra        | `github.com/spf13/cobra`      | `flag`, urfave/cli, kong — follow repo                                  |
+| Configuration      | Viper        | `github.com/spf13/viper`      | koanf, env-only, custom loader — follow repo                            |
 
 Caveats:
 
@@ -81,49 +82,49 @@ Caveats:
   when struct validation is needed.
 - These are defaults, not mandates; a small library or single handler may be
   better on `net/http`.
-- Configuration/Viper are in `../configuration/configuration.md`; framework APIs belong to the
-  `golang-cobra` and `golang-echo` skills.
+- Configuration/Viper are in `../configuration/configuration.md`; framework APIs
+  belong to the `golang-cobra` and `golang-echo` skills.
 
 ## Standard library first
 
-| Task | Standard library |
-| --- | --- |
-| HTTP server/client | `net/http` |
-| JSON | `encoding/json/v2` for new code when stricter defaults fit, or `encoding/json` v1 |
-| CLI flags | `flag` |
-| Logging | `log/slog` |
-| Testing and fuzzing | `testing` |
-| Database access | `database/sql` |
-| Config from env | `os.Getenv` plus `encoding/json` |
-| UUID | `uuid` (Go 1.27) |
-| Post-quantum signatures | `crypto/mldsa` (Go 1.27) |
-| Crypto | `crypto/*` |
-| Files and walking | `os`, `io/fs`, `os.Root` |
-| HTML/text templates | `html/template`, `text/template` |
-| Errors | `errors`, `fmt` |
-| Synchronization | `sync`, `sync/atomic` |
-| Time | `time` |
-| Rate limiting | `golang.org/x/time/rate` (x, not stdlib) |
-| Retries | `github.com/cenkalti/backoff/v6` or `go-retryablehttp`; own idempotency key |
-| Compression | `compress/gzip`, `compress/zlib`, `compress/flate` |
-| Archives | `archive/zip`, `archive/tar` |
+| Task                    | Standard library                                                                  |
+| ----------------------- | --------------------------------------------------------------------------------- |
+| HTTP server/client      | `net/http`                                                                        |
+| JSON                    | `encoding/json/v2` for new code when stricter defaults fit, or `encoding/json` v1 |
+| CLI flags               | `flag`                                                                            |
+| Logging                 | `log/slog`                                                                        |
+| Testing and fuzzing     | `testing`                                                                         |
+| Database access         | `database/sql`                                                                    |
+| Config from env         | `os.Getenv` plus `encoding/json`                                                  |
+| UUID                    | `uuid` (Go 1.27)                                                                  |
+| Post-quantum signatures | `crypto/mldsa` (Go 1.27)                                                          |
+| Crypto                  | `crypto/*`                                                                        |
+| Files and walking       | `os`, `io/fs`, `os.Root`                                                          |
+| HTML/text templates     | `html/template`, `text/template`                                                  |
+| Errors                  | `errors`, `fmt`                                                                   |
+| Synchronization         | `sync`, `sync/atomic`                                                             |
+| Time                    | `time`                                                                            |
+| Rate limiting           | `golang.org/x/time/rate` (x, not stdlib)                                          |
+| Retries                 | `github.com/cenkalti/backoff/v6` or `go-retryablehttp`; own idempotency key       |
+| Compression             | `compress/gzip`, `compress/zlib`, `compress/flate`                                |
+| Archives                | `archive/zip`, `archive/tar`                                                      |
 
 ## Prefer or avoid
 
-| Avoid | Prefer | Why |
-| --- | --- | --- |
-| `github.com/pkg/errors` | `errors`, `fmt` | Standard library has wrapping/joining |
-| `github.com/dgrijalva/jwt-go` | `github.com/golang-jwt/jwt/v5` | Abandoned module |
-| `github.com/satori/go.uuid` / `github.com/google/uuid` in new 1.27 code | `uuid` | Standard library, maintained |
-| `github.com/golang/mock` | `go.uber.org/mock` | Old module archived |
-| `github.com/lib/pq` for new Postgres | `github.com/jackc/pgx/v5` | `lib/pq` maintenance-only |
-| `github.com/gorilla/mux` where stdlib fits | `net/http.ServeMux` | Methods and wildcards built in |
-| `github.com/mitchellh/go-homedir` | `os.UserHomeDir` | Standard library |
-| `github.com/hashicorp/go-multierror` | `errors.Join` | Standard library |
-| `github.com/golang/protobuf` | `google.golang.org/protobuf` | Current runtime |
-| `github.com/sirupsen/logrus` for new code | `log/slog`, `zap`, `zerolog` | Logrus maintenance mode |
-| `github.com/samber/lo` as default | Plain Go | Helper libraries can obscure control flow |
-| Custom JWT/validator/migration tool when a maintained package exists | Reputable library | Do not reinvent solved problems |
+| Avoid                                                                   | Prefer                         | Why                                       |
+| ----------------------------------------------------------------------- | ------------------------------ | ----------------------------------------- |
+| `github.com/pkg/errors`                                                 | `errors`, `fmt`                | Standard library has wrapping/joining     |
+| `github.com/dgrijalva/jwt-go`                                           | `github.com/golang-jwt/jwt/v5` | Abandoned module                          |
+| `github.com/satori/go.uuid` / `github.com/google/uuid` in new 1.27 code | `uuid`                         | Standard library, maintained              |
+| `github.com/golang/mock`                                                | `go.uber.org/mock`             | Old module archived                       |
+| `github.com/lib/pq` for new Postgres                                    | `github.com/jackc/pgx/v5`      | `lib/pq` maintenance-only                 |
+| `github.com/gorilla/mux` where stdlib fits                              | `net/http.ServeMux`            | Methods and wildcards built in            |
+| `github.com/mitchellh/go-homedir`                                       | `os.UserHomeDir`               | Standard library                          |
+| `github.com/hashicorp/go-multierror`                                    | `errors.Join`                  | Standard library                          |
+| `github.com/golang/protobuf`                                            | `google.golang.org/protobuf`   | Current runtime                           |
+| `github.com/sirupsen/logrus` for new code                               | `log/slog`, `zap`, `zerolog`   | Logrus maintenance mode                   |
+| `github.com/samber/lo` as default                                       | Plain Go                       | Helper libraries can obscure control flow |
+| Custom JWT/validator/migration tool when a maintained package exists    | Reputable library              | Do not reinvent solved problems           |
 
 ## Verify
 
@@ -141,8 +142,10 @@ blocks the addition.
 
 ## Related references
 
-- Read `../security/security.md` for supply-chain, trust-boundary, and vulnerability rules.
-- Read `../popular-libraries/popular-libraries.md` for the library router and stdlib checkpoints.
+- Read `../security/security.md` for supply-chain, trust-boundary, and
+  vulnerability rules.
+- Read `../popular-libraries/popular-libraries.md` for the library router and
+  stdlib checkpoints.
 
 ## Sources
 
@@ -153,4 +156,5 @@ blocks the addition.
 - [A new Go API for JSON](https://go.dev/blog/jsonv2)
 - [Go, 256-bit ECC, and Post-Quantum Cryptography](https://go.dev/blog/go-256ecc-pqc)
 - Each package's repository and release notes
-- [Awesome Go](https://github.com/avelino/awesome-go) (community list; not curated for stability)
+- [Awesome Go](https://github.com/avelino/awesome-go) (community list; not
+  curated for stability)

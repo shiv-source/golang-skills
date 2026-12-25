@@ -19,11 +19,12 @@ across a codebase.
   to review or abandon.
 - Read `go.mod`/`go.work` first. A module below `go 1.27` gets an upgrade
   recommendation, not compatibility shims or a lowered `go` line.
-- Record deliberate skips with tool-native suppressions: `//nolint:modernize //
-  reason` or `.golangci.yml` exclusions for golangci-lint, and selected analyzer
-  flags for `go fix` (`tooling.md`). Never re-suggest a skipped item unless the
-  developer asks or the skip expires; a `.modernize` memo is not read by Go or
-  golangci-lint and must not be treated as configuration.
+- Record deliberate skips with tool-native suppressions:
+  `//nolint:modernize // reason` or `.golangci.yml` exclusions for
+  golangci-lint, and selected analyzer flags for `go fix` (`tooling.md`). Never
+  re-suggest a skipped item unless the developer asks or the skip expires; a
+  `.modernize` memo is not read by Go or golangci-lint and must not be treated
+  as configuration.
 - Verify behavior with `gofmt`, `go vet`, `go test`, `go test -race`, and
   `stdversion`; use `go fix -diff` when applying fixer output. Keep diffs small
   and stage broad sweeps as reviewable PRs.
@@ -32,10 +33,10 @@ across a codebase.
 
 ## Modes
 
-| Mode | Trigger | Scope and output |
-| --- | --- | --- |
-| Inline | Developer is actively coding another task | Suggest only changes related to the current file/feature; mention other findings and let them schedule them |
-| Full scan | Explicit modernization request or CI | Scan across the repo, consolidate, prioritize, apply in a clean branch/worktree, and review as a unit |
+| Mode      | Trigger                                   | Scope and output                                                                                            |
+| --------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Inline    | Developer is actively coding another task | Suggest only changes related to the current file/feature; mention other findings and let them schedule them |
+| Full scan | Explicit modernization request or CI      | Scan across the repo, consolidate, prioritize, apply in a clean branch/worktree, and review as a unit       |
 
 Never bury an unrelated modernization sweep inside someone else's feature
 change: it makes the real diff unreviewable.
@@ -79,8 +80,8 @@ as separate reviewable changes with explicit tests.
 ## Large-codebase rollout
 
 - Enable linters and fixers incrementally; record a baseline and require
-  new/changed code to pass. Use `golangci-lint` baseline flags (`../lint/lint.md`)
-  or `go fix -diff` per package.
+  new/changed code to pass. Use `golangci-lint` baseline flags
+  (`../lint/lint.md`) or `go fix -diff` per package.
 - For legacy code, choose small packages or a single linter/analyzer at a time;
   do not reformat and change behavior in the same commit.
 - Keep PRs independently reviewable: one concern per PR, tests with the change,
@@ -100,8 +101,10 @@ as separate reviewable changes with explicit tests.
 
 ## Related references
 
-- Read `../modules-and-tooling/modules-and-tooling.md` for module/toolchain mechanics and `go fix`.
-- Read `../lint/lint.md` for golangci-lint v2 baseline and `modernize` configuration.
+- Read `../modules-and-tooling/modules-and-tooling.md` for module/toolchain
+  mechanics and `go fix`.
+- Read `../lint/lint.md` for golangci-lint v2 baseline and `modernize`
+  configuration.
 
 ## Sources
 

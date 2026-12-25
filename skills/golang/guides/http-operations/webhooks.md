@@ -5,8 +5,8 @@
 Receiving third-party webhooks, sending signed callbacks, rotating webhook
 secrets, or handling retries, replays, and delivery order.
 
-**Version:** Go 1.27.x, standard library concepts; provider SDKs belong in
-their own `skills/golang-<package>/` skills.
+**Version:** Go 1.27.x, standard library concepts; provider SDKs belong in their
+own `skills/golang-<package>/` skills.
 
 ## Hard rules
 
@@ -54,8 +54,8 @@ func handleWebhook(w http.ResponseWriter, r *http.Request, wh WebhookVerifier) {
 - Return `401` for invalid signatures, `400` for malformed requests, and
   `5xx`/`503` only when the sender should retry. Do not leak validation details
   that help forgery.
-- Put the enqueue implementation in `../background-jobs/jobs-and-queues.md`;
-  the HTTP handler must not do the full job inline.
+- Put the enqueue implementation in `../background-jobs/jobs-and-queues.md`; the
+  HTTP handler must not do the full job inline.
 
 ## Outbound delivery
 
@@ -64,14 +64,14 @@ func handleWebhook(w http.ResponseWriter, r *http.Request, wh WebhookVerifier) {
 - Retry transient failures with bounded backoff and jitter; stop on permanent
   `4xx` responses except documented provider behavior. Use a DLQ after the
   attempt budget.
-- Give each delivery a stable event/delivery ID and let consumers dedupe;
-  do not promise ordered delivery unless the receiver implements it.
+- Give each delivery a stable event/delivery ID and let consumers dedupe; do not
+  promise ordered delivery unless the receiver implements it.
 - Protect the destination URL from SSRF: allowlist schemes/hosts, resolve and
   validate addresses at dial time, and recheck redirects. See
   `../security/trust-boundaries.md`.
-- Keep secrets out of URLs, logs, and error bodies; redact headers and
-  signature values. Rotate with overlap and verify both old and new keys for a
-  bounded window.
+- Keep secrets out of URLs, logs, and error bodies; redact headers and signature
+  values. Rotate with overlap and verify both old and new keys for a bounded
+  window.
 
 ## Verification
 
@@ -80,8 +80,8 @@ func handleWebhook(w http.ResponseWriter, r *http.Request, wh WebhookVerifier) {
   secret rotation.
 - Test the receiver’s `2xx` only after durable enqueue; a queue outage must
   return a retryable response without partial state.
-- Alert on signature failures, delivery failures, DLQ depth, and oldest
-  pending delivery.
+- Alert on signature failures, delivery failures, DLQ depth, and oldest pending
+  delivery.
 
 ## Checklist
 
@@ -94,7 +94,8 @@ func handleWebhook(w http.ResponseWriter, r *http.Request, wh WebhookVerifier) {
 
 ## Related references
 
-- Read `../background-jobs/jobs-and-queues.md` for durable enqueueing and retries.
+- Read `../background-jobs/jobs-and-queues.md` for durable enqueueing and
+  retries.
 - Read `../security/trust-boundaries.md` for SSRF, secret, and input rules.
 
 ## Sources

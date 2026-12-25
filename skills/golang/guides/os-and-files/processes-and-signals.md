@@ -38,10 +38,10 @@ if err != nil {
 }
 ```
 
-- Use `exec.CommandContext` with a context timeout; by default cancellation kills
-  only the direct child, not its descendants. Set `Cmd.Cancel` to kill a process
-  group or otherwise terminate the tree, and `Cmd.WaitDelay` to bound how long
-  `Wait` waits for I/O pipes after cancellation.
+- Use `exec.CommandContext` with a context timeout; by default cancellation
+  kills only the direct child, not its descendants. Set `Cmd.Cancel` to kill a
+  process group or otherwise terminate the tree, and `Cmd.WaitDelay` to bound
+  how long `Wait` waits for I/O pipes after cancellation.
 - Bound stdout/stderr capture when output can be large; `cmd.Output()` buffers
   everything in memory. Use `cmd.StdoutPipe` with a limited reader or a temp
   file when large, and always drain/wait to avoid goroutine leaks.
@@ -54,9 +54,10 @@ if err != nil {
 - If shell semantics are required, use an explicit constant shell and separate
   args, and document the risk. Do not interpolate untrusted values into the
   script.
-- Working directory (`cmd.Dir`) and environment are part of the command contract;
-  set them explicitly and test. On Unix, `cmd.Dir` may affect the child's `PWD`
-  semantics; do not assume a symlinked path is preserved as written.
+- Working directory (`cmd.Dir`) and environment are part of the command
+  contract; set them explicitly and test. On Unix, `cmd.Dir` may affect the
+  child's `PWD` semantics; do not assume a symlinked path is preserved as
+  written.
 
 ## Pipes, cancellation, and cleanup
 
@@ -67,8 +68,8 @@ if err != nil {
   calling `Wait`; `Wait` closes those pipes after the command exits. It is
   incorrect to call `Wait` before all reads complete (and incorrect to call
   `Run` with `StdoutPipe`). Close `StdinPipe` when the child needs EOF; `Wait`
-  closes it after exit. Bounded `WaitDelay` limits how long `Wait` waits for
-  the child after cancellation and for I/O pipes after cancellation/child exit.
+  closes it after exit. Bounded `WaitDelay` limits how long `Wait` waits for the
+  child after cancellation and for I/O pipes after cancellation/child exit.
 - Set a timeout on the command context or parent request; a long-running child
   must observe cancellation or be killed with a documented grace period.
 - Capture stderr separately if you need diagnostics; log it with context and
@@ -105,8 +106,8 @@ defer stop()
 - [ ] Commands use `exec.CommandContext` with argument slices, validated
       executable/args, and bounded stdout/stderr capture.
 - [ ] Cancellation kills descendants via `Cancel`/process group and `WaitDelay`
-      bounds pipe waits; output pipes are read to completion before `Wait`,
-      and `StdinPipe` closes when the child needs EOF.
+      bounds pipe waits; output pipes are read to completion before `Wait`, and
+      `StdinPipe` closes when the child needs EOF.
 - [ ] Signals use `signal.NotifyContext` in `main`; shutdown cancels work and
       waits within a deadline; no `os.Exit` in libraries.
 - [ ] Error wrapping/logging preserves cause without leaking secrets/env.

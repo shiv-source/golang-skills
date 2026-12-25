@@ -14,8 +14,9 @@ dependency, and build settings.
 - `GODEBUG` diagnostics are for one run; most settings are read at startup and
   many reduce performance. Record the exact value and revert after diagnosis.
 - Verify the deployed binary first with `go version -m ./bin/service`; confirm
-  Go version, module, dependencies, `GOOS`/`GOARCH`, `CGO_ENABLED`, `vcs.revision`,
-  and `vcs.modified`. Never diagnose a different binary than production.
+  Go version, module, dependencies, `GOOS`/`GOARCH`, `CGO_ENABLED`,
+  `vcs.revision`, and `vcs.modified`. Never diagnose a different binary than
+  production.
 - Use Delve only on a debug build or a binary that matches the running source;
   `--check-go-version` rejects mismatched Delve/Go combinations by default.
 - For a hang, a goroutine dump is cheaper and does not pause the process;
@@ -30,14 +31,14 @@ dependency, and build settings.
 
 One run only; most are read at startup.
 
-| Setting | Shows |
-| --- | --- |
-| `gctrace=1` | One line per GC: heap before→after, goal, pause |
-| `schedtrace=1000` | Scheduler state once a second |
-| `scheddetail=1` | Per-P/M/G detail; use with `schedtrace=X` (alone emits nothing) |
-| `inittrace=1` | Package init time and allocations |
-| `tracebackancestors=10` | Goroutine creation ancestry in dumps |
-| `tracebacklabels=0` | Hide pprof labels in Go 1.27+ module tracebacks |
+| Setting                 | Shows                                                           |
+| ----------------------- | --------------------------------------------------------------- |
+| `gctrace=1`             | One line per GC: heap before→after, goal, pause                 |
+| `schedtrace=1000`       | Scheduler state once a second                                   |
+| `scheddetail=1`         | Per-P/M/G detail; use with `schedtrace=X` (alone emits nothing) |
+| `inittrace=1`           | Package init time and allocations                               |
+| `tracebackancestors=10` | Goroutine creation ancestry in dumps                            |
+| `tracebacklabels=0`     | Hide pprof labels in Go 1.27+ module tracebacks                 |
 
 - Set via environment for a single run (for example
   `GODEBUG=gctrace=1 ./bin/service`); document the run and revert. Some settings
@@ -95,8 +96,8 @@ go version -m ./bin/service
 
 - Read `../benchmarking/benchmarking.md` for measurement discipline and
   performance evidence.
-- Read `../modules-and-tooling/modules-and-tooling.md` for module/build settings,
-  `go version -m` context, and CI reproducibility.
+- Read `../modules-and-tooling/modules-and-tooling.md` for module/build
+  settings, `go version -m` context, and CI reproducibility.
 
 ## Sources
 

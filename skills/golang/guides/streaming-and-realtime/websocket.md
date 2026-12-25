@@ -13,10 +13,11 @@ current release, maintenance, and Go 1.27 support on pkg.go.dev.
 
 - Use a maintained WebSocket library; do not hand-roll framing,
   permessage-deflate, masking, or close handshakes.
-- Validate `Origin` against an allowlist and let the maintained upgrader validate
-  the `Connection`/`Upgrade` handshake; reject invalid upgrades explicitly. Do
-  not accept `*` with credentials. Authenticate on upgrade with a cookie/session
-  or a short-lived ticket—never a long-lived bearer token in the query string.
+- Validate `Origin` against an allowlist and let the maintained upgrader
+  validate the `Connection`/`Upgrade` handshake; reject invalid upgrades
+  explicitly. Do not accept `*` with credentials. Authenticate on upgrade with a
+  cookie/session or a short-lived ticket—never a long-lived bearer token in the
+  query string.
 - Call `SetReadLimit`, set read and write deadlines, ping/pong handlers, and a
   bounded send queue per connection. One reader and one writer goroutine per
   connection is the safe pattern; never write concurrently to a WebSocket
@@ -101,8 +102,9 @@ func (c *conn) writeLoop(ctx context.Context) {
 
 - Use explicit close codes/reasons for normal close, policy violation, and
   server shutdown; handle abnormal closes without assuming a clean close.
-- Clients reconnect with exponential backoff and jitter, a maximum attempt budget
-  or deadline, and a resume token/sequence number; deduplicate replayed messages.
+- Clients reconnect with exponential backoff and jitter, a maximum attempt
+  budget or deadline, and a resume token/sequence number; deduplicate replayed
+  messages.
 - Servers bound replay per tenant and time window and authenticate resume
   requests; reconnect must not bypass authorization changes.
 - Test upgrades with `httptest.NewServer`: assert origin rejection, size limit,
@@ -113,14 +115,14 @@ func (c *conn) writeLoop(ctx context.Context) {
 
 ## Checklist
 
-- [ ] A maintained library handles framing; `SetReadLimit`, deadlines, ping/pong,
-      and bounded per-connection queues are set.
+- [ ] A maintained library handles framing; `SetReadLimit`, deadlines,
+      ping/pong, and bounded per-connection queues are set.
 - [ ] One reader and one writer own their sides; no concurrent writes.
 - [ ] Origin allowlist and upgrader handshake validation are enforced; upgrade
       auth uses cookies/tickets, not long-lived query-string tokens;
       authorization happens before data/replay.
-- [ ] Messages are bounded, validated, decoded into concrete types, rate-limited,
-      and never trust client identity.
+- [ ] Messages are bounded, validated, decoded into concrete types,
+      rate-limited, and never trust client identity.
 - [ ] Slow consumers are dropped/coalesced without blocking broadcast or growing
       memory; shutdown stops pumps and closes connections.
 - [ ] Close/reconnect has backoff, jitter, attempt limits, bounded replay, and
@@ -128,7 +130,8 @@ func (c *conn) writeLoop(ctx context.Context) {
 
 ## Related references
 
-- Read `../security/security.md` for trust boundaries, auth, and secret handling.
+- Read `../security/security.md` for trust boundaries, auth, and secret
+  handling.
 - Read `reconnect-and-tests.md` for reconnect policy, bounded replay, and test
   coverage.
 

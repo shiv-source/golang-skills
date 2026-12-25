@@ -2,14 +2,13 @@
 
 ## Read this when
 
-Reviewing Go 1.27 language, standard-library, runtime, or upgrade changes
-before modernizing code. For Go 1.21–1.26 modernizations, read
-`versions-1.21-1.26.md`; for deprecated packages, read `deprecated-apis.md`
-through `modern-go.md`.
+Reviewing Go 1.27 language, standard-library, runtime, or upgrade changes before
+modernizing code. For Go 1.21–1.26 modernizations, read `versions-1.21-1.26.md`;
+for deprecated packages, read `deprecated-apis.md` through `modern-go.md`.
 
 **Version:** Go 1.27.x only. This skill does not write code for older Go
-versions. Use the current 1.27 security patch (as of 2026-12-25) for the
-below baseline; keep `go.mod` on `1.27.x` without a patch pin.
+versions. Use the current 1.27 security patch (as of 2026-12-25) for the below
+baseline; keep `go.mod` on `1.27.x` without a patch pin.
 
 ## Hard rules
 
@@ -22,8 +21,8 @@ below baseline; keep `go.mod` on `1.27.x` without a patch pin.
   strictness, and runtime/platform changes can fail builds or change behavior
   without a compiler error.
 - Details: `../data-json-io/data-json-io.md` (JSON), `../security/security.md`
-  (security/PQC), `../modules-and-tooling/modules-and-tooling.md` and `tooling.md`
-  (tooling), `../performance/performance.md` (performance), and
+  (security/PQC), `../modules-and-tooling/modules-and-tooling.md` and
+  `tooling.md` (tooling), `../performance/performance.md` (performance), and
   `../http-services/http-services.md` / `../http-operations/http-operations.md`
   (HTTP).
 
@@ -45,9 +44,9 @@ func (l List[E]) Map[R any](f func(E) R) List[R] {
 }
 ```
 
-  Interface methods cannot declare type parameters, and a generic method cannot
-  satisfy an interface method. Use a package-level generic function when the
-  operation must be part of an interface contract.
+Interface methods cannot declare type parameters, and a generic method cannot
+satisfy an interface method. Use a package-level generic function when the
+operation must be part of an interface contract.
 
 - **Promoted fields in struct literals.** A key may be any valid field selector
   for the struct type:
@@ -71,22 +70,22 @@ func newGopher() Gopher {
 
 ## Go 1.27 standard library and runtime
 
-| Package / feature | Use |
-| --- | --- |
-| `encoding/json/v2`, `encoding/json/jsontext` | Stable stricter API, options, faster unmarshal, token streaming; keep v1 until a tested migration (`../data-json-io/data-json-io.md`). |
-| `uuid` | Standard UUIDs: `New`, `NewV4`, `NewV7`, `Parse`, `MustParse`; prefer for new code after checking feature needs. |
-| `crypto/mldsa` | FIPS 204 ML-DSA; docs recommend `MLDSA44` for most applications. |
-| `crypto/tls` | `MLDSA44/65/87` schemes, `MLKEM1024` opt-in, current-patch PQC defaults (`../security/security.md`). |
-| `runtime/pprof` | `goroutineleak` profile is GA; reports permanently blocked goroutines. |
-| `httptest.NewTestServer` | In-memory HTTP server for `testing/synctest` and ordinary tests. |
-| `testing/synctest.Sleep` | Virtual-clock sleep plus wait; no real time. |
-| `net/http` | `Server.MaxHeaderValueCount` (default 500), HTTP/1 auto-drain on body close, HTTP/2 priority; `DisableClientPriority` restores round-robin. |
-| `strings.CutLast`, `bytes.CutLast` | Split around the last separator without index arithmetic. |
-| `net/url` | `URL.Clone()` and `Values.Clone()` deep-copy before mutation. |
-| `math/big` | `(*Int).Divide(x, y, r, mode)` supports `Trunc`, `Floor`, `Round`, and `Ceil` rounding modes. |
-| `hash/maphash` | `Hasher[T]` and `ComparableHasher[T]` contracts for hash-based structures. |
-| `database/sql` | `ConvertAssign` and `driver.RowsColumnScanner` for scanner/driver integration (`../database/database.md`). |
-| `runtime/secret` | Go 1.26+ `secret.Do` (`GOEXPERIMENT=runtimesecret`, Linux amd64/arm64); Go 1.27 makes goroutines spawned inside `secret.Do` inherit secret mode (`../security/security.md`). |
+| Package / feature                            | Use                                                                                                                                                                          |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `encoding/json/v2`, `encoding/json/jsontext` | Stable stricter API, options, faster unmarshal, token streaming; keep v1 until a tested migration (`../data-json-io/data-json-io.md`).                                       |
+| `uuid`                                       | Standard UUIDs: `New`, `NewV4`, `NewV7`, `Parse`, `MustParse`; prefer for new code after checking feature needs.                                                             |
+| `crypto/mldsa`                               | FIPS 204 ML-DSA; docs recommend `MLDSA44` for most applications.                                                                                                             |
+| `crypto/tls`                                 | `MLDSA44/65/87` schemes, `MLKEM1024` opt-in, current-patch PQC defaults (`../security/security.md`).                                                                         |
+| `runtime/pprof`                              | `goroutineleak` profile is GA; reports permanently blocked goroutines.                                                                                                       |
+| `httptest.NewTestServer`                     | In-memory HTTP server for `testing/synctest` and ordinary tests.                                                                                                             |
+| `testing/synctest.Sleep`                     | Virtual-clock sleep plus wait; no real time.                                                                                                                                 |
+| `net/http`                                   | `Server.MaxHeaderValueCount` (default 500), HTTP/1 auto-drain on body close, HTTP/2 priority; `DisableClientPriority` restores round-robin.                                  |
+| `strings.CutLast`, `bytes.CutLast`           | Split around the last separator without index arithmetic.                                                                                                                    |
+| `net/url`                                    | `URL.Clone()` and `Values.Clone()` deep-copy before mutation.                                                                                                                |
+| `math/big`                                   | `(*Int).Divide(x, y, r, mode)` supports `Trunc`, `Floor`, `Round`, and `Ceil` rounding modes.                                                                                |
+| `hash/maphash`                               | `Hasher[T]` and `ComparableHasher[T]` contracts for hash-based structures.                                                                                                   |
+| `database/sql`                               | `ConvertAssign` and `driver.RowsColumnScanner` for scanner/driver integration (`../database/database.md`).                                                                   |
+| `runtime/secret`                             | Go 1.26+ `secret.Do` (`GOEXPERIMENT=runtimesecret`, Linux amd64/arm64); Go 1.27 makes goroutines spawned inside `secret.Do` inherit secret mode (`../security/security.md`). |
 
 Also: `go test -json` adds `OutputType`; tools accept `@file` response files;
 `go tool trace -http=:port` binds loopback; tracebacks include pprof labels
@@ -99,30 +98,30 @@ The current 1.27 security patch (as of 2026-12-25) verifies Ed25519 + ML-DSA-44
 checksum signatures, prefers PQ TLS key shares (`X25519MLKEM768`/P-384), ships
 FIPS module v1.26.0 (`GOFIPS140=v1.26.0`), and deprecates `tls.Config.Rand`
 (tests use `testing/cryptotest.SetGlobalRandom`). Earlier 1.27 patches lack
-those security/TLS/FIPS updates; use the current patch while keeping `go.mod`
-on `1.27.x`. Do not set `CurvePreferences` by habit; it or `go.mod < 1.24` can
+those security/TLS/FIPS updates; use the current patch while keeping `go.mod` on
+`1.27.x`. Do not set `CurvePreferences` by habit; it or `go.mod < 1.24` can
 disable PQ. See `../security/security.md`.
 
 ## Write this, not that: Go 1.27
 
-| Do not write | Write in Go 1.27 |
-| --- | --- |
-| A package-scope generic helper for one receiver type | A generic method when it must not be an interface contract |
-| `strings.LastIndex` slicing for the last separator | `strings.CutLast` / `bytes.CutLast` |
-| Manual map-copy loop for `url.Values` | `url.Values.Clone()`; `URL.Clone()` for URLs |
-| Sign-correction `QuoRem` dance for floor/ceil division | `big.Int.Divide` with an explicit rounding mode |
-| `github.com/google/uuid` or `gofrs/uuid` in new code | Standard `uuid` after checking v3/v5/scanner needs |
-| New v1 JSON code without a migration plan | Deliberate `encoding/json/v2` choice with wire tests |
-| Manual HTTP/1 response-body drain | Close the body; Go 1.27 auto-drains up to 50 ms/256 KB |
-| `tls.Config.Rand` in production | Leave nil; tests use `cryptotest.SetGlobalRandom` |
+| Do not write                                           | Write in Go 1.27                                           |
+| ------------------------------------------------------ | ---------------------------------------------------------- |
+| A package-scope generic helper for one receiver type   | A generic method when it must not be an interface contract |
+| `strings.LastIndex` slicing for the last separator     | `strings.CutLast` / `bytes.CutLast`                        |
+| Manual map-copy loop for `url.Values`                  | `url.Values.Clone()`; `URL.Clone()` for URLs               |
+| Sign-correction `QuoRem` dance for floor/ceil division | `big.Int.Divide` with an explicit rounding mode            |
+| `github.com/google/uuid` or `gofrs/uuid` in new code   | Standard `uuid` after checking v3/v5/scanner needs         |
+| New v1 JSON code without a migration plan              | Deliberate `encoding/json/v2` choice with wire tests       |
+| Manual HTTP/1 response-body drain                      | Close the body; Go 1.27 auto-drains up to 50 ms/256 KB     |
+| `tls.Config.Rand` in production                        | Leave nil; tests use `cryptotest.SetGlobalRandom`          |
 
 ## Go 1.27 upgrade risks (verify, don't rewrite)
 
 - **Removed GODEBUG settings.** `tls10server`, `tlsrsakex`, `tls3des`,
   `tlsunsafeekm`, `x509keypairleaf`, `gotypesalias`, and `asynctimerchan` are
   removed/fixed; pinning old values now fails the build.
-- **JSON v2 strictness.** Duplicate names, invalid UTF-8, case matching, and
-  nil `[]`/`{}` change behavior; test payloads before switching
+- **JSON v2 strictness.** Duplicate names, invalid UTF-8, case matching, and nil
+  `[]`/`{}` change behavior; test payloads before switching
   (`../data-json-io/data-json-io.md`).
 - **Size-specialized allocator.** Small objects allocate faster;
   `GOEXPERIMENT=nosizespecializedmalloc` is diagnostic only
@@ -166,7 +165,8 @@ symbols too new for the `go` line; `go build` catches new language features. A
 ## Related references
 
 - Read `../security/crypto-tls-fips.md` for PQC, FIPS, crypto, and TLS policy.
-- Read `../modules-and-tooling/modules-and-tooling.md` for module versions, `go fix`, and layout.
+- Read `../modules-and-tooling/modules-and-tooling.md` for module versions,
+  `go fix`, and layout.
 
 ## Sources
 

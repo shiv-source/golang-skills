@@ -10,14 +10,14 @@ client guidance belongs in a future `golang-<package>` skill.
 
 ## Hard rules
 
-- Start with cache-aside: read the cache, load the source on miss, populate
-  with a bounded TTL. Writes update the source first, then invalidate or
-  version the key.
+- Start with cache-aside: read the cache, load the source on miss, populate with
+  a bounded TTL. Writes update the source first, then invalidate or version the
+  key.
 - Every key is deterministic and namespaced by domain, schema version, and
-  tenant/authorization boundary. Hash or encode user input; never concatenate
-  it into a key without length/format rules.
-- Set expiry plus a maximum size; a TTL is not a memory bound in an
-  in-process cache. Add jitter to avoid synchronized expiry.
+  tenant/authorization boundary. Hash or encode user input; never concatenate it
+  into a key without length/format rules.
+- Set expiry plus a maximum size; a TTL is not a memory bound in an in-process
+  cache. Add jitter to avoid synchronized expiry.
 - Prevent stampedes with `singleflight`/coalescing or a short lease; a cache
   miss must not launch one source query per request.
 - Negative-cache only bounded “not found” results for short periods, with a
@@ -27,23 +27,22 @@ client guidance belongs in a future `golang-<package>` skill.
 
 ## Keys, values, and invalidation
 
-- Include the cache generation/version in keys when a deploy changes the
-  value shape; do not decode old payloads as new types.
+- Include the cache generation/version in keys when a deploy changes the value
+  shape; do not decode old payloads as new types.
 - Store immutable values or clone before returning; callers must not mutate a
   shared cached slice/map (`../safety/bounds-and-limits.md`).
 - Prefer deleting a key after a successful write over overwriting it with a
   value from a racing writer. A short TTL is a backstop, not a substitute for
   invalidation.
-- For read-modify-write counters/limits, use an atomic store operation or
-  accept eventual consistency explicitly; a plain get-then-set has lost
-  updates.
+- For read-modify-write counters/limits, use an atomic store operation or accept
+  eventual consistency explicitly; a plain get-then-set has lost updates.
 - Keep cache keys and value schemas out of logs when they contain PII or
   secrets; log hashed/key metadata instead.
 
 ## HTTP caches
 
-- `Cache-Control: no-store` for authenticated or sensitive responses;
-  `private` for user-specific responses; `public` only for shareable ones.
+- `Cache-Control: no-store` for authenticated or sensitive responses; `private`
+  for user-specific responses; `public` only for shareable ones.
 - Give shared caches a correct `Vary` key when representation depends on
   headers; do not cache responses that vary on cookies/auth without explicit
   policy.

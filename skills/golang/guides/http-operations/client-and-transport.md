@@ -12,12 +12,12 @@ drains unread HTTP/1 response bodies asynchronously up to 50 ms or 256 KB;
 
 ## Hard rules
 
-- `http.DefaultClient` has no timeout and can hang forever; never use
-  `http.Get` or `http.DefaultClient` in production. Build one shared client
-  with a timeout and a cloned, tuned transport.
+- `http.DefaultClient` has no timeout and can hang forever; never use `http.Get`
+  or `http.DefaultClient` in production. Build one shared client with a timeout
+  and a cloned, tuned transport.
 - Close the response body on every path. Go 1.27's Transport automatically
-  drains unread HTTP/1 response bodies asynchronously up to 50 ms or 256 KB;
-  do not add manual drain loops just to reuse connections. HTTP/2 does not need
+  drains unread HTTP/1 response bodies asynchronously up to 50 ms or 256 KB; do
+  not add manual drain loops just to reuse connections. HTTP/2 does not need
   draining.
 - Check the status code before decoding, and cap the response body size.
 - Pass the caller's context, and validate a user-supplied URL at dial time
@@ -90,15 +90,15 @@ defer func() { _ = resp.Body.Close() }()
   after each redirect (`../networking/addresses-and-dns.md`).
 - Do not follow redirects across origins with credentials; configure
   `CheckRedirect` to strip sensitive headers (`Authorization`, cookies) or stop
-  when the origin changes. The default policy stops after 10 redirects; make
-  the policy explicit for sensitive clients.
+  when the origin changes. The default policy stops after 10 redirects; make the
+  policy explicit for sensitive clients.
 - The standard library cookie jar is RFC 6265 domain/path-scoped, not
   origin-scoped (cookies are not isolated by scheme or port); still do not copy
   cookies across hosts or forward `Authorization` to untrusted upstreams.
 - Keep TLS 1.2 as the floor and prefer TLS 1.3 where clients support it. Keep
-  verification on and do not lower `MinVersion` or enable 3DES/RSA-only exchange.
-  See `../security/security.md` for PQC/FIPS GODEBUGs and ML-DSA certificates;
-  custom `CurvePreferences` can disable PQ key exchange.
+  verification on and do not lower `MinVersion` or enable 3DES/RSA-only
+  exchange. See `../security/security.md` for PQC/FIPS GODEBUGs and ML-DSA
+  certificates; custom `CurvePreferences` can disable PQ key exchange.
 - Use `http.CrossOriginProtection` on the server side (see
   `../http-services/http-services.md`): it rejects unsafe cross-origin browser
   requests using Fetch metadata and Origin/Host comparison; it is not a CSRF
@@ -166,15 +166,16 @@ and canceling the request context produces an error matching
 ## Checklist
 
 - [ ] One shared client/transport with explicit timeout, header/TLS/idle
-      timeouts, and bounded idle/connection limits; no `DefaultClient`/`http.Get`.
+      timeouts, and bounded idle/connection limits; no
+      `DefaultClient`/`http.Get`.
 - [ ] Response bodies close on every path; Go 1.27 auto-drain is not duplicated;
       HTTP/2 behavior is understood.
 - [ ] Status is checked before decoding; response body reads are bounded and
       streaming responses close on cancellation.
 - [ ] User URLs are validated at dial time (scheme/host/IP/redirects); redirects
       strip sensitive headers and have an explicit policy.
-- [ ] TLS verification and 1.27 defaults stay on; no `CurvePreferences` by habit;
-      PQC/FIPS link is followed.
+- [ ] TLS verification and 1.27 defaults stay on; no `CurvePreferences` by
+      habit; PQC/FIPS link is followed.
 - [ ] Auth headers/tokens are never logged or put in URLs; token validation uses
       a vetted library; server CrossOriginProtection limits are understood.
 - [ ] Tests cover timeout, cancellation, non-2xx not decoded, oversized body,

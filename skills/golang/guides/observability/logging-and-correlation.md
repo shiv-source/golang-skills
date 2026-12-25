@@ -24,8 +24,8 @@ allocation and noise.
 - Validate or generate a request ID at the edge, keep it in the context, echo
   `X-Request-ID`, and log it on every line; never use it as a metric label or in
   SQL, HTML, or a shell.
-- Log request ID and trace ID together; propagate only `traceparent`/`tracestate`
-  between services.
+- Log request ID and trace ID together; propagate only
+  `traceparent`/`tracestate` between services.
 - `ReplaceAttr` is the redaction seam for known keys; a redacting `LogValue`
   cannot be forgotten. Whole request, config, or row structs are never logged.
 - Guard expensive Debug values with `Enabled` or a `slog.LogValuer`; prefer
@@ -45,8 +45,9 @@ func newLogger(w io.Writer) *slog.Logger {
 
 - Create the logger in `main` and pass it; `slog.SetDefault` only wires
   top-level functions and old `log.Printf` callers, not the app's API.
-- Debug is diagnosis detail, Info an outcome, Warn a handled degradation, Error a
-  failure a human must act on. Do not log expected validation failures at Error.
+- Debug is diagnosis detail, Info an outcome, Warn a handled degradation, Error
+  a failure a human must act on. Do not log expected validation failures at
+  Error.
 - `With` adds request fields once, `WithGroup` namespaces, and `LogAttrs` is a
   more efficient `Logger.Log` for `Attr` values (avoids `[]any` boxing on the
   call path, though handlers may still allocate). Store `*slog.Logger` in a
@@ -63,7 +64,8 @@ func newLogger(w io.Writer) *slog.Logger {
   check; otherwise generate one (`uuid` or `crypto/rand.Text()`).
 - Keep it in an unexported context key (`../context/context.md`), echo it, log
   it on every line, and never use it as a metric label or in SQL, HTML, or a
-  shell. Middleware: [`../http-services/middleware.md`](../http-services/middleware.md).
+  shell. Middleware:
+  [`../http-services/middleware.md`](../http-services/middleware.md).
 - Log both request ID and trace ID, and send only `traceparent`/`tracestate`
   between services. Do not trust inbound trace context for authorization.
 - Access-log at the edge with method, sanitized route/path (no query string),
@@ -85,8 +87,8 @@ func newLogger(w io.Writer) *slog.Logger {
 - Emit audit events server-side for security-relevant successes and denials,
   including privileged/admin actions and authorization failures; do not rely on
   clients to report them.
-- Make audit writes reliable and observable; a dropped audit event is a
-  security finding, not a best-effort log line.
+- Make audit writes reliable and observable; a dropped audit event is a security
+  finding, not a best-effort log line.
 
 ## Bad to good
 
@@ -113,8 +115,8 @@ func observeGood(logger *slog.Logger, requests *prometheus.CounterVec, r *http.R
 
 - [ ] One JSON `slog` logger is injected from `main`; level is adjustable at
       runtime; stable keys and error attribute conventions are followed.
-- [ ] No secrets/PII/body/query/auth headers are logged; redaction is centralized
-      and tested; whole structs are not logged.
+- [ ] No secrets/PII/body/query/auth headers are logged; redaction is
+      centralized and tested; whole structs are not logged.
 - [ ] Logs happen once at the boundary; libraries return wrapped errors.
 - [ ] Request ID is validated/generated, stored in an unexported context key,
       echoed, logged, and never used as a label/query/HTML/shell input.
@@ -122,7 +124,8 @@ func observeGood(logger *slog.Logger, requests *prometheus.CounterVec, r *http.R
       context for auth.
 - [ ] Panic recovery logs stack once and returns 500 only before headers; access
       logs include method, sanitized route, status, duration, request ID.
-- [ ] Expensive Debug values use `Enabled`/`LogValuer`; hot paths use `LogAttrs`.
+- [ ] Expensive Debug values use `Enabled`/`LogValuer`; hot paths use
+      `LogAttrs`.
 
 ## Related references
 

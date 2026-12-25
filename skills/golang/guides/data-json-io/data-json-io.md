@@ -2,9 +2,9 @@
 
 ## Read this when
 
-Handling JSON, UUIDs, streaming decoders, or untrusted input. Files, paths,
-and process execution are in `../os-and-files/os-and-files.md`; SQL, transactions, pools,
-migrations, and database drivers are in `../database/database.md`.
+Handling JSON, UUIDs, streaming decoders, or untrusted input. Files, paths, and
+process execution are in `../os-and-files/os-and-files.md`; SQL, transactions,
+pools, migrations, and database drivers are in `../database/database.md`.
 
 **Version:** Go 1.27.x. `encoding/json/v2`, `encoding/json/jsontext`, and `uuid`
 are Go 1.27 APIs.
@@ -15,14 +15,15 @@ are Go 1.27 APIs.
   `http.MaxBytesReader`, one byte over the limit so overflow is an error.
 - JSON: keep existing v1 code on `encoding/json` until a deliberate tested
   migration; for new Go 1.27 code, prefer `encoding/json/v2` when its stricter
-  defaults, options, or `jsontext` streaming fit. Decode into a concrete
-  struct; use `json.Decoder` for a stream, and `DisallowUnknownFields` (v1) or
+  defaults, options, or `jsontext` streaming fit. Decode into a concrete struct;
+  use `json.Decoder` for a stream, and `DisallowUnknownFields` (v1) or
   `RejectUnknownMembers` (v2) when the API contract is strict.
 - Never rely on duplicate object names: v1 keeps the last value; v2 rejects the
   document. v2 also rejects invalid UTF-8, matches field names case-sensitively,
   and marshals nil slices/maps as `[]`/`{}` instead of `null`.
 - Close what you open, keep secrets out of logs and error messages, and route
-  file/path work through `../os-and-files/os-and-files.md` and `../security/security.md`.
+  file/path work through `../os-and-files/os-and-files.md` and
+  `../security/security.md`.
 
 ## I/O
 
@@ -88,14 +89,14 @@ out, err := jsonv2.Marshal(sample,
 
 v2 behavior changes to check before migrating:
 
-| Behavior | v1 | v2 default |
-| --- | --- | --- |
-| Invalid UTF-8 | accepted/replaced | error |
-| Duplicate object names | last value wins | error |
-| Nil slice/map | `null` | `[]` / `{}` |
-| Struct field matching | case-insensitive | case-sensitive |
-| `omitempty` | legacy Go zero/empty rules | empty JSON value rules |
-| `time.Duration` | integer nanoseconds | error unless configured |
+| Behavior               | v1                         | v2 default              |
+| ---------------------- | -------------------------- | ----------------------- |
+| Invalid UTF-8          | accepted/replaced          | error                   |
+| Duplicate object names | last value wins            | error                   |
+| Nil slice/map          | `null`                     | `[]` / `{}`             |
+| Struct field matching  | case-insensitive           | case-sensitive          |
+| `omitempty`            | legacy Go zero/empty rules | empty JSON value rules  |
+| `time.Duration`        | integer nanoseconds        | error unless configured |
 
 - Use v2 when you need stricter semantics, its `Options` (`Deterministic`,
   `RejectUnknownMembers`, `MatchCaseInsensitiveNames`, `WithMarshalers`, ...),
@@ -104,8 +105,8 @@ v2 behavior changes to check before migrating:
   as `jsonv1.DefaultOptionsV1()`; v1 accepts new v2 tags/methods where safe.
   Test the wire format; a v1-to-v2 swap is tested, not a drive-by import swap.
 - v2 adds `MarshalWrite`/`UnmarshalRead`, `jsontext` streaming, and
-  `MarshalJSONTo`/`UnmarshalJSONFrom` for custom streaming types. Use
-  `jsontext` for token/value syntax; struct decode for semantic values.
+  `MarshalJSONTo`/`UnmarshalJSONFrom` for custom streaming types. Use `jsontext`
+  for token/value syntax; struct decode for semantic values.
 
 ## JSON edge cases
 
@@ -123,9 +124,9 @@ v2 behavior changes to check before migrating:
 ## Files and paths
 
 File operations, `os.Root`/`os.OpenInRoot` confinement, permissions, atomic
-writes, and process execution are owned by `../os-and-files/os-and-files.md`. For JSON payloads
-written to disk, still bound size, close files on every path, and use `0600`
-for secret-bearing files (`../security/security.md`).
+writes, and process execution are owned by `../os-and-files/os-and-files.md`.
+For JSON payloads written to disk, still bound size, close files on every path,
+and use `0600` for secret-bearing files (`../security/security.md`).
 
 ## CSV, XML, and other encodings
 
@@ -159,7 +160,8 @@ parsed, err := uuid.Parse("018f2b3c-...")
 
 Use `NewV7()` for time-ordered IDs, `NewV4()` for random, and `MustParse` only
 for constants/tests. Prefer standard `uuid` for new/changed 1.27 code; remove
-`github.com/google/uuid` only in a deliberate tested migration, not untouched code.
+`github.com/google/uuid` only in a deliberate tested migration, not untouched
+code.
 
 ## Bad to good
 
@@ -209,8 +211,10 @@ tests belong to `../os-and-files/os-and-files.md`.
 
 ## Related references
 
-- Read `../security/security.md` for trust boundaries, input limits, and crypto rules.
-- Read `../os-and-files/os-and-files.md` for path confinement, atomic writes, and file permissions.
+- Read `../security/security.md` for trust boundaries, input limits, and crypto
+  rules.
+- Read `../os-and-files/os-and-files.md` for path confinement, atomic writes,
+  and file permissions.
 
 ## Sources
 

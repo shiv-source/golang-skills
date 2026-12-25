@@ -3,8 +3,8 @@
 ## Read this when
 
 Building or reviewing SSE, WebSocket, chunked/streaming HTTP, server push,
-long-lived connections, flushing, heartbeats, reconnect, backpressure, or realtime
-authorization.
+long-lived connections, flushing, heartbeats, reconnect, backpressure, or
+realtime authorization.
 
 **Version:** Go 1.27.x. Stdlib `net/http` supports streaming via
 `ResponseController`; WebSocket is third-party. `http.CrossOriginProtection` is
@@ -33,19 +33,21 @@ Go 1.25+. Verify library versions and maintenance before adding one.
 
 ## Route this topic
 
-| Task or need | Read |
-| --- | --- |
-| SSE framing, headers, flush/deadline, Last-Event-ID/replay, proxy buffering, Bad/Good | [sse.md](sse.md) |
-| WebSocket library, origin/ticket auth, read limits/deadlines, ping/pong, bounded queues | [websocket.md](websocket.md) |
-| ResponseController, streaming HTTP requests/responses, full duplex, compression, shutdown | [streaming-http.md](streaming-http.md) |
-| Reconnect/backoff/idempotency, bounded replay, synctest/httptest, proxy and leak tests | [reconnect-and-tests.md](reconnect-and-tests.md) |
+| Task or need                                                                              | Read                                             |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| SSE framing, headers, flush/deadline, Last-Event-ID/replay, proxy buffering, Bad/Good     | [sse.md](sse.md)                                 |
+| WebSocket library, origin/ticket auth, read limits/deadlines, ping/pong, bounded queues   | [websocket.md](websocket.md)                     |
+| ResponseController, streaming HTTP requests/responses, full duplex, compression, shutdown | [streaming-http.md](streaming-http.md)           |
+| Reconnect/backoff/idempotency, bounded replay, synctest/httptest, proxy and leak tests    | [reconnect-and-tests.md](reconnect-and-tests.md) |
 
 Load the hub plus one leaf; add a second leaf only for a cross-layer review.
 
 ## Related references
 
-- Read `../http-services/http-services.md` for server timeouts, headers, and shutdown.
-- Read `../http-operations/http-operations.md` for client timeouts, retries, and proxy behavior.
+- Read `../http-services/http-services.md` for server timeouts, headers, and
+  shutdown.
+- Read `../http-operations/http-operations.md` for client timeouts, retries, and
+  proxy behavior.
 
 ## Sources
 

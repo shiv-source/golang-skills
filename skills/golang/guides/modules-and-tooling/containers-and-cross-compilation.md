@@ -2,21 +2,21 @@
 
 ## Read this when
 
-Cross-compiling for another OS/architecture, building static binaries,
-targeting WebAssembly, or packaging a Go service in a container image.
+Cross-compiling for another OS/architecture, building static binaries, targeting
+WebAssembly, or packaging a Go service in a container image.
 
-**Version:** Go 1.27.x. `CGO_ENABLED`, `GOOS`, `GOARCH`, and `GOOS=wasip1`
-are standard build controls; WASM APIs are experimental/versioned.
+**Version:** Go 1.27.x. `CGO_ENABLED`, `GOOS`, `GOARCH`, and `GOOS=wasip1` are
+standard build controls; WASM APIs are experimental/versioned.
 
 ## Hard rules
 
 - Cross-compilation with cgo requires a C toolchain for the target and matching
-  libraries; if cgo is unnecessary, set `CGO_ENABLED=0` and verify the binary
-  is actually static.
+  libraries; if cgo is unnecessary, set `CGO_ENABLED=0` and verify the binary is
+  actually static.
 - Use `//go:build` constraints and test compile targets explicitly; do not
   assume Linux-only syscalls or path/case behavior work on Windows/macOS.
-- A container image contains the binary and its runtime dependencies, runs as
-  a non-root user, receives signals, has CA certificates for outbound TLS, and
+- A container image contains the binary and its runtime dependencies, runs as a
+  non-root user, receives signals, has CA certificates for outbound TLS, and
   exposes only the intended port. Do not bake secrets into layers.
 - Pin base images by digest; prefer multi-stage builds that do not carry
   compilers/toolchains into the runtime image.
@@ -60,16 +60,16 @@ EXPOSE 8080
 ENTRYPOINT ["/app"]
 ```
 
-- Supply pinned base images through `GO_IMAGE`/`RUNTIME_IMAGE` (digest-pinned
-  in CI). Copy only `go.mod`/`go.sum` before `go mod download` for cache
+- Supply pinned base images through `GO_IMAGE`/`RUNTIME_IMAGE` (digest-pinned in
+  CI). Copy only `go.mod`/`go.sum` before `go mod download` for cache
   efficiency; keep `.dockerignore` tight and never copy `.git`, tests, or
   secrets.
 - `distroless/static` has no shell; for scratch, copy CA certs and timezone data
   explicitly (or embed `time/tzdata`). Verify DNS and outbound TLS.
 - Handle SIGTERM/SIGINT in the app and allow enough termination grace for
   graceful shutdown (`../os-and-files/processes-and-signals.md`).
-- Pin base image digests, generate SBOM/provenance, and scan the final image;
-  do not run as root or expose pprof/admin ports publicly.
+- Pin base image digests, generate SBOM/provenance, and scan the final image; do
+  not run as root or expose pprof/admin ports publicly.
 
 ## Checklist
 
@@ -82,8 +82,10 @@ ENTRYPOINT ["/app"]
 
 ## Related references
 
-- Read `ci-and-reproducible-builds.md` for build flags, metadata, and release gates.
-- Read `../os-and-files/processes-and-signals.md` for signal handling and shutdown.
+- Read `ci-and-reproducible-builds.md` for build flags, metadata, and release
+  gates.
+- Read `../os-and-files/processes-and-signals.md` for signal handling and
+  shutdown.
 
 ## Sources
 

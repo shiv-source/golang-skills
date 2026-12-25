@@ -2,12 +2,11 @@
 
 ## Read this when
 
-Writing timeouts, tickers, retries, backoff, periodic jobs, cron-like
-schedules, or graceful shutdown for time-driven work.
+Writing timeouts, tickers, retries, backoff, periodic jobs, cron-like schedules,
+or graceful shutdown for time-driven work.
 
-**Version:** Go 1.27.x. Unreferenced timers are garbage-collected since
-Go 1.23; `testing/synctest` and `synctest.Sleep` provide deterministic time
-testing.
+**Version:** Go 1.27.x. Unreferenced timers are garbage-collected since Go 1.23;
+`testing/synctest` and `synctest.Sleep` provide deterministic time testing.
 
 ## Hard rules
 
@@ -17,12 +16,12 @@ testing.
   ticker in a loop without stopping the previous one.
 - Do not use `time.Sleep` in a loop to poll; select on a context, ticker, or
   event channel. If a delay is required, make it interruptible by context.
-- Periodic jobs must prevent overlap or explicitly allow bounded overlap;
-  a slow run must not silently build a queue of runs.
-- Every scheduled job has an owner, timeout, cancellation path, attempt
-  budget, idempotency rule, and observable outcome.
-- Background work must not inherit a request context; derive a bounded
-  context and propagate shutdown separately.
+- Periodic jobs must prevent overlap or explicitly allow bounded overlap; a slow
+  run must not silently build a queue of runs.
+- Every scheduled job has an owner, timeout, cancellation path, attempt budget,
+  idempotency rule, and observable outcome.
+- Background work must not inherit a request context; derive a bounded context
+  and propagate shutdown separately.
 
 ## Timers and tickers
 
@@ -42,8 +41,8 @@ func waitFor(ctx context.Context, d time.Duration) error {
 - For one-shot waits, `time.After` is GC-recoverable since Go 1.23; use
   `NewTimer` when you need to stop or reset it.
 - Reset requires stopping and draining according to the timer state; prefer
-  `NewTimer` when the lifecycle is not obvious. Do not drain after `Stop`
-  when the Go 1.23+ semantics guarantee no stale value.
+  `NewTimer` when the lifecycle is not obvious. Do not drain after `Stop` when
+  the Go 1.23+ semantics guarantee no stale value.
 - Create a ticker once per loop, `defer ticker.Stop()`, and select on
   `ticker.C`, `ctx.Done()`, and the work channel. Never call `time.Tick` in a
   long-lived function.
@@ -66,10 +65,10 @@ func waitFor(ctx context.Context, d time.Duration) error {
 
 ## Shutdown and observability
 
-- Stop accepting new scheduled work during shutdown, cancel in-flight work
-  with a bounded grace period, and wait for owned goroutines.
-- Emit job name, attempt, duration, result, and retry reason; never log
-  payloads or secrets. Alert on missed schedules and growing queue depth.
+- Stop accepting new scheduled work during shutdown, cancel in-flight work with
+  a bounded grace period, and wait for owned goroutines.
+- Emit job name, attempt, duration, result, and retry reason; never log payloads
+  or secrets. Alert on missed schedules and growing queue depth.
 - Test cancellation during backoff, ticker stop, duplicate tick, slow job
   overlap, and shutdown while a job is running.
 

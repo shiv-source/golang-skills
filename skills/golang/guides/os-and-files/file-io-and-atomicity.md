@@ -6,8 +6,9 @@ Reading or writing files, bounding untrusted file/stream reads, atomic
 replacement, temp files, permissions/umask, buffering, partial writes,
 concurrent file access, or `Stat`/`Lstat` error handling.
 
-**Version:** Go 1.27.x. Use standard-library `os`, `io`, `bufio`, and `path/filepath`;
-`os.Root`/`OpenInRoot` are Go 1.24+ with expanded methods in Go 1.25.
+**Version:** Go 1.27.x. Use standard-library `os`, `io`, `bufio`, and
+`path/filepath`; `os.Root`/`OpenInRoot` are Go 1.24+ with expanded methods in Go
+1.25.
 
 ## Hard rules
 
@@ -172,10 +173,10 @@ func convert(ctx context.Context, dir, name string) error {
       not permissive, and umask effects are understood.
 - [ ] Buffered writes flush and errors are checked; partial writes/reads and
       `io.EOF` are handled.
-- [ ] Concurrent file access uses positioned I/O or locking; `Stat`/`Lstat`
-      and sentinel errors are deliberate.
-- [ ] Tests cover partial writes, permissions/umask, missing files, temp cleanup,
-      symlink handling, and write durability where required.
+- [ ] Concurrent file access uses positioned I/O or locking; `Stat`/`Lstat` and
+      sentinel errors are deliberate.
+- [ ] Tests cover partial writes, permissions/umask, missing files, temp
+      cleanup, symlink handling, and write durability where required.
 
 ## Related references
 

@@ -30,13 +30,13 @@ go 1.27
 
 - `go` is the language version and minimum toolchain. Set it to `1.27.x`
   deliberately; `go mod init` writes the running toolchain's version.
-- `GOTOOLCHAIN=auto` downloads the needed toolchain; pin `GOTOOLCHAIN=local`
-  in CI when downloads are forbidden.
+- `GOTOOLCHAIN=auto` downloads the needed toolchain; pin `GOTOOLCHAIN=local` in
+  CI when downloads are forbidden.
 - In a workspace, each module keeps its own `go` line; `go.work` does not raise
   a module's floor.
 - `cmd/<name>/` is a thin `main` and wiring; `internal/<area>/` is private;
-  `pkg/<area>/` is only for code reused outside the module. Do not create
-  `pkg/` when nothing is reusable.
+  `pkg/<area>/` is only for code reused outside the module. Do not create `pkg/`
+  when nothing is reusable.
 - One responsibility per package; no `pkg/util` or `internal/common`. Keep
   `main` to parsing flags, building dependencies, calling `run`, and translating
   the exit code.
@@ -103,7 +103,8 @@ go mod tidy -diff
 ## Related references
 
 - Read `code-generation.md` for generated files and tool pinning.
-- Read `../ecosystem-packages/ecosystem-packages.md` for dependency selection policy.
+- Read `../ecosystem-packages/ecosystem-packages.md` for dependency selection
+  policy.
 
 ## Sources
 

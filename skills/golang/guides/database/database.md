@@ -2,9 +2,10 @@
 
 ## Read this when
 
-Writing, reviewing, or debugging SQL, transactions, pools, migrations, a
-driver, or `sqlc` in Go 1.27. JSON is in `../data-json-io/data-json-io.md`; files and paths are
-in `../os-and-files/os-and-files.md`; injection and secrets are in `../security/security.md`.
+Writing, reviewing, or debugging SQL, transactions, pools, migrations, a driver,
+or `sqlc` in Go 1.27. JSON is in `../data-json-io/data-json-io.md`; files and
+paths are in `../os-and-files/os-and-files.md`; injection and secrets are in
+`../security/security.md`.
 
 **Version:** Go 1.27.x. `sql.Null[T]` is Go 1.22+; `sql.ConvertAssign` and
 `driver.RowsColumnScanner` are Go 1.27.
@@ -21,14 +22,14 @@ in `../os-and-files/os-and-files.md`; injection and secrets are in `../security/
   failure.
 - Every transaction gets `defer tx.Rollback()` and a checked `Commit`; never
   hold one open across an HTTP call, a publish, or user interaction.
-- Migrations are versioned, forward-only, immutable once applied, and run by
-  one locked runner.
+- Migrations are versioned, forward-only, immutable once applied, and run by one
+  locked runner.
 
 ## Pool
 
 - `sql.Open` may not connect; `PingContext` proves the DSN and network.
-- `SetMaxOpenConns` caps this process. Multiply by replica count and compare with
-  the database's real limit. `0` means unlimited; never ship it.
+- `SetMaxOpenConns` caps this process. Multiply by replica count and compare
+  with the database's real limit. `0` means unlimited; never ship it.
 - Keep `SetMaxIdleConns` near `SetMaxOpenConns`. Set `SetConnMaxLifetime` below
   the proxy or database idle timeout and `SetConnMaxIdleTime` to reclaim idle
   capacity; both expire lazily, on reuse.
@@ -58,8 +59,8 @@ if err := rows.Err(); err != nil {
 ```
 
 - `QueryRowContext` defers its error to `Scan`; check the `Scan` error.
-- Scan into the column's Go type in select order; a silent conversion happens
-  in the driver, out of your sight.
+- Scan into the column's Go type in select order; a silent conversion happens in
+  the driver, out of your sight.
 - Use `sql.Null[T]` for a nullable column, or a pointer when empty and zero must
   differ.
 - `rows.Close` is idempotent and required before the connection returns to the
@@ -79,8 +80,8 @@ if err := tx.Commit(); err != nil {
 }
 ```
 
-- `BeginTx` binds the transaction to one connection and rolls it back when
-  `ctx` is canceled; the following `Commit` then fails.
+- `BeginTx` binds the transaction to one connection and rolls it back when `ctx`
+  is canceled; the following `Commit` then fails.
 - Choose isolation from the anomaly you must prevent. `LevelDefault` differs by
   database, and an unsupported level is an error.
 - A serialization failure or deadlock is retryable: retry the whole transaction
@@ -113,8 +114,8 @@ if err := tx.Commit(); err != nil {
 - Prefer optimistic concurrency (`version` column or compare-and-swap `UPDATE`)
   when conflicts are rare; return a conflict to the caller instead of
   overwriting another writer.
-- Use `INSERT ... ON CONFLICT`/upserts for idempotent writes; make the
-  conflict target explicit and return the row when the caller needs it.
+- Use `INSERT ... ON CONFLICT`/upserts for idempotent writes; make the conflict
+  target explicit and return the row when the caller needs it.
 - Keep transactions short, avoid network calls between acquire and commit, and
   set lock/statement timeouts so a stuck transaction cannot pin a worker.
 
@@ -136,8 +137,8 @@ if err := tx.Commit(); err != nil {
 
 ## Migrations
 
-- Use one tool and one directory: `goose`, `golang-migrate`, or the
-  repository's runner. Do not add a second; options are in
+- Use one tool and one directory: `goose`, `golang-migrate`, or the repository's
+  runner. Do not add a second; options are in
   `../popular-libraries/data-and-messaging.md`.
 - Expand/contract for a rolling deploy: add the new shape, dual-write and
   backfill, switch reads, then remove the old shape. Never drop a column in the
@@ -147,9 +148,9 @@ if err := tx.Commit(); err != nil {
 - Test against a copy of the production schema. Run migrations as a separate
   deploy step or under an advisory lock, never from every replica at startup.
 - Migration tests cover fresh install, upgrade from the current production
-  schema, backfill idempotence, and rollback/forward-recovery expectations.
-  Run them against a container/real database in CI, including two migrators
-  racing, and assert the application still works during expand/contract.
+  schema, backfill idempotence, and rollback/forward-recovery expectations. Run
+  them against a container/real database in CI, including two migrators racing,
+  and assert the application still works during expand/contract.
 
 ## Checklist
 
@@ -165,8 +166,10 @@ if err := tx.Commit(); err != nil {
 
 ## Related references
 
-- Read `../errors/errors.md` for wrapping and mapping `sql.ErrNoRows` at boundaries.
-- Read `../context/context.md` for cancellation, deadlines, and `QueryContext` propagation.
+- Read `../errors/errors.md` for wrapping and mapping `sql.ErrNoRows` at
+  boundaries.
+- Read `../context/context.md` for cancellation, deadlines, and `QueryContext`
+  propagation.
 
 ## Sources
 

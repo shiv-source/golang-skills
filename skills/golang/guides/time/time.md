@@ -27,10 +27,10 @@ span is described.
 
 ## Route this topic
 
-| Task or need | Read |
-| --- | --- |
-| Durations, monotonic clocks, elapsed time, parsing, and clock injection | [durations-and-clocks.md](durations-and-clocks.md) |
-| UTC storage, locations, DST, calendars, dates, formatting, and parsing | [zones-and-calendars.md](zones-and-calendars.md) |
+| Task or need                                                             | Read                                                 |
+| ------------------------------------------------------------------------ | ---------------------------------------------------- |
+| Durations, monotonic clocks, elapsed time, parsing, and clock injection  | [durations-and-clocks.md](durations-and-clocks.md)   |
+| UTC storage, locations, DST, calendars, dates, formatting, and parsing   | [zones-and-calendars.md](zones-and-calendars.md)     |
 | Timers, tickers, backoff, cron-like work, shutdown, and scheduling tests | [timers-and-scheduling.md](timers-and-scheduling.md) |
 
 Load the hub plus the leaf for the task; load a second leaf only for a
@@ -38,8 +38,10 @@ cross-layer review.
 
 ## Related references
 
-- Read `../context/context.md` for deadlines, cancellation, and cause propagation.
-- Read `../testing/time-and-concurrency.md` for `synctest` and deterministic clock tests.
+- Read `../context/context.md` for deadlines, cancellation, and cause
+  propagation.
+- Read `../testing/time-and-concurrency.md` for `synctest` and deterministic
+  clock tests.
 
 ## Sources
 

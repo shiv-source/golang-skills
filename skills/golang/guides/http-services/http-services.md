@@ -26,23 +26,23 @@ outbound clients: `../http-operations/http-operations.md`; streaming:
 
 ## Route this topic
 
-| Task or need | Read |
-| --- | --- |
-| ServeMux patterns, server timeouts/header caps, graceful shutdown | [routing-and-server.md](routing-and-server.md) |
-| Middleware order, request IDs, cross-origin protection, logging/redaction | [middleware.md](middleware.md) |
-| Request limits/decoding/validation, error mapping, responses, Bad/Good | [requests-and-responses.md](requests-and-responses.md) |
-| Handler contract tests: success/error/size/cancellation matrix, shutdown/smoke | [server-testing.md](server-testing.md) |
-| Server-rendered HTML, escaping, forms, CSP | [templates-and-forms.md](templates-and-forms.md) |
-| Multipart uploads, temp files, content sniffing, safe downloads | [uploads.md](uploads.md) |
-| HTTP API contracts, versioning, Problem Details, OpenAPI | [api-contracts-and-versioning.md](api-contracts-and-versioning.md) |
+| Task or need                                                                   | Read                                                               |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| ServeMux patterns, server timeouts/header caps, graceful shutdown              | [routing-and-server.md](routing-and-server.md)                     |
+| Middleware order, request IDs, cross-origin protection, logging/redaction      | [middleware.md](middleware.md)                                     |
+| Request limits/decoding/validation, error mapping, responses, Bad/Good         | [requests-and-responses.md](requests-and-responses.md)             |
+| Handler contract tests: success/error/size/cancellation matrix, shutdown/smoke | [server-testing.md](server-testing.md)                             |
+| Server-rendered HTML, escaping, forms, CSP                                     | [templates-and-forms.md](templates-and-forms.md)                   |
+| Multipart uploads, temp files, content sniffing, safe downloads                | [uploads.md](uploads.md)                                           |
+| HTTP API contracts, versioning, Problem Details, OpenAPI                       | [api-contracts-and-versioning.md](api-contracts-and-versioning.md) |
 
 Load the hub plus one leaf; add a second leaf only for a cross-layer review.
 
 ## Related references
 
 - Read `../security/security.md` for TLS/PQC, headers, and trust-boundary rules.
-- Read `../streaming-and-realtime/streaming-and-realtime.md` for SSE,
-  WebSocket, flushing, and backpressure.
+- Read `../streaming-and-realtime/streaming-and-realtime.md` for SSE, WebSocket,
+  flushing, and backpressure.
 
 ## Sources
 

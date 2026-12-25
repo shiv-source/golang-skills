@@ -19,8 +19,8 @@ bounded-fan-out illustration; pool rules live in `worker-pools-and-leaks.md`.
 - Recover at the goroutine boundary so one panic does not take down the process
   silently, or document why the panic is allowed to crash. `WaitGroup.Go` and
   `errgroup.Go` do not recover panics.
-- Bound the number of goroutines and every queue/channel buffer; reject or
-  apply backpressure instead of spawning unboundedly.
+- Bound the number of goroutines and every queue/channel buffer; reject or apply
+  backpressure instead of spawning unboundedly.
 - Closing a channel is the sender's job, exactly once, after the last send.
   Never close a receive-only channel or close from the receiver.
 - A nil channel blocks forever. A send on a closed channel panics. Use `select`
@@ -40,8 +40,8 @@ bounded-fan-out illustration; pool rules live in `worker-pools-and-leaks.md`.
   `worker-pools-and-leaks.md` for `errgroup`/shared limits and pool sizing.
 - Keep goroutine work short or checkpoint cancellation; long CPU loops should
   check `ctx.Err()` or process bounded batches.
-- Do not copy values containing locks/channels/atomic state into goroutines; pass
-  pointers or immutable inputs and return results through owned channels.
+- Do not copy values containing locks/channels/atomic state into goroutines;
+  pass pointers or immutable inputs and return results through owned channels.
 - Record the owner/wait path in comments/tests; every spawn should have a test
   that cancels and asserts it exits.
 
@@ -71,8 +71,8 @@ func (s *Service) Refresh(ctx context.Context, ids []string) error {
 - A nil channel blocks forever (useful to disable a `select` case); a send on a
   closed channel panics. Initialize channels before starting users.
 - Use `select` with `ctx.Done()` so a send or receive can be abandoned. A
-  `default` is correct only when the operation is genuinely optional; a `default`
-  in a loop can spin the CPU.
+  `default` is correct only when the operation is genuinely optional; a
+  `default` in a loop can spin the CPU.
 - A worker that returns early after sending on an unbuffered channel can strand
   senders; make the result channel buffered to the item count or drain it with a
   cancellation-aware collector.

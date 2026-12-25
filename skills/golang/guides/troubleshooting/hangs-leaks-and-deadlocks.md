@@ -33,10 +33,10 @@ current release verified for this guide. `GOTRACEBACK` widens crash dumps.
 - `fatal error: all goroutines are asleep - deadlock!` means every goroutine is
   blocked and no timer can wake one. The dump names each wait.
 - A server rarely reaches it because listeners and timers run. A hang is a stuck
-  request path or lock cycle: dump with `kill -QUIT <pid>` (it exits the process)
-  or `/debug/pprof/goroutine?debug=2`. Look for `[chan receive]`, `[chan send]`,
-  `[select]`, `[sync.Mutex.Lock]`, and `[IO wait]`; a lock held across `[IO wait]`
-  is the bug.
+  request path or lock cycle: dump with `kill -QUIT <pid>` (it exits the
+  process) or `/debug/pprof/goroutine?debug=2`. Look for `[chan receive]`,
+  `[chan send]`, `[select]`, `[sync.Mutex.Lock]`, and `[IO wait]`; a lock held
+  across `[IO wait]` is the bug.
 - `GOTRACEBACK=all|system|crash` widens a panic dump; `crash` writes a core for
   `dlv core`.
 - `go test -timeout=30s` prints every goroutine.
@@ -44,8 +44,9 @@ current release verified for this guide. `GOTRACEBACK` widens crash dumps.
   `range` over an unclosed channel, double send, channel/lock cycles, and a
   missing unlock on an early return.
 - Lock order: record which lock each goroutine holds/waits for; block/mutex
-  profiles show contention, but a dump proves the cycle. Never hold a lock across
-  I/O/channel operations; use a consistent global order or remove shared state.
+  profiles show contention, but a dump proves the cycle. Never hold a lock
+  across I/O/channel operations; use a consistent global order or remove shared
+  state.
 - For deadlocked request handlers, add request IDs to goroutine labels so the
   dump links requests to code; keep labels bounded.
 
@@ -53,15 +54,15 @@ current release verified for this guide. `GOTRACEBACK` widens crash dumps.
 
 - `go test -race ./...` is mandatory for concurrent code; repeated runs
   (`-count=100`) can expose intermittent leaks/races.
-- The `goroutineleak` profile (GA in 1.27) reports goroutines permanently blocked
-  on channels, blocking `select`, or `sync` primitives (`Mutex`, `RWMutex`,
-  `WaitGroup`, `Cond`). It is available at `/debug/pprof/goroutineleak` when
-  pprof is mounted.
+- The `goroutineleak` profile (GA in 1.27) reports goroutines permanently
+  blocked on channels, blocking `select`, or `sync` primitives (`Mutex`,
+  `RWMutex`, `WaitGroup`, `Cond`). It is available at
+  `/debug/pprof/goroutineleak` when pprof is mounted.
 - It does not detect goroutines blocked on network/file I/O, syscalls, or custom
   locks; GC reachability can hide a leak referenced by a global/runnable
   goroutine. Use it periodically and combine with `goleak`/`synctest` in tests.
-- The regular goroutine profile shows what exists now; `goroutineleak` shows what
-  can never finish. Leaked stacks print as `[chan receive (leaked)]` (and
+- The regular goroutine profile shows what exists now; `goroutineleak` shows
+  what can never finish. Leaked stacks print as `[chan receive (leaked)]` (and
   similar wait states).
 - In tests, `goleak.VerifyTestMain(m)` (`go.uber.org/goleak` v1.3.0) fails a
   surviving goroutine. It can confuse `t.Parallel` work with a leak, so prefer

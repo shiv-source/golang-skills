@@ -2,8 +2,8 @@
 
 ## Read this when
 
-Using `go generate`, pinning code generators, checking generated files in CI,
-or deciding whether a generator or hand-written code is appropriate.
+Using `go generate`, pinning code generators, checking generated files in CI, or
+deciding whether a generator or hand-written code is appropriate.
 
 **Version:** Go 1.27.x. `go get -tool`/`go tool` pin tool dependencies in
 `go.mod`/`go.sum`; `go generate` directives run only when explicitly invoked.
@@ -19,7 +19,8 @@ or deciding whether a generator or hand-written code is appropriate.
 - Prefer deterministic output (stable ordering, timestamps excluded or
   injected). A generated-file diff in CI must be empty.
 - Keep generated code at a clear boundary; do not let it become the hand-written
-  domain layer. Add generation only when the source of truth is machine-readable.
+  domain layer. Add generation only when the source of truth is
+  machine-readable.
 - Package-specific generator APIs and templates belong in the package's
   `skills/golang-<package>/` skill, not in core `golang`.
 
@@ -38,8 +39,8 @@ go test ./...
 - On Go 1.24+, add a tool with `go get -tool example.com/cmd/gen@v1.2.3` and run
   it with `go tool gen`; this records the tool in `go.mod` and checksums in
   `go.sum`.
-- Generate into a temporary directory and compare with the checked-in file in
-  CI when the generator writes many files or has partial-failure behavior.
+- Generate into a temporary directory and compare with the checked-in file in CI
+  when the generator writes many files or has partial-failure behavior.
 - Run generation twice in development to detect non-determinism; review the
   generated diff for accidental changes to unrelated packages.
 

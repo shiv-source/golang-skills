@@ -11,21 +11,20 @@ handling ordering or schema evolution, or choosing an outbox/inbox design.
 ## Hard rules
 
 - Do not publish an event and commit the database write as two independent
-  operations. Use a transactional outbox or an equivalent atomic mechanism
-  when both must happen.
+  operations. Use a transactional outbox or an equivalent atomic mechanism when
+  both must happen.
 - The outbox writer and publisher are separate: a relay claims committed rows,
-  publishes with the event ID as idempotency key, and marks them sent only
-  after acknowledgement.
+  publishes with the event ID as idempotency key, and marks them sent only after
+  acknowledgement.
 - Consumers assume duplicate and out-of-order delivery. Use an inbox/dedupe
   table or idempotent state transition keyed by event ID, and make replay safe.
 - Messages carry an explicit event type, version, schema identifier, and
   correlation/causation IDs. Do not use unversioned Go structs as the wire
   contract.
-- Ordering is per partition/key, not global. If order matters, use one
-  partition key and document the scope; do not rely on broker delivery order
-  across keys.
-- Poison messages go to a DLQ or quarantine after a bounded attempt count.
-  Do not block a partition forever on one malformed event.
+- Ordering is per partition/key, not global. If order matters, use one partition
+  key and document the scope; do not rely on broker delivery order across keys.
+- Poison messages go to a DLQ or quarantine after a bounded attempt count. Do
+  not block a partition forever on one malformed event.
 
 ## Outbox flow
 
@@ -52,13 +51,13 @@ type OutboxEvent struct {
 - Store payload references for large blobs; keep transactional rows small.
 - Validate the event schema on both write and consume; reject unknown major
   versions explicitly.
-- Add a schema registry or generated types only if it fits the team; either
-  way, version and test compatibility.
+- Add a schema registry or generated types only if it fits the team; either way,
+  version and test compatibility.
 
 ## Consumer design
 
-- Validate type/version before decoding into a domain type; unknown fields
-  and future versions follow the documented forward-compatibility policy.
+- Validate type/version before decoding into a domain type; unknown fields and
+  future versions follow the documented forward-compatibility policy.
 - Apply the state transition and inbox dedupe in one transaction when the
   destination is the same database.
 - Side effects outside the destination transaction (email, payment, webhook)
@@ -66,8 +65,8 @@ type OutboxEvent struct {
   them.
 - Bound in-flight messages, batch size, and prefetch; fail health checks when
   the consumer cannot make progress.
-- Test duplicate delivery, crash before mark-sent, reorder across keys,
-  unknown schema version, DLQ replay, and replay after retention.
+- Test duplicate delivery, crash before mark-sent, reorder across keys, unknown
+  schema version, DLQ replay, and replay after retention.
 
 ## Checklist
 

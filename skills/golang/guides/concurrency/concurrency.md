@@ -27,18 +27,20 @@ in Go 1.27.
 
 ## Route this topic
 
-| Task or need | Read |
-| --- | --- |
-| Goroutine ownership/cancel/recover, channels/select/close, Bad/Good | [goroutines-and-channels.md](goroutines-and-channels.md) |
-| Mutex/RWMutex, critical sections, `WaitGroup.Go`, `Once`, typed atomics, `sync.Map`, race detection | [synchronization.md](synchronization.md) |
-| `errgroup`/`SetLimit` fan-out, singleflight/semaphore, result ordering, leak shapes/diagnostics, synctest, verification | [worker-pools-and-leaks.md](worker-pools-and-leaks.md) |
+| Task or need                                                                                                            | Read                                                     |
+| ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Goroutine ownership/cancel/recover, channels/select/close, Bad/Good                                                     | [goroutines-and-channels.md](goroutines-and-channels.md) |
+| Mutex/RWMutex, critical sections, `WaitGroup.Go`, `Once`, typed atomics, `sync.Map`, race detection                     | [synchronization.md](synchronization.md)                 |
+| `errgroup`/`SetLimit` fan-out, singleflight/semaphore, result ordering, leak shapes/diagnostics, synctest, verification | [worker-pools-and-leaks.md](worker-pools-and-leaks.md)   |
 
 Load the hub plus one leaf; add a second leaf only for a cross-layer review.
 
 ## Related references
 
-- Read `../context/context.md` for cancellation, deadlines, and propagating context.
-- Read `../testing/testing.md` for synctest, race tests, and goroutine leak tests.
+- Read `../context/context.md` for cancellation, deadlines, and propagating
+  context.
+- Read `../testing/testing.md` for synctest, race tests, and goroutine leak
+  tests.
 
 ## Sources
 

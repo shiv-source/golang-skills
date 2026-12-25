@@ -7,9 +7,9 @@ symlinks, `os.Root`/`os.OpenInRoot`, `io/fs`, environment variables, signals, or
 running child processes.
 
 **Version:** Go 1.27.x. Go 1.24 added `os.Root`/`os.OpenInRoot`; Go 1.25
-expanded `Root` methods (`ReadFile`, `WriteFile`, `Rename`, `Symlink`, ...),
-all available in Go 1.27.x. `filepath.IsLocal` is Go 1.20+;
-`filepath.Localize` is Go 1.23+.
+expanded `Root` methods (`ReadFile`, `WriteFile`, `Rename`, `Symlink`, ...), all
+available in Go 1.27.x. `filepath.IsLocal` is Go 1.20+; `filepath.Localize` is
+Go 1.23+.
 
 ## Hard rules
 
@@ -35,18 +35,20 @@ all available in Go 1.27.x. `filepath.IsLocal` is Go 1.20+;
 
 ## Route this topic
 
-| Task or need | Read |
-| --- | --- |
+| Task or need                                                                                         | Read                                                 |
+| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
 | Path confinement with `os.Root`, lexical vs symlink checks, platform limits, `io/fs`, platform paths | [paths-and-confinement.md](paths-and-confinement.md) |
-| Bounded reads/streams, atomic rename/sync, permissions, buffering, Stat/Lstat, Bad/Good | [file-io-and-atomicity.md](file-io-and-atomicity.md) |
-| Env config boundary, `exec.CommandContext`/process groups, bounded output, signals, shutdown | [processes-and-signals.md](processes-and-signals.md) |
+| Bounded reads/streams, atomic rename/sync, permissions, buffering, Stat/Lstat, Bad/Good              | [file-io-and-atomicity.md](file-io-and-atomicity.md) |
+| Env config boundary, `exec.CommandContext`/process groups, bounded output, signals, shutdown         | [processes-and-signals.md](processes-and-signals.md) |
 
 Load the hub plus one leaf; add a second leaf only for a cross-layer review.
 
 ## Related references
 
-- Read `../security/security.md` for trust boundaries, path confinement, and secrets.
-- Read `../data-json-io/data-json-io.md` for bounded I/O, JSON, and UUID handling.
+- Read `../security/security.md` for trust boundaries, path confinement, and
+  secrets.
+- Read `../data-json-io/data-json-io.md` for bounded I/O, JSON, and UUID
+  handling.
 
 ## Sources
 

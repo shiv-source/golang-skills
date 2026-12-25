@@ -16,8 +16,8 @@ use `testing.F` and `testdata/fuzz/` for reproducers.
 - Assert the parser's documented invariant, not a lossy round trip. Fuzz a
   parser/decoder, not a network call or database.
 - Run one package and one target at a time:
-  `go test -fuzz=FuzzParse -fuzztime=30s .`; `./...` is rejected when it
-  matches more than one package, and `-fuzz` must match exactly one target.
+  `go test -fuzz=FuzzParse -fuzztime=30s .`; `./...` is rejected when it matches
+  more than one package, and `-fuzz` must match exactly one target.
 - Commit the minimal reproducer from `testdata/fuzz/FuzzParse/`; never delete a
   failing input to make the suite green.
 

@@ -91,8 +91,8 @@ listener.
       bounded timeouts, brief caching, and fail-closed behavior.
 - [ ] Readiness drains before shutdown; startup probe covers warm-up.
 - [ ] Health responses reveal no details/secrets and use no-store headers.
-- [ ] Alerts are symptom/SLO-based with `for:`/rate windows, owned, runbook-linked,
-      bounded labels, and tested with synthetic failures.
+- [ ] Alerts are symptom/SLO-based with `for:`/rate windows, owned,
+      runbook-linked, bounded labels, and tested with synthetic failures.
 - [ ] SLO burn/error-budget policy and runbooks are documented and reviewed.
 - [ ] pprof is on an internal listener/mux behind auth/network policy, never the
       public router; public mux returns 404 for `/debug/pprof*`.
@@ -101,8 +101,8 @@ listener.
 
 - Read `../http-services/routing-and-server.md` for server timeouts, readiness
   during shutdown, and HTTP server construction.
-- Read `../troubleshooting/profiles-and-traces.md` for profile/trace commands and
-  evidence collection.
+- Read `../troubleshooting/profiles-and-traces.md` for profile/trace commands
+  and evidence collection.
 
 ## Sources
 

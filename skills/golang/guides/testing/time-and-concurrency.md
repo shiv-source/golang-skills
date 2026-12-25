@@ -2,12 +2,12 @@
 
 ## Read this when
 
-Testing timers, timeouts, goroutines, cancellation, or deterministic
-concurrency with `testing/synctest`, `testing/cryptotest`, or the race detector.
+Testing timers, timeouts, goroutines, cancellation, or deterministic concurrency
+with `testing/synctest`, `testing/cryptotest`, or the race detector.
 
-**Version:** Go 1.27.x. `testing/synctest` is stable since Go 1.25
-(experimental in 1.24); `t.Context` is Go 1.24+; `testing/cryptotest` is Go
-1.26+; `synctest.Sleep` and `httptest.NewTestServer` are Go 1.27+.
+**Version:** Go 1.27.x. `testing/synctest` is stable since Go 1.25 (experimental
+in 1.24); `t.Context` is Go 1.24+; `testing/cryptotest` is Go 1.26+;
+`synctest.Sleep` and `httptest.NewTestServer` are Go 1.27+.
 
 ## Hard rules
 
@@ -77,7 +77,8 @@ Module v1.0.0. Keep seeds fixed so failures reproduce.
 
 - [ ] No sleep-based synchronization; channels/`synctest` coordinate goroutines.
 - [ ] Failures happen on the test goroutine; spawned errors return via channels.
-- [ ] Bubble avoids `t.Run`/`t.Parallel`/`t.Deadline` and real network/processes.
+- [ ] Bubble avoids `t.Run`/`t.Parallel`/`t.Deadline` and real
+      network/processes.
 - [ ] Timers/tickers stopped; goroutines awaited; `-race` passes.
 - [ ] Deterministic crypto uses `cryptotest.SetGlobalRandom` in a non-parallel
       test.

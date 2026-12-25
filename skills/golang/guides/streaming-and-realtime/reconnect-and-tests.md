@@ -47,8 +47,8 @@ under cancellation, slow consumers, and proxy buffering.
 
 ## Testing streaming behavior
 
-- Build a handler test around `httptest.NewRecorder` for synchronous framing
-  and a real `httptest.NewServer` for handshakes, timeouts, flushes, and
+- Build a handler test around `httptest.NewRecorder` for synchronous framing and
+  a real `httptest.NewServer` for handshakes, timeouts, flushes, and
   cancellation.
 - For timer/heartbeat logic inside a `synctest.Test` bubble, avoid real network
   I/O: provide fake channels/streams and advance virtual time with
@@ -91,8 +91,8 @@ under cancellation, slow consumers, and proxy buffering.
 
 ## Related references
 
-- Read `../testing/http-tests.md` for `httptest` mechanics, request construction,
-  and synctest integration.
+- Read `../testing/http-tests.md` for `httptest` mechanics, request
+  construction, and synctest integration.
 - Read `../observability/observability.md` for metrics, logs, and correlation.
 
 ## Sources

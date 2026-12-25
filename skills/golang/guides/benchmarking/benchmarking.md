@@ -4,28 +4,30 @@
 
 Writing a benchmark, comparing two versions, profiling CPU, heap, block, or
 mutex behavior, capturing an execution trace, or making a performance claim.
-Optimization techniques, PGO, and GC tuning are in `../performance/performance.md`.
+Optimization techniques, PGO, and GC tuning are in
+`../performance/performance.md`.
 
 **Version:** Go 1.27.x. `b.Loop` is Go 1.24+ (inlining fixed in 1.26);
-`runtime/trace.FlightRecorder` is Go 1.25+. Measure effects on Go 1.27.x; do
-not assume allocation or runtime improvements without evidence.
+`runtime/trace.FlightRecorder` is Go 1.25+. Measure effects on Go 1.27.x; do not
+assume allocation or runtime improvements without evidence.
 
 ## Hard rules
 
-- No performance claim without before-and-after measurement on the same
-  machine, with command and output recorded.
+- No performance claim without before-and-after measurement on the same machine,
+  with command and output recorded.
 - Benchmark the operation, not its setup. Put setup before `b.Loop()` and
   cleanup after it.
 - Use `b.Loop()` only. Do not also write a `for i := 0; i < b.N; i++` loop.
-- Call `b.ReportAllocs()` on any benchmark that allocates, and report `B/op`
-  and `allocs/op` with `ns/op`.
+- Call `b.ReportAllocs()` on any benchmark that allocates, and report `B/op` and
+  `allocs/op` with `ns/op`.
 - Compare runs with `benchstat`, not by eye, and use `-count=10` or more.
 - Profile before optimizing. Pick CPU, heap, block, mutex, goroutine, or trace
   from the question being asked.
 - Record the environment with any number: Go version, `GOARCH`, `GOMAXPROCS`,
   and CPU model.
 - Optimization changes — allocations, pooling, PGO, `GOGC`, `GOMEMLIMIT` — must
-  come back through the same before/after benchmark (`../performance/performance.md`).
+  come back through the same before/after benchmark
+  (`../performance/performance.md`).
 
 ## Writing a benchmark
 
@@ -70,11 +72,10 @@ benchstat old.txt new.txt
 - `-count=10` gives `benchstat` a distribution. It reports the median, a
   confidence interval, and marks a change as significant or not. One run is not
   evidence.
-- Do not compare across machines, Go versions, or power states. Pin
-  `GOMAXPROCS` and close background work.
+- Do not compare across machines, Go versions, or power states. Pin `GOMAXPROCS`
+  and close background work.
 - `-cpu 1,2,4` reveals whether a change helps at more than one parallelism.
-- Install the tool with
-  `go install golang.org/x/perf/cmd/benchstat@latest`.
+- Install the tool with `go install golang.org/x/perf/cmd/benchstat@latest`.
 
 ## Profiles
 
@@ -107,8 +108,8 @@ go tool pprof -diff_base=old.out new.out
 ## From profile to optimization
 
 - Report the profile finding and evidence first; then optimize with
-  `../performance/performance.md` (allocations, escape analysis, retention, pooling, data
-  layout, GC tuning, PGO).
+  `../performance/performance.md` (allocations, escape analysis, retention,
+  pooling, data layout, GC tuning, PGO).
 - Re-run the same benchmark and `benchstat` after the change; a profile-guided
   change without a measured improvement is not done.
 - Keep correctness tests and `-race` green; performance work must not trade away
@@ -116,18 +117,18 @@ go tool pprof -diff_base=old.out new.out
 
 ## Load and soak tests
 
-- Microbenchmarks do not prove service capacity. Use a load test with a
-  defined arrival model, concurrency, dataset, runtime, and environment; record
+- Microbenchmarks do not prove service capacity. Use a load test with a defined
+  arrival model, concurrency, dataset, runtime, and environment; record
   p50/p95/p99 latency, throughput, error rate, saturation, and queue age.
 - Run a soak test long enough to expose leaks, GC creep, connection churn, and
   disk/log growth; monitor memory, goroutines, file descriptors, and pool
   waiters.
 - Test the real deployment topology (proxy, TLS, database, downstream) with
-  production-like limits; validate backpressure, timeouts, retries, and
-  graceful shutdown under load.
-- Keep load-test tooling and scenarios reproducible, outside unit CI, and
-  report the command, workload, and observed output. Do not use load-test
-  results to claim a microbenchmark improvement.
+  production-like limits; validate backpressure, timeouts, retries, and graceful
+  shutdown under load.
+- Keep load-test tooling and scenarios reproducible, outside unit CI, and report
+  the command, workload, and observed output. Do not use load-test results to
+  claim a microbenchmark improvement.
 
 ## Checklist
 
@@ -144,7 +145,8 @@ go tool pprof -diff_base=old.out new.out
 ## Related references
 
 - Read `../testing/testing.md` for test structure, race runs, and synctest.
-- Read `../performance/performance.md` for optimization, PGO, and GC tuning after measurement.
+- Read `../performance/performance.md` for optimization, PGO, and GC tuning
+  after measurement.
 
 ## Sources
 

@@ -29,9 +29,9 @@ policy live in `addresses-and-dns.md`.
   concurrent use, but fields are not synchronized for mutation.
 - `SetDeadline` sets both read and write deadlines; use `SetReadDeadline`/
   `SetWriteDeadline` for separate phases. A zero deadline means no timeout.
-- `conn.Read`/`Write` may return partial counts with an error; use `io.ReadFull`,
-  `io.WriteString`, or `bufio` helpers for framed protocols. Never assume one
-  write sends the whole message.
+- `conn.Read`/`Write` may return partial counts with an error; use
+  `io.ReadFull`, `io.WriteString`, or `bufio` helpers for framed protocols.
+  Never assume one write sends the whole message.
 
 ## Datagrams and UDP
 
@@ -41,9 +41,9 @@ policy live in `addresses-and-dns.md`.
 - Use `WriteToUDP`/`WriteTo` with explicit destinations, or connected UDP
   (`DialUDP`) when replies should come only from the peer; still treat packets
   as untrusted.
-- Validate packet headers, lengths, and source addresses before decoding;
-  ignore unexpected peers and rate-limit per source/tenant. Sessions over UDP
-  need explicit cookies/tokens or handshake state, never source IP alone.
+- Validate packet headers, lengths, and source addresses before decoding; ignore
+  unexpected peers and rate-limit per source/tenant. Sessions over UDP need
+  explicit cookies/tokens or handshake state, never source IP alone.
 - For DNS servers, serve both UDP and TCP with separate limits/timeouts and
   bound concurrent queries; set EDNS/message size policy deliberately.
 - `ReadMsgUDP`/`WriteMsgUDP` expose out-of-band control data; use
@@ -87,8 +87,8 @@ if err := conn.SetDeadline(time.Now().Add(10 * time.Second)); err != nil {
   the connection is closed or context canceled. Close connections on every path.
 - Monitor open connections, accept errors, bytes in/out, and latency
   (`../observability/observability.md`); avoid logging raw peer payloads.
-- Tests cover timeout/cancellation, partial I/O, closed listeners (`net.ErrClosed`),
-  retry budgets, overload/limits, and graceful shutdown.
+- Tests cover timeout/cancellation, partial I/O, closed listeners
+  (`net.ErrClosed`), retry budgets, overload/limits, and graceful shutdown.
 
 ## Checklist
 
@@ -100,8 +100,8 @@ if err := conn.SetDeadline(time.Now().Add(10 * time.Second)); err != nil {
       and the dialer is not mutated concurrently.
 - [ ] Deadlines are explicit per phase; partial reads/writes, EOF, timeouts, and
       `net.ErrClosed` are handled without spinning.
-- [ ] Retries are bounded with jitter/total deadline and distinguish permanent vs
-      transient errors.
+- [ ] Retries are bounded with jitter/total deadline and distinguish permanent
+      vs transient errors.
 - [ ] Connection ownership, close paths, metrics, and tests cover timeouts,
       cancellation, partial I/O, limits, and shutdown.
 
@@ -116,5 +116,6 @@ if err := conn.SetDeadline(time.Now().Add(10 * time.Second)); err != nil {
 - [`net`](https://pkg.go.dev/net)
 - [`net.UDPConn`](https://pkg.go.dev/net#UDPConn)
 - [`net.Dialer`](https://pkg.go.dev/net#Dialer)
-- [`golang.org/x/net/ipv4`](https://pkg.go.dev/golang.org/x/net/ipv4), [`golang.org/x/net/ipv6`](https://pkg.go.dev/golang.org/x/net/ipv6)
+- [`golang.org/x/net/ipv4`](https://pkg.go.dev/golang.org/x/net/ipv4),
+  [`golang.org/x/net/ipv6`](https://pkg.go.dev/golang.org/x/net/ipv6)
 - [Go 1.27 release notes](https://go.dev/doc/go1.27)

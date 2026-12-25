@@ -87,8 +87,8 @@ defer func() { _ = f.Close() }()
 
 - Use `fs.WalkDir`/`filepath.WalkDir`; check the walk error and do not follow
   directory symlinks unintentionally (`os.Root.FS` can provide confined walks).
-- Use `io/fs` interfaces for reusable code and `fs.ValidPath` for slash-separated
-  FS names; test with `fstest.MapFS`.
+- Use `io/fs` interfaces for reusable code and `fs.ValidPath` for
+  slash-separated FS names; test with `fstest.MapFS`.
 - Tests cover traversal (`..`, absolute paths, NUL), escaping and internal
   symlinks, special/device files where feasible, Windows reserved names when
   supported, permission errors, and concurrent root use.

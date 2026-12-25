@@ -5,8 +5,8 @@
 Managing golden files, designing test doubles/fakes, or choosing commands for
 race/shuffle/coverage/fuzz runs in local development or CI.
 
-**Version:** Go 1.27.x. `go test` runs `stdversion` vet by default; `b.Loop`
-and `t.Context` are Go 1.24+; `t.ArtifactDir` is Go 1.26+.
+**Version:** Go 1.27.x. `go test` runs `stdversion` vet by default; `b.Loop` and
+`t.Context` are Go 1.24+; `t.ArtifactDir` is Go 1.26+.
 
 ## Hard rules
 
@@ -28,7 +28,8 @@ and `t.Context` are Go 1.24+; `t.ArtifactDir` is Go 1.26+.
 - Golden files capture large stable output; provide an explicit update path,
   require review, and avoid embedding timestamps/randomness.
 - `t.ArtifactDir()` (1.26) returns a temporary directory removed after the test;
-  use `go test -artifacts -outputdir=out` when artifacts must persist under `out`.
+  use `go test -artifacts -outputdir=out` when artifacts must persist under
+  `out`.
 - Fakes implement consumer-owned interfaces and return behavior, not call logs,
   unless interaction ordering is the contract under test.
 - Keep fakes deterministic and thread-safe if parallel tests use them; isolate

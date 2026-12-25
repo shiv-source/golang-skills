@@ -16,10 +16,11 @@ integration. For service handler contract matrices and binary smoke tests, read
 - Use `httptest.NewTestServer(t, handler)` for an in-memory network suitable for
   `synctest`; `httptest.NewServer` for a real local listener;
   `httptest.NewRecorder` for handler unit tests.
-- For `Client.Do`, build requests with `http.NewRequestWithContext(t.Context(),
-  method, target, body)`; use `httptest.NewRequestWithContext` only for
-  handler/recorder unit tests (`recorder.ServeHTTP(handler, req)`), since it
-  creates an incoming server request. Avoid `Client.Get` in new tests.
+- For `Client.Do`, build requests with
+  `http.NewRequestWithContext(t.Context(), method, target, body)`; use
+  `httptest.NewRequestWithContext` only for handler/recorder unit tests
+  (`recorder.ServeHTTP(handler, req)`), since it creates an incoming server
+  request. Avoid `Client.Get` in new tests.
 - Use `server.Client()` rather than `http.DefaultClient`; Go 1.27
   `httptest.NewTestServer` + `server.Client()` serves both HTTP and HTTPS URLs
   through the in-memory network. Use `httptest.NewUnstartedServer`/`StartTLS`

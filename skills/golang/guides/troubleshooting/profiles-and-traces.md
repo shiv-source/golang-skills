@@ -20,11 +20,12 @@ default off); `go tool trace -http=:6060` binds loopback only.
   perturb the workload.
 - Cheapest tool first: counters and dumps, then a profile, then a trace. Profile
   a copy or test, never permanently.
-- Keep raw profiles/traces and commands as evidence; verify the fix with the same
-  metric and command that reproduced the problem.
+- Keep raw profiles/traces and commands as evidence; verify the fix with the
+  same metric and command that reproduced the problem.
 - Do not raise `GOGC`, `GOMEMLIMIT`, or `GOMAXPROCS` to hide a leak.
 - Mount `net/http/pprof` only on an internal authenticated/network-policy
-  listener; never the public mux (`../observability/health-alerts-and-pprof.md`).
+  listener; never the public mux
+  (`../observability/health-alerts-and-pprof.md`).
 - pprof labels must be bounded and PII-free; they appear in tracebacks and
   profiles.
 
@@ -36,13 +37,13 @@ default off); `go tool trace -http=:6060` binds loopback only.
 4. **Fix.** The smallest cause the evidence supports.
 5. **Verify.** Rerun step 1; keep the before/after evidence.
 
-| Symptom | First check | Then |
-| --- | --- | --- |
-| High CPU, lower throughput | CPU profile | Trace scheduler and syscall blocking |
-| RSS grows after warm-up | Heap `inuse_space` snapshots | `GODEBUG=gctrace=1`, retention paths |
-| Goroutine count climbs | `goroutine?debug=2` | `goroutineleak`; `goleak` in tests |
-| Requests hang, no progress | SIGQUIT dump | Block and mutex profiles, lock order |
-| Latency spikes, CPU idle | Block and mutex profiles | Trace `-pprof=sched`, `-pprof=sync` |
+| Symptom                    | First check                  | Then                                 |
+| -------------------------- | ---------------------------- | ------------------------------------ |
+| High CPU, lower throughput | CPU profile                  | Trace scheduler and syscall blocking |
+| RSS grows after warm-up    | Heap `inuse_space` snapshots | `GODEBUG=gctrace=1`, retention paths |
+| Goroutine count climbs     | `goroutine?debug=2`          | `goroutineleak`; `goleak` in tests   |
+| Requests hang, no progress | SIGQUIT dump                 | Block and mutex profiles, lock order |
+| Latency spikes, CPU idle   | Block and mutex profiles     | Trace `-pprof=sched`, `-pprof=sync`  |
 
 ## Profiles
 
@@ -63,11 +64,11 @@ go tool pprof -http=:0 'http://127.0.0.1:6060/debug/pprof/goroutineleak'        
   briefly.
 - Goroutine: current stacks, including idle pool workers; `?debug=2` prints the
   dump and needs no pprof client.
-- `goroutineleak`: detects goroutines permanently blocked on channels,
-  blocking `select`, or `sync` primitives (`Mutex`, `RWMutex`, `WaitGroup`,
-  `Cond`). It does not detect I/O/syscall blocking or custom locks; GC
-  reachability can hide a leak referenced by a global/runnable goroutine. It is
-  conservative, so collect periodically in production and combine with tests.
+- `goroutineleak`: detects goroutines permanently blocked on channels, blocking
+  `select`, or `sync` primitives (`Mutex`, `RWMutex`, `WaitGroup`, `Cond`). It
+  does not detect I/O/syscall blocking or custom locks; GC reachability can hide
+  a leak referenced by a global/runnable goroutine. It is conservative, so
+  collect periodically in production and combine with tests.
 - CPU and goroutine profiles take `pprof.Do` labels; tracebacks for Go 1.27+
   modules print them by default.
 - Take a baseline profile and a second profile under load; compare the same
@@ -115,8 +116,8 @@ func snapshot(path string) error {
 }
 ```
 
-- Size `MinAge` around twice the event window and cap `MaxBytes`; snapshots
-  are trace data, not a long-term telemetry store.
+- Size `MinAge` around twice the event window and cap `MaxBytes`; snapshots are
+  trace data, not a long-term telemetry store.
 - Check `Start`/`WriteTo` errors in production; a recorder that silently fails
   gives false confidence. Stop and serialize one recorder at a time.
 - Use trace analysis for scheduling/GC/syscall questions; use profiles for CPU
@@ -134,7 +135,8 @@ func snapshot(path string) error {
       policy.
 - [ ] Trace window is short; FlightRecorder sizes/errors/stop behavior are
       handled.
-- [ ] The fix is verified with the same metric/command and before/after evidence.
+- [ ] The fix is verified with the same metric/command and before/after
+      evidence.
 
 ## Related references
 

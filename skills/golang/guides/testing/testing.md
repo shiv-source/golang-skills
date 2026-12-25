@@ -6,9 +6,9 @@ Writing, fixing, or reviewing tests: table tests, subtests, fuzzing, race or
 coverage runs, time-dependent tests, HTTP tests, test doubles.
 
 **Version:** Go 1.27.x. `testing/synctest` is stable since Go 1.25 (experimental
-in 1.24); `b.Loop`, `t.Context`, and `t.Chdir` are Go 1.24+; `t.ArtifactDir`
-and `testing/cryptotest` are Go 1.26+; `httptest.NewTestServer` and
-`synctest.Sleep` are Go 1.27+.
+in 1.24); `b.Loop`, `t.Context`, and `t.Chdir` are Go 1.24+; `t.ArtifactDir` and
+`testing/cryptotest` are Go 1.26+; `httptest.NewTestServer` and `synctest.Sleep`
+are Go 1.27+.
 
 ## Hard rules
 
@@ -26,15 +26,15 @@ and `testing/cryptotest` are Go 1.26+; `httptest.NewTestServer` and
 
 ## Route this topic
 
-| Task or need | Read |
-| --- | --- |
-| Table tests, subtests, helpers/fixtures, Bad/Good | [table-and-helpers.md](table-and-helpers.md) |
-| Fuzz targets, corpus design, invariants, reproducers | [fuzzing.md](fuzzing.md) |
-| Time-dependent/concurrent tests, `synctest`, deterministic crypto | [time-and-concurrency.md](time-and-concurrency.md) |
-| `httptest` mechanics, in-memory servers/TLS, request construction, synctest integration | [http-tests.md](http-tests.md) |
-| Golden files, test doubles/fakes, running/coverage/shuffle | [golden-and-running.md](golden-and-running.md) |
-| Real database/queue/container integration and end-to-end boundaries | [integration-and-e2e.md](integration-and-e2e.md) |
-| JSON test output, artifacts, coverage merging, CI reporting, flakes | [ci-and-reporting.md](ci-and-reporting.md) |
+| Task or need                                                                            | Read                                               |
+| --------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Table tests, subtests, helpers/fixtures, Bad/Good                                       | [table-and-helpers.md](table-and-helpers.md)       |
+| Fuzz targets, corpus design, invariants, reproducers                                    | [fuzzing.md](fuzzing.md)                           |
+| Time-dependent/concurrent tests, `synctest`, deterministic crypto                       | [time-and-concurrency.md](time-and-concurrency.md) |
+| `httptest` mechanics, in-memory servers/TLS, request construction, synctest integration | [http-tests.md](http-tests.md)                     |
+| Golden files, test doubles/fakes, running/coverage/shuffle                              | [golden-and-running.md](golden-and-running.md)     |
+| Real database/queue/container integration and end-to-end boundaries                     | [integration-and-e2e.md](integration-and-e2e.md)   |
+| JSON test output, artifacts, coverage merging, CI reporting, flakes                     | [ci-and-reporting.md](ci-and-reporting.md)         |
 
 Load the hub plus one leaf; add a second leaf only for a cross-layer review.
 

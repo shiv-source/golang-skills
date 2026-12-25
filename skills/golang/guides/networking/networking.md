@@ -8,27 +8,27 @@ lifecycle.
 
 **Version:** Go 1.27.x. Use `netip.Addr`/`netip.AddrPort` for IP addresses;
 `net.Dialer` and `net.ListenConfig` accept `context.Context` and deadlines.
-HTTP-layer behavior stays in `../http-services/http-services.md`/`../http-operations/http-operations.md`.
+HTTP-layer behavior stays in
+`../http-services/http-services.md`/`../http-operations/http-operations.md`.
 
 ## Hard rules
 
 - Pass a context to `DialContext`, `ListenConfig.Listen`, and deadline-bearing
-  operations; set explicit connect, read, and write deadlines. A bare
-  `net.Dial` can hang indefinitely.
-- Always close listeners and connections on every path; use `defer`, check
-  close errors when a write/close failure matters, and stop accept loops on
-  shutdown.
+  operations; set explicit connect, read, and write deadlines. A bare `net.Dial`
+  can hang indefinitely.
+- Always close listeners and connections on every path; use `defer`, check close
+  errors when a write/close failure matters, and stop accept loops on shutdown.
 - Bound concurrency: limit accepted connections, per-connection goroutines,
   buffer sizes, and message sizes. Never spawn an unbounded goroutine per
   connection without a limit/semaphore.
-- Treat network input as untrusted (`../security/security.md`): bound reads, validate
-  lengths, handle partial reads/writes, and never trust peer-supplied addresses
-  or hostnames for authorization.
-- Use `netip.Addr`/`netip.AddrPort` and `net/netip` parsing instead of
-  `net.IP` slices or string splitting. Normalize IPv4-mapped IPv6 addresses
-  (`Unmap`) before allow/deny checks. `IsGlobalUnicast` alone is not an SSRF
-  check: also reject private, ULA, CGNAT, loopback, link-local, unspecified, and
-  multicast ranges, or use an explicit allowlist.
+- Treat network input as untrusted (`../security/security.md`): bound reads,
+  validate lengths, handle partial reads/writes, and never trust peer-supplied
+  addresses or hostnames for authorization.
+- Use `netip.Addr`/`netip.AddrPort` and `net/netip` parsing instead of `net.IP`
+  slices or string splitting. Normalize IPv4-mapped IPv6 addresses (`Unmap`)
+  before allow/deny checks. `IsGlobalUnicast` alone is not an SSRF check: also
+  reject private, ULA, CGNAT, loopback, link-local, unspecified, and multicast
+  ranges, or use an explicit allowlist.
 - Do not use `net.Dial` without a timeout or `context.Background()` in a request
   path. Propagate the caller's context.
 - Handle `io.EOF`, `net.ErrClosed`, and temporary timeouts explicitly; do not
@@ -40,18 +40,20 @@ HTTP-layer behavior stays in `../http-services/http-services.md`/`../http-operat
 
 ## Route this topic
 
-| Task or need | Read |
-| --- | --- |
-| `netip` addresses/ports, DNS resolution/TTL, SSRF/dial-time checks, IPv6/Happy Eyeballs | [addresses-and-dns.md](addresses-and-dns.md) |
-| TCP/Unix listeners, deadlines, keepalive/Nagle, accept limits, partial I/O, `net.Pipe` | [stream-sockets.md](stream-sockets.md) |
+| Task or need                                                                                           | Read                                                 |
+| ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| `netip` addresses/ports, DNS resolution/TTL, SSRF/dial-time checks, IPv6/Happy Eyeballs                | [addresses-and-dns.md](addresses-and-dns.md)         |
+| TCP/Unix listeners, deadlines, keepalive/Nagle, accept limits, partial I/O, `net.Pipe`                 | [stream-sockets.md](stream-sockets.md)               |
 | UDP/datagrams, control messages, `Dialer` timeout/keepalive/retry, connection lifecycle, observability | [datagrams-and-dialing.md](datagrams-and-dialing.md) |
 
 Load the hub plus one leaf; add a second leaf only for a cross-layer review.
 
 ## Related references
 
-- Read `../context/context.md` for cancellation, deadlines, and request-scoped values.
-- Read `../http-operations/http-operations.md` for HTTP client timeouts, SSRF, and proxies.
+- Read `../context/context.md` for cancellation, deadlines, and request-scoped
+  values.
+- Read `../http-operations/http-operations.md` for HTTP client timeouts, SSRF,
+  and proxies.
 
 ## Sources
 

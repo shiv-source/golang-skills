@@ -5,8 +5,8 @@
 Creating a module, choosing a layout, changing dependencies, generating code,
 building release artifacts, or modernizing a tree.
 
-**Version:** Go 1.27.x only. `go get -tool`/`go tool`, `go mod tidy -diff`,
-and the rewritten `go fix` are available.
+**Version:** Go 1.27.x only. `go get -tool`/`go tool`, `go mod tidy -diff`, and
+the rewritten `go fix` are available.
 
 ## Hard rules
 
@@ -26,19 +26,21 @@ and the rewritten `go fix` are available.
 
 ## Route this topic
 
-| Task or need | Read |
-| --- | --- |
-| Versions, layout, `go fix`, vet, formatting, docs, dependencies, workspaces | [modules-and-dependencies.md](modules-and-dependencies.md) |
-| `go generate`, tool pinning, generated headers, deterministic generators | [code-generation.md](code-generation.md) |
-| CI gates, reproducible builds, coverage merging, version stamping | [ci-and-reproducible-builds.md](ci-and-reproducible-builds.md) |
-| Cross-compilation, cgo, WASM, containers, static/non-root images | [containers-and-cross-compilation.md](containers-and-cross-compilation.md) |
+| Task or need                                                                | Read                                                                       |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Versions, layout, `go fix`, vet, formatting, docs, dependencies, workspaces | [modules-and-dependencies.md](modules-and-dependencies.md)                 |
+| `go generate`, tool pinning, generated headers, deterministic generators    | [code-generation.md](code-generation.md)                                   |
+| CI gates, reproducible builds, coverage merging, version stamping           | [ci-and-reproducible-builds.md](ci-and-reproducible-builds.md)             |
+| Cross-compilation, cgo, WASM, containers, static/non-root images            | [containers-and-cross-compilation.md](containers-and-cross-compilation.md) |
 
 Load the hub plus one leaf; add a second only for a release/pipeline review.
 
 ## Related references
 
-- Read `../modern-go/modern-go.md` for the modernization router and `go fix` changes.
-- Read `../ecosystem-packages/ecosystem-packages.md` for dependency selection and defaults.
+- Read `../modern-go/modern-go.md` for the modernization router and `go fix`
+  changes.
+- Read `../ecosystem-packages/ecosystem-packages.md` for dependency selection
+  and defaults.
 
 ## Sources
 

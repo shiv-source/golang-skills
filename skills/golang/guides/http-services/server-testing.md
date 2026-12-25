@@ -25,18 +25,19 @@ For `httptest` mechanics, TLS/test clients, and `synctest` setup, read
   middleware logic in handlers.
 - Add a built-binary smoke test for start, bind, health, and shutdown. A unit
   test does not prove the process lifecycle.
-- Never use `time.Sleep`; use `synctest` for timers and ensure goroutines finish.
+- Never use `time.Sleep`; use `synctest` for timers and ensure goroutines
+  finish.
 
 ## Test matrix
 
-| Request case | What to assert |
-| --- | --- |
-| Happy path | Status, content type, response body/shape. |
-| Invalid JSON/unknown/trailing field | 400 and stable error shape. |
-| Oversized body | Rejected limit/status; body not fully buffered. |
-| Missing required field | 400/422 per contract with stable error shape. |
-| Canceled/deadline service | 499/504, no 500 or retry. |
-| Cross-origin/CSRF-protected request | Rejected per configured policy. |
+| Request case                        | What to assert                                  |
+| ----------------------------------- | ----------------------------------------------- |
+| Happy path                          | Status, content type, response body/shape.      |
+| Invalid JSON/unknown/trailing field | 400 and stable error shape.                     |
+| Oversized body                      | Rejected limit/status; body not fully buffered. |
+| Missing required field              | 400/422 per contract with stable error shape.   |
+| Canceled/deadline service           | 499/504, no 500 or retry.                       |
+| Cross-origin/CSRF-protected request | Rejected per configured policy.                 |
 
 ## Service contract tests
 

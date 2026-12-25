@@ -66,23 +66,23 @@ func createOrder(w http.ResponseWriter, r *http.Request) {
 
 - The second decode must return `io.EOF`; any other result means extra JSON or
   malformed input. Do not echo decoder error strings to clients.
-- Bound the body with `http.MaxBytesReader` (`../security/security.md`); validate
-  before calling the service; return a stable JSON error shape and set
+- Bound the body with `http.MaxBytesReader` (`../security/security.md`);
+  validate before calling the service; return a stable JSON error shape and set
   `Content-Type` before writing.
 - Use `http.NewResponseController(w).Flush()` for streaming and check its error
   instead of asserting `http.Flusher`. The server closes the request body;
   clients close response bodies.
-- Example uses v1; new code prefers `encoding/json/v2` with strict options
-  where fitting (`../data-json-io/data-json-io.md`).
+- Example uses v1; new code prefers `encoding/json/v2` with strict options where
+  fitting (`../data-json-io/data-json-io.md`).
 
 ## Error mapping
 
-| Condition | Status | Response rule |
-| --- | --- | --- |
+| Condition                                    | Status                  | Response rule                                   |
+| -------------------------------------------- | ----------------------- | ----------------------------------------------- |
 | Malformed/oversized JSON, validation failure | 400 (or documented 413) | Stable machine-readable error; generic message. |
-| `context.Canceled` | 499 | No retry; stop work. |
-| `context.DeadlineExceeded` | 504 | Retry only by client policy. |
-| Unexpected service/storage failure | 500 | Log details server-side; generic body. |
+| `context.Canceled`                           | 499                     | No retry; stop work.                            |
+| `context.DeadlineExceeded`                   | 504                     | Retry only by client policy.                    |
+| Unexpected service/storage failure           | 500                     | Log details server-side; generic body.          |
 
 ## Bad to good
 
@@ -154,7 +154,8 @@ go test -race ./...
 ## Related references
 
 - Read `routing-and-server.md` for the configured server and shutdown wiring.
-- Read `../errors/errors.md` for wrapping errors and mapping cancellation/timeouts.
+- Read `../errors/errors.md` for wrapping errors and mapping
+  cancellation/timeouts.
 
 ## Sources
 

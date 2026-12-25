@@ -21,8 +21,8 @@ injecting a clock, or testing time-dependent code.
   the context through every I/O call instead of sleeping or polling.
 - Do not call `time.Now()` throughout domain logic when tests need control;
   inject a small clock or time function at the boundary.
-- Report durations in structured fields as a duration or a documented unit;
-  do not mix seconds and milliseconds in one payload.
+- Report durations in structured fields as a duration or a documented unit; do
+  not mix seconds and milliseconds in one payload.
 
 ## Parsing and arithmetic
 
@@ -67,8 +67,8 @@ func (s *Service) age(created time.Time) time.Duration {
   clock into every function by default.
 - For slow path tests, use `testing/synctest` or a fake clock with explicit
   advancement; never add `time.Sleep` to wait for a result.
-- Measure performance separately from correctness; a monotonic duration is
-  not a benchmark result without repeated measurement and evidence
+- Measure performance separately from correctness; a monotonic duration is not a
+  benchmark result without repeated measurement and evidence
   (`../benchmarking/benchmarking.md`).
 
 ## Checklist

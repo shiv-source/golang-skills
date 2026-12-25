@@ -12,8 +12,9 @@ objects; Go 1.25/1.26 improved compiler stack allocation for slices and
 
 ## Hard rules
 
-- Measure before optimizing and after every change; use `../benchmarking/benchmarking.md`
-  (`B.Loop`, `benchstat`, profiles) and keep correctness tests green.
+- Measure before optimizing and after every change; use
+  `../benchmarking/benchmarking.md` (`B.Loop`, `benchstat`, profiles) and keep
+  correctness tests green.
 - Optimize the measured bottleneck, not a guessed one. A CPU profile, heap
   profile, or trace must name the cost.
 - Prefer clear, allocation-aware Go over unsafe tricks. `unsafe` only under
@@ -26,9 +27,9 @@ objects; Go 1.25/1.26 improved compiler stack allocation for slices and
 
 ## Allocations and escape analysis
 
-- Preallocate when the final size is known: `make([]T, 0, n)` and
-  `maps` with capacity hints. Do not preallocate blindly; measure both
-  allocation count and live heap.
+- Preallocate when the final size is known: `make([]T, 0, n)` and `maps` with
+  capacity hints. Do not preallocate blindly; measure both allocation count and
+  live heap.
 - Check escape analysis with `go build -gcflags=-m ./...`. Passing pointers,
   storing values in interfaces, closures that outlive calls, and returning
   slices of local arrays can move data to the heap.
@@ -41,9 +42,9 @@ objects; Go 1.25/1.26 improved compiler stack allocation for slices and
 - Use `sync.Pool` only after a heap profile shows allocation pressure; pools are
   not caches, can retain memory, and add complexity.
 
-- A subslice or substring can retain a large backing array/string. Clone a
-  small result with `slices.Clone`, `bytes.Clone`, or `strings.Clone` before
-  retaining it.
+- A subslice or substring can retain a large backing array/string. Clone a small
+  result with `slices.Clone`, `bytes.Clone`, or `strings.Clone` before retaining
+  it.
 - Go 1.27 size-specialized allocation can reduce small-allocation cost without
   code changes; `GOEXPERIMENT=nosizespecializedmalloc` is only a diagnostic
   opt-out.
@@ -79,8 +80,8 @@ objects; Go 1.25/1.26 improved compiler stack allocation for slices and
   limit; it does not replace bounding caches, queues, or live heap.
 - Use `runtime/metrics` for production GC/latency visibility; do not call
   `runtime.ReadMemStats` in a hot path or `runtime.GC()` in a request path.
-- Measure latency percentiles (p50/p95/p99) under realistic load; a microbenchmark
-  does not show queueing, pools, or GC pauses under concurrency.
+- Measure latency percentiles (p50/p95/p99) under realistic load; a
+  microbenchmark does not show queueing, pools, or GC pauses under concurrency.
 - PGO: place a representative production-like CPU profile at `default.pgo` in
   the main package directory, rebuild, and re-measure. Keep it current; a stale
   profile can hurt. PGO does not fix an algorithmic problem.
@@ -98,8 +99,10 @@ objects; Go 1.25/1.26 improved compiler stack allocation for slices and
 
 ## Related references
 
-- Read `../benchmarking/benchmarking.md` for `B.Loop`, `benchstat`, profiles, and trace rules.
-- Read `../troubleshooting/profiles-and-traces.md` for production diagnosis and profile collection.
+- Read `../benchmarking/benchmarking.md` for `B.Loop`, `benchstat`, profiles,
+  and trace rules.
+- Read `../troubleshooting/profiles-and-traces.md` for production diagnosis and
+  profile collection.
 
 ## Sources
 

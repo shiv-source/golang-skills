@@ -2,8 +2,8 @@
 
 ## Read this when
 
-Producing machine-readable test results, collecting artifacts, merging
-coverage, diagnosing flaky CI tests, or choosing test commands for a pipeline.
+Producing machine-readable test results, collecting artifacts, merging coverage,
+diagnosing flaky CI tests, or choosing test commands for a pipeline.
 
 **Version:** Go 1.27.x. `go test -json` includes `OutputType`; `go tool covdata`
 merges coverage data from separate runs.
@@ -16,8 +16,8 @@ merges coverage data from separate runs.
   captured stderr, and no secrets in test logs or artifacts.
 - Upload failure artifacts (profiles, traces, testdata reproducers, container
   logs) with a retention policy; redact credentials and personal data.
-- Use `-run`, `-skip`, and `-list` for targeted reruns only; do not skip
-  failing tests permanently to make CI green.
+- Use `-run`, `-skip`, and `-list` for targeted reruns only; do not skip failing
+  tests permanently to make CI green.
 - Treat flaky tests as defects. Reproduce with `-count` and `-shuffle`, then
   quarantine with an owner and expiry if necessary; do not add blind retries.
 - Merge coverage with `go tool covdata` when tests run in separate jobs, and
@@ -34,10 +34,10 @@ go test -race -count=1 ./... >/dev/null
 ```
 
 - `gofmt -l` exits 0 even when files are listed; wrap it as shown.
-- `-count=1` disables test-result caching for signals; use `-coverprofile`
-  or `go test -covermode=atomic` only on the jobs that need it.
-- A `-timeout` bounds a hung test; also set the CI job timeout. A timed-out
-  test should produce a goroutine dump, not a silent cancellation.
+- `-count=1` disables test-result caching for signals; use `-coverprofile` or
+  `go test -covermode=atomic` only on the jobs that need it.
+- A `-timeout` bounds a hung test; also set the CI job timeout. A timed-out test
+  should produce a goroutine dump, not a silent cancellation.
 - For package-specific parallel jobs, write separate `-coverprofile` files and
   merge with `go tool covdata` or use `go test -coverpkg` with a documented
   scope.
@@ -58,19 +58,20 @@ go test -race -count=1 ./... >/dev/null
 
 ## Coverage and flake triage
 
-- Measure coverage per meaningful boundary; a high total can hide untested
-  error paths. Fail coverage gates only on the agreed scope.
+- Measure coverage per meaningful boundary; a high total can hide untested error
+  paths. Fail coverage gates only on the agreed scope.
 - Run `go test -shuffle=on -count=20 ./pkg` to expose order dependence; use
   `-run`/`-skip` to isolate a failing case.
-- Check for leaked goroutines, open files, and temporary directories in the
-  same job (`../troubleshooting/hangs-leaks-and-deadlocks.md`).
+- Check for leaked goroutines, open files, and temporary directories in the same
+  job (`../troubleshooting/hangs-leaks-and-deadlocks.md`).
 - A retry can hide a race or shared-state bug; record flake rate and fix the
   cause before adding retry policy.
 
 ## Checklist
 
 - [ ] CI uses `go test -json`, explicit timeouts, and non-cached runs.
-- [ ] `gofmt` gate actually fails on output; module drift uses `go mod tidy -diff`.
+- [ ] `gofmt` gate actually fails on output; module drift uses
+      `go mod tidy -diff`.
 - [ ] Failure artifacts are uploaded with secret redaction.
 - [ ] Flaky tests are reproduced, owned, and not silently retried.
 - [ ] Coverage is merged/scoped and reported with commands.

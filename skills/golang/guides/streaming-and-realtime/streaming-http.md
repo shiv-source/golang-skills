@@ -14,8 +14,8 @@ support/errors per connection and server.
 
 - Use `http.NewResponseController(w)` for flush, hijack, read/write deadlines,
   and full duplex; check every returned error. It unwraps wrapper types instead
-  of requiring `http.Flusher` type assertions. Do not use it after
-  `ServeHTTP` returns.
+  of requiring `http.Flusher` type assertions. Do not use it after `ServeHTTP`
+  returns.
 - Flush at natural event boundaries, not after every byte; excessive flushes
   hurt throughput. Check the flush error and stop producing on failure.
 - Set explicit per-request read/write deadlines for long-lived streams. A server
@@ -88,7 +88,8 @@ func stream(w http.ResponseWriter, r *http.Request) {
   shutdown, wait within a bounded timeout, then close; streams must observe
   cancellation.
 - Reverse proxies/LBs can buffer or time out long streams; configure idle
-  timeouts and buffering explicitly and test with a proxy if deployed behind one.
+  timeouts and buffering explicitly and test with a proxy if deployed behind
+  one.
 - Test with `httptest.NewServer`/`httptest.NewTestServer`, `synctest` for
   timer/heartbeat behavior, cancellation, slow consumers, size limits, and
   aborted responses; assert no goroutine leaks and run `go test -race ./...`.

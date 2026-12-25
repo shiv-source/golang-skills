@@ -32,36 +32,36 @@ future package skills.
 - Prefer additive, optional fields with useful zero values; distinguish
   explicitly absent from zero. Never reuse a removed field name for a new
   meaning.
-- Avoid changing status codes, auth requirements, pagination defaults, or
-  error shapes in place. Version or introduce a negotiation contract.
+- Avoid changing status codes, auth requirements, pagination defaults, or error
+  shapes in place. Version or introduce a negotiation contract.
 - Use stable identifiers and opaque cursors; document ordering, limits, and
   retry/idempotency semantics (`../http-operations/retries-and-pagination.md`).
 - For content negotiation, define accepted `Accept`/media types and `406`
   behavior; do not silently return a different representation.
-- Keep Problem Details `type` URIs/codes stable; include field errors only
-  when client-safe and avoid revealing whether hidden resources exist.
+- Keep Problem Details `type` URIs/codes stable; include field errors only when
+  client-safe and avoid revealing whether hidden resources exist.
 
 ## Contract tests
 
 - Validate requests/responses against the schema in tests and CI; reject
-  undocumented fields in strict internal APIs, tolerate them in public ones
-  by policy.
+  undocumented fields in strict internal APIs, tolerate them in public ones by
+  policy.
 - Run consumer-driven or golden compatibility tests for the previous release
   when changing a shared API.
-- Test every documented status (success, validation, auth, conflict, rate
-  limit, cancellation, timeout, server error) and headers (`Location`,
-  `Retry-After`, `ETag`, `Content-Type`).
+- Test every documented status (success, validation, auth, conflict, rate limit,
+  cancellation, timeout, server error) and headers (`Location`, `Retry-After`,
+  `ETag`, `Content-Type`).
 - Include generated-client compile tests and a diff check so schema drift is a
   failing CI step.
 
 ## Compatibility policy
 
-- Public APIs need a real deprecation window; internal APIs can move faster
-  but still need a contract for independently deployed services.
+- Public APIs need a real deprecation window; internal APIs can move faster but
+  still need a contract for independently deployed services.
 - Version documentation alongside examples; remove stale versions rather than
   keeping contradictory guides.
-- Record migrations in the changelog and make the new behavior observable
-  before turning off the old path.
+- Record migrations in the changelog and make the new behavior observable before
+  turning off the old path.
 
 ## Checklist
 

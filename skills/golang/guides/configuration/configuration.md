@@ -17,20 +17,20 @@ in `../security/security.md`.
   file > default; lower sources never silently win.
 - Defaults live in code next to the field. Every field has a default or is
   required; validate required, range, enum, duration, URL, and path before use.
-- Secrets come from the environment or secret manager, never a committed file
-  or flag. Redact them in logs (including JSON `slog`), errors, JSON
-  serialization, and `%+v` output.
-- Missing optional files are allowed; malformed, unreadable, or permission-denied
-  files fail startup. Keep config separate from the service and pass only what
-  each component needs.
+- Secrets come from the environment or secret manager, never a committed file or
+  flag. Redact them in logs (including JSON `slog`), errors, JSON serialization,
+  and `%+v` output.
+- Missing optional files are allowed; malformed, unreadable, or
+  permission-denied files fail startup. Keep config separate from the service
+  and pass only what each component needs.
 
 ## Route this topic
 
-| Task or need | Read |
-| --- | --- |
-| Typed config struct, validation, Secret redaction, injection, Bad/Good | [typed-config.md](typed-config.md) |
-| Source-rank rules, flags/env/file/default precedence, zero-value handling | [precedence.md](precedence.md) |
-| Viper loader, env/flag binding, format discovery, loader tests | [viper-loading.md](viper-loading.md) |
+| Task or need                                                              | Read                                 |
+| ------------------------------------------------------------------------- | ------------------------------------ |
+| Typed config struct, validation, Secret redaction, injection, Bad/Good    | [typed-config.md](typed-config.md)   |
+| Source-rank rules, flags/env/file/default precedence, zero-value handling | [precedence.md](precedence.md)       |
+| Viper loader, env/flag binding, format discovery, loader tests            | [viper-loading.md](viper-loading.md) |
 
 Load the hub plus one leaf; add a second leaf only for a cross-layer review.
 

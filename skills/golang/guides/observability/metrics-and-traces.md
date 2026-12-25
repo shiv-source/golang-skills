@@ -2,8 +2,8 @@
 
 ## Read this when
 
-Instrumenting counters/gauges/histograms, bounding Prometheus label
-cardinality, configuring OpenTelemetry providers/propagators, naming spans, or
+Instrumenting counters/gauges/histograms, bounding Prometheus label cardinality,
+configuring OpenTelemetry providers/propagators, naming spans, or
 sampling/recording errors.
 
 **Version:** Go 1.27.x. OpenTelemetry Go v1.48.0 and `otelhttp` v0.73.0
@@ -109,9 +109,9 @@ span.SetAttributes(attribute.Int("order.items", o.items))
   intentional.
 - Keep attribute keys stable and documented; review span/metric cardinality in
   staging with production-like labels.
-- Tests: use an in-memory exporter/registry to assert metric type/labels and span
-  names/status/attributes; prove secrets/PII never appear; test exporter failure
-  does not fail requests.
+- Tests: use an in-memory exporter/registry to assert metric type/labels and
+  span names/status/attributes; prove secrets/PII never appear; test exporter
+  failure does not fail requests.
 - Verify scrape endpoint isolation, timeout behavior, provider shutdown, and
   sampling configuration; run `go vet ./...` and `go test -race ./...`.
 
@@ -121,12 +121,12 @@ span.SetAttributes(attribute.Int("order.items", o.items))
       consistent; collectors register once.
 - [ ] Labels are bounded (route template/method/status class/region/dependency);
       no user/IP/raw path/query/error text.
-- [ ] `/metrics` is on an internal listener with timeout/auth/network policy;
-      no dual metric stack without a deliberate bridge.
-- [ ] Tracer provider and W3C propagator are configured; request ctx flows through
-      handlers and clients; spans end/flush reliably.
-- [ ] Span names/attributes are low-cardinality and PII-free; errors are recorded
-      once with appropriate status.
+- [ ] `/metrics` is on an internal listener with timeout/auth/network policy; no
+      dual metric stack without a deliberate bridge.
+- [ ] Tracer provider and W3C propagator are configured; request ctx flows
+      through handlers and clients; spans end/flush reliably.
+- [ ] Span names/attributes are low-cardinality and PII-free; errors are
+      recorded once with appropriate status.
 - [ ] Sampling, exporter queues/timeouts, and provider shutdown are bounded and
       tested.
 
@@ -139,7 +139,8 @@ span.SetAttributes(attribute.Int("order.items", o.items))
 
 ## Sources
 
-- [OpenTelemetry Go v1.48.0](https://pkg.go.dev/go.opentelemetry.io/otel), [`otelhttp` v0.73.0](https://pkg.go.dev/go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp)
+- [OpenTelemetry Go v1.48.0](https://pkg.go.dev/go.opentelemetry.io/otel),
+  [`otelhttp` v0.73.0](https://pkg.go.dev/go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp)
 - [OpenTelemetry semantic conventions](https://opentelemetry.io/docs/specs/semconv/)
 - [Prometheus `client_golang` v1.25.0](https://pkg.go.dev/github.com/prometheus/client_golang/prometheus)
 - [Prometheus instrumentation best practices](https://prometheus.io/docs/practices/instrumentation/)

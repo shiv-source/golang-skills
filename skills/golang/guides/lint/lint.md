@@ -12,15 +12,15 @@ the current stable v2 release. golangci-lint v2 cannot read v1 configs.
 
 ## Hard rules
 
-- Commit one `.golangci.yml` with `version: "2"`; run `config verify`. Never
-  mix v1 keys; migrate with `golangci-lint migrate` and review it (comments are
-  not migrated).
+- Commit one `.golangci.yml` with `version: "2"`; run `config verify`. Never mix
+  v1 keys; migrate with `golangci-lint migrate` and review it (comments are not
+  migrated).
 - Keep `linters.default: standard` (errcheck, govet, ineffassign, staticcheck,
   unused) plus explicit high-signal linters. Never `default: all`: upstream
   changes can fail CI without a code change.
 - Pin a specific golangci-lint v2 binary in CI/local (official binary, Docker,
-  or GitHub Action); never `@latest` in CI. Make lint fail CI; disable truncation
-  (`max-issues-per-linter: 0`, `max-same-issues: 0`).
+  or GitHub Action); never `@latest` in CI. Make lint fail CI; disable
+  truncation (`max-issues-per-linter: 0`, `max-same-issues: 0`).
 - Fix the cause first. Use a targeted exclusion or
   `//nolint:<linter> // reason`; no `//nolint:all` or file-wide suppression
   without review; remove stale directives.
@@ -95,18 +95,18 @@ exclusions. Do not add a linter you will not fix.
 
 ## Choose linters by concern
 
-| Concern | High-signal linters |
-| --- | --- |
-| Errors | `errcheck`, `errorlint`, `errname`, `nilerr`, `nilnesserr` (`wrapcheck` optional) |
-| Context/HTTP | `noctx`, `contextcheck`, `containedctx`, `bodyclose`, `canonicalheader` |
-| Concurrency | `govet` (`copylocks`, `loopclosure`), `fatcontext`; pair with `-race` |
-| Database | `rowserrcheck`, `sqlclosecheck` |
-| Security | `gosec`, `bidichk`, `asciicheck`; triage each |
-| Safety | `forcetypeassert` |
-| Testing | `thelper`, `usetesting` (`testifylint` only with testify) |
-| Observability | `sloglint`, `loggercheck` |
-| Modern Go | `modernize`; review, never auto-edit untouched code |
-| Style | `revive`, `gocritic`, `goconst`, `predeclared` |
+| Concern       | High-signal linters                                                               |
+| ------------- | --------------------------------------------------------------------------------- |
+| Errors        | `errcheck`, `errorlint`, `errname`, `nilerr`, `nilnesserr` (`wrapcheck` optional) |
+| Context/HTTP  | `noctx`, `contextcheck`, `containedctx`, `bodyclose`, `canonicalheader`           |
+| Concurrency   | `govet` (`copylocks`, `loopclosure`), `fatcontext`; pair with `-race`             |
+| Database      | `rowserrcheck`, `sqlclosecheck`                                                   |
+| Security      | `gosec`, `bidichk`, `asciicheck`; triage each                                     |
+| Safety        | `forcetypeassert`                                                                 |
+| Testing       | `thelper`, `usetesting` (`testifylint` only with testify)                         |
+| Observability | `sloglint`, `loggercheck`                                                         |
+| Modern Go     | `modernize`; review, never auto-edit untouched code                               |
+| Style         | `revive`, `gocritic`, `goconst`, `predeclared`                                    |
 
 Do not enable globally by default: `funlen`, `gocyclo`, `gocognit`, `lll`,
 `varnamelen`, `mnd`, `dupl`, `wsl`/`wsl_v5`, `nlreturn`, `exhaustruct`/
@@ -140,7 +140,8 @@ golangci-lint migrate
   (`-v` for detail). Run from the module root; use `run.build-tags` for tagged
   files; keep tests enabled.
 - Keep `gofmt`, `go vet`, `go test`, `go test -race`, and `govulncheck` as
-  separate gates (`../modules-and-tooling/modules-and-tooling.md`, `../security/security.md`).
+  separate gates (`../modules-and-tooling/modules-and-tooling.md`,
+  `../security/security.md`).
 
 ## Exclusions and nolint
 
@@ -175,8 +176,8 @@ linters:
   `--new-from-merge-base=origin/main` for PRs. `--whole-files` reports issues in
   touched files outside the diff; use only when accepted.
 - CI: pin the version, run `config verify`, then `golangci-lint run` with a
-  timeout and fail on non-zero; `fmt --diff` is an optional explicit format gate.
-  Cache Go build and `GOLANGCI_LINT_CACHE`; do not rely on `--fix`.
+  timeout and fail on non-zero; `fmt --diff` is an optional explicit format
+  gate. Cache Go build and `GOLANGCI_LINT_CACHE`; do not rely on `--fix`.
 - A PR adding a linter or exclusion states why and includes fixes or baseline.
 - Use clean PR checkouts; local `--new` semantics depend on unstaged files.
 
@@ -186,16 +187,18 @@ linters:
 - [ ] `default: standard` plus explicit high-signal linters; no global
       `default: all` or blanket disable of core linters.
 - [ ] golangci-lint version pinned; issue truncation disabled.
-- [ ] Exclusions and `//nolint` are specific, justified, minimal; generated
-      code excluded; tests linted.
+- [ ] Exclusions and `//nolint` are specific, justified, minimal; generated code
+      excluded; tests linted.
 - [ ] `fmt`/`run --fix` diffs reviewed; `go vet`, `go test`, `-race`, and
       `govulncheck` pass.
 - [ ] Legacy code baselined; no older Go target or Go 1.26 path.
 
 ## Related references
 
-- Read `../testing/testing.md` for test structure, race runs, and verification commands.
-- Read `../modules-and-tooling/modules-and-tooling.md` for toolchain pins, `go vet`, and `go fix`.
+- Read `../testing/testing.md` for test structure, race runs, and verification
+  commands.
+- Read `../modules-and-tooling/modules-and-tooling.md` for toolchain pins,
+  `go vet`, and `go fix`.
 
 ## Sources
 

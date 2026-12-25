@@ -12,19 +12,19 @@ keepalives.
 
 ## Hard rules
 
-- Pass a context to `ListenConfig.Listen` and `DialContext`; set explicit connect,
-  read, and write deadlines. A bare `net.Dial` can hang indefinitely.
+- Pass a context to `ListenConfig.Listen` and `DialContext`; set explicit
+  connect, read, and write deadlines. A bare `net.Dial` can hang indefinitely.
 - Always close listeners and connections on every path; use `defer`, check close
   errors when a write/close failure matters, and stop accept loops on shutdown.
 - Bound accepted connections, per-connection goroutines, buffer sizes, and
   message sizes. Never spawn an unbounded goroutine per connection without a
   limit/semaphore.
 - Set both connection deadlines and idle timeouts; refresh deadlines before each
-  I/O operation on long-lived connections. `SetDeadline` sets both read and write
-  deadlines; zero means no timeout.
-- `conn.Read`/`Write` may return partial counts with an error; use `io.ReadFull`,
-  `io.WriteString`, or `bufio` helpers for framed protocols. Never assume one
-  write sends the whole message.
+  I/O operation on long-lived connections. `SetDeadline` sets both read and
+  write deadlines; zero means no timeout.
+- `conn.Read`/`Write` may return partial counts with an error; use
+  `io.ReadFull`, `io.WriteString`, or `bufio` helpers for framed protocols.
+  Never assume one write sends the whole message.
 - Close both ends gracefully where the protocol requires it (`CloseWrite` for
   TCP FIN) and always `Close` to release file descriptors.
 - Track connection ownership; a goroutine reading a connection must exit when
@@ -62,8 +62,8 @@ keepalives.
 - Use `io.ReadFull` for fixed-size headers, check `io.ErrUnexpectedEOF`, and
   bound length prefixes before allocating. Use `bufio.Reader`/`Writer` with
   explicit buffer limits where appropriate.
-- On `Read`, handle `n > 0` before `err != nil` so final bytes are processed;
-  on `Write`, loop or use `io.Copy` for short writes.
+- On `Read`, handle `n > 0` before `err != nil` so final bytes are processed; on
+  `Write`, loop or use `io.Copy` for short writes.
 - Treat timeouts as retryable only per protocol/request policy; set a total
   request deadline and do not retry forever. Distinguish permanent errors
   (invalid address, permission) from transient ones.

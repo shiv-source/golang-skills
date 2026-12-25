@@ -2,8 +2,8 @@
 
 ## Read this when
 
-Configuring `httputil.ReverseProxy`, rewriting upstream requests/headers, handling
-proxy errors/streaming, or wiring outbound telemetry and correlation.
+Configuring `httputil.ReverseProxy`, rewriting upstream requests/headers,
+handling proxy errors/streaming, or wiring outbound telemetry and correlation.
 
 **Version:** Go 1.27.x, standard library. `httputil.ReverseProxy.Rewrite` and
 `ProxyRequest` replace the deprecated insecure `Director`; `SetURL` and
@@ -19,11 +19,11 @@ proxy errors/streaming, or wiring outbound telemetry and correlation.
   stripped automatically—remove them explicitly.
 - Do not modify `ProxyRequest.In`; modify/replace `Out`. `Rewrite` must not
   access the `ProxyRequest` or its contents after returning.
-- Strip or set forwarded headers deliberately. At an edge proxy facing
-  untrusted clients, call `SetXForwarded()` to overwrite `X-Forwarded-For` with
-  the direct peer and set Host/Proto. Copy/append inbound `X-Forwarded-For`
-  only when the immediate peer is a configured trusted proxy and the chain is
-  sanitized; never trust client-supplied forwarded headers.
+- Strip or set forwarded headers deliberately. At an edge proxy facing untrusted
+  clients, call `SetXForwarded()` to overwrite `X-Forwarded-For` with the direct
+  peer and set Host/Proto. Copy/append inbound `X-Forwarded-For` only when the
+  immediate peer is a configured trusted proxy and the chain is sanitized; never
+  trust client-supplied forwarded headers.
 - Do not forward the `Authorization` header (or cookies) to an untrusted
   upstream; strip sensitive headers and add upstream credentials deliberately.
 - Configure a bounded `Transport` with timeouts and connection limits; never
@@ -50,8 +50,8 @@ proxy := &httputil.ReverseProxy{
   remove headers by marking them hop-by-hop. Strip or set forwarded headers
   deliberately.
 - `ProxyRequest.SetURL` sets the outbound scheme/host and joins paths; validate
-  the target upstream from a fixed configuration/allowlist, never from
-  untrusted request input (avoid an open proxy).
+  the target upstream from a fixed configuration/allowlist, never from untrusted
+  request input (avoid an open proxy).
 - `SetXForwarded` sets `X-Forwarded-For` to the client (direct peer) address and
   sets `X-Forwarded-Host`/`X-Forwarded-Proto` from the inbound request. If an
   outbound `X-Forwarded-For` already exists, it appends the client IP. At the
@@ -77,12 +77,12 @@ proxy := &httputil.ReverseProxy{
   `502 Bad Gateway` with no upstream detail; default logs via the standard
   logger, which may not match structured logging.
 - `ReverseProxy` handles WebSocket/HTTP upgrades and streaming responses; for
-  streaming flush behavior, set `FlushInterval` (negative means flush after
-  each write; zero disables periodic flushing; streaming responses with
+  streaming flush behavior, set `FlushInterval` (negative means flush after each
+  write; zero disables periodic flushing; streaming responses with
   `ContentLength == -1` flush immediately) and test through the real proxy.
-- Configure `Transport` timeouts (`ResponseHeaderTimeout`, idle/connect timeouts,
-  `TLSHandshakeTimeout`) and a bounded response/body policy; long-lived streams
-  need explicit deadlines/readiness and shutdown.
+- Configure `Transport` timeouts (`ResponseHeaderTimeout`, idle/connect
+  timeouts, `TLSHandshakeTimeout`) and a bounded response/body policy;
+  long-lived streams need explicit deadlines/readiness and shutdown.
 - `ModifyResponse` may change backend responses but runs after hop-by-hop
   removal; use it deliberately for header policy and return an error for
   disallowed responses.
@@ -98,7 +98,8 @@ proxy := &httputil.ReverseProxy{
 
 Outbound calls belong to the caller's trace: pass the request `ctx` so
 `otelhttp.NewTransport` can continue it. Logging, metrics, traces, and health
-checks are in [`../observability/observability.md`](../observability/observability.md).
+checks are in
+[`../observability/observability.md`](../observability/observability.md).
 
 - Propagate request ID and W3C trace context to upstreams; do not trust inbound
   trace/request IDs for security decisions.
@@ -107,17 +108,16 @@ checks are in [`../observability/observability.md`](../observability/observabili
   upstream errors with request ID and causal chain, no secrets or bodies.
 - Health checks on the proxy process should check its own readiness; upstream
   health belongs in dependency checks/monitoring, not the public `/livez`.
-- Verify with `go vet ./...`, `go test -race ./...`, and
-  `httptest.NewServer` tests; confirm `Rewrite` behavior and that no
-  `Director` remains in new code.
+- Verify with `go vet ./...`, `go test -race ./...`, and `httptest.NewServer`
+  tests; confirm `Rewrite` behavior and that no `Director` remains in new code.
 
 ## Checklist
 
 - [ ] `Rewrite` (not `Director`) is used; `In` is untouched, hop-by-hop and
       inbound forwarded headers are handled, and `Out` target is allowlisted.
-- [ ] Forwarded headers are set/overwritten at the edge and appended only
-      across configured trusted proxies (inbound forwarded headers are
-      sanitized); `Authorization`/cookies are stripped unless upstream is trusted.
+- [ ] Forwarded headers are set/overwritten at the edge and appended only across
+      configured trusted proxies (inbound forwarded headers are sanitized);
+      `Authorization`/cookies are stripped unless upstream is trusted.
 - [ ] Upstream transport has timeouts/connection limits and verified TLS; no
       open-proxy target selection from request input.
 - [ ] `ErrorHandler` returns a generic 502 and logs cause redacted; streaming

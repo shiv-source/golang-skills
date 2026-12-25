@@ -3,8 +3,8 @@
 ## Read this when
 
 A process is slow, stuck, hung, leaking, or crashing and you need runtime
-evidence. Measurement and PGO are in `../benchmarking/benchmarking.md`; leak prevention is in
-`../concurrency/concurrency.md`.
+evidence. Measurement and PGO are in `../benchmarking/benchmarking.md`; leak
+prevention is in `../concurrency/concurrency.md`.
 
 **Version:** Go 1.27.x. `goroutineleak` is GA in 1.27; for modules whose `go`
 directive is 1.27+, tracebacks include pprof labels by default
@@ -25,18 +25,20 @@ default off); `go tool trace -http=:6060` binds loopback only.
 
 ## Route this topic
 
-| Task or need | Read |
-| --- | --- |
-| Diagnosis order, triage, pprof profiles/labels, execution trace, FlightRecorder | [profiles-and-traces.md](profiles-and-traces.md) |
+| Task or need                                                                            | Read                                                         |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Diagnosis order, triage, pprof profiles/labels, execution trace, FlightRecorder         | [profiles-and-traces.md](profiles-and-traces.md)             |
 | Hangs/deadlocks, goroutine dumps, leak shapes, `goroutineleak`/`goleak`, heap snapshots | [hangs-leaks-and-deadlocks.md](hangs-leaks-and-deadlocks.md) |
-| GODEBUG settings, `go version -m`/build info, Delve debug/attach/headless | [runtime-and-debug.md](runtime-and-debug.md) |
+| GODEBUG settings, `go version -m`/build info, Delve debug/attach/headless               | [runtime-and-debug.md](runtime-and-debug.md)                 |
 
 Load the hub plus one leaf; add a second leaf only for a cross-layer review.
 
 ## Related references
 
-- Read `../concurrency/concurrency.md` for goroutine ownership, leaks, and race detection.
-- Read `../benchmarking/benchmarking.md` for measurement, profiles, PGO, and trace overhead.
+- Read `../concurrency/concurrency.md` for goroutine ownership, leaks, and race
+  detection.
+- Read `../benchmarking/benchmarking.md` for measurement, profiles, PGO, and
+  trace overhead.
 
 ## Sources
 

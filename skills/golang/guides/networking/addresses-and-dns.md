@@ -12,14 +12,14 @@ controls Happy Eyeballs/fast fallback (RFC 6555) and is enabled by default.
 
 ## Hard rules
 
-- Use `netip.Addr`/`netip.AddrPort` and `net/netip` parsing instead of
-  `net.IP` slices or string splitting. `netip.Addr` is comparable and immutable;
-  its zero value is invalid, so check `IsValid()` before comparing.
+- Use `netip.Addr`/`netip.AddrPort` and `net/netip` parsing instead of `net.IP`
+  slices or string splitting. `netip.Addr` is comparable and immutable; its zero
+  value is invalid, so check `IsValid()` before comparing.
 - Normalize IPv4-mapped IPv6 addresses (`Unmap`) before allow/deny checks and
   before map keys/comparisons. Do not compare `net.IP` with `==`.
-- `IsGlobalUnicast` allows RFC1918, ULA, and CGNAT addresses; never use it as the
-  only check for an SSRF/egress guard. Apply a deny check (or stricter allowlist)
-  to the resolved IP at dial time, not just the original hostname:
+- `IsGlobalUnicast` allows RFC1918, ULA, and CGNAT addresses; never use it as
+  the only check for an SSRF/egress guard. Apply a deny check (or stricter
+  allowlist) to the resolved IP at dial time, not just the original hostname:
   reject private, ULA, CGNAT, loopback, link-local, unspecified, multicast, and
   interface-local ranges, or require an explicit allowlist.
 - Re-check resolved IPs after HTTP redirects and for every dial; DNS can rebind
@@ -31,8 +31,8 @@ controls Happy Eyeballs/fast fallback (RFC 6555) and is enabled by default.
   `net.Dialer` handle Happy Eyeballs. Do not cache DNS results forever; respect
   TTLs or use a bounded cache with refresh.
 - Validate ports with `netip.ParseAddrPort` or numeric range checks; port 0 is
-  for ephemeral listen/test addresses only. Use `net.JoinHostPort` for
-  host:port formatting; never concatenate IPv6 addresses with colons.
+  for ephemeral listen/test addresses only. Use `net.JoinHostPort` for host:port
+  formatting; never concatenate IPv6 addresses with colons.
 
 ## Address and port validation
 
@@ -91,8 +91,8 @@ func isBlockedDialAddr(addr netip.Addr) bool {
 
 ## Checklist
 
-- [ ] `netip` value types are used; `IsValid`, `Unmap`, zones, and `JoinHostPort`
-      are handled; no `net.IP ==` comparisons.
+- [ ] `netip` value types are used; `IsValid`, `Unmap`, zones, and
+      `JoinHostPort` are handled; no `net.IP ==` comparisons.
 - [ ] Ports are parsed/range-checked; port 0 is restricted to ephemeral use.
 - [ ] SSRF/egress checks reject all non-global ranges or use an explicit
       allowlist at dial time, including redirect re-checks.

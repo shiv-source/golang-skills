@@ -2,8 +2,8 @@
 
 ## Read this when
 
-Testing against a real database, queue, HTTP dependency, container, or the
-full service boundary; deciding what belongs in CI versus local runs.
+Testing against a real database, queue, HTTP dependency, container, or the full
+service boundary; deciding what belongs in CI versus local runs.
 
 **Version:** Go 1.27.x. Package-specific container/test helpers belong in a
 future `skills/golang-<package>/` skill; this leaf owns the strategy.
@@ -13,8 +13,8 @@ future `skills/golang-<package>/` skill; this leaf owns the strategy.
 - Test behavior at the smallest boundary that proves the contract. Do not turn
   every unit test into an end-to-end test; keep fast tests fast.
 - Use real dependencies where semantics matter (SQL, transactions, encoding,
-  migrations) and fakes where the boundary is intentionally external. Never
-  mock the thing you are trying to verify.
+  migrations) and fakes where the boundary is intentionally external. Never mock
+  the thing you are trying to verify.
 - Every integration test has an explicit opt-in (`-short` skip, build tag, or
   environment guard) and a clear command in CI; a default `go test ./...` must
   not depend on a developer's local services.
@@ -46,12 +46,12 @@ func TestPostgresStore(t *testing.T) {
 - `startPostgres` must be app-local test infrastructure; it should not hide a
   service that can remain running after the test.
 - Prefer a single migrated schema for the package plus per-test data/tenant
-  isolation over recreating the whole database for every case unless
-  migrations themselves are under test.
+  isolation over recreating the whole database for every case unless migrations
+  themselves are under test.
 - Use `t.Cleanup` for containers, connections, and temporary directories;
   cleanup order is LIFO, so register the resource before its dependency.
-- A timeout on the test context prevents a broken external service from
-  hanging the suite; do not use sleeps to wait for readiness.
+- A timeout on the test context prevents a broken external service from hanging
+  the suite; do not use sleeps to wait for readiness.
 
 ## End-to-end boundaries
 
@@ -86,7 +86,8 @@ func TestPostgresStore(t *testing.T) {
 ## Related references
 
 - Read `testing.md` for the testing hub, synctest, and fakes.
-- Read `../database/database.md` for migrations, pools, and transaction semantics.
+- Read `../database/database.md` for migrations, pools, and transaction
+  semantics.
 
 ## Sources
 

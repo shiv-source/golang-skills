@@ -44,11 +44,11 @@ verifying concurrency fixes with race/leak tooling.
 - `semaphore.Weighted.Acquire(ctx, n)` supports cancellation and weighted
   limits; release in `defer` on every path after a successful acquire. Do not
   acquire a semaphore while holding a mutex that another waiter needs.
-- A bounded result channel + collector is fine for streaming results; close
-  only from the sender/coordinator after all workers exit. Never close a channel
-  from multiple workers.
-- Bound the queue feeding workers (or let producers block on `errgroup.Go`);
-  an unbounded input slice/channel defeats the pool limit.
+- A bounded result channel + collector is fine for streaming results; close only
+  from the sender/coordinator after all workers exit. Never close a channel from
+  multiple workers.
+- Bound the queue feeding workers (or let producers block on `errgroup.Go`); an
+  unbounded input slice/channel defeats the pool limit.
 - For long-running pools, stop on context cancellation, drain/reject pending
   work, wait with a deadline, and report dropped/backlog work.
 - Tests: concurrency limit (observed max), first-error cancellation, ordered
@@ -59,8 +59,7 @@ verifying concurrency fixes with race/leak tooling.
 
 Common leaks:
 
-- An early return while goroutines are blocked sending on an unbuffered
-  channel.
+- An early return while goroutines are blocked sending on an unbuffered channel.
 - A goroutine waiting on a context that is never canceled.
 - A ticker or timer that is never stopped.
 - A send on a channel whose receiver has gone away.
@@ -70,7 +69,8 @@ Common leaks:
 
 Prevention:
 
-- Give every goroutine a `ctx` and a `done` path; derive and call `defer cancel()`.
+- Give every goroutine a `ctx` and a `done` path; derive and call
+  `defer cancel()`.
 - `time.After` is fine for one-shot waits (GC recovers unreferenced timers since
   Go 1.23); use `NewTimer`/`Reset` when you must stop or reschedule. Since Go
   1.23 timer channels are unbuffered and Go 1.27 removed `asynctimerchan`,
@@ -84,8 +84,8 @@ Prevention:
 
 ## Diagnostics and verification
 
-- `go test -race ./...` is mandatory for concurrent code; add
-  `-count=100` for suspected races/leaks.
+- `go test -race ./...` is mandatory for concurrent code; add `-count=100` for
+  suspected races/leaks.
 - The `goroutineleak` profile (GA in 1.27) reports goroutines permanently
   blocked on channels, blocking `select`, or `sync` primitives (`Mutex`,
   `RWMutex`, `WaitGroup`, `Cond`). It is available at
@@ -130,7 +130,8 @@ func TestRefreshTimeout(t *testing.T) {
   runs inside the bubble before `Test` returns. Avoid real network I/O/external
   processes (use fake/in-memory transports) and avoid leaking goroutines.
 - Use `synctest` for timers, context deadlines, and goroutine coordination; use
-  `httptest.NewTestServer`/in-memory `net.Pipe` where network behavior is needed.
+  `httptest.NewTestServer`/in-memory `net.Pipe` where network behavior is
+  needed.
 - Tests assert both value/error and goroutine exit; a leaked goroutine fails the
   bubble/deadlocks it or is caught by `goleak`.
 

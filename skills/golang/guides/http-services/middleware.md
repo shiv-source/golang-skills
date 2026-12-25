@@ -11,8 +11,8 @@ without leaking secrets.
 
 ## Hard rules
 
-- A middleware is `func(http.Handler) http.Handler`; call `next` once and
-  return its result. Middleware order is explicit and tested.
+- A middleware is `func(http.Handler) http.Handler`; call `next` once and return
+  its result. Middleware order is explicit and tested.
 - Recovery is outermost; request ID and logging follow; cross-origin/auth checks
   and body limits run before the handler. Auth belongs on protected groups.
 - `http.CrossOriginProtection` is Fetch-metadata/Origin protection, not a CSRF
@@ -67,12 +67,12 @@ func withRequestID(trustProxy bool, next http.Handler) http.Handler {
 }
 ```
 
-| Edge condition | Action |
-| --- | --- |
-| Direct/untrusted client | Generate a fresh ID; ignore client value. |
-| Trusted proxy with valid incoming ID | Reuse after length/charset check. |
-| Trusted proxy with invalid incoming ID | Generate a fresh ID. |
-| Downstream call | Propagate in context/headers, never in logs as unvalidated text. |
+| Edge condition                         | Action                                                           |
+| -------------------------------------- | ---------------------------------------------------------------- |
+| Direct/untrusted client                | Generate a fresh ID; ignore client value.                        |
+| Trusted proxy with valid incoming ID   | Reuse after length/charset check.                                |
+| Trusted proxy with invalid incoming ID | Generate a fresh ID.                                             |
+| Downstream call                        | Propagate in context/headers, never in logs as unvalidated text. |
 
 `trustProxy` must come from reviewed configuration, never a request header.
 

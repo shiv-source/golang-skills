@@ -12,8 +12,8 @@ are modern replacements for `atomic.Value` and `unsafe` casts.
 
 ## Hard rules
 
-- Use `sync.Mutex` to protect state. Keep the critical section small; never
-  hold a lock across I/O, a channel operation, or a call that can block.
+- Use `sync.Mutex` to protect state. Keep the critical section small; never hold
+  a lock across I/O, a channel operation, or a call that can block.
 - Use `sync.RWMutex` only after measuring read contention. It is not
   automatically faster.
 - Use `sync.WaitGroup.Go` instead of `Add` plus a closure; `f` must not panic
@@ -71,8 +71,8 @@ wg.Wait()
 - `WaitGroup.Go` calls `Add` and starts the goroutine; the function must not
   panic (use a recover wrapper if a worker can panic). Do not copy a WaitGroup.
   On an empty WaitGroup, `Go` must happen before `Wait`; on a non-empty group,
-  `Go` may happen at any time (including from a task). Reusing a WaitGroup for
-  a new set requires all previous `Wait` calls to return first.
+  `Go` may happen at any time (including from a task). Reusing a WaitGroup for a
+  new set requires all previous `Wait` calls to return first.
 - `sync.OnceValue`/`OnceValues` return functions that run once and are safe for
   concurrent callers. If `f` panics, the returned function panics with the same
   value on every call; use `OnceFunc` when you need a side-effect once fn.
@@ -81,8 +81,8 @@ wg.Wait()
   document the happens-before relation. Do not use atomics for multi-field
   invariants that need a lock.
 - `sync.Map` is optimized for write-once/append-only or disjoint-key workloads;
-  most maps are better as `map[K]V` guarded by a mutex. Range over `sync.Map`
-  is not a consistent snapshot; do not build correctness on iteration order.
+  most maps are better as `map[K]V` guarded by a mutex. Range over `sync.Map` is
+  not a consistent snapshot; do not build correctness on iteration order.
 - Maps/slices are safe for concurrent reads only when no goroutine writes;
   concurrent map writes panic. Guard or copy at boundaries.
 

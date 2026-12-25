@@ -11,8 +11,8 @@ standard library. Echo-specific rendering is in `golang-echo`.
 ## Hard rules
 
 - Use `html/template`, never `text/template`, for HTML. Parse and validate
-  templates at startup or build time; never parse a user-provided filename in
-  a handler.
+  templates at startup or build time; never parse a user-provided filename in a
+  handler.
 - Escape data contextually. Never cast request input to `template.HTML`,
   `template.JS`, `template.URL`, or `template.CSS`; sanitize rich HTML with an
   allowlist sanitizer and a separate policy.
@@ -43,8 +43,8 @@ func renderPage(w http.ResponseWriter, t *template.Template, data PageData) erro
   `html/template` templates are safe for concurrent execution after parsing.
 - Keep presentation helpers free of side effects. A helper that returns
   `template.HTML` must justify its trust boundary and have tests.
-- Render user-visible errors without echoing raw input. Log template errors
-  with the template name and request ID, not the data payload.
+- Render user-visible errors without echoing raw input. Log template errors with
+  the template name and request ID, not the data payload.
 - For Markdown-to-HTML, sanitize the resulting HTML; Markdown is not a
   sanitizer. Treat raw HTML disabled by default unless explicitly allowed.
 
@@ -53,15 +53,15 @@ func renderPage(w http.ResponseWriter, t *template.Template, data PageData) erro
 - Parse forms with a bounded body (`http.MaxBytesReader`); use
   `ParseForm`/`ParseMultipartForm` only after validating `Content-Type` and
   size. For large uploads, stream with `MultipartReader` (`uploads.md`).
-- Validate field presence vs zero value, types, lengths, enums, and
-  cross-field rules on the server; re-render with safe error messages and
-  retained non-secret values.
-- Include a CSRF token in state-changing forms and verify it before any
-  mutation (`../auth-and-sessions/sessions-and-csrf.md`).
+- Validate field presence vs zero value, types, lengths, enums, and cross-field
+  rules on the server; re-render with safe error messages and retained
+  non-secret values.
+- Include a CSRF token in state-changing forms and verify it before any mutation
+  (`../auth-and-sessions/sessions-and-csrf.md`).
 - Use `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, and
   frame-ancestors policy deliberately; test with browser CSP violations.
-- Avoid reflecting query parameters into HTML attributes/URLs without
-  contextual escaping and validation.
+- Avoid reflecting query parameters into HTML attributes/URLs without contextual
+  escaping and validation.
 
 ## Checklist
 

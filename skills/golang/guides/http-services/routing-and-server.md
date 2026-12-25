@@ -12,8 +12,8 @@ priority handling are Go 1.27; `http.CrossOriginProtection` is Go 1.25+.
 
 - Use `http.NewServeMux()`, never `http.DefaultServeMux`, so routes stay
   isolated per server/test.
-- Never use `http.ListenAndServe`; build an `http.Server` with explicit
-  timeouts and header caps, then `Serve` a listener you own.
+- Never use `http.ListenAndServe`; build an `http.Server` with explicit timeouts
+  and header caps, then `Serve` a listener you own.
 - Register method/path patterns explicitly. Conflicts panic at registration;
   test the mux at startup. `GET` also registers `HEAD`.
 - For streaming, flushing, hijacking, or response deadlines, use
@@ -64,13 +64,13 @@ srv := &http.Server{
 }
 ```
 
-| Field | Purpose |
-| --- | --- |
-| `ReadHeaderTimeout` | Stops slow-header clients. |
-| `ReadTimeout` / `WriteTimeout` | Bound non-streaming request/response work. |
-| `IdleTimeout` | Bounds keep-alive idle connections. |
-| `MaxHeaderBytes` / `MaxHeaderValueCount` | Cap header bytes/count (defaults 1 MiB; 1.27 count default 500). |
-| `BaseContext` | Process-lifetime context; do not cancel it before shutdown completes. |
+| Field                                    | Purpose                                                               |
+| ---------------------------------------- | --------------------------------------------------------------------- |
+| `ReadHeaderTimeout`                      | Stops slow-header clients.                                            |
+| `ReadTimeout` / `WriteTimeout`           | Bound non-streaming request/response work.                            |
+| `IdleTimeout`                            | Bounds keep-alive idle connections.                                   |
+| `MaxHeaderBytes` / `MaxHeaderValueCount` | Cap header bytes/count (defaults 1 MiB; 1.27 count default 500).      |
+| `BaseContext`                            | Process-lifetime context; do not cancel it before shutdown completes. |
 
 - HTTP/2 honors RFC 9218 client priority by default; set `DisableClientPriority`
   only for a measured old round-robin requirement.
@@ -112,8 +112,8 @@ if err := srv.Shutdown(shutdownCtx); err != nil {
 
 - [ ] `ServeMux` explicit, method/path patterns registered, conflicts tested.
 - [ ] Server has read/header/write/idle timeouts and header caps.
-- [ ] `BaseContext` lives for the process lifetime; shutdown is signal-driven and
-      bounded.
+- [ ] `BaseContext` lives for the process lifetime; shutdown is signal-driven
+      and bounded.
 - [ ] HTTP/2 priority left default unless a measured reason exists.
 - [ ] Streaming uses `ResponseController` with checked errors.
 
