@@ -24,8 +24,8 @@ ASCII flow diagram in `skills/golang-echo/references/architecture.md`. The exist
 ## Approaches
 
 Chosen: **a hybrid toolchain** — Prettier for general Markdown formatting, markdownlint for standard structural rules,
-and a Python policy checker for repository-specific rules (Mermaid-over-ASCII, `SKILL.md` contract headings and
-frontmatter shape).
+and a Python policy checker for repository-specific rules (Mermaid-over-ASCII, `SKILL.md` frontmatter shape,
+links/anchors, and normalized budgets).
 
 Rejected:
 
@@ -48,17 +48,20 @@ Rejected:
   blank lines, trailing whitespace, and trailing-newline mechanics. Config explicitly sets `MD003` to `atx`, `MD004` to
   `dash`, `MD010` `code_blocks: false`, `MD029` to `one_or_ordered`, and disables `MD013` because Prettier owns
   wrapping. Existing MD038 cases are rewritten rather than globally disabled.
-- `scripts/markdown_policy.py` owns repository policy only: Mermaid-over-ASCII checks with an allowlist for directory
-  trees/templates/literal output, `SKILL.md` frontmatter shape, relative link/anchor validation, and normalized
-  character-budget accounting. It is Python 3 standard library only and unit-tested with temporary fixtures.
+- `scripts/markdown_policy.py` owns repository policy only: heuristic Mermaid-over-ASCII checks on `text` fences
+  (box-drawing characters, arrows, and ASCII boxes) with an explicit `<!-- markdown-policy: allow-text -->` annotation
+  for intentional templates/literal output, `SKILL.md` frontmatter shape (plain, quoted, and block-scalar YAML subsets),
+  relative link/image and duplicate-heading anchor validation, and normalized character budgets for `SKILL.md`, `golang`
+  guides, and all `golang-<package>` references. It is Python 3 standard library only, unit-tested with temporary
+  fixtures, exits 1 on findings, and exits 2 on missing or empty inputs.
 - Because Prettier pads and aligns tables, character budgets are measured on normalized Markdown content: table cell
-  padding and separator expansion are collapsed, prose wrapping whitespace outside fences is collapsed to one space, and
-  fenced code/frontmatter retain raw content. The normalized count is implemented and tested in
+  padding and separator expansion, prose wrapping whitespace outside fences, and blockquote markers are collapsed or
+  excluded, while fenced code/frontmatter retain raw content. The normalized count is implemented and tested in
   `scripts/markdown_policy.py`; `AGENTS.md` and `CONTRIBUTING.md` are updated to state the definition.
-- `package.json` and `package-lock.json` pin Prettier 3.x and markdownlint-cli2 0.x to the latest stable versions at
-  implementation time. `.nvmrc` pins Node 26.15 for local tooling and the workflow reads it through `node-version-file`;
-  package.json preserves the documented Node 22.20+ minimum. `.gitignore` adds `node_modules/` and `__pycache__/`.
-  `.github/workflows/markdown.yml` runs the Markdown checks on pushes and pull requests.
+- `package.json` and `package-lock.json` pin Prettier 3.10.3 and markdownlint-cli2 0.25.0. `.nvmrc` pins Node 26.15 for
+  local tooling and the workflow reads it through `node-version-file`; package.json preserves the documented Node 22.20+
+  minimum. `.gitignore` adds `node_modules/` and `__pycache__/`. `.github/workflows/markdown.yml` runs the Markdown
+  checks on pushes and pull requests, pins actions to verified commit SHAs, and uses a base-aware whitespace check.
 - Formatting is enforced by checks and deterministic formatting, not by rewriting prose semantics. Any
   generated/formatting diff is reviewed for content intent.
 
@@ -78,7 +81,8 @@ Formatting must not change a rule's meaning.
 - Separate blocks with one blank line; do not leave double blank lines.
 - YAML frontmatter appears only on `SKILL.md` files (`name` and `description`). References, guides, and design docs do
   not carry frontmatter.
-- Frontmatter is checked structurally, not as arbitrary prose.
+- Frontmatter is checked structurally (plain, quoted, or folded/literal block-scalar scalars; keys `name` then
+  `description`), not as arbitrary prose.
 
 ### Headings
 
@@ -132,40 +136,48 @@ Formatting must not change a rule's meaning.
 - Keep directory trees, templates, and literal command output in `text` fences. The existing layout trees in
   `golang-echo/references/architecture.md` and `docs/skill-architecture.md` remain `text`; the request/dependency flow
   in `golang-echo` becomes Mermaid.
-- Mermaid syntax and rendering are reviewed manually; the Python policy checker validates fence structure and flags
-  ASCII/box-art diagrams.
+- An intentional `text` fence whose literal output needs diagram-like characters carries
+  `<!-- markdown-policy: allow-text -->` on the line before the fence; directory trees without diagram glyphs need no
+  annotation.
+- Mermaid syntax and rendering are reviewed manually; the Python policy checker flags diagram-like `text` fences
+  (box-drawing characters, arrows, and ASCII boxes) and does not parse or render Mermaid or validate fence structure.
 
 ### Links and HTML
 
 - Use descriptive inline links and relative paths for repository documents.
-- Preserve existing anchors and link targets; `scripts/markdown_policy.py` validates relative links and heading anchors
-  across scoped files.
+- Preserve existing anchors and link targets; `scripts/markdown_policy.py` validates relative links, images, and heading
+  anchors (including duplicate-heading `-1` suffixes) across scoped files.
 - Avoid inline HTML outside code examples.
 
 ## Tooling contract
 
 ```bash
-npm ci
-npx prettier --write "skills/**/*.md" "docs/**/*.md"
-npx markdownlint-cli2 "skills/**/*.md" "docs/**/*.md"
-python3 scripts/markdown_policy.py check [path ...]
-python3 -m unittest discover -s scripts -p 'test_markdown_policy.py'
+npm ci --ignore-scripts --no-audit --no-fund
+npm run format:md
+npm run check:md
+git diff --check main...HEAD
 ```
 
-- Scope formatting/lint commands to `skills/**/*.md` and `docs/**/*.md`; root docs remain untouched. `.prettierignore`
-  excludes root docs, `node_modules/`, and local scratch directories.
+- `npm run check:md` runs Prettier, markdownlint, `scripts/markdown_policy.py check skills docs`, and the policy unit
+  tests in one command; local and CI checks use this same entry point.
+- Scope formatting/lint commands to `skills/**/*.md` and `docs/**/*.md`; root docs remain outside automated formatting.
+  `.prettierignore` root-anchors the root docs and excludes `node_modules/` and local scratch directories.
 - `.prettierrc.json` sets `proseWrap: always`, `printWidth: 120`, `embeddedLanguageFormatting: "off"`, LF endings, and
   two-space indentation.
 - `.markdownlint-cli2.jsonc` sets `MD003: atx`, `MD004: dash`, `MD010.code_blocks: false`, `MD029: one_or_ordered`, and
   `MD013: false`; existing MD038 cases are reviewed and rewritten rather than globally disabled.
-- `scripts/markdown_policy.py` owns Mermaid-over-ASCII with explicit allowlists for directory trees, templates, and
-  literal output; `SKILL.md` frontmatter shape; relative link/anchor resolution; and normalized character budgets. It
-  exits non-zero with `path:line` diagnostics and is unit-tested with temporary fixtures. No `fix` command is required.
-- Normalized budget counting collapses table padding/separator expansion and prose wrapping whitespace outside fences to
-  one space, while retaining fenced code and frontmatter raw content. The exact normalization is documented in
-  `AGENTS.md` and tested in the policy checker.
-- No Mermaid CLI is added; `.github/workflows/markdown.yml` runs the Markdown checks. `npm ci` and Python runs must not
-  leave `node_modules/` or `__pycache__/` untracked; `.gitignore` is updated in Phase 1.
+- `scripts/markdown_policy.py` owns heuristic Mermaid-over-ASCII checks with an explicit
+  `<!-- markdown-policy: allow-text -->` annotation for intentional templates/literal output; `SKILL.md` frontmatter
+  shape; relative link/image and heading-anchor resolution; and normalized character budgets for `SKILL.md`, `golang`
+  guides, and all `golang-<package>` references. It exits 1 with `path:line` diagnostics on findings, exits 2 on
+  missing/empty inputs, derives the repository root from its own location, and is unit-tested with temporary fixtures.
+  No `fix` command is required.
+- Normalized budget counting collapses table padding/separator expansion, prose wrapping whitespace outside fences, and
+  blockquote markers, while retaining fenced code and frontmatter raw content. The exact normalization is documented in
+  `AGENTS.md` and `CONTRIBUTING.md` and tested in the policy checker.
+- No Mermaid CLI is added; `.github/workflows/markdown.yml` runs `npm run check:md` and a base-aware `git diff --check`
+  against the PR base or push `before` SHA. `npm ci --ignore-scripts` and Python runs must not leave `node_modules/` or
+  `__pycache__/` untracked; `.gitignore` is updated in Phase 1.
 
 ## Phases
 
@@ -191,23 +203,23 @@ python3 -m unittest discover -s scripts -p 'test_markdown_policy.py'
 
 - Changing skill behavior, routing, content claims, or examples.
 - Formatting root docs (`README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `SECURITY.md`); root-doc edits are limited to
-  contract/tooling statements.
+  contract/tooling statements and five incidental blank-line fence fixes for lint hygiene in `AGENTS.md` and
+  `CONTRIBUTING.md`. Automated formatting does not cover root docs.
 - Adding Mermaid CLI validation.
 - Converting directory trees, templates, or literal output to diagrams.
 
 ## Verification
 
 ```bash
-npm ci
-npx prettier --check "skills/**/*.md" "docs/**/*.md"
-npx markdownlint-cli2 "skills/**/*.md" "docs/**/*.md"
-python3 scripts/markdown_policy.py check skills docs
-python3 -m unittest discover -s scripts -p 'test_markdown_policy.py'
-git diff --check
+npm ci --ignore-scripts --no-audit --no-fund
+npm run check:md
+git diff --check main...HEAD
 ```
 
-- `.github/workflows/markdown.yml` runs the same Markdown checks on pushes and pull requests.
-- Confirm all scoped files are covered by a phase and no root doc was reformatted.
+- `.github/workflows/markdown.yml` runs `npm run check:md` and the same base-aware whitespace check on pushes and pull
+  requests.
+- Confirm all scoped files are covered by a phase and no root doc was reformatted beyond the documented incidental fence
+  fixes.
 - Manually review every changed Mermaid diagram and any diff where formatting could alter examples or contract wording.
 - Run the documented Go fixture commands only if a change touches executable examples; otherwise record that the change
   is documentation-only.

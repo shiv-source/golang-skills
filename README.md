@@ -80,6 +80,7 @@ Use golang-cobra to add a --verbose persistent flag to this Cobra CLI.
 ## Documentation
 
 - [Skill architecture](docs/skill-architecture.md) — core and package-skill ownership, layout, and routing
+- [Markdown formatting standard](docs/design/markdown-formatting.md) — hybrid Prettier, markdownlint, and Python policy checks
 - [Contributing](CONTRIBUTING.md) — workflow, conventions, and verification
 - [Security policy](SECURITY.md) — trust model and reporting
 - [AGENTS.md](AGENTS.md) — skill contract and repository rules

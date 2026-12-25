@@ -74,10 +74,11 @@ same change.
 - `description` starts with "Use when", is third person, names triggers only,
   and stays under 1024 characters.
 - `SKILL.md` carries judgment and routing, not reference depth. Stay within
-  7,000–9,500 characters. Character budgets are normalized Markdown content
-  counts: table padding/separator expansion and prose wrapping whitespace are
-  excluded; fenced code and frontmatter remain raw. `scripts/markdown_policy.py`
-  enforces the normalized budgets.
+  7,000–9,500 characters. Every `golang-<package>` reference under `references/`
+  stays within 3,500–9,000 characters. Character budgets are normalized
+  Markdown content counts: table padding/separator expansion, prose wrapping
+  whitespace, and blockquote markers are excluded; fenced code and frontmatter
+  remain raw. `scripts/markdown_policy.py` enforces the normalized budgets.
 - Topic entries live at `guides/<topic>/<topic>.md`. An entry without siblings
   is a full topic guide (3,500–9,000 chars) with heading order `## Read this
   when` → `**Version:**` → `## Hard rules` → topic sections → required/optional
@@ -212,12 +213,13 @@ A release-quality skill meets all seven gates:
 requests. Go contract and Go fixture checks remain manual.
 
 ```bash
-npm ci
-npx prettier --check "skills/**/*.md" "docs/**/*.md"
-npx markdownlint-cli2 "skills/**/*.md" "docs/**/*.md"
-python3 scripts/markdown_policy.py check skills docs
-python3 -m unittest discover -s scripts -p 'test_markdown_policy.py'
+npm ci --ignore-scripts --no-audit --no-fund
+npm run check:md
+git diff --check main...HEAD
 ```
+
+`npm run check:md` runs Prettier, markdownlint, the Python policy checker, and
+the policy unit tests in one command so local and CI checks cannot drift.
 
 Verify Go skill changes manually and with the Go 1.27 fixture:
 
@@ -247,7 +249,7 @@ Verify Go skill changes manually and with the Go 1.27 fixture:
 - Go examples compile under Go 1.27.x and are gofmt/lint-clean under the starter
   config. Run the core fixture (`gofmt -l .`, `go vet ./...`,
   `go test -count=1 -race ./...`, `golangci-lint run ./...`), the Echo/Cobra
-  fixtures (`go test -mod=readonly ./...`), and `git diff --check`.
+  fixtures (`go test -mod=readonly ./...`), and `git diff --check main...HEAD`.
 
 A verification claim names the command and its observed result. If no command
 exists, say the check was manual.
