@@ -45,6 +45,7 @@ README.md                                 # product overview
 CONTRIBUTING.md                           # contribution workflow and verification
 AGENTS.md                                 # agent and contributor contract
 docs/skill-architecture.md                # core/package ownership and routing model
+docs/design/markdown-formatting.md        # Markdown formatting standard and rollout
 SECURITY.md                               # trust model and reporting
 LICENSE, NOTICE                           # Apache 2.0 and attribution
 .plans/, .superpowers/                    # ignored local scratch
@@ -173,7 +174,9 @@ supported.
 
 - Product overview: `README.md`. Contributor workflow: `CONTRIBUTING.md`.
   Agent/repository contract: `AGENTS.md`. Security: `SECURITY.md`. Skill-family
-  ownership and layout: `docs/skill-architecture.md`. Keep these files current.
+  ownership and layout: `docs/skill-architecture.md`. Markdown formatting
+  standard and rollout: `docs/design/markdown-formatting.md`. Keep these files
+  current.
 - Local plans: `.plans/YYYY-MM-DD-NNN-<slug>.md`, git-ignored and never linked
   from tracked docs.
 - Replace stale content in place; do not leave a superseded copy behind.
