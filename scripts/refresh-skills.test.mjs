@@ -4,13 +4,15 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
 import {
   PINNED_COMMIT_DOCS,
   RefreshError,
   checkChangedPaths,
+  computedSkillHash,
   finalize,
   isAllowedChange,
   lockState,
@@ -18,6 +20,7 @@ import {
   parsePorcelainZ,
   sharedCommit,
   syncPinnedCommit,
+  verifyLock,
 } from "./refresh-skills.mjs";
 
 const OLD_COMMIT = "522986dabe61efd8bee711a6ffe30df679cf6195";
@@ -46,10 +49,26 @@ function makeLock(commit, names = FIXTURE_SKILLS) {
   return { version: 2, skills };
 }
 
+function writeValidLock(root, commit, names = FIXTURE_SKILLS) {
+  const skills = {};
+  for (const name of names) {
+    write(root, `.agents/skills/${name}/SKILL.md`, `---\nname: ${name}\n---\n\nBody.\n`);
+    skills[name] = {
+      commit,
+      computedHash: computedSkillHash(join(root, ".agents/skills", name)),
+      ref: commit,
+      skillPath: `skills/${name}/SKILL.md`,
+      source: "obra/superpowers",
+      sourceType: "github",
+    };
+  }
+  write(root, "skills-lock.json", JSON.stringify({ version: 2, skills }));
+}
+
 function setup(t, names = FIXTURE_SKILLS) {
   const root = mkdtempSync(join(tmpdir(), "refresh-skills-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  write(root, "skills-lock.json", JSON.stringify(makeLock(OLD_COMMIT, names)));
+  writeValidLock(root, OLD_COMMIT, names);
   for (const doc of PINNED_COMMIT_DOCS) {
     write(root, doc, `Pinned at \`${OLD_COMMIT}\`.\n`);
   }
@@ -178,6 +197,127 @@ test("lockState rejects unsafe skill names", () => {
   }
 });
 
+test("computedSkillHash matches a known manifest", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "refresh-hash-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  write(root, "demo/SKILL.md", "hello\n");
+  assert.equal(
+    computedSkillHash(join(root, "demo")),
+    "e89a4e45e0c8e8d871d53ddcd2f899f4dcb559b83cfc1779a6f0557a88286f19",
+  );
+});
+
+test("computedSkillHash normalizes CRLF and ignores metadata and cache paths", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "refresh-hash-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  write(root, "demo/SKILL.md", "line1\r\nline2\r\n");
+  write(root, "demo/metadata.json", "ignored");
+  write(root, "demo/.git/config", "ignored");
+  write(root, "demo/__pycache__/file.pyc", "ignored");
+  write(root, "demo/sub/.pypackages__/file", "ignored");
+  const crlf = computedSkillHash(join(root, "demo"));
+  write(root, "demo/SKILL.md", "line1\nline2\n");
+  assert.equal(computedSkillHash(join(root, "demo")), crlf);
+});
+
+test("computedSkillHash preserves CRLF in binary files containing NUL", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "refresh-hash-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, "a"));
+  mkdirSync(join(root, "b"));
+  writeFileSync(join(root, "a/data.bin"), Buffer.from("a\r\nb\0"));
+  writeFileSync(join(root, "b/data.bin"), Buffer.from("a\nb\0"));
+  assert.notEqual(computedSkillHash(join(root, "a")), computedSkillHash(join(root, "b")));
+});
+
+test("computedSkillHash matches the repository lock", () => {
+  const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const lock = JSON.parse(readFileSync(join(repoRoot, "skills-lock.json"), "utf8"));
+  for (const [name, entry] of Object.entries(lock.skills)) {
+    assert.equal(computedSkillHash(join(repoRoot, ".agents/skills", name)), entry.computedHash, name);
+  }
+});
+
+test("verifyLock accepts a valid lock and skill folders", (t) => {
+  const root = setup(t);
+  const lock = JSON.parse(readFileSync(join(root, "skills-lock.json"), "utf8"));
+  assert.deepEqual(verifyLock(root, lock), {
+    commit: OLD_COMMIT,
+    skills: [...FIXTURE_SKILLS].sort(),
+  });
+});
+
+test("verifyLock rejects entry field and metadata problems", (t) => {
+  const root = setup(t);
+  const base = JSON.parse(readFileSync(join(root, "skills-lock.json"), "utf8"));
+  const cases = [
+    [
+      "missing field",
+      (lock) => {
+        delete lock.skills.brainstorming.source;
+      },
+      "invalid fields (missing: source)",
+    ],
+    [
+      "extra field",
+      (lock) => {
+        lock.skills.brainstorming.extra = true;
+      },
+      "unexpected: extra",
+    ],
+    [
+      "wrong source",
+      (lock) => {
+        lock.skills.brainstorming.source = "other/repo";
+      },
+      "source must be 'obra/superpowers'",
+    ],
+    [
+      "wrong source type",
+      (lock) => {
+        lock.skills.brainstorming.sourceType = "git";
+      },
+      "sourceType must be 'github'",
+    ],
+    [
+      "ref mismatch",
+      (lock) => {
+        lock.skills.brainstorming.ref = OTHER_COMMIT;
+      },
+      "ref must equal commit",
+    ],
+    [
+      "wrong skill path",
+      (lock) => {
+        lock.skills.brainstorming.skillPath = "skills/other/SKILL.md";
+      },
+      "skillPath must be 'skills/brainstorming/SKILL.md'",
+    ],
+    [
+      "bad hash format",
+      (lock) => {
+        lock.skills.brainstorming.computedHash = "abc";
+      },
+      "full 64-hex",
+    ],
+  ];
+  for (const [, mutate, expected] of cases) {
+    const lock = structuredClone(base);
+    mutate(lock);
+    assertRefreshError(() => verifyLock(root, lock), expected);
+  }
+});
+
+test("verifyLock rejects hash mismatches and missing skill folders", (t) => {
+  const root = setup(t);
+  const valid = JSON.parse(readFileSync(join(root, "skills-lock.json"), "utf8"));
+  const tampered = structuredClone(valid);
+  tampered.skills.brainstorming.computedHash = "0".repeat(64);
+  assertRefreshError(() => verifyLock(root, tampered), "content does not match computedHash");
+  rmSync(join(root, ".agents/skills/writing-plans"), { recursive: true });
+  assertRefreshError(() => verifyLock(root, valid), "unable to hash skill 'writing-plans'");
+});
+
 test("loadLock reports missing and invalid JSON", (t) => {
   const root = setup(t);
   write(root, "skills-lock.json", "{");
@@ -213,7 +353,7 @@ test("syncPinnedCommit rejects equal or invalid commits", (t) => {
 
 test("finalize updates docs and returns the new commit", (t) => {
   const root = setup(t);
-  write(root, "skills-lock.json", JSON.stringify(makeLock(NEW_COMMIT)));
+  writeValidLock(root, NEW_COMMIT);
   assert.equal(finalize(root, OLD_COMMIT, ["skills-lock.json"]), NEW_COMMIT);
   for (const doc of PINNED_COMMIT_DOCS) {
     const text = readFileSync(join(root, doc), "utf8");
@@ -224,7 +364,7 @@ test("finalize updates docs and returns the new commit", (t) => {
 
 test("finalize rejects unexpected paths before editing docs", (t) => {
   const root = setup(t);
-  write(root, "skills-lock.json", JSON.stringify(makeLock(NEW_COMMIT)));
+  writeValidLock(root, NEW_COMMIT);
   assertRefreshError(() => finalize(root, OLD_COMMIT, ["skills-lock.json", ".claude/skills"]), ".claude/skills");
   for (const doc of PINNED_COMMIT_DOCS) {
     assert.ok(readFileSync(join(root, doc), "utf8").includes(OLD_COMMIT), doc);
@@ -233,7 +373,7 @@ test("finalize rejects unexpected paths before editing docs", (t) => {
 
 test("finalize limits skill folders to those listed in the lock", (t) => {
   const root = setup(t, ["alpha"]);
-  write(root, "skills-lock.json", JSON.stringify(makeLock(NEW_COMMIT, ["alpha"])));
+  writeValidLock(root, NEW_COMMIT, ["alpha"]);
   assertRefreshError(
     () => finalize(root, OLD_COMMIT, ["skills-lock.json", ".agents/skills/brainstorming/SKILL.md"]),
     ".agents/skills/brainstorming/SKILL.md",
@@ -284,7 +424,7 @@ test("cli finalize syncs docs in a git working tree", (t) => {
     ],
     { cwd: root },
   );
-  write(root, "skills-lock.json", JSON.stringify(makeLock(NEW_COMMIT)));
+  writeValidLock(root, NEW_COMMIT);
   const stdout = [];
   const stderr = [];
   const io = {

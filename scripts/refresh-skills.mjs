@@ -5,9 +5,10 @@
 // validates the lock, records the new shared commit in the owner docs, and
 // rejects paths outside the vendored-skill update surface.
 
+import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
@@ -22,7 +23,14 @@ const ALLOWED_PATHS = new Set([
   "docs/agent-teams.md",
 ]);
 const LOCK_VERSION = 2;
+const LOCK_SOURCE = "obra/superpowers";
+const LOCK_SOURCE_TYPE = "github";
+const ENTRY_FIELDS = ["source", "sourceType", "commit", "ref", "skillPath", "computedHash"];
+const ENTRY_FIELD_SET = new Set(ENTRY_FIELDS);
+const IGNORED_HASH_SEGMENTS = new Set([".git", "__pycache__", ".pypackages__"]);
 const HEX40_RE = /^[0-9a-f]{40}$/;
+const HEX64_RE = /^[0-9a-f]{64}$/;
+const NULL_BYTE = Buffer.from([0]);
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(SCRIPT_DIR, "..");
 const USAGE = "usage: node scripts/refresh-skills.mjs finalize --old <sha> [root]";
@@ -131,6 +139,121 @@ export function lockState(lock) {
 
 export function sharedCommit(lock) {
   return lockState(lock).commit;
+}
+
+function collectFilePaths(dir, prefix, out) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const relative = prefix === "" ? entry.name : `${prefix}/${entry.name}`;
+    if (entry.isDirectory()) {
+      collectFilePaths(join(dir, entry.name), relative, out);
+    } else if (entry.isFile()) {
+      out.push(relative);
+    }
+  }
+}
+
+function ignoredInHash(relative) {
+  return relative === "metadata.json" || relative.split("/").some((part) => IGNORED_HASH_SEGMENTS.has(part));
+}
+
+function normalizeLineEndings(data) {
+  if (data.includes(0)) {
+    return data;
+  }
+  const normalized = [];
+  for (let index = 0; index < data.length; index += 1) {
+    if (data[index] === 0x0d && data[index + 1] === 0x0a) {
+      normalized.push(0x0a);
+      index += 1;
+    } else {
+      normalized.push(data[index]);
+    }
+  }
+  return Buffer.from(normalized);
+}
+
+function compareUtf8(left, right) {
+  return Buffer.compare(Buffer.from(left, "utf8"), Buffer.from(right, "utf8"));
+}
+
+export function computedSkillHash(skillDir) {
+  const relativePaths = [];
+  collectFilePaths(skillDir, "", relativePaths);
+  const files = relativePaths.filter((relative) => !ignoredInHash(relative)).sort(compareUtf8);
+  const digest = createHash("sha256");
+  for (const relative of files) {
+    const data = normalizeLineEndings(readFileSync(join(skillDir, ...relative.split("/"))));
+    digest.update(relative, "utf8");
+    digest.update(NULL_BYTE);
+    digest.update(String(data.length), "ascii");
+    digest.update(NULL_BYTE);
+    digest.update(data);
+  }
+  return digest.digest("hex");
+}
+
+function assertEntryFields(name, entry) {
+  const missing = ENTRY_FIELDS.filter((field) => !Object.hasOwn(entry, field));
+  const extra = Object.keys(entry).filter((field) => !ENTRY_FIELD_SET.has(field));
+  if (missing.length === 0 && extra.length === 0) {
+    return;
+  }
+  const details = [];
+  if (missing.length > 0) {
+    details.push(`missing: ${missing.join(", ")}`);
+  }
+  if (extra.length > 0) {
+    details.push(`unexpected: ${extra.join(", ")}`);
+  }
+  throw new RefreshError(`${LOCK_REL} entry for '${name}' has invalid fields (${details.join("; ")})`);
+}
+
+function assertEntryMetadata(name, entry, commit) {
+  if (entry.source !== LOCK_SOURCE) {
+    throw new RefreshError(`${LOCK_REL} '${name}' source must be '${LOCK_SOURCE}'`);
+  }
+  if (entry.sourceType !== LOCK_SOURCE_TYPE) {
+    throw new RefreshError(`${LOCK_REL} '${name}' sourceType must be '${LOCK_SOURCE_TYPE}'`);
+  }
+  if (entry.ref !== commit) {
+    throw new RefreshError(`${LOCK_REL} '${name}' ref must equal commit`);
+  }
+  const expectedPath = `skills/${name}/SKILL.md`;
+  if (entry.skillPath !== expectedPath) {
+    throw new RefreshError(`${LOCK_REL} '${name}' skillPath must be '${expectedPath}'`);
+  }
+}
+
+function assertHex64(value, label) {
+  if (typeof value !== "string" || !HEX64_RE.test(value)) {
+    throw new RefreshError(`${label} must be a full 64-hex string`);
+  }
+}
+
+function skillFolderHash(root, name) {
+  try {
+    return computedSkillHash(resolve(root, SKILLS_DIR_REL, name));
+  } catch (error) {
+    throw new RefreshError(`unable to hash skill '${name}': ${error.message}`);
+  }
+}
+
+function verifySkillEntry(root, name, entry, commit) {
+  assertEntryFields(name, entry);
+  assertEntryMetadata(name, entry, commit);
+  assertHex64(entry.computedHash, `${LOCK_REL} '${name}' computedHash`);
+  if (skillFolderHash(root, name) !== entry.computedHash) {
+    throw new RefreshError(`${LOCK_REL} '${name}' content does not match computedHash`);
+  }
+}
+
+export function verifyLock(root, lock) {
+  const entries = lockEntries(lock);
+  const state = lockState(lock);
+  for (const name of state.skills) {
+    verifySkillEntry(root, name, entries[name], state.commit);
+  }
+  return state;
 }
 
 function skillSubpath(path) {
@@ -269,7 +392,7 @@ export function syncPinnedCommit(root, oldSha, newSha) {
 
 export function finalize(root, oldSha, changedPaths = null) {
   validateSha(oldSha, "old commit");
-  const { commit: newSha, skills } = lockState(loadLock(root));
+  const { commit: newSha, skills } = verifyLock(root, loadLock(root));
   assertChanged(oldSha, newSha, `${LOCK_REL} still pins ${oldSha}; nothing to finalize`);
   checkChangedPaths(changedPaths ?? gitChangedPaths(root), skills);
   syncPinnedCommit(root, oldSha, newSha);
