@@ -23,8 +23,6 @@ const ALLOWED_PATHS = new Set([
   "docs/agent-teams.md",
 ]);
 const LOCK_VERSION = 2;
-const LOCK_SOURCE = "obra/superpowers";
-const LOCK_SOURCE_TYPE = "github";
 const ENTRY_FIELDS = ["source", "sourceType", "commit", "ref", "skillPath", "computedHash"];
 const ENTRY_FIELD_SET = new Set(ENTRY_FIELDS);
 const IGNORED_HASH_SEGMENTS = new Set([".git", "__pycache__", ".pypackages__"]);
@@ -33,7 +31,7 @@ const HEX64_RE = /^[0-9a-f]{64}$/;
 const NULL_BYTE = Buffer.from([0]);
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(SCRIPT_DIR, "..");
-const USAGE = "usage: node scripts/refresh-skills.mjs finalize --old <sha> [root]";
+const USAGE = "usage: node scripts/refresh-skills.mjs <finalize --old <sha> | commit | info> [root]";
 
 export class RefreshError extends Error {
   name = "RefreshError";
@@ -130,11 +128,44 @@ function singleCommit(commits) {
   return [...unique][0];
 }
 
-export function lockState(lock) {
-  const entries = lockEntries(lock);
+function assertNonEmptyString(value, label) {
+  if (typeof value !== "string" || value === "") {
+    throw new RefreshError(`${label} must be a non-empty string`);
+  }
+}
+
+function entrySource(entries, name) {
+  const entry = entries[name];
+  assertNonEmptyString(entry.source, `${LOCK_REL} '${name}' source`);
+  assertNonEmptyString(entry.sourceType, `${LOCK_REL} '${name}' sourceType`);
+  return { source: entry.source, sourceType: entry.sourceType };
+}
+
+function compareSources(left, right) {
+  return compareUtf8(left.source, right.source) || compareUtf8(left.sourceType, right.sourceType);
+}
+
+function uniqueSources(entries, names) {
+  const byKey = new Map();
+  for (const name of names) {
+    const source = entrySource(entries, name);
+    byKey.set(`${source.sourceType}\u0000${source.source}`, source);
+  }
+  return [...byKey.values()].sort(compareSources);
+}
+
+function summarizeEntries(entries) {
   const skills = skillNames(entries);
   const commit = singleCommit(skills.map((name) => skillCommit(entries, name)));
-  return { commit, skills: skills.sort() };
+  for (const name of skills) {
+    assertEntryFields(name, entries[name]);
+  }
+  const sources = uniqueSources(entries, skills);
+  return { commit, skills: skills.sort(), sources };
+}
+
+export function lockState(lock) {
+  return summarizeEntries(lockEntries(lock));
 }
 
 export function sharedCommit(lock) {
@@ -208,20 +239,12 @@ function assertEntryFields(name, entry) {
   throw new RefreshError(`${LOCK_REL} entry for '${name}' has invalid fields (${details.join("; ")})`);
 }
 
-function assertEntryMetadata(name, entry, commit) {
-  if (entry.source !== LOCK_SOURCE) {
-    throw new RefreshError(`${LOCK_REL} '${name}' source must be '${LOCK_SOURCE}'`);
-  }
-  if (entry.sourceType !== LOCK_SOURCE_TYPE) {
-    throw new RefreshError(`${LOCK_REL} '${name}' sourceType must be '${LOCK_SOURCE_TYPE}'`);
-  }
-  if (entry.ref !== commit) {
-    throw new RefreshError(`${LOCK_REL} '${name}' ref must equal commit`);
-  }
-  const expectedPath = `skills/${name}/SKILL.md`;
-  if (entry.skillPath !== expectedPath) {
-    throw new RefreshError(`${LOCK_REL} '${name}' skillPath must be '${expectedPath}'`);
-  }
+function assertEntryMetadata(name, entry) {
+  const label = `${LOCK_REL} '${name}'`;
+  assertNonEmptyString(entry.source, `${label} source`);
+  assertNonEmptyString(entry.sourceType, `${label} sourceType`);
+  assertNonEmptyString(entry.ref, `${label} ref`);
+  assertNonEmptyString(entry.skillPath, `${label} skillPath`);
 }
 
 function assertHex64(value, label) {
@@ -238,9 +261,8 @@ function skillFolderHash(root, name) {
   }
 }
 
-function verifySkillEntry(root, name, entry, commit) {
-  assertEntryFields(name, entry);
-  assertEntryMetadata(name, entry, commit);
+function verifySkillEntry(root, name, entry) {
+  assertEntryMetadata(name, entry);
   assertHex64(entry.computedHash, `${LOCK_REL} '${name}' computedHash`);
   if (skillFolderHash(root, name) !== entry.computedHash) {
     throw new RefreshError(`${LOCK_REL} '${name}' content does not match computedHash`);
@@ -251,7 +273,7 @@ export function verifyLock(root, lock) {
   const entries = lockEntries(lock);
   const state = lockState(lock);
   for (const name of state.skills) {
-    verifySkillEntry(root, name, entries[name], state.commit);
+    verifySkillEntry(root, name, entries[name]);
   }
   return state;
 }
@@ -412,13 +434,14 @@ function parseCliArgs(argv) {
 
 function readCliOptions({ values, positionals }) {
   const [command, positionalRoot] = positionals;
-  if (command !== "finalize" || typeof values.old !== "string") {
-    return null;
+  const root = resolve(values.root ?? positionalRoot ?? REPO_ROOT);
+  if (command === "commit" || command === "info") {
+    return { command, root };
   }
-  return {
-    old: values.old,
-    root: resolve(values.root ?? positionalRoot ?? REPO_ROOT),
-  };
+  if (command === "finalize" && typeof values.old === "string") {
+    return { command, old: values.old, root };
+  }
+  return null;
 }
 
 function reportCliError(error, io) {
@@ -429,14 +452,38 @@ function reportCliError(error, io) {
   return 1;
 }
 
-function runFinalize({ root, old }, io) {
+function runWithErrors(action, io) {
   try {
-    const newSha = finalize(root, old);
-    io.log(`Synced pinned commit documentation to ${newSha}`);
+    action();
     return 0;
   } catch (error) {
     return reportCliError(error, io);
   }
+}
+
+function runFinalize({ root, old }, io) {
+  return runWithErrors(() => {
+    const newSha = finalize(root, old);
+    io.log(`Synced pinned commit documentation to ${newSha}`);
+  }, io);
+}
+
+function runCommit({ root }, io) {
+  return runWithErrors(() => io.log(lockState(loadLock(root)).commit), io);
+}
+
+function runInfo({ root }, io) {
+  return runWithErrors(() => io.log(JSON.stringify(lockState(loadLock(root)))), io);
+}
+
+function runCommand(options, io) {
+  if (options.command === "commit") {
+    return runCommit(options, io);
+  }
+  if (options.command === "info") {
+    return runInfo(options, io);
+  }
+  return runFinalize(options, io);
 }
 
 export function main(argv = process.argv.slice(2), io = console) {
@@ -452,7 +499,7 @@ export function main(argv = process.argv.slice(2), io = console) {
     io.error(USAGE);
     return 2;
   }
-  return runFinalize(options, io);
+  return runCommand(options, io);
 }
 
 const invokedPath = process.argv[1] ? resolve(process.argv[1]) : "";

@@ -152,16 +152,28 @@ test("checkChangedPaths lists unexpected paths", () => {
   );
 });
 
-test("lockState derives the shared commit and sorted skills", () => {
+test("lockState derives the shared commit, sorted skills, and sources", () => {
   assert.deepEqual(lockState(makeLock(NEW_COMMIT)), {
     commit: NEW_COMMIT,
     skills: [...FIXTURE_SKILLS].sort(),
+    sources: [{ source: "obra/superpowers", sourceType: "github" }],
   });
   assert.equal(sharedCommit(makeLock(NEW_COMMIT)), NEW_COMMIT);
   assert.deepEqual(lockState(makeLock(NEW_COMMIT, ["zeta", "alpha"])), {
     commit: NEW_COMMIT,
     skills: ["alpha", "zeta"],
+    sources: [{ source: "obra/superpowers", sourceType: "github" }],
   });
+});
+
+test("lockState derives multiple sources from lock entries", () => {
+  const lock = makeLock(NEW_COMMIT, ["zeta", "alpha"]);
+  lock.skills.zeta.source = "other/repo";
+  lock.skills.zeta.sourceType = "gitlab";
+  assert.deepEqual(lockState(lock).sources, [
+    { source: "obra/superpowers", sourceType: "github" },
+    { source: "other/repo", sourceType: "gitlab" },
+  ]);
 });
 
 test("lockState rejects an invalid lock envelope", () => {
@@ -244,6 +256,21 @@ test("verifyLock accepts a valid lock and skill folders", (t) => {
   assert.deepEqual(verifyLock(root, lock), {
     commit: OLD_COMMIT,
     skills: [...FIXTURE_SKILLS].sort(),
+    sources: [{ source: "obra/superpowers", sourceType: "github" }],
+  });
+});
+
+test("verifyLock accepts sources and source types read from the lock", (t) => {
+  const root = setup(t);
+  const lock = JSON.parse(readFileSync(join(root, "skills-lock.json"), "utf8"));
+  for (const entry of Object.values(lock.skills)) {
+    entry.source = "other/skills";
+    entry.sourceType = "gitlab";
+  }
+  assert.deepEqual(verifyLock(root, lock), {
+    commit: OLD_COMMIT,
+    skills: [...FIXTURE_SKILLS].sort(),
+    sources: [{ source: "other/skills", sourceType: "gitlab" }],
   });
 });
 
@@ -266,32 +293,32 @@ test("verifyLock rejects entry field and metadata problems", (t) => {
       "unexpected: extra",
     ],
     [
-      "wrong source",
+      "empty source",
       (lock) => {
-        lock.skills.brainstorming.source = "other/repo";
+        lock.skills.brainstorming.source = "";
       },
-      "source must be 'obra/superpowers'",
+      "source must be a non-empty string",
     ],
     [
-      "wrong source type",
+      "empty source type",
       (lock) => {
-        lock.skills.brainstorming.sourceType = "git";
+        lock.skills.brainstorming.sourceType = "";
       },
-      "sourceType must be 'github'",
+      "sourceType must be a non-empty string",
     ],
     [
-      "ref mismatch",
+      "empty ref",
       (lock) => {
-        lock.skills.brainstorming.ref = OTHER_COMMIT;
+        lock.skills.brainstorming.ref = "";
       },
-      "ref must equal commit",
+      "ref must be a non-empty string",
     ],
     [
-      "wrong skill path",
+      "empty skill path",
       (lock) => {
-        lock.skills.brainstorming.skillPath = "skills/other/SKILL.md";
+        lock.skills.brainstorming.skillPath = "";
       },
-      "skillPath must be 'skills/brainstorming/SKILL.md'",
+      "skillPath must be a non-empty string",
     ],
     [
       "bad hash format",
@@ -402,6 +429,25 @@ test("cli reports validation and usage errors", (t) => {
   assert.match(stderr[0], /^refresh-skills: /);
   assert.equal(main(["unknown"], io), 2);
   assert.match(stderr[1], /^usage: /);
+});
+
+test("cli commit and info read the lock dynamically", (t) => {
+  const root = setup(t, ["alpha", "beta"]);
+  const stdout = [];
+  const stderr = [];
+  const io = {
+    log: (message) => stdout.push(message),
+    error: (message) => stderr.push(message),
+  };
+  assert.equal(main(["commit", root], io), 0);
+  assert.equal(stdout[0], OLD_COMMIT);
+  assert.equal(main(["info", root], io), 0);
+  assert.deepEqual(JSON.parse(stdout[1]), {
+    commit: OLD_COMMIT,
+    skills: ["alpha", "beta"],
+    sources: [{ source: "obra/superpowers", sourceType: "github" }],
+  });
+  assert.deepEqual(stderr, []);
 });
 
 test("cli finalize syncs docs in a git working tree", (t) => {
