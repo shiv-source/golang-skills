@@ -25,7 +25,7 @@ jobs:
   upgrade:
     uses: ./.github/workflows/skill-upgrade.yml
     with:
-      lock_path: .skill-upgrades/lock.json
+      lock_path: golang-lock.json
       scope: golang
       dry_run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
     secrets:

@@ -34,14 +34,14 @@ Mark manual checks "manual" with the reason. Full matrix:
 `.agents/skills/golang-skills-maintainer/references/verification.md`.
 -->
 
-| Check            | Command                                           | Result |
-| ---------------- | ------------------------------------------------- | ------ |
-| Markdown         | `npm run check:md`                                |        |
-| Agent assets     | `npm run check:agents`                            |        |
-| JSON             | `jq empty .claude/settings.json skills-lock.json` |        |
-| GitHub templates | `npx prettier --check .github`                    |        |
-| Whitespace       | `git diff --check main`                           |        |
-| Go fixtures      |                                                   |        |
+| Check            | Command                                                                                           | Result |
+| ---------------- | ------------------------------------------------------------------------------------------------- | ------ |
+| Markdown         | `npm run check:md`                                                                                |        |
+| Agent assets     | `npm run check:agents`                                                                            |        |
+| JSON             | `jq empty .claude/settings.json skills-lock.json golang-lock.json schema/golang-lock.schema.json` |        |
+| GitHub templates | `npx prettier --check .github`                                                                    |        |
+| Whitespace       | `git diff --check main`                                                                           |        |
+| Go fixtures      |                                                                                                   |        |
 
 ## Risk and follow-ups
 

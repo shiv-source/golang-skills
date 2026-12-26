@@ -459,7 +459,7 @@ jobs:
             [ -n "$skill" ] || continue
             pathspecs+=(":(exclude)skills/${skill}/**")
           done < <(jq -r '[.updates[].skills[]] | unique[]' "$PENDING_FILE")
-          pathspecs+=(":(exclude).github/**" ":(exclude).skill-upgrades/**" ":(exclude)scripts/**" ":(exclude)tools/**")
+          pathspecs+=(":(exclude).github/**" ":(exclude).skill-upgrades/**" ":(exclude)scripts/**" ":(exclude)tools/**" ":(exclude)${LOCK_PATH}")
           while IFS= read -r from; do
             [ -n "$from" ] || continue
             git grep -l -F -e "$from" -- "${pathspecs[@]}" || true
