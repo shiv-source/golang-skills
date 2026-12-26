@@ -45,15 +45,21 @@ jobs:
     if: needs.gate.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Job-scoped write token for publishing: contents pushes the refresh branch;
+    # pull-requests creates the PR and covers its labels/assignees. Checkout
+    # disables credential persistence so the update and validation steps do not
+    # inherit the token.
     permissions:
       contents: write
       pull-requests: write
-      issues: write
     steps:
       - name: Check out default branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # `schedule` events have no repository payload; an empty ref falls back
+          # to the workflow's default branch ref.
           ref: ${{ github.event.repository.default_branch }}
+          # Keep the write-scoped job token out of .git/config for later steps.
           persist-credentials: false
 
       - name: Set up Node.js
@@ -102,6 +108,8 @@ jobs:
         env:
           ARTIFACTS_DIR: ${{ runner.temp }}/refresh-skills
         run: |
+          # Run all checks without failing fast; a failed aggregate becomes a draft
+          # PR via `draft:` below and does not fail this workflow run.
           set +e
           mkdir -p "$ARTIFACTS_DIR"
           summary="$ARTIFACTS_DIR/check-summary.md"
@@ -132,6 +140,7 @@ jobs:
           run_check "prettier --check" npx prettier "${prettier_args[@]}"
           run_check "markdownlint docs" npx markdownlint-cli2 "docs/agent-teams.md"
           run_check "npx skills check" npx --yes "skills@${SKILLS_CLI_VERSION}" check
+          # Explicit JSON syntax check kept alongside the lock/hash guard in verify.
           run_check "jq empty skills-lock.json" jq empty skills-lock.json
           run_check "git diff --cached --check HEAD" git diff --cached --check HEAD
           if [ "$status" -eq 0 ]; then
@@ -143,6 +152,8 @@ jobs:
       - name: Re-verify staged changes
         if: steps.update.outputs.changed == 'true'
         run: |
+          # Validation is check-only; re-run the lock-derived path guard so the
+          # staged tree published below still contains only allowed changes.
           set -euo pipefail
           git add -A
           node scripts/refresh-skills.mjs verify
@@ -151,8 +162,8 @@ jobs:
         id: meta
         if: steps.update.outputs.changed == 'true'
         env:
+          # Job token for the read-only owner-type lookup via gh api below.
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
           OLD_COMMIT: ${{ steps.update.outputs.old_commit }}
           CHECKS_OK: ${{ steps.validate.outputs.ok }}
           OWNER: ${{ github.repository_owner }}
@@ -182,6 +193,7 @@ jobs:
           else
             status_line="Draft: automated validation failed; see below and complete the manual follow-up."
           fi
+          # Grow the tilde fence until it cannot collide with the file contents.
           emit_fenced() {
             local file="$1"
             local fence="~~~"
@@ -204,6 +216,7 @@ jobs:
           if [ "$(gh api "users/${OWNER}" --jq '.type' 2>/dev/null || true)" = "User" ]; then
             assignee="$OWNER"
           fi
+          # Random suffix prevents multiline values from terminating the heredoc early.
           delimiter="REFRESH_SKILLS_OUTPUT_${RANDOM}${RANDOM}"
           {
             printf 'title=%s\n' "$title"
@@ -220,13 +233,16 @@ jobs:
             printf 'add_paths<<%s\n%s\n%s\n' "$delimiter" "$pathspecs" "$delimiter"
           } >> "$GITHUB_OUTPUT"
 
+      # Requires "Allow GitHub Actions to create and approve pull requests" in repo settings.
+      # PRs created with github.token are authored by github-actions[bot] and do not
+      # trigger pull_request workflows; run markdown.yml manually on the PR branch.
       - name: Create refresh pull request
-        id: cpr
         if: steps.update.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
           token: ${{ github.token }}
           branch: ${{ env.REFRESH_BRANCH }}
+          # Empty on schedule events; the action falls back to the checked-out working base.
           base: ${{ github.event.repository.default_branch }}
           title: ${{ steps.meta.outputs.title }}
           body: |
@@ -254,6 +270,7 @@ jobs:
             - Complete step 5 of the `.agents/skills/README.md` update flow: if upstream helper files or skills changed, review assignments and overrides in `.agents/skills/README.md` and the roster tables in `docs/agent-teams.md`.
             - Keep vendored files under `.agents/skills/<name>/` unmodified upstream content.
           commit-message: ${{ steps.meta.outputs.commit_message }}
+          # Pin bot attribution for both scheduled and manual runs.
           author: "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>"
           committer: "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>"
           labels: |
@@ -261,6 +278,7 @@ jobs:
             agents
             docs
           assignees: ${{ steps.meta.outputs.assignee }}
+          # Validation failure still creates a draft PR; the run itself stays green.
           draft: ${{ steps.validate.outputs.ok != 'true' }}
           add-paths: ${{ steps.meta.outputs.add_paths }}
           delete-branch: false
