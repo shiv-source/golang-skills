@@ -23,7 +23,7 @@ import {
 const OLD_COMMIT = "522986dabe61efd8bee711a6ffe30df679cf6195";
 const NEW_COMMIT = "a".repeat(40);
 const OTHER_COMMIT = "b".repeat(40);
-const SKILLS = ["brainstorming", "receiving-code-review", "verification-before-completion", "writing-plans"];
+const FIXTURE_SKILLS = ["brainstorming", "receiving-code-review", "verification-before-completion", "writing-plans"];
 
 function write(root, relative, text) {
   const path = join(root, relative);
@@ -31,7 +31,7 @@ function write(root, relative, text) {
   writeFileSync(path, text, "utf8");
 }
 
-function makeLock(commit, names = SKILLS) {
+function makeLock(commit, names = FIXTURE_SKILLS) {
   const skills = {};
   for (const name of names) {
     skills[name] = {
@@ -46,7 +46,7 @@ function makeLock(commit, names = SKILLS) {
   return { version: 2, skills };
 }
 
-function setup(t, names = SKILLS) {
+function setup(t, names = FIXTURE_SKILLS) {
   const root = mkdtempSync(join(tmpdir(), "refresh-skills-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   write(root, "skills-lock.json", JSON.stringify(makeLock(OLD_COMMIT, names)));
@@ -88,7 +88,7 @@ test("parsePorcelainZ rejects malformed records", () => {
   assertRefreshError(() => parsePorcelainZ(Buffer.from("R  new.md\0")), "missing its source path");
 });
 
-test("isAllowedChange uses the skill list from the lock", () => {
+test("isAllowedChange accepts shared metadata and lock-listed skill files", () => {
   const allowed = [
     "skills-lock.json",
     ".agents/skills/LICENSE",
@@ -97,6 +97,12 @@ test("isAllowedChange uses the skill list from the lock", () => {
     ".agents/skills/brainstorming/SKILL.md",
     ".agents/skills/writing-plans/new/helper.md",
   ];
+  for (const path of allowed) {
+    assert.equal(isAllowedChange(path, FIXTURE_SKILLS), true, path);
+  }
+});
+
+test("isAllowedChange rejects paths outside the lock's skill list", () => {
   const rejected = [
     ".agents/skills/golang-skills-maintainer/SKILL.md",
     ".agents/skills/golang-skills-maintainer/references/verification.md",
@@ -109,52 +115,63 @@ test("isAllowedChange uses the skill list from the lock", () => {
     "skills-lock.json.bak",
     "docs/other.md",
   ];
-  for (const path of allowed) {
-    assert.equal(isAllowedChange(path, SKILLS), true, path);
-  }
   for (const path of rejected) {
-    assert.equal(isAllowedChange(path, SKILLS), false, path);
+    assert.equal(isAllowedChange(path, FIXTURE_SKILLS), false, path);
   }
+});
+
+test("isAllowedChange accepts a custom skill only when listed in the lock", () => {
   assert.equal(isAllowedChange(".agents/skills/custom-skill/SKILL.md", ["custom-skill"]), true);
   assert.equal(isAllowedChange(".agents/skills/brainstorming/SKILL.md", ["custom-skill"]), false);
 });
 
 test("checkChangedPaths lists unexpected paths", () => {
-  checkChangedPaths(["skills-lock.json", ".agents/skills/brainstorming/SKILL.md"], SKILLS);
+  checkChangedPaths(["skills-lock.json", ".agents/skills/brainstorming/SKILL.md"], FIXTURE_SKILLS);
   assertRefreshError(
-    () => checkChangedPaths(["skills-lock.json", ".claude/skills", "docs/agent-teams.md"], SKILLS),
+    () => checkChangedPaths(["skills-lock.json", ".claude/skills", "docs/agent-teams.md"], FIXTURE_SKILLS),
     "unexpected changed paths: .claude/skills",
   );
 });
 
-test("lockState validates the lock and derives vendored skills", () => {
-  assert.deepEqual(lockState(makeLock(NEW_COMMIT)), { commit: NEW_COMMIT, skills: [...SKILLS].sort() });
+test("lockState derives the shared commit and sorted skills", () => {
+  assert.deepEqual(lockState(makeLock(NEW_COMMIT)), {
+    commit: NEW_COMMIT,
+    skills: [...FIXTURE_SKILLS].sort(),
+  });
   assert.equal(sharedCommit(makeLock(NEW_COMMIT)), NEW_COMMIT);
   assert.deepEqual(lockState(makeLock(NEW_COMMIT, ["zeta", "alpha"])), {
     commit: NEW_COMMIT,
     skills: ["alpha", "zeta"],
   });
+});
 
-  const mixed = makeLock(NEW_COMMIT);
-  mixed.skills.brainstorming.commit = OTHER_COMMIT;
-  assertRefreshError(() => lockState(mixed), "must all pin the same commit");
+test("lockState rejects an invalid lock envelope", () => {
+  assertRefreshError(() => lockState([]), "must be a JSON object");
+  const badVersion = makeLock(NEW_COMMIT);
+  badVersion.version = 1;
+  assertRefreshError(() => lockState(badVersion), "version must be 2");
+  assertRefreshError(() => lockState({ version: 2, skills: [] }), "must contain a skills object");
+});
+
+test("lockState requires at least one vendored skill", () => {
+  assertRefreshError(() => lockState({ version: 2, skills: {} }), "at least one vendored skill");
+});
+
+test("lockState rejects non-object entries and invalid or mixed commits", () => {
+  const nonObject = makeLock(NEW_COMMIT);
+  nonObject.skills.brainstorming = "not-an-object";
+  assertRefreshError(() => lockState(nonObject), "must be an object");
 
   const shortSha = makeLock(NEW_COMMIT);
   shortSha.skills.brainstorming.commit = "abc";
   assertRefreshError(() => lockState(shortSha), "full 40-hex");
 
-  const badVersion = makeLock(NEW_COMMIT);
-  badVersion.version = 1;
-  assertRefreshError(() => lockState(badVersion), "version must be 2");
+  const mixed = makeLock(NEW_COMMIT);
+  mixed.skills.brainstorming.commit = OTHER_COMMIT;
+  assertRefreshError(() => lockState(mixed), "must all pin the same commit");
+});
 
-  const nonObject = makeLock(NEW_COMMIT);
-  nonObject.skills.brainstorming = "not-an-object";
-  assertRefreshError(() => lockState(nonObject), "must be an object");
-
-  assertRefreshError(() => lockState([]), "must be a JSON object");
-  assertRefreshError(() => lockState({ version: 2, skills: [] }), "must contain a skills object");
-  assertRefreshError(() => lockState({ version: 2, skills: {} }), "at least one vendored skill");
-
+test("lockState rejects unsafe skill names", () => {
   for (const name of ["", ".", "..", "a/b", "a\\b"]) {
     const unsafe = { version: 2, skills: { [name]: { commit: NEW_COMMIT } } };
     assertRefreshError(() => lockState(unsafe), "unsafe skill name");
@@ -223,8 +240,7 @@ test("finalize limits skill folders to those listed in the lock", (t) => {
   );
   assert.equal(finalize(root, OLD_COMMIT, ["skills-lock.json", ".agents/skills/alpha/SKILL.md"]), NEW_COMMIT);
   for (const doc of PINNED_COMMIT_DOCS) {
-    const text = readFileSync(join(root, doc), "utf8");
-    assert.ok(text.includes(NEW_COMMIT), doc);
+    assert.ok(readFileSync(join(root, doc), "utf8").includes(NEW_COMMIT), doc);
   }
 });
 
