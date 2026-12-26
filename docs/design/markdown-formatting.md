@@ -63,8 +63,7 @@ Rejected:
   future dependency installs stay exact. `.nvmrc` pins the Node toolchain version for local tooling and the workflow
   reads it through `node-version-file`; package.json preserves the documented minimum Node version. `.gitignore` adds
   `node_modules/` and `__pycache__/`. `.github/workflows/markdown.yml` runs the Markdown checks on pushes and pull
-  requests that touch Markdown, agent assets, scripts/tools, lockfile, or related config, pins actions to verified
-  commit SHAs, and uses a base-aware whitespace check.
+  requests, pins actions to verified commit SHAs, and uses a base-aware whitespace check.
 - **Agent assets:** authored `.agents` Markdown (agent definitions, commands, templates, the pipeline README,
   `.agents/skills/README.md`, and the local project skill `.agents/skills/golang-skills-maintainer/`) is
   Prettier-formatted and validated by `tools/check_agent_assets` through `npm run check:agents` (with `format:agents` as

@@ -41,9 +41,9 @@ in each route table, not the map.
 - [docs/design/markdown-formatting.md](../../../../docs/design/markdown-formatting.md) owns the Markdown formatting
   standard and rollout. Prettier, markdownlint, and Python policy configuration live in `.prettierrc.json`,
   `.prettierignore`, `.markdownlint-cli2.jsonc`, `package.json`, and `tools/markdown_policy/`.
-- `.github/workflows/markdown.yml` runs path-filtered Markdown checks on push/PR; `npm run check:md` runs Prettier,
-  markdownlint, policy checks/tests; commands/change classes: [verification.md](verification.md). Authored `.agents/`
-  Markdown is Prettier-checked; vendored folders keep upstream formatting and are excluded.
+- `.github/workflows/markdown.yml` runs Markdown checks on push/PR; `npm run check:md` runs Prettier, markdownlint,
+  policy checks/tests; commands/change classes: [verification.md](verification.md). Authored `.agents/` Markdown is
+  Prettier-checked; vendored folders keep upstream formatting and are excluded.
 - **Vendored skill refresh.** `.github/workflows/refresh-skills.yml` (Sundays 02:00 UTC, `workflow_dispatch`) skips
   while a `chore/refresh-skills` PR is open; else updates via pinned `npx skills`, runs `scripts/refresh-skills.mjs`
   (lock/source/hash, pin sync, lock-derived path guard), validates Node-only, and publishes a ready/draft PR via pinned
