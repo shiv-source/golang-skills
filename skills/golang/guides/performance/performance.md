@@ -5,8 +5,8 @@
 Benchmarking, profiling, or reducing allocations and latency; tuning GC or PGO; or checking a performance claim.
 Measurement mechanics are in `benchmarking.md`; implementation changes are in `optimization.md`.
 
-**Version:** Go 1.27.x only. Go 1.27 adds size-specialized allocation for small objects; `b.Loop` and
-`runtime/trace.FlightRecorder` are available in Go 1.27.
+**Version:** Go 1.27.x only. Go 1.27 adds size-specialized allocation for small objects; `b.Loop` (Go 1.24+) and
+`runtime/trace.FlightRecorder` (Go 1.25+) are available in Go 1.27.
 
 ## Hard rules
 

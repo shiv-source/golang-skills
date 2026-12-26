@@ -111,6 +111,10 @@ older-version branches.
 - The goroutine leak profile is experimental behind `GOEXPERIMENT=goroutineleakprofile` in Go 1.26 and GA in Go 1.27;
   `go doc` is the command (not `go tool doc`); Go 1.26 shipped the rewritten `go fix`, modernizers, and
   `//go:fix inline` (`inline` analyzer).
+- `ServeMux` trailing-slash redirects use `307 Temporary Redirect` instead of `301 Moved Permanently`; update clients
+  and tests that assert `301` or rely on redirect method rewriting.
+- `net/url.Parse` rejects malformed hosts containing colons (for example `http://localhost:80:80/`);
+  `GODEBUG=urlstrictcolons=0` restores the old parsing while a migration completes.
 
 ## Verify
 
