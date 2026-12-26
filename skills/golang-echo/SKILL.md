@@ -81,19 +81,19 @@ Load one primary reference; add a second only for a named boundary. The `golang`
 
 <!-- v4-do-not-write:start -->
 
-| Do not write (v4)                                                | Write (v5)                                                 |
-| ---------------------------------------------------------------- | ---------------------------------------------------------- |
-| `func(c echo.Context) error`                                     | `func(c *echo.Context) error`                              |
-| `e.Routes()`                                                     | `e.Router().Routes()`                                      |
-| `middleware.Logger()` or `LoggerWithConfig`                      | `middleware.RequestLogger()` or `RequestLoggerWithConfig`  |
-| `middleware.Timeout(d)`                                          | `middleware.ContextTimeout(d)`                             |
-| `middleware.JWT(...)`                                            | external `echo-jwt/v5` or owned middleware                 |
-| `c.FormParam("x")`                                               | `c.FormValue("x")`                                         |
-| `c.Response().Committed`                                         | `echo.UnwrapResponse(c.Response())`, then `resp.Committed` |
-| `e.StartTLS(...)`, `e.StartAutoTLS(...)`, `e.StartH2Server(...)` | `StartConfig.StartTLS(...)`                                |
-| `e.Shutdown(ctx)` / `e.Close()`                                  | `StartConfig{GracefulTimeout}.Start(ctx, e)`               |
-| `HTTPErrorHandler(err, c)`                                       | `func(c *echo.Context, err error)`                         |
-| `echo.Map`                                                       | `map[string]any`                                           |
+| Do not write (v4)                                                 | Write (v5)                                                 |
+| ----------------------------------------------------------------- | ---------------------------------------------------------- |
+| `func(c echo.Context) error`                                      | `func(c *echo.Context) error`                              |
+| `e.Routes()`                                                      | `e.Router().Routes()`                                      |
+| `middleware.Logger()` or `LoggerWithConfig`                       | `middleware.RequestLogger()` or `RequestLoggerWithConfig`  |
+| `middleware.Timeout(d)`                                           | `middleware.ContextTimeout(d)`                             |
+| `middleware.JWT(...)` (pre-v4.13 source-only)                     | `echo-jwt/v5` v5.0.2 or owned middleware                   |
+| `echo.FormParam[T](c, "x")` (package-level generic)               | `echo.FormValue[T](c, "x")`                                |
+| `c.Response().Committed`                                          | `echo.UnwrapResponse(c.Response())`, then `resp.Committed` |
+| `e.StartTLS(...)`, `e.StartAutoTLS(...)`, `e.StartH2CServer(...)` | `StartConfig.StartTLS(...)`                                |
+| `e.Shutdown(ctx)` / `e.Close()`                                   | `StartConfig{GracefulTimeout}.Start(ctx, e)`               |
+| `HTTPErrorHandler(err, c)`                                        | `func(c *echo.Context, err error)`                         |
+| `echo.Map`                                                        | `map[string]any`                                           |
 
 <!-- v4-do-not-write:end -->
 
