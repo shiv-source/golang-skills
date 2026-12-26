@@ -8,6 +8,7 @@ import copy
 import io
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -28,6 +29,14 @@ from tools.check_agent_assets.commands import (
     COMMAND_DEFAULT_CEILING,
     check_commands,
 )
+from tools.check_agent_assets.constants import (
+    AGENTS_MD_CEILING,
+    PROJECT_REFERENCE_CEILING,
+    PROJECT_SKILL_CEILING,
+    PROJECT_SKILL_REFERENCES,
+    PROJECT_SKILLS,
+)
+from tools.check_agent_assets.sizes import check_sizes
 
 COMMIT = "522986dabe61efd8bee711a6ffe30df679cf6195"
 OTHER_COMMIT = "b" * 40
@@ -105,7 +114,25 @@ class AgentAssetsTest(unittest.TestCase):
         self.assertGreaterEqual(size, len(base))
         return self.write(relative, base + "x" * (size - len(base)))
 
+    def agents_md_fixture_text(self) -> str:
+        return "# AGENTS.md\n\nRepository contract.\n"
+
+    def project_skill_fixture_text(
+        self, name: str = "golang-skills-maintainer"
+    ) -> str:
+        return (
+            "---\n"
+            f"name: {name}\n"
+            f"description: Use when testing {name}.\n"
+            "---\n\n"
+            "Project skill prompt.\n"
+        )
+
+    def reference_fixture_text(self, name: str) -> str:
+        return f"# {name}\n\nReference.\n"
+
     def build_valid_fixture(self) -> None:
+        self.write("AGENTS.md", self.agents_md_fixture_text())
         self.write(
             ".claude/settings.json",
             json.dumps(
@@ -136,6 +163,16 @@ class AgentAssetsTest(unittest.TestCase):
                 f".agents/skills/{name}/SKILL.md",
                 f"---\nname: {name}\ndescription: Use when testing {name}.\n---\n\nSkill prompt.\n",
             )
+        for name in checker.PROJECT_SKILLS:
+            self.write(
+                f".agents/skills/{name}/SKILL.md",
+                self.project_skill_fixture_text(name),
+            )
+            for reference in checker.PROJECT_SKILL_REFERENCES:
+                self.write(
+                    f".agents/skills/{name}/references/{reference}",
+                    self.reference_fixture_text(reference),
+                )
         self.write(
             ".agents/skills/LICENSE",
             "MIT License\n\nCopyright (c) 2025 Jesse Vincent\n",
@@ -914,6 +951,108 @@ class AgentAssetsTest(unittest.TestCase):
         )
         self.assertIn("skills-lock", self.rules())
 
+    def test_project_skill_is_required(self) -> None:
+        rel = ".agents/skills/golang-skills-maintainer/SKILL.md"
+        (self.root / rel).unlink()
+        findings = self.findings()
+        self.assertEqual(
+            [(finding.path, finding.rule) for finding in findings],
+            [(rel, "skill-missing")],
+        )
+
+    def test_project_skill_frontmatter_is_validated(self) -> None:
+        rel = ".agents/skills/golang-skills-maintainer/SKILL.md"
+        cases = [
+            (
+                "missing frontmatter",
+                "# No frontmatter\n",
+                "missing or invalid frontmatter",
+            ),
+            (
+                "wrong name",
+                "---\nname: wrong\ndescription: Use when testing.\n---\n\nBody.\n",
+                "name must be 'golang-skills-maintainer'",
+            ),
+            (
+                "bad description prefix",
+                "---\nname: golang-skills-maintainer\n"
+                "description: Testing helper.\n---\n\nBody.\n",
+                "description must start with 'Use when'",
+            ),
+            (
+                "long description",
+                "---\nname: golang-skills-maintainer\n"
+                "description: Use when "
+                + "x" * 1016
+                + "\n---\n\nBody.\n",
+                "description exceeds 1024 characters",
+            ),
+        ]
+        for label, text, expected in cases:
+            with self.subTest(label=label):
+                self.write(rel, text)
+                findings = self.findings()
+                self.assertEqual(
+                    [(finding.path, finding.rule) for finding in findings],
+                    [(rel, "skill-frontmatter")],
+                )
+                self.assertIn(expected, findings[0].message)
+
+    def test_project_skill_required_references_are_validated(self) -> None:
+        rel = ".agents/skills/golang-skills-maintainer/references/skill-authoring.md"
+        (self.root / rel).unlink()
+        findings = self.findings()
+        self.assertEqual(
+            [(finding.path, finding.rule) for finding in findings],
+            [(rel, "skill-reference")],
+        )
+
+    def test_project_skill_must_not_be_in_lock(self) -> None:
+        data = copy.deepcopy(self.load_lock())
+        data["skills"]["golang-skills-maintainer"] = {
+            "commit": COMMIT,
+            "computedHash": checker.computed_skill_hash(
+                self.root / ".agents/skills/golang-skills-maintainer"
+            ),
+            "ref": COMMIT,
+            "skillPath": "skills/golang-skills-maintainer/SKILL.md",
+            "source": "obra/superpowers",
+            "sourceType": "github",
+        }
+        self.write_lock(data)
+        findings = self.findings()
+        self.assertEqual(
+            [(finding.path, finding.rule) for finding in findings],
+            [("skills-lock.json", "skills-lock")],
+        )
+        self.assertIn(
+            "unexpected skill entries: golang-skills-maintainer",
+            findings[0].message,
+        )
+
+    def test_project_skill_cannot_be_assigned_to_agents(self) -> None:
+        self.write_agent(
+            "helper",
+            f"Read, Skill, {COORDINATION}",
+            skills_block="skills:\n  - golang-skills-maintainer\n",
+        )
+        findings = self.findings()
+        self.assertEqual(
+            [(finding.path, finding.rule) for finding in findings],
+            [(".agents/agents/helper.md", "agent-skill-project")],
+        )
+
+    def test_unlisted_skill_directory_still_fails_after_allowlist(self) -> None:
+        self.write(
+            ".agents/skills/extra/SKILL.md",
+            "---\nname: extra\ndescription: Use when testing extra.\n---\n\nExtra.\n",
+        )
+        findings = self.findings()
+        self.assertEqual(
+            [(finding.path, finding.rule) for finding in findings],
+            [(".agents/skills/extra", "skill-extra")],
+        )
+
     def test_malformed_lock_json_is_flagged(self) -> None:
         self.write("skills-lock.json", "{")
         findings = self.findings()
@@ -1320,6 +1459,106 @@ class AgentAssetsTest(unittest.TestCase):
             self.assertIn(
                 f"ceiling {COMMAND_DEFAULT_CEILING}", findings[0].message
             )
+
+    def test_project_skill_constants(self) -> None:
+        self.assertEqual(checker.PROJECT_SKILLS, PROJECT_SKILLS)
+        self.assertEqual(PROJECT_SKILLS, ("golang-skills-maintainer",))
+        self.assertEqual(checker.PROJECT_SKILL_REFERENCES, PROJECT_SKILL_REFERENCES)
+        self.assertEqual(
+            PROJECT_SKILL_REFERENCES,
+            ("skill-authoring.md", "verification.md", "repo-operations.md"),
+        )
+        self.assertEqual(AGENTS_MD_CEILING, 9000)
+        self.assertEqual(PROJECT_SKILL_CEILING, 2500)
+        self.assertEqual(PROJECT_REFERENCE_CEILING, 8000)
+
+    def test_agents_md_missing_is_flagged(self) -> None:
+        (self.root / "AGENTS.md").unlink()
+        self.assertEqual(self.rules(), ["agents-md-missing"])
+
+    def test_agents_md_size_boundary(self) -> None:
+        base = self.agents_md_fixture_text()
+        with self.subTest(chars=AGENTS_MD_CEILING):
+            self.write_sized("AGENTS.md", base, AGENTS_MD_CEILING)
+            self.assertEqual(raw_char_count(self.root / "AGENTS.md"), AGENTS_MD_CEILING)
+            self.assertEqual(self.rules(), [])
+        with self.subTest(chars=AGENTS_MD_CEILING + 1):
+            self.write_sized("AGENTS.md", base, AGENTS_MD_CEILING + 1)
+            self.assertEqual(
+                raw_char_count(self.root / "AGENTS.md"), AGENTS_MD_CEILING + 1
+            )
+            findings = self.findings()
+            self.assertEqual(
+                [(finding.path, finding.rule) for finding in findings],
+                [("AGENTS.md", "agents-md-size")],
+            )
+            self.assertIn(f"{AGENTS_MD_CEILING + 1} chars", findings[0].message)
+            self.assertIn(f"ceiling {AGENTS_MD_CEILING}", findings[0].message)
+
+    def test_project_skill_size_boundary(self) -> None:
+        rel = ".agents/skills/golang-skills-maintainer/SKILL.md"
+        base = self.project_skill_fixture_text()
+        with self.subTest(chars=PROJECT_SKILL_CEILING):
+            self.write_sized(rel, base, PROJECT_SKILL_CEILING)
+            self.assertEqual(raw_char_count(self.root / rel), PROJECT_SKILL_CEILING)
+            self.assertEqual(self.rules(), [])
+        with self.subTest(chars=PROJECT_SKILL_CEILING + 1):
+            self.write_sized(rel, base, PROJECT_SKILL_CEILING + 1)
+            self.assertEqual(
+                raw_char_count(self.root / rel), PROJECT_SKILL_CEILING + 1
+            )
+            findings = self.findings()
+            self.assertEqual(
+                [(finding.path, finding.rule) for finding in findings],
+                [(rel, "project-skill-size")],
+            )
+            self.assertIn(f"{PROJECT_SKILL_CEILING + 1} chars", findings[0].message)
+            self.assertIn(f"ceiling {PROJECT_SKILL_CEILING}", findings[0].message)
+
+    def test_project_reference_size_boundary(self) -> None:
+        for reference in PROJECT_SKILL_REFERENCES:
+            rel = (
+                ".agents/skills/golang-skills-maintainer/"
+                f"references/{reference}"
+            )
+            base = self.reference_fixture_text(reference)
+            with self.subTest(reference=reference, chars=PROJECT_REFERENCE_CEILING):
+                self.write_sized(rel, base, PROJECT_REFERENCE_CEILING)
+                self.assertEqual(
+                    raw_char_count(self.root / rel), PROJECT_REFERENCE_CEILING
+                )
+                self.assertEqual(self.rules(), [])
+            with self.subTest(
+                reference=reference, chars=PROJECT_REFERENCE_CEILING + 1
+            ):
+                self.write_sized(rel, base, PROJECT_REFERENCE_CEILING + 1)
+                self.assertEqual(
+                    raw_char_count(self.root / rel), PROJECT_REFERENCE_CEILING + 1
+                )
+                findings = self.findings()
+                self.assertEqual(
+                    [(finding.path, finding.rule) for finding in findings],
+                    [(rel, "project-reference-size")],
+                )
+                self.assertIn(
+                    f"{PROJECT_REFERENCE_CEILING + 1} chars",
+                    findings[0].message,
+                )
+                self.assertIn(
+                    f"ceiling {PROJECT_REFERENCE_CEILING}", findings[0].message
+                )
+                self.write(rel, base)
+
+    def test_current_repository_size_guardrails_pass(self) -> None:
+        self.assertEqual(check_sizes(REPO_ROOT), [])
+
+    def test_current_repository_agent_prompts_have_no_agents_line_anchors(self) -> None:
+        for path in sorted((REPO_ROOT / ".agents/agents").glob("*.md")):
+            with self.subTest(role=path.stem):
+                self.assertIsNone(
+                    re.search(r"AGENTS\.md:\d+", path.read_text(encoding="utf-8")),
+                    f"{path} references AGENTS.md by line number",
+                )
 
 
 class StaticGatePreservationTest(unittest.TestCase):

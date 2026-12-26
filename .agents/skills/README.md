@@ -1,9 +1,16 @@
-# Vendored agent skills
+# Agent skills
 
-Project skills copied from [obra/superpowers](https://github.com/obra/superpowers) and assigned to the project agents in
-`.agents/agents/*.md`.
+`.agents/skills/` contains two kinds of skills: four **vendored upstream skills** pinned in `skills-lock.json`, and one
+**project skill** authored in this repository. Claude Code discovers all of them through the `.claude/skills` symlink,
+which resolves to `../.agents/skills`.
 
-## Provenance
+## Vendored skills
+
+These four skills are copied from [obra/superpowers](https://github.com/obra/superpowers) and assigned to the project
+agents in `.agents/agents/*.md`; provenance, license, overrides, and update steps below apply only to these vendored
+files.
+
+### Provenance
 
 - **Source:** <https://github.com/obra/superpowers>
 - **Pinned commit:** `522986dabe61efd8bee711a6ffe30df679cf6195`
@@ -20,12 +27,12 @@ Project skills copied from [obra/superpowers](https://github.com/obra/superpower
   commit across all entries, the computed content hashes, and that the pinned commit is recorded in both this README and
   `docs/agent-teams.md`.
 
-Canonical skill folders live in `.agents/skills/<name>/`; each holds the upstream `SKILL.md` plus any upstream helper or
+Vendored skill folders live in `.agents/skills/<name>/`; each holds the upstream `SKILL.md` plus any upstream helper or
 script files shipped with that skill (for example, `brainstorming` includes helper docs and `scripts/`), all unmodified
 and covered by the folder's computed hash. Claude Code discovers them through the `.claude/skills` symlink, which
 resolves to `../.agents/skills`.
 
-## Installed skills
+### Installed vendored skills
 
 | Skill                            | Assigned agents                                                                                                                | Use                                                                                  |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
@@ -34,7 +41,7 @@ resolves to `../.agents/skills`.
 | `verification-before-completion` | `team-lead`, `skill-architect`, `golang-author`, `package-author`, `source-researcher`, `repo-steward`, `verifier`, `reviewer` | Ground completion and evidence claims in observed commands and results               |
 | `receiving-code-review`          | `golang-author`, `package-author`, `repo-steward`                                                                              | Process verifier/reviewer rework findings with rigor                                 |
 
-## Repository overrides
+### Repository overrides
 
 These skills come from upstream and are kept **unmodified** so `npx skills check` and hashes stay clean. When a skill's
 process differs from this repository, the repository wins:
@@ -51,7 +58,7 @@ process differs from this repository, the repository wins:
 - Do not create worktrees, commit, push, merge, or open pull requests from a vendored skill; follow `AGENTS.md` Git
   rules and the lead's instructions.
 
-## Updating
+### Updating
 
 Vendored files are not edited by hand. Keep all four entries on one shared commit.
 
@@ -67,5 +74,24 @@ Vendored files are not edited by hand. Keep all four entries on one shared commi
 
 `npm run check:agents` validates the lock schema, shared commit, hashes, and both pinned SHA references.
 
-Authored Markdown in `.agents/` (including this README) is Prettier-checked by `npm run check:agents`; vendored skill
-folders under `.agents/skills/*/` keep their upstream formatting and are excluded by `.prettierignore`.
+Authored Markdown in `.agents/` (including this README and the project skill below) is Prettier-checked by
+`npm run check:agents`; the four vendored skill folders keep their upstream formatting and are excluded by
+`.prettierignore`.
+
+## Project skill
+
+`golang-skills-maintainer` (`.agents/skills/golang-skills-maintainer/`) is authored in this repository and maintained
+here. It holds maintainer procedure for product skills, repository policy, verification, and repository operations:
+
+- [SKILL.md](golang-skills-maintainer/SKILL.md) — router and hard-rule guard.
+- [skill-authoring.md](golang-skills-maintainer/references/skill-authoring.md) — product skill contract and Go content
+  rules.
+- [verification.md](golang-skills-maintainer/references/verification.md) — verification matrix, commands, fixtures, and
+  smoke/waiver rules.
+- [repo-operations.md](golang-skills-maintainer/references/repo-operations.md) — docs, Repo Map, CI/tooling, agent
+  assets, and release checks.
+
+This project skill is **not vendored**: it is not in `skills-lock.json`, is never updated or checked by `npx skills`
+update/install flows, and is not assigned through agent `skills:` frontmatter (role prompts point directly at the
+relevant reference). `tools/check_agent_assets` allowlists it through `PROJECT_SKILLS`, validates its frontmatter and
+required references, and enforces its raw-character ceilings.

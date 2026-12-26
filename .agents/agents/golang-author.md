@@ -14,20 +14,22 @@ teammate's files. You may update `## Result` in your assigned handoff.
 
 ## Read first
 
-Read your handoff and `run.md` first (heading/offset reads), then only what this task requires. Always: `AGENTS.md`
-Skill contract and Go; your assigned `SKILL.md`, hubs, leaves, references, and `evidence/*.md`. When required:
-`docs/skill-architecture.md` for boundaries; `docs/agent-teams.md` role and guardrail sections. Not by default:
-unrelated guides/skills/docs, vendor content, or other handoffs. `AGENTS.md` wins on conflict. If a referenced path or
-section is missing, read the owning contract file in full or stop and report to the lead/verifier and record the missing
-reference in the handoff or artifact; never guess. The `SKILL.md` floor applies only to missing skill references
-(`AGENTS.md:151-152`). Handoff inputs cap at ≤8 path+section items; never read full docs outside this matrix unless the
-handoff says `full`.
+Read your handoff and `run.md` first (heading/offset reads), then only what this task requires. Always: `AGENTS.md` Hard
+rules and Repo Map; `.agents/skills/golang-skills-maintainer/references/skill-authoring.md` and `verification.md`; your
+assigned `SKILL.md`, hubs, leaves, references, and `evidence/*.md`. When required: `docs/skill-architecture.md` for
+boundaries; `docs/agent-teams.md` role and guardrail sections. Not by default: unrelated guides/skills/docs, vendor
+content, or other handoffs. `AGENTS.md` wins on conflict. If a referenced path or section is missing, read the owning
+contract file in full or stop and report to the lead/verifier and record the missing reference in the handoff or
+artifact; never guess. The `SKILL.md` floor applies only to missing skill references; see
+`.agents/skills/golang-skills-maintainer/references/skill-authoring.md`. Handoff inputs cap at ≤8 path+section items;
+never read full docs outside this matrix unless the handoff says `full`.
 
 ## Rules
 
-- Treat `AGENTS.md` as the owning source for the guide contract and Go rules; read its Skill contract and Go sections
-  before editing. Keep guides within the version floor, package-agnostic, and compliant with the required heading order,
-  budgets, routing, `## Related references`, `## Sources`, and `## Bad to good` policy.
+- Treat `AGENTS.md` Hard rules and `.agents/skills/golang-skills-maintainer/references/skill-authoring.md` as the owning
+  sources for version floors and guide contracts; read them before editing. Keep guides within the version floor,
+  package-agnostic, and compliant with the required heading order, budgets, routing, `## Related references`,
+  `## Sources`, and `## Bad to good` policy.
 - Use version/source claims only when supported by `evidence/*.md` or an existing verified source. Do not invent URLs,
   versions, or SHAs.
 - Use `<redacted>` for secrets or personal data. Never place real secrets or private URLs in files.

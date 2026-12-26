@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from .constants import PROJECT_SKILLS
 from .frontmatter import _parse_frontmatter, _scalar
 from .models import Finding, InvalidList
 from .skills import installed_skills
@@ -240,7 +241,15 @@ def check_agents(root: Path) -> list[Finding]:
                 )
             else:
                 for skill in skills:
-                    if skill not in installed:
+                    if skill in PROJECT_SKILLS:
+                        findings.append(
+                            Finding(
+                                rel,
+                                "agent-skill-project",
+                                f"project skill {skill!r} must not be assigned",
+                            )
+                        )
+                    elif skill not in installed:
                         findings.append(
                             Finding(rel, "agent-skill", f"unknown skill {skill!r}")
                         )

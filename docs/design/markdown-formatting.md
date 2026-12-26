@@ -57,19 +57,24 @@ Rejected:
 - Because Prettier pads and aligns tables, character budgets are measured on normalized Markdown content: table cell
   padding and separator expansion, prose wrapping whitespace outside fences, and blockquote markers are collapsed or
   excluded, while fenced code/frontmatter retain raw content. The normalized count is implemented and tested in
-  `tools/markdown_policy`; `AGENTS.md` and `CONTRIBUTING.md` are updated to state the definition.
+  `tools/markdown_policy`; the definition lives in
+  [skill-authoring.md](../../.agents/skills/golang-skills-maintainer/references/skill-authoring.md).
 - `package.json` and `package-lock.json` own the exact installed tool versions; `.npmrc` sets `save-exact=true` so
   future dependency installs stay exact. `.nvmrc` pins the Node toolchain version for local tooling and the workflow
   reads it through `node-version-file`; package.json preserves the documented minimum Node version. `.gitignore` adds
   `node_modules/` and `__pycache__/`. `.github/workflows/markdown.yml` runs the Markdown checks on pushes and pull
   requests, pins actions to verified commit SHAs, and uses a base-aware whitespace check.
-- **Agent assets:** authored `.agents` Markdown (agent definitions, commands, templates, the pipeline README, and
-  `.agents/skills/README.md`) is Prettier-formatted and validated by `tools/check_agent_assets` through
-  `npm run check:agents`, which CI runs alongside `check:md`. Vendored upstream skill folders under `.agents/skills/*/`
-  keep their upstream formatting and are excluded by `.prettierignore`; `.agents/skills/README.md` remains authored and
-  checked by `npm run check:agents`, and `.agents/runs/` scratch is also ignored by `.prettierignore`. Agent assets stay
-  outside markdownlint and `tools/markdown_policy` because agent/command definitions carry YAML frontmatter for tool
-  roles and template placeholders are intentional; `.agents/README.md` owns their conventions.
+- **Agent assets:** authored `.agents` Markdown (agent definitions, commands, templates, the pipeline README,
+  `.agents/skills/README.md`, and the local project skill `.agents/skills/golang-skills-maintainer/`) is
+  Prettier-formatted and validated by `tools/check_agent_assets` through `npm run check:agents` (with `format:agents` as
+  the write command), which CI runs alongside `check:md`. The four vendored upstream skill folders (`brainstorming`,
+  `receiving-code-review`, `verification-before-completion`, `writing-plans`) keep their upstream formatting and are
+  excluded by name in `.prettierignore`; `.agents/skills/README.md` and the local project skill remain authored and
+  checked by `npm run check:agents`, which also validates the project skill's allowlist entry, frontmatter, required
+  references, and `AGENTS.md`/project-skill size ceilings, and `.agents/runs/` scratch is also ignored by
+  `.prettierignore`. Agent assets stay outside markdownlint and `tools/markdown_policy` because agent/command
+  definitions carry YAML frontmatter for tool roles and template placeholders are intentional; `.agents/README.md` owns
+  their conventions.
 - Formatting is enforced by checks and deterministic formatting, not by rewriting prose semantics. Any
   generated/formatting diff is reviewed for content intent.
 
@@ -79,9 +84,10 @@ Rejected:
 
 Apply these rules to every Markdown file under `skills/**/*.md` and `docs/**/*.md`. Root docs (`README.md`, `AGENTS.md`,
 `CONTRIBUTING.md`, `SECURITY.md`) are outside this rollout but may adopt the rules later. Authored agent Markdown under
-`.agents/` is outside this document-Markdown standard except for Prettier formatting, which `npm run check:agents`
-checks; vendored skill folders under `.agents/skills/*/` keep upstream formatting, and `.prettierignore` excludes them
-and `.agents/runs/` scratch. `.agents/README.md` owns agent conventions.
+`.agents/`, including the local project skill `.agents/skills/golang-skills-maintainer/`, is outside this
+document-Markdown standard except for Prettier formatting, which `npm run check:agents` checks; the four vendored skill
+folders under `.agents/skills/` keep upstream formatting and are excluded by name in `.prettierignore`, which also
+excludes `.agents/runs/` scratch. `.agents/README.md` owns agent conventions.
 
 Existing skill contracts for headings, route tables, character budgets, and required sections take precedence.
 Formatting must not change a rule's meaning.
@@ -173,8 +179,10 @@ git diff --check main...HEAD
   unit tests in one command; local and CI checks use this same entry point.
 - Scope formatting/lint commands to `skills/**/*.md` and `docs/**/*.md`; root docs remain outside automated formatting.
   `.prettierignore` root-anchors the root docs and excludes `node_modules/`, local scratch directories (`.plans/`,
-  `.superpowers/`, `.playwright-mcp/`, `.agents/runs/`), and vendored `.agents/skills/*/` folders while leaving
-  `.agents/skills/README.md` authored and checked.
+  `.superpowers/`, `.playwright-mcp/`, `.agents/runs/`), and the four vendored skill folders under `.agents/skills/`
+  (`brainstorming`, `receiving-code-review`, `verification-before-completion`, `writing-plans`) by explicit path,
+  leaving `.agents/skills/README.md` and the local project skill `.agents/skills/golang-skills-maintainer/` authored and
+  Prettier-checked by `npm run check:agents`.
 - `.prettierrc.json` sets `proseWrap: always`, `printWidth: 120`, `embeddedLanguageFormatting: "off"`, LF endings, and
   two-space indentation.
 - `.markdownlint-cli2.jsonc` references the version-matched official schema for editor validation and autocomplete;
@@ -192,7 +200,8 @@ git diff --check main...HEAD
   No `fix` command is required.
 - Normalized budget counting collapses table padding/separator expansion, prose wrapping whitespace outside fences, and
   blockquote markers, while retaining fenced code and frontmatter raw content. The exact normalization is documented in
-  `AGENTS.md` and `CONTRIBUTING.md` and tested in the policy checker.
+  [skill-authoring.md](../../.agents/skills/golang-skills-maintainer/references/skill-authoring.md) and tested in the
+  policy checker.
 - No Mermaid CLI is added; `.github/workflows/markdown.yml` runs `npm run check:md` and a base-aware `git diff --check`
   against the PR base or push `before` SHA. `npm ci --ignore-scripts` and Python runs must not leave `node_modules/` or
   `__pycache__/` untracked; `.gitignore` is updated in Phase 1.
@@ -213,9 +222,10 @@ git diff --check main...HEAD
    `background-jobs`, `database`, `data-json-io`, `configuration`, `networking`, `http-services`, `http-operations`,
    `streaming-and-realtime`, `observability`, `testing`, `benchmarking`, `performance`, `troubleshooting`,
    `modules-and-tooling`, `lint`, `ecosystem-packages`, `popular-libraries`, `modern-go`, and `os-and-files`.
-6. **Enforcement:** document the exact commands and normalized budget definition in `AGENTS.md` and `CONTRIBUTING.md`,
-   update their Repo Map for any new tracked tooling, resolve remaining findings, mark this design implemented, assert
-   every scoped file was covered by a phase, and run the full checks.
+6. **Enforcement:** document the exact commands in `AGENTS.md` and `CONTRIBUTING.md`, keep the normalized budget
+   definition in `skill-authoring.md` (enforced by `tools/markdown_policy`), update the Repo Map for any new top-level
+   assets, resolve remaining findings, mark this design implemented, assert every scoped file was covered by a phase,
+   and run the full checks.
 
 ## Non-goals
 

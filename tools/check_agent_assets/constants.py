@@ -8,3 +8,14 @@ REQUIRED_SKILLS = (
     "verification-before-completion",
     "writing-plans",
 )
+# Local project skills are authored here, never vendored or listed in skills-lock.json.
+PROJECT_SKILLS = ("golang-skills-maintainer",)
+PROJECT_SKILL_REFERENCES = (
+    "skill-authoring.md",
+    "verification.md",
+    "repo-operations.md",
+)
+# Size guardrail ceilings are raw file character counts (see raw_char_count).
+AGENTS_MD_CEILING = 9000
+PROJECT_SKILL_CEILING = 2500
+PROJECT_REFERENCE_CEILING = 8000

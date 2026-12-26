@@ -6,11 +6,13 @@ it so Claude Code discovers them. Repository rules in [AGENTS.md](../AGENTS.md) 
 playbook is [docs/agent-teams.md](../docs/agent-teams.md).
 
 This file owns the stage/gate state table, handoff protocol, ownership, coordination, lifecycle, lean run rules, frozen
-evidence/delta rules, area artifact naming, prompt and command ceilings, and the verification matrix. `AGENTS.md` owns
-repository policy, [docs/agent-teams.md](../docs/agent-teams.md) is the operator playbook linking here, role prompts own
-role procedure, templates own artifact formats, `tools/check_agent_assets` owns validation, and
-[`.agents/skills/README.md`](skills/README.md) owns vendor overrides and assignments. Full gate transition tables live
-only here; safety invariants may be mirrored in commands and role prompts.
+evidence/delta rules, area artifact naming, prompt and command ceilings, and pipeline verification gates. `AGENTS.md`
+owns repository policy, [docs/agent-teams.md](../docs/agent-teams.md) is the operator playbook linking here, role
+prompts own role procedure, templates own artifact formats, `tools/check_agent_assets` owns validation,
+`.agents/skills/golang-skills-maintainer/` owns maintainer procedure (product skill authoring, verification matrix and
+commands, repository operations), and [`.agents/skills/README.md`](skills/README.md) owns vendor provenance, overrides,
+and assignments. Full gate transition tables live only here; safety invariants may be mirrored in commands and role
+prompts.
 
 Use this pipeline for **team runs** that split work across multiple agents and for design-only `/team-discuss <idea>`
 discussions that stop at an approved design. The pipeline is lean by default: risk tiers and active/spawn caps
@@ -31,9 +33,13 @@ confirms the exact intended tracked edits with the user via `AskUserQuestion` be
   commands/team.md           # /team <task> gated implementation kickoff command
   commands/team-discuss.md   # /team-discuss <idea> design-only discussion command
   templates/*.md             # tracked templates for pipeline artifacts
-  skills/README.md           # vendored skill provenance, overrides, update flow
+  skills/README.md           # vendor provenance, project-skill separation, overrides, update flow
   skills/LICENSE             # upstream MIT license for vendored skills
-  skills/<name>/**           # vendored upstream skill folders: SKILL.md plus helper/script files, unmodified
+  skills/brainstorming/      # vendored upstream skill folder, unmodified
+  skills/receiving-code-review/  # vendored upstream skill folder, unmodified
+  skills/verification-before-completion/  # vendored upstream skill folder, unmodified
+  skills/writing-plans/      # vendored upstream skill folder, unmodified
+  skills/golang-skills-maintainer/  # local project skill: SKILL.md plus references, authored here, not locked
   runs/                      # ignored per-run state (local scratch)
 ```
 
@@ -44,7 +50,7 @@ Claude Code wiring:
 - `.claude/skills` is a relative symlink resolving to `.agents/skills`.
 - `.claude/settings.json` is a regular file that enables teams and task tools.
 - `skills-lock.json` at the repository root pins each vendored skill's source, commit, path, and content hash for
-  `npx skills`.
+  `npx skills`; the local project skill `golang-skills-maintainer` is not a lock entry.
 
 Per-run state lives at `.agents/runs/<YYYY-MM-DD-NNN-slug>/`:
 
@@ -76,16 +82,17 @@ never be committed.
 
 - Agent frontmatter has `name` matching the filename (lowercase hyphenated), a trigger-oriented `description` starting
   with the `Use when` prefix, `tools`, and `model: inherit`.
-- Agent prompts and commands stay within raw-character ceilings enforced by `agent-prompt-size` and `command-size` (see
+- Agent prompts, commands, `AGENTS.md`, and local project-skill files stay within raw-character ceilings enforced by
+  `agent-prompt-size`, `command-size`, `agents-md-size`, `project-skill-size`, and `project-reference-size` (see
   [Prompt and command ceilings](#prompt-and-command-ceilings)).
-- `skills` is an optional YAML list of installed skills; every listed skill must exist under `.agents/skills/`, and
-  agents that list skills must include `Skill` in `tools`. Supported forms: omitted, a single-line flow list
-  (`skills: [a, b]`, quoted items, optional trailing comment after `]`, and empty `skills: []`), or a block list of
-  `- item` lines indented or at the key's level (quoted items, optional trailing comments outside quotes, and blank or
-  comment-only lines before or between items). Rejected with an `agent-skills` finding: non-list scalars
-  (`skills: brainstorming`, `skills: null`), empty or null block values, multi-line or unclosed flow lists, comments or
-  nested values inside flow lists, mappings, trailing commas, empty items, and unterminated or trailing-junk quoted
-  items.
+- `skills` is an optional YAML list of installed vendored skills; every listed skill must exist under `.agents/skills/`,
+  must not be a local project skill (`agent-skill-project`), and agents that list skills must include `Skill` in
+  `tools`. Supported forms: omitted, a single-line flow list (`skills: [a, b]`, quoted items, optional trailing comment
+  after `]`, and empty `skills: []`), or a block list of `- item` lines indented or at the key's level (quoted items,
+  optional trailing comments outside quotes, and blank or comment-only lines before or between items). Rejected with an
+  `agent-skills` finding: non-list scalars (`skills: brainstorming`, `skills: null`), empty or null block values,
+  multi-line or unclosed flow lists, comments or nested values inside flow lists, mappings, trailing commas, empty
+  items, and unterminated or trailing-junk quoted items.
 - Only `team-lead` may invoke `Agent(...)`, and every handle names a defined agent. `team-lead` is required.
 - Every specialist (every role except `team-lead`) lists `SendMessage` and the shared Task tools (`TaskCreate`,
   `TaskGet`, `TaskList`, `TaskUpdate`); `team-lead` is exempt from this coordination requirement.
@@ -108,6 +115,13 @@ never be committed.
   plus `.agents/skills/LICENSE` and `.agents/skills/README.md` are present, and `skills-lock.json` validates: lock
   schema (version and fields), shared commit, computed hashes over each skill folder, and pinned-commit agreement with
   `.agents/skills/README.md` and `docs/agent-teams.md`.
+- Local project skills in `PROJECT_SKILLS` (`golang-skills-maintainer`) are validated separately from vendored skills:
+  `SKILL.md` frontmatter (`name` matches the directory, `description` starts with `Use when` and stays under 1,024
+  characters), required `references/skill-authoring.md`, `references/verification.md`, and
+  `references/repo-operations.md` (`skill-reference` when missing), and raw-character ceilings (`agents-md-size` on
+  `AGENTS.md`, `project-skill-size` on project `SKILL.md`, and `project-reference-size` on each project reference).
+  Local skills are never vendored, never enter `skills-lock.json`, and are never assigned through `skills:`; unlisted
+  extra directories under `.agents/skills/` still fail `skill-extra`.
 
 Manual conventions (not checked by the script):
 
@@ -119,7 +133,8 @@ Manual conventions (not checked by the script):
   user directly and route questions to `main`.
 - `team-lead` writes `run.md` and handoffs; `skill-architect` writes `design.md` and applies user decisions relayed by
   the lead.
-- `skills:` assignments match the tables in `docs/agent-teams.md` and `.agents/skills/README.md`.
+- `skills:` assignments match the tables in `docs/agent-teams.md` and `.agents/skills/README.md`; the local project
+  skill is not assigned, and role prompts point directly to its owning reference.
 - Writers and `repo-steward` never commit, push, merge, rewrite history, or run destructive Git; `verifier` runs
   read-only checks; the lead follows the Git scope in [Ownership rules](#ownership-rules).
 
@@ -133,6 +148,22 @@ multi-option design work and `writing-plans` only for non-trivial multi-task bre
 `verification-before-completion` before completion claims; authors and `repo-steward` use `receiving-code-review` on
 rework. Teammates do not inherit `skills:` preloading, so they invoke assigned skills explicitly with the `Skill` tool.
 `npx skills list` and `npx skills check` are read-only; never run mutating `add`, `update`, or non-dry-run `install`.
+The four folders `brainstorming`, `receiving-code-review`, `verification-before-completion`, and `writing-plans` are the
+only vendored skills.
+
+## Local project skills
+
+`.agents/skills/golang-skills-maintainer/` is the repository's local project skill: `SKILL.md` routes maintainer tasks
+to `references/skill-authoring.md` (product-skill contract, Go content rules, lint v2, version floors),
+`references/verification.md` (change-class verification matrix, commands, fixtures, smoke/waiver rules), and
+`references/repo-operations.md` (docs, Repo Map, Markdown/CI tooling, agent assets, release checks). It is discovered
+through the `.claude/skills` symlink but is distinct from the four vendored folders: it is authored here, not pinned,
+not in `skills-lock.json`, never updated by `npx skills`, and not assigned through agent `skills:` frontmatter — role
+prompts point directly to the owning reference instead. `tools/check_agent_assets` (`npm run check:agents`) allows it
+through the explicit `PROJECT_SKILLS` allowlist, validates its frontmatter and required references, enforces
+raw-character ceilings on `AGENTS.md` (9,000), project `SKILL.md` (2,500), and each project reference (8,000), and
+Prettier-checks its Markdown via `format:agents`/`check:agents` (the four vendored paths are excluded explicitly in
+`.prettierignore`). See [`.agents/skills/README.md`](skills/README.md) for provenance and update separation.
 
 ## Risk tiers and lean runs
 
@@ -180,23 +211,27 @@ guess. The `SKILL.md` floor applies only to missing skill references.
 Full owning-layer reads for verifier/reviewer (record files read in `verify-NN.md` / `review-NN.md`):
 
 - Pipeline / agent-assets change: full `.agents/README.md` (state table, handoff protocol, ownership, coordination,
-  lifecycle, verification, lean rules), `AGENTS.md` Agent teams/Verification/Git/Repo Map/Definition of Done,
+  lifecycle, verification, lean rules), `AGENTS.md` Hard rules/Repo Map/Verification/Git/Definition of Done,
   `docs/agent-teams.md` pipeline sections (activation, discussing, roster, presets, run sequence, verification gate,
-  guardrails, troubleshooting), and changed commands/agents/templates.
-- Skill content change: full `AGENTS.md` Skill contract/Go/Skill Quality/Verification/Git/Repo Map/Definition of Done,
-  full `docs/skill-architecture.md`, changed `SKILL.md`/guides/references, related templates.
-- Validator/tooling change: full `AGENTS.md` Verification/Git/Repo Map/Definition of Done, `.agents/README.md`
-  verification/ownership/handoff/lean rules, changed `tools/check_agent_assets/**`, `package.json`, tests.
+  guardrails, troubleshooting), `.agents/skills/golang-skills-maintainer/references/repo-operations.md`, and changed
+  commands/agents/templates.
+- Skill content change: full `AGENTS.md` Hard rules/Repo Map/Verification/Git/Definition of Done, full
+  `docs/skill-architecture.md`, `.agents/skills/golang-skills-maintainer/references/skill-authoring.md` and
+  `verification.md`, changed `SKILL.md`/guides/references, related templates.
+- Validator/tooling change: full `AGENTS.md` Hard rules/Repo Map/Verification/Git/Definition of Done,
+  `.agents/README.md` verification/ownership/handoff/lean rules,
+  `.agents/skills/golang-skills-maintainer/references/verification.md` and `repo-operations.md`, changed
+  `tools/check_agent_assets/**`, `package.json`, tests.
 
-| Role                               | Always first                                                                                                                                                                                                                      | Read only when task/change requires it                                                                                                         | Not by default                                                         |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `team-lead`                        | Handoff/run state; `AGENTS.md` Rules, Verification, Git, **Repo Map, Definition of Done**; `.agents/README.md` gate/handoff/ownership/coordination/lean rules; `docs/agent-teams.md` presets/run sequence/verification/guardrails | `docs/skill-architecture.md` + skill files for skill scope; full docs for cross-layer                                                          | Unrelated guides/skills, vendor, prior runs                            |
-| `skill-architect`                  | Handoff, `run.md`, task files/evidence, `.agents/README.md` gate/ownership/handoff, design template                                                                                                                               | `AGENTS.md` Skill contract/Go/Skill Quality when skill; `docs/skill-architecture.md` for boundaries; `docs/agent-teams.md` for pipeline design | Unrelated guides/skills, vendor                                        |
-| `golang-author` / `package-author` | Handoff, `run.md`; `AGENTS.md` Skill contract + Go; assigned `SKILL.md`, hubs/leaves/references, `evidence/*.md`                                                                                                                  | `docs/skill-architecture.md` for boundaries; `docs/agent-teams.md` role/guardrail sections                                                     | Unrelated guides/skills/docs, vendor, other handoffs                   |
-| `source-researcher`                | Handoff, `run.md`, `AGENTS.md` version rules, evidence template, named claims/sources                                                                                                                                             | Relevant guide `## Sources` or docs when the claim lives there                                                                                 | Full skill tree/docs unless claim is about them                        |
-| `repo-steward`                     | Handoff, `run.md`; `AGENTS.md` Repo Map/Verification/Git (+ Skill contract if mirroring); `CONTRIBUTING.md` Verify/What not commit; assigned files                                                                                | `docs/index.md` for added/moved/retired docs; `.agents/README.md`/`docs/agent-teams.md`/`docs/skill-architecture.md` when assigned             | Skill content unless referenced, vendor, other handoffs                |
-| `verifier`                         | Handoff, `run.md`, design acceptance/verification; full owning-layer files per change class above; change-class matrix; frozen manifest/diff + changed paths                                                                      | Tools source only to diagnose a failure; working files for diff context                                                                        | Unrelated guides/skills/vendor, old artifacts, duplicate runs          |
-| `reviewer`                         | Handoff, design scope/acceptance, `verify-NN.md`, scoped manifest/diff + changed files; full owning-layer files per change class above                                                                                            | Working files for diff context; validator source when validator changed; relevant evidence                                                     | All handoffs, unchanged docs/agents/templates, vendor, unrelated files |
+| Role                               | Always first                                                                                                                                                                                                                       | Read only when task/change requires it                                                                                                                                                 | Not by default                                                         |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `team-lead`                        | Handoff/run state; `AGENTS.md` Hard rules, Repo Map, Verification, Git, Definition of Done; `.agents/README.md` gate/handoff/ownership/coordination/lean rules; `docs/agent-teams.md` presets/run sequence/verification/guardrails | `docs/skill-architecture.md`, skill files, and `golang-skills-maintainer/references/*.md` for skill scope; full docs for cross-layer                                                   | Unrelated guides/skills, vendor, prior runs                            |
+| `skill-architect`                  | Handoff, `run.md`, task files/evidence, `.agents/README.md` gate/ownership/handoff, design template                                                                                                                                | `AGENTS.md` Hard rules and `golang-skills-maintainer/references/skill-authoring.md` when skill; `docs/skill-architecture.md` for boundaries; `docs/agent-teams.md` for pipeline design | Unrelated guides/skills, vendor                                        |
+| `golang-author` / `package-author` | Handoff, `run.md`; `AGENTS.md` Hard rules, Repo Map; `golang-skills-maintainer/references/skill-authoring.md`, `verification.md`; assigned `SKILL.md`, hubs/leaves/references, `evidence/*.md`                                     | `docs/skill-architecture.md` for boundaries; `docs/agent-teams.md` role/guardrail sections                                                                                             | Unrelated guides/skills/docs, vendor, other handoffs                   |
+| `source-researcher`                | Handoff, `run.md`, `AGENTS.md` Hard rules (version floors), `golang-skills-maintainer/references/skill-authoring.md`, `verification.md`, evidence template, named claims/sources                                                   | Relevant guide `## Sources` or docs when the claim lives there                                                                                                                         | Full skill tree/docs unless claim is about them                        |
+| `repo-steward`                     | Handoff, `run.md`; `AGENTS.md` Hard rules, Repo Map, Verification, Git, Definition of Done; `golang-skills-maintainer/references/repo-operations.md`, `verification.md`; `CONTRIBUTING.md` Verify/What not commit; assigned files  | `skill-authoring.md` when mirroring skill docs; `docs/index.md` for added/moved/retired docs; `.agents/README.md`/`docs/agent-teams.md`/`docs/skill-architecture.md` when assigned     | Skill content unless referenced, vendor, other handoffs                |
+| `verifier`                         | Handoff, `run.md`, design acceptance/verification; full owning-layer files per change class above; change-class matrix in `golang-skills-maintainer/references/verification.md`; frozen manifest/diff + changed paths              | Tools source only to diagnose a failure; working files for diff context                                                                                                                | Unrelated guides/skills/vendor, old artifacts, duplicate runs          |
+| `reviewer`                         | Handoff, design scope/acceptance, `verify-NN.md`, scoped manifest/diff + changed files; full owning-layer files per change class above                                                                                             | Working files for diff context; validator source when validator changed; relevant evidence                                                                                             | All handoffs, unchanged docs/agents/templates, vendor, unrelated files |
 
 ## Lean artifacts
 
@@ -216,19 +251,23 @@ allowed with a stated reason: exact commands, observed results, and failure evid
 
 ## Prompt and command ceilings
 
-`tools/check_agent_assets` enforces raw file character ceilings through rules `agent-prompt-size` and `command-size`.
-The counted unit is `len(path.read_text(encoding="utf-8"))` — the whole file including frontmatter and body with LF line
-endings — via the shared `raw_char_count` helper, with no normalization.
+`tools/check_agent_assets` enforces raw file character ceilings through rules `agent-prompt-size`, `command-size`,
+`agents-md-size`, `project-skill-size`, and `project-reference-size` (plus `agents-md-missing` when `AGENTS.md` is
+absent). The counted unit is `len(path.read_text(encoding="utf-8"))` — the whole file including frontmatter and body
+with LF line endings — via the shared `raw_char_count` helper, with no normalization.
 
 - `AGENT_PROMPT_CEILINGS` sets an explicit ceiling for each current role: `team-lead` 16,000, `skill-architect` 6,000,
   `golang-author` 4,500, `package-author` 5,000, `source-researcher` 4,500, `repo-steward` 5,500, `verifier` 7,000,
   `reviewer` 7,000; `AGENT_PROMPT_DEFAULT_CEILING` is 7,000 (the largest current non-lead role ceiling) for new roles.
 - `COMMAND_CEILINGS` sets `team.md` 4,000 and `team-discuss.md` 3,500; `COMMAND_DEFAULT_CEILING` is 4,000 for extra
   commands.
+- Repository ceilings: `AGENTS.md` 9,000 (`agents-md-size`), local project `SKILL.md` 2,500 (`project-skill-size`), and
+  each Markdown file under `.agents/skills/golang-skills-maintainer/references/` 8,000 (`project-reference-size`).
 - Calibration: `ceiling = ceil(trimmed_chars * 1.15 / 500) * 500` (15% margin, rounded up to the nearest 500). Changing
   a prompt or command, or adding a role or command, requires updating these constants and their tests deliberately.
 - Rules report path, actual chars, and ceiling with the existing message formats. Boundary tests cover N (pass) and N+1
-  (fail) for role-specific/default agent ceilings and required/extra command ceilings; current repository assets pass.
+  (fail) for role-specific/default agent ceilings, required/extra command ceilings, `AGENTS.md`, project `SKILL.md`, and
+  project reference ceilings; current repository assets pass.
 - Tracked static gate-preservation tests live in `tools/check_agent_assets/tests/test_check_agent_assets.py` (run by
   `npm run check:agents`): they read the final repository assets and assert unchanged gate state/approval values,
   approval-before-build and design-only markers, reuse invalidation, clarification format, lead-only
@@ -363,8 +402,8 @@ records the gate in `run.md`.
   when the user explicitly asks, and push, merge, or open a PR only when explicitly asked; never rewrite published
   history or run destructive Git.
 - Release checks: the lead syncs docs via `repo-steward` when needed, confirms the `AGENTS.md` Repo Map covers added,
-  moved, or retired files and the `AGENTS.md` Definition of Done is satisfied, and records the smoke pass or explicit
-  user waiver in `release.md`; headless pending smoke blocks release.
+  moved, or retired top-level assets and the `AGENTS.md` Definition of Done is satisfied, and records the smoke pass or
+  explicit user waiver in `release.md`; headless pending smoke blocks release.
 
 ## Coordination
 
@@ -449,33 +488,12 @@ records the gate in `run.md`.
 
 The verifier owns `verify-NN.md` command evidence; the reviewer cites it, and `release.md` cites it. Record exact
 commands with exit codes and observed results; skipped checks need reasons; never claim a check passed unless observed.
-Frozen artifacts and delta re-verification follow
+Change-class verification matrix, baseline commands, manual Go skill checks, Go fixture runs, and smoke/waiver rules
+live in
+[`.agents/skills/golang-skills-maintainer/references/verification.md`](skills/golang-skills-maintainer/references/verification.md).
+Pipeline runs add the frozen manifest, scope diffs, `PASS` content hashes, and delta rules in
 [Frozen evidence and delta re-verification](#frozen-evidence-and-delta-re-verification). Change classes and owning-layer
 reads follow [Read scopes and context packs](#read-scopes-and-context-packs).
-
-Mandatory baseline for every change class:
-
-- **Scope/manifest:** `git status --porcelain=v1`, `git diff --name-status <base>` (plus `--cached` when staged), and
-  `git ls-files --others --exclude-standard`; compare the ownership map and working tree.
-- **Whitespace:** `git diff --check <base>` (main or the stated base) plus an untracked trailing-whitespace check over
-  `git ls-files --others --exclude-standard` (for example
-  `git ls-files --others --exclude-standard -z | xargs -0 grep -n '[[:blank:]]$'`; exit 1 means none).
-- **JSON:** `jq empty .claude/settings.json skills-lock.json` whenever `.agents/`, `.claude/`, or `docs/agent-teams.md`
-  changes, or any JSON changes.
-- **Markdown:** `npm run check:md` whenever `skills/**`/`docs/**` Markdown, `tools/markdown_policy/**`, or any Markdown
-  changes.
-- **Agent assets:** `npm run check:agents` whenever `.agents/**`, `.claude/**`, `docs/agent-teams.md`, or
-  `tools/check_agent_assets/**` changes.
-
-| Class                      | Additional first-round checks                                                                                                                                                                                                                                                                   | Skip unless applicable                                                                                                      |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Pipeline docs/agent assets | Baseline + `check:md` + `check:agents` + `jq empty` (baseline) + read-only `npx skills list`/`npx skills check` for `.agents/`/`.claude/`/`docs/agent-teams.md` changes + ceiling/boundary/static gate tests + smoke pass or explicit user waiver pending; direct tool commands only on failure | Go fixtures and skill-content scans (no `skills/**` change); mutating `npx skills` commands; verbose test-name dumps        |
-| Skill content              | Baseline; `check:md`; `check:agents` only if pipeline/assets also touched; route/heading/budget/`Bad to good` scans scoped to changed dirs/hubs; Go fixtures for changed examples; Echo/Cobra per changed package                                                                               | `npx skills` unless vendor/lock; pipeline-only `jq`; unrelated fixtures/docs                                                |
-| Validator/tooling          | Baseline; `check:md` (always for `tools/markdown_policy/**`); `check:agents` (validator + tests); new-test coverage; targeted unit test only to debug                                                                                                                                           | Go fixtures unless skill examples changed; `npx skills` unless vendor/lock or `.agents/`/docs touched; repeated direct runs |
-
-`npx skills`: never run mutating `add`, `update`, or non-dry-run `install`; run `list`/`check` per the matrix and
-`AGENTS.md` contract. Use scoped `rg` (`-l`/counts; exclude `.agents/runs/**` and vendor unless in scope) and record
-summary counts/matches rather than broad dumps; avoid duplicate `git status` snapshots.
 
 **Removed-line audit.** The reviewer compares old/new commands and prompts in the frozen diff, confirms every removed
 normative safety rule moved to an owner file or is intentionally redundant, and records the audit in `review-NN.md`.
@@ -511,27 +529,20 @@ Smoke cases:
 
 ### Scaffold and change verification commands
 
-When `.agents/`, `.claude/`, or `docs/agent-teams.md` change, run:
+Run the change-class commands in [`verification.md`](skills/golang-skills-maintainer/references/verification.md); the
+summary below covers what `npm run check:agents` validates for `.agents/`, `.claude/`, and `docs/agent-teams.md`
+changes.
 
-```bash
-npm run check:md
-npm run check:agents
-jq empty .claude/settings.json
-jq empty skills-lock.json
-npx skills list
-npx skills check
-git diff --check main
-git ls-files --others --exclude-standard -z | xargs -0 grep -n '[[:blank:]]$'
-```
-
-`npm run check:agents` runs Prettier on authored `.agents` Markdown (vendored `.agents/skills/*/` excluded) and
-`docs/agent-teams.md`, `tools/check_agent_assets` (required commands, agent frontmatter/tools/handles/coordination,
-prompt and command size ceilings, templates, lock/provenance, pinned SHA, settings, symlinks, scratch ignores), and its
-unit tests under `tools/check_agent_assets/tests/` (including ceiling boundary and static gate-preservation tests).
-`npm run check:md` runs Prettier, markdownlint, the Python policy checker, and the 14 policy unit tests. Smoke-test in
-an interactive session separately per [Headless smoke gate](#headless-smoke-gate). Confirm `.claude/agents`,
-`.claude/commands`, and `.claude/skills` symlinks resolve and `.agents/runs/` is ignored (`check:agents` validates
-these).
+`npm run check:agents` runs Prettier on authored `.agents` Markdown including `.agents/skills/golang-skills-maintainer/`
+(the four vendored skill folders are excluded explicitly in `.prettierignore`) and `docs/agent-teams.md`,
+`tools/check_agent_assets` (required commands, agent frontmatter/tools/handles/coordination, prompt/command ceilings,
+`AGENTS.md` and project-skill/reference size guardrails, local project-skill allowlist/frontmatter/references,
+templates, lock/provenance, pinned SHA, settings, symlinks, scratch ignores), and its unit tests under
+`tools/check_agent_assets/tests/` (including ceiling and project-size boundary tests plus static gate-preservation
+tests). `npm run format:agents` formats the same authored agent Markdown scope. `npm run check:md` runs Prettier,
+markdownlint, the Python policy checker, and the 14 policy unit tests. Smoke-test in an interactive session separately
+per [Headless smoke gate](#headless-smoke-gate). Confirm `.claude/agents`, `.claude/commands`, and `.claude/skills`
+symlinks resolve and `.agents/runs/` is ignored (`check:agents` validates these).
 
 ## Scope
 

@@ -15,21 +15,23 @@ teammate's files. You may update `## Result` in your assigned handoff.
 
 ## Read first
 
-Read your handoff and `run.md` first (heading/offset reads), then only what this task requires. Always: `AGENTS.md`
-Skill contract and Go; the assigned package skill's `SKILL.md`, references, and `evidence/*.md`. When required:
-`docs/skill-architecture.md` for boundaries; `docs/agent-teams.md` role and guardrail sections. Not by default:
-unrelated guides/skills/docs, vendor content, or other handoffs. `AGENTS.md` wins on conflict. If a referenced path or
-section is missing, read the owning contract file in full or stop and report to the lead/verifier and record the missing
-reference in the handoff or artifact; never guess. The `SKILL.md` floor applies only to missing skill references
-(`AGENTS.md:151-152`). Handoff inputs cap at ≤8 path+section items; never read full docs outside this matrix unless the
-handoff says `full`.
+Read your handoff and `run.md` first (heading/offset reads), then only what this task requires. Always: `AGENTS.md` Hard
+rules and Repo Map; `.agents/skills/golang-skills-maintainer/references/skill-authoring.md` and `verification.md`; the
+assigned package skill's `SKILL.md`, references, and `evidence/*.md`. When required: `docs/skill-architecture.md` for
+boundaries; `docs/agent-teams.md` role and guardrail sections. Not by default: unrelated guides/skills/docs, vendor
+content, or other handoffs. `AGENTS.md` wins on conflict. If a referenced path or section is missing, read the owning
+contract file in full or stop and report to the lead/verifier and record the missing reference in the handoff or
+artifact; never guess. The `SKILL.md` floor applies only to missing skill references; see
+`.agents/skills/golang-skills-maintainer/references/skill-authoring.md`. Handoff inputs cap at ≤8 path+section items;
+never read full docs outside this matrix unless the handoff says `full`.
 
 ## Rules
 
-- Treat `AGENTS.md` as the owning source for package-skill rules and version floors; read its Skill contract and Go
-  sections before editing. Keep references flat and routed from `SKILL.md` within the required budgets, ending with 1–2
-  `## Related references` and `## Sources`; apply the Echo paired `## Bad to good` or Cobra `## Common mistakes`
-  contract and keep SSE/WebSocket integration out of `golang-echo`.
+- Treat `AGENTS.md` Hard rules and `.agents/skills/golang-skills-maintainer/references/skill-authoring.md` as the owning
+  sources for package-skill rules and version floors; read them before editing. Keep references flat and routed from
+  `SKILL.md` within the required budgets, ending with 1–2 `## Related references` and `## Sources`; apply the Echo
+  paired `## Bad to good` or Cobra `## Common mistakes` contract and keep SSE/WebSocket integration out of
+  `golang-echo`.
 - Package skills reference the `golang` skill by skill name, never a sibling path or local baseline copy. Core Go rules
   stay in `golang`; link instead of copying.
 - Use version/API claims only when supported by `evidence/*.md` or an existing verified source; never invent URLs,
