@@ -12,8 +12,8 @@ development or CI.
 
 - Keep golden files in `testdata/`; add an `-update` flag to rewrite them deliberately. Review the golden diff; never
   update it only to make the test pass.
-- Define interfaces at the consumer, small and justified by a real need (`../interfaces/interfaces.md`). Prefer a small
-  fake over a generated mock.
+- Define interfaces at the consumer, small and justified by a real need (`../language-and-idioms/interfaces.md`). Prefer
+  a small fake over a generated mock.
 - Do not mock a type you own; assert call counts/order only when the interaction is the behavior under test. Shared
   fakes live in `_test.go` or `internal/testutil`; never ship test-only code in a public API.
 - Run `-race` before merge for concurrent code; keep the suite green, not merely present. Reproduce shuffle failures
@@ -68,7 +68,7 @@ go vet ./...
 ## Related references
 
 - Read `testing.md` for the hub to table tests, fuzzing, synctest, and HTTP.
-- Read `../interfaces/interfaces.md` for consumer-owned interface and seam design.
+- Read `../language-and-idioms/interfaces.md` for consumer-owned interface and seam design.
 
 ## Sources
 

@@ -113,7 +113,7 @@ func name(v any) (string, error) {
 ## Related references
 
 - Read `../security/trust-boundaries.md` for untrusted input and boundary validation rules.
-- Read `../interfaces/interfaces.md` for interface/type seams and consumer-side contracts.
+- Read `../language-and-idioms/interfaces.md` for interface/type seams and consumer-side contracts.
 
 ## Sources
 

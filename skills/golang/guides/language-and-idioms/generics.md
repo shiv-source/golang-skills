@@ -75,7 +75,7 @@ var f func(List[int], func(int) string) List[string] = List[int].Map[string]
 ## Related references
 
 - Read `iterators-and-range.md` for `iter.Seq` and generic iterator helpers.
-- Read `../interfaces/interfaces.md` for interface constraints and method sets.
+- Read `interfaces.md` for interface constraints and method sets.
 
 ## Sources
 

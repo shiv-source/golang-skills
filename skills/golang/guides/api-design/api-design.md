@@ -13,7 +13,7 @@ module semantic versioning.
 - Design for the caller. Exported names, signatures, and error behavior are a contract; unexported code can change
   freely.
 - Return concrete types from constructors and accept interfaces only where the caller needs a seam. Do not return an
-  interface just to hide a concrete type (`../interfaces/interfaces.md`).
+  interface just to hide a concrete type (`../language-and-idioms/interfaces.md`).
 - Keep zero values useful where possible; when a zero value is not usable, document it on the type and provide a
   validating constructor.
 - Validate inputs in constructors and boundary methods, and return errors with enough context to act on without leaking
@@ -118,7 +118,7 @@ func NewClient(baseURL string, opts ...Option) (*Client, error) {
 - Go 1.27 supports generic methods with the type parameters declared on the method (subject to current language rules);
   do not use them to fake dynamic typing. If callers need runtime-selected types, interfaces are simpler.
 - Public interfaces should be small and consumer-owned; do not publish a broad "service interface" for mocking
-  (`../interfaces/interfaces.md`).
+  (`../language-and-idioms/interfaces.md`).
 
 ## Package documentation and versioning
 
@@ -143,7 +143,7 @@ func NewClient(baseURL string, opts ...Option) (*Client, error) {
 
 ## Related references
 
-- Read `../interfaces/interfaces.md` for consumer-owned interfaces and method-set rules.
+- Read `../language-and-idioms/interfaces.md` for consumer-owned interfaces and method-set rules.
 - Read `../design-patterns/design-patterns.md` for options, composition, and middleware patterns.
 
 ## Sources

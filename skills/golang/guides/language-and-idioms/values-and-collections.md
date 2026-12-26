@@ -100,7 +100,7 @@ field inside it.
 
 ## Related references
 
-- Read `../interfaces/interfaces.md` for method sets and interface satisfaction.
+- Read `interfaces.md` for method sets and interface satisfaction.
 - Read `../safety/bounds-and-limits.md` for aliasing, retention, and bounds checks.
 
 ## Sources

@@ -164,7 +164,7 @@ func Sum[T Number](values []T) (total T) {
 
 ## Related references
 
-- Read `../language-and-idioms/language-and-idioms.md` for pointers, receivers, values, and generics.
+- Read `values-and-collections.md` for pointers, receivers, and values; `generics.md` covers type parameters.
 - Read `../design-patterns/design-patterns.md` for composition, options, middleware, and pools.
 
 ## Sources

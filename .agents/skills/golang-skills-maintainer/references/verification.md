@@ -64,8 +64,8 @@ tests. Exact enforced asset rules live in
 
 - Skill structure: `SKILL.md` frontmatter triggers, hub/leaf guide contracts, heading order, character budgets,
   `## Related references` (1–2 relative links), and routing coverage for all three skills.
-- `guides/` coverage: `SKILL.md` routes all 36 entries; each of the 20 hubs' `## Route this topic` tables covers every
-  sibling guide (78 leaves total) exactly once; every sibling is reachable; leaf links/anchors resolve from their own
+- `guides/` coverage: `SKILL.md` routes all 35 entries; each of the 20 hubs' `## Route this topic` tables covers every
+  sibling guide (79 leaves total) exactly once; every sibling is reachable; leaf links/anchors resolve from their own
   directory.
 - `## Bad to good` exists only on required/allowed high-impact `golang` guides and all `golang-echo` refs; Cobra uses
   `## Common mistakes`; it is absent from hubs, catalog guides, `modern-go` leaves, and all other guides.

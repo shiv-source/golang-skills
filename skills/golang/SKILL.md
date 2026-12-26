@@ -28,45 +28,45 @@ Before writing:
 
 ## Route the task
 
-Paths: `topic.md` means `guides/<topic>/<topic>.md`; hubs keep sibling guides in that directory.
+Paths: `topic.md` means `guides/<topic>/<topic>.md`; `topic/leaf.md` means `guides/<topic>/<leaf>.md`; hubs keep sibling
+guides in that directory.
 
-| Request                                                | Read                                                                             |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------- |
-| Old code or unclear 1.27 idiom                         | `modern-go.md`                                                                   |
-| Ordinary Go; functions, constructors, comments, layout | `style-and-design.md`                                                            |
-| Package names, identifiers, receivers, errors, tests   | `naming-conventions.md`                                                          |
-| Types, slices, maps, strings, generics, range          | `language-and-idioms.md`                                                         |
-| Interfaces, method sets, embedding, assertions, seams  | `interfaces.md`                                                                  |
-| Design patterns; composition, options, worker pools    | `design-patterns.md`                                                             |
-| Package boundaries, layers, ports/adapters             | `architecture.md`                                                                |
-| Exported API; options, errors, compatibility           | `api-design.md`                                                                  |
-| Wire dependencies; root, fakes, Fx/Wire                | `dependency-injection.md`                                                        |
-| Wrap, inspect, or map errors                           | `errors.md`                                                                      |
-| Pass, cancel, or time out contexts                     | `context.md`                                                                     |
-| Durations, time zones, timers, scheduling              | `time.md`                                                                        |
-| Goroutines, channels, locks, background jobs           | `concurrency.md`                                                                 |
-| Durable jobs, queues, outbox, messaging                | `background-jobs.md`                                                             |
-| Tests; fuzzing, synctest, HTTP tests                   | `testing.md`                                                                     |
-| Benchmark, profile, or verify performance              | `benchmarking.md`                                                                |
-| Optimize allocations, retention, batching, PGO, GC     | `performance.md`                                                                 |
-| Caching, TTLs, invalidation, stampedes                 | `caching.md`                                                                     |
-| Hang, leak, deadlock, crash, slow path                 | `troubleshooting.md`                                                             |
-| Security: boundaries, crypto, TLS/PQC, secrets         | `security.md`                                                                    |
-| Auth: login, JWT/OIDC, sessions, CSRF, authorization   | `auth-and-sessions.md`                                                           |
-| `any`, `reflect`, `unsafe`, cgo, binary parsing        | `safety.md`                                                                      |
-| Files, paths, permissions, atomic writes, processes    | `os-and-files.md`                                                                |
-| JSON, streams, UUID                                    | `data-json-io.md`                                                                |
-| SQL, transactions, pools, migrations, drivers          | `database.md`                                                                    |
-| Load or validate configuration                         | `configuration.md`                                                               |
-| Sockets, `netip`, DNS, dial timeouts                   | `networking.md`                                                                  |
-| Build stdlib HTTP services                             | `http-services.md`                                                               |
-| HTTP client, retries, pagination, proxies, TLS         | `http-operations.md`                                                             |
-| SSE, WebSocket, streaming HTTP, flush, backpressure    | `streaming-and-realtime.md`                                                      |
-| Logs, metrics, traces, health checks, alerts           | `observability.md`                                                               |
-| Modules, layout, tooling, `go fix`, build/CI           | `modules-and-tooling.md`                                                         |
-| golangci-lint config and triage                        | `lint.md`                                                                        |
-| Choose dependency/library                              | `ecosystem-packages.md`, then `popular-libraries.md` → one catalog sibling guide |
-| Review code                                            | `review-checklist.md`, then at most one deep dive                                |
+| Request                                                   | Read                                                                             |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Old code or unclear 1.27 idiom                            | `modern-go.md`                                                                   |
+| Ordinary Go; functions, constructors, comments, layout    | `style-and-design.md`                                                            |
+| Package names, identifiers, receivers, errors, tests      | `naming-conventions.md`                                                          |
+| Types, slices, maps, strings, interfaces, generics, range | `language-and-idioms.md`                                                         |
+| Design patterns; composition, options, worker pools       | `design-patterns.md`                                                             |
+| Package boundaries, layers, ports/adapters                | `architecture.md`                                                                |
+| Exported API; options, errors, compatibility              | `api-design.md`                                                                  |
+| Wire dependencies; root, fakes, Fx/Wire                   | `dependency-injection.md`                                                        |
+| Wrap, inspect, or map errors                              | `errors.md`                                                                      |
+| Pass, cancel, or time out contexts                        | `context.md`                                                                     |
+| Durations, time zones, timers, scheduling                 | `time.md`                                                                        |
+| Goroutines, channels, locks, background jobs              | `concurrency.md`                                                                 |
+| Durable jobs, queues, outbox, messaging                   | `background-jobs.md`                                                             |
+| Tests; fuzzing, synctest, HTTP tests                      | `testing.md`                                                                     |
+| Benchmark, profile, or verify performance                 | `benchmarking.md`                                                                |
+| Optimize allocations, retention, batching, PGO, GC        | `performance.md`                                                                 |
+| Caching, TTLs, invalidation, stampedes                    | `caching.md`                                                                     |
+| Hang, leak, deadlock, crash, slow path                    | `troubleshooting.md`                                                             |
+| Security: boundaries, crypto, TLS/PQC, secrets            | `security.md`                                                                    |
+| Auth: login, JWT/OIDC, sessions, CSRF, authorization      | `auth-and-sessions.md`                                                           |
+| `any`, `reflect`, `unsafe`, cgo, binary parsing           | `safety.md`                                                                      |
+| Files, paths, permissions, atomic writes, processes       | `os-and-files.md`                                                                |
+| JSON, streams, UUID                                       | `data-json-io.md`                                                                |
+| SQL, transactions, pools, migrations, drivers             | `database.md`                                                                    |
+| Load or validate configuration                            | `configuration.md`                                                               |
+| Sockets, `netip`, DNS, dial timeouts                      | `networking.md`                                                                  |
+| Build stdlib HTTP services                                | `http-services.md`                                                               |
+| HTTP client, retries, pagination, proxies, TLS            | `http-operations.md`                                                             |
+| SSE, WebSocket, streaming HTTP, flush, backpressure       | `streaming-and-realtime.md`                                                      |
+| Logs, metrics, traces, health checks, alerts              | `observability.md`                                                               |
+| Modules, layout, tooling, `go fix`, build/CI              | `modules-and-tooling.md`                                                         |
+| golangci-lint config and triage                           | `lint.md`                                                                        |
+| Choose dependency/library                                 | `ecosystem-packages.md`, then `popular-libraries.md` → one catalog sibling guide |
+| Review code                                               | `review-checklist.md`, then at most one deep dive                                |
 
 Load one primary guide; if it is a hub, add one routed sibling (modernization: `modern-go.md` + one sibling; package
 selection: `ecosystem-packages.md` + `popular-libraries.md` + one catalog sibling). Add another only for a boundary.
@@ -80,7 +80,8 @@ For Echo/Cobra use `golang-echo`/`golang-cobra`; core is Go/stdlib/agnostic, `go
   Functions do one thing; split parse/validate/persist/format and avoid boolean mode flags. See `style-and-design.md`.
 - Packages are cohesive, dependencies point inward, and placement follows audience: `cmd/`, `internal/`, `pkg/` only
   when reusable. See `architecture.md` and `modules-and-tooling.md`.
-- Interfaces are consumer-side, small, and based on a real seam or second implementation. See `interfaces.md`.
+- Interfaces are consumer-side, small, and based on a real seam or second implementation. See
+  `language-and-idioms/interfaces.md`.
 - Names follow Go: MixedCaps, consistent initialisms (`URL`, `ID`, `HTTP`), short consistent receivers, no `Get` prefix,
   no stutter, lowercase error strings. See `naming-conventions.md`. Constructors validate; zero values are useful where
   possible. See `style-and-design.md`.

@@ -2,8 +2,8 @@
 
 ## Read this when
 
-Writing ordinary Go code: values, receivers, collections, generics, iterators, closures, and core language mechanics.
-Interface method sets, embedding, and type assertions live in `../interfaces/interfaces.md`.
+Writing ordinary Go code: values, receivers, collections, generics, iterators, closures, interface method sets,
+embedding, type assertions, and core language mechanics.
 
 **Version:** Go 1.27.x only. Generic methods, promoted-field literal keys, and generalized function inference require Go
 1.27.
@@ -16,7 +16,7 @@ Interface method sets, embedding, and type assertions live in `../interfaces/int
 - A nil map is safe to read and panics on write; initialize it before storing.
 - Constrain a type parameter with the smallest interface that supports the operations; prefer a concrete type or a small
   interface when it is clearer.
-- Use comma-ok assertions and type switches on input you did not construct; see `../interfaces/interfaces.md`.
+- Use comma-ok assertions and type switches on input you did not construct; see `interfaces.md`.
 - Ranging over an iterator stops when `yield` returns false; honor that immediately and release resources with `defer`.
   Never write to an iterator's shared state after yielding.
 
@@ -28,12 +28,13 @@ Interface method sets, embedding, and type assertions live in `../interfaces/int
 | Type parameters, constraints, inference, generic methods, method expressions        | [generics.md](generics.md)                             |
 | `iter.Seq`, range-over-func, yield/early stop, `iter.Pull`, iterator helpers        | [iterators-and-range.md](iterators-and-range.md)       |
 | Defer timing, closures, loop variables, range over channels/maps                    | [defer-and-closures.md](defer-and-closures.md)         |
+| Interfaces, method sets, embedding, assertions, consumer seams                      | [interfaces.md](interfaces.md)                         |
 
 Load the hub plus one leaf; add a second only for a cross-layer review.
 
 ## Related references
 
-- Read `../interfaces/interfaces.md` for interface design, method sets, and assertions.
+- Read `../design-patterns/design-patterns.md` for composition, options, and extension seams.
 - Read `../modern-go/modern-go.md` for Go 1.27 language changes and migration.
 
 ## Sources

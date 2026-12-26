@@ -95,7 +95,7 @@ reviewing names at the call site.
 ## Related references
 
 - Read `../style-and-design/style-and-design.md` for functions, constructors, comments, and design.
-- Read `../interfaces/interfaces.md` for interface naming and consumer-owned method sets.
+- Read `../language-and-idioms/interfaces.md` for interface naming and consumer-owned method sets.
 
 ## Sources
 

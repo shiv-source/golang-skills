@@ -10,7 +10,7 @@ reviewing an abstraction that may be speculative.
 ## Hard rules
 
 - Prefer composition with named fields and small interfaces over inheritance or broad embedding. Interface design and
-  method sets live in `../interfaces/interfaces.md`.
+  method sets live in `../language-and-idioms/interfaces.md`.
 - Functional options are for genuinely optional, cross-cutting settings; required settings belong in a configuration
   struct.
 - Middleware and decorators call the next layer once, preserve the context, and return the error unchanged.
@@ -33,7 +33,7 @@ type Server struct {
 - Name the field unless the embedded type's whole method set is the API. An embedded `*slog.Logger` leaks the whole
   logger API; a field uses one method. Do not embed a concrete client or database handle to promote its methods.
 - Compose a large interface from small ones; do not copy their method lists. Method-set and embedding mechanics are in
-  `../interfaces/interfaces.md`.
+  `../language-and-idioms/interfaces.md`.
 
 ## Functional options
 
@@ -176,7 +176,7 @@ func RunWorkerPool(ctx context.Context, tasks <-chan Task, limit int) error {
 
 ## Anti-patterns
 
-- Interface per concrete type: stay concrete until a consumer needs a seam; see `../interfaces/interfaces.md`.
+- Interface per concrete type: stay concrete until a consumer needs a seam; see `../language-and-idioms/interfaces.md`.
 - `AbstractFactory`, `Builder`, or `Singleton` from another language: use a constructor, config struct, or package
   value.
 - Options for required fields, middleware calling `next` twice, or an unbounded `go func()` per item: invalid states,
@@ -185,7 +185,7 @@ func RunWorkerPool(ctx context.Context, tasks <-chan Task, limit int) error {
 ## Checklist
 
 - [ ] Composition and named fields keep dependencies focused; interfaces are consumer-side and small
-      (`../interfaces/interfaces.md`).
+      (`../language-and-idioms/interfaces.md`).
 - [ ] Options are optional, side-effect free, and validated once.
 - [ ] Middleware calls the next handler once; the strategy is chosen once.
 - [ ] The worker pool is bounded, canceled, and waited on; panic handling is explicit.
@@ -193,7 +193,7 @@ func RunWorkerPool(ctx context.Context, tasks <-chan Task, limit int) error {
 
 ## Related references
 
-- Read `../interfaces/interfaces.md` for interface design, method sets, and embedding.
+- Read `../language-and-idioms/interfaces.md` for interface design, method sets, and embedding.
 - Read `../concurrency/concurrency.md` for goroutine ownership, pools, and cancellation.
 
 ## Sources

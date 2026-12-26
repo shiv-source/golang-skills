@@ -54,7 +54,7 @@ func (s *UserService) Name(ctx context.Context, id string) (string, error) {
   field with a later setter.
 - Do not construct a dependency inside a method or a handler; pass it in.
 - Do not store a context in the struct; it is per call (`../context/context.md`).
-- Take the narrow interface when the consumer needs a seam (`../interfaces/interfaces.md`); the adapter and the
+- Take the narrow interface when the consumer needs a seam (`../language-and-idioms/interfaces.md`); the adapter and the
   `*sql.DB` pool stay in their own package (`../database/database.md`).
 
 ## Composition root
@@ -162,7 +162,7 @@ longer maintained, and the newest tag is v0.7.0 (2025-08-22).
 
 ## Related references
 
-- Read `../interfaces/interfaces.md` for interface seams, method sets, and fakes.
+- Read `../language-and-idioms/interfaces.md` for interface seams, method sets, and fakes.
 - Read `../testing/golden-and-running.md` for test doubles, fakes, and test-suite organization.
 
 ## Sources

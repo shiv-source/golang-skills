@@ -29,7 +29,7 @@ Before handing off code or a review.
    flags or long parameter lists. Ref: `../style-and-design/style-and-design.md`.
 6. **Interfaces/patterns.** Consumer-side small interfaces; method sets, embedding, assertions; composition, options,
    middleware `next` once, strategy once, bounded/canceled/waited pool, panic policy. Ref:
-   `../interfaces/interfaces.md`, `../design-patterns/design-patterns.md`.
+   `../language-and-idioms/interfaces.md`, `../design-patterns/design-patterns.md`.
 7. **Architecture/API.** Dependencies inward and acyclic; domain free of transport/DB/framework; consumer ports; minimal
    public API; docs/error contracts; semver/deprecation. Ref: `../architecture/architecture.md`,
    `../api-design/api-design.md`.
