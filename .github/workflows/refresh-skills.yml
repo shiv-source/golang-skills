@@ -1,0 +1,233 @@
+name: Refresh vendored skills
+
+on:
+  schedule:
+    # Sunday 02:00 UTC (GitHub cron is UTC).
+    - cron: "0 2 * * 0"
+  workflow_dispatch:
+
+concurrency:
+  group: refresh-skills
+  cancel-in-progress: false
+
+env:
+  SKILLS_CLI_VERSION: 1.12.2
+  REFRESH_BRANCH: chore/refresh-skills
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      skip: ${{ steps.check.outputs.skip }}
+    steps:
+      - name: Check for an open refresh pull request
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          pr_number="$(gh pr list --head "$REFRESH_BRANCH" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$pr_number" ]; then
+            echo "Refresh pull request #$pr_number is already open; leaving it untouched."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No open refresh pull request."
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  refresh:
+    needs: gate
+    if: needs.gate.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install tooling
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Update vendored skills
+        id: update
+        env:
+          CI: "true"
+          GIT_TERMINAL_PROMPT: "0"
+        run: |
+          old_commit="$(jq -r '.skills.brainstorming.commit' skills-lock.json)"
+          echo "old_commit=$old_commit" >> "$GITHUB_OUTPUT"
+          npx --yes "skills@${SKILLS_CLI_VERSION}" update -p -y
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "No upstream changes detected; no pull request needed."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Sync pinned commit and check changed paths
+        if: steps.update.outputs.changed == 'true'
+        env:
+          OLD_COMMIT: ${{ steps.update.outputs.old_commit }}
+        run: python3 -m tools.refresh_skills finalize --old "$OLD_COMMIT"
+
+      - name: Validate update
+        id: validate
+        if: steps.update.outputs.changed == 'true'
+        env:
+          ARTIFACTS_DIR: ${{ runner.temp }}/refresh-skills
+        run: |
+          set +e
+          mkdir -p "$ARTIFACTS_DIR"
+          summary="$ARTIFACTS_DIR/check-summary.md"
+          log="$ARTIFACTS_DIR/validation.log"
+          : > "$summary"
+          : > "$log"
+          status=0
+          run_check() {
+            label="$1"
+            shift
+            echo "### $label" >> "$log"
+            "$@" >> "$log" 2>&1
+            code=$?
+            if [ "$code" -eq 0 ]; then
+              echo "- PASS: \`$label\`" >> "$summary"
+            else
+              echo "- FAIL: \`$label\` (exit $code)" >> "$summary"
+              status=1
+            fi
+          }
+          run_check "npm run check:agents" npm run check:agents
+          run_check "npm run check:md" npm run check:md
+          run_check "npx skills check" npx --yes "skills@${SKILLS_CLI_VERSION}" check
+          run_check "jq empty skills-lock.json" jq empty skills-lock.json
+          run_check "git diff --check HEAD" git diff --check HEAD
+          if [ "$status" -eq 0 ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit refreshed skills
+        id: commit
+        if: steps.update.outputs.changed == 'true'
+        run: |
+          new_commit="$(jq -r '.skills.brainstorming.commit' skills-lock.json)"
+          echo "new_commit=$new_commit" >> "$GITHUB_OUTPUT"
+          git switch -C "$REFRESH_BRANCH"
+          git add -A
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "chore(deps): refresh vendored skills to ${new_commit:0:7}"
+
+      - name: Publish refresh pull request
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          OLD_COMMIT: ${{ steps.update.outputs.old_commit }}
+          NEW_COMMIT: ${{ steps.commit.outputs.new_commit }}
+          CHECKS_OK: ${{ steps.validate.outputs.ok }}
+          BASE_BRANCH: ${{ github.event.repository.default_branch }}
+          OWNER: ${{ github.repository_owner }}
+          ARTIFACTS_DIR: ${{ runner.temp }}/refresh-skills
+        run: |
+          set -euo pipefail
+          auth_header="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${auth_header}" \
+            push --force origin "HEAD:refs/heads/${REFRESH_BRANCH}"
+
+          mkdir -p "$ARTIFACTS_DIR"
+          body="$ARTIFACTS_DIR/pr-body.md"
+          changed_files="$(git show --name-only --format='' HEAD)"
+          if [ "$CHECKS_OK" = "true" ]; then
+            status_line="Ready for review: all automated checks passed."
+          else
+            status_line="Draft: automated validation failed; see below and complete the manual follow-up."
+          fi
+          {
+            echo "## Summary"
+            echo
+            echo "Refreshes the vendored \`obra/superpowers\` skills from \`${OLD_COMMIT:0:7}\` to \`${NEW_COMMIT:0:7}\` with \`npx skills@${SKILLS_CLI_VERSION} update -p -y\`."
+            echo
+            echo "- Status: ${status_line}"
+            echo "- Upstream compare: https://github.com/obra/superpowers/compare/${OLD_COMMIT}...${NEW_COMMIT}"
+            echo
+            echo "### Changed files"
+            echo
+            echo "~~~text"
+            echo "${changed_files}"
+            echo "~~~"
+            echo
+            echo "### Validation"
+            echo
+            cat "$ARTIFACTS_DIR/check-summary.md"
+            if [ "$CHECKS_OK" != "true" ]; then
+              echo
+              echo "### Failing output (tail)"
+              echo
+              echo "~~~text"
+              tail -n 80 "$ARTIFACTS_DIR/validation.log"
+              echo "~~~"
+            fi
+            echo
+            echo "### Review checklist"
+            echo
+            echo "- Confirm \`skills-lock.json\` pins \`${NEW_COMMIT}\` across all four entries."
+            echo "- Confirm \`.agents/skills/README.md\` and \`docs/agent-teams.md\` record \`${NEW_COMMIT}\` (automated)."
+            echo "- Complete step 5 of the \`.agents/skills/README.md\` update flow: if upstream helper files or skills changed, review assignments and overrides in \`.agents/skills/README.md\` and the roster tables in \`docs/agent-teams.md\`."
+            echo "- Keep vendored files under \`.agents/skills/<name>/\` unmodified upstream content."
+          } > "$body"
+
+          title="chore(deps): refresh vendored skills to ${NEW_COMMIT:0:7}"
+          create_args=(
+            --base "$BASE_BRANCH"
+            --head "$REFRESH_BRANCH"
+            --title "$title"
+            --body-file "$body"
+            --label deps
+            --label agents
+            --label docs
+          )
+          if [ "$(gh api "users/${OWNER}" --jq '.type' 2>/dev/null || true)" = "User" ]; then
+            create_args+=(--assignee "$OWNER")
+          fi
+          if [ "$CHECKS_OK" != "true" ]; then
+            create_args+=(--draft)
+          fi
+          err_file="$ARTIFACTS_DIR/gh-pr-create.err"
+          if ! pr_url="$(gh pr create "${create_args[@]}" 2>"$err_file")"; then
+            cat "$err_file" >&2
+            if grep -qi "not permitted to create" "$err_file"; then
+              echo "::error::Enable Settings > Actions > General > Workflow permissions > 'Allow GitHub Actions to create and approve pull requests' so this job can open pull requests."
+            fi
+            exit 1
+          fi
+          echo "Created pull request: $pr_url"
+
+          if [ "$CHECKS_OK" != "true" ]; then
+            echo "::error::Validation failed; left draft pull request for manual follow-up: $pr_url"
+            exit 1
+          fi
+          gh workflow run markdown.yml --ref "$REFRESH_BRANCH"
+          echo "Dispatched markdown.yml on ${REFRESH_BRANCH}."
