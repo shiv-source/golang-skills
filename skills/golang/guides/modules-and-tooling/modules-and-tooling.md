@@ -2,8 +2,8 @@
 
 ## Read this when
 
-Creating a module, choosing a layout, changing dependencies, generating code, configuring lint, building release
-artifacts, or modernizing a tree.
+Creating a module, choosing a layout, changing dependencies, generating or analyzing Go source, configuring lint,
+building release artifacts, or modernizing a tree.
 
 **Version:** Go 1.27.x only. `go get -tool`/`go tool`, `go mod tidy -diff`, and the rewritten `go fix` are available.
 
@@ -21,13 +21,14 @@ artifacts, or modernizing a tree.
 
 ## Route this topic
 
-| Task or need                                                                | Read                                                                       |
-| --------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Versions, layout, `go fix`, vet, formatting, docs, dependencies, workspaces | [modules-and-dependencies.md](modules-and-dependencies.md)                 |
-| `go generate`, tool pinning, generated headers, deterministic generators    | [code-generation.md](code-generation.md)                                   |
-| CI gates, reproducible builds, coverage merging, version stamping           | [ci-and-reproducible-builds.md](ci-and-reproducible-builds.md)             |
-| Cross-compilation, cgo, WASM, containers, static/non-root images            | [containers-and-cross-compilation.md](containers-and-cross-compilation.md) |
-| golangci-lint v2 config, linters, exclusions, CI, and finding triage        | [lint.md](lint.md)                                                         |
+| Task or need                                                                        | Read                                                                       |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Versions, layout, `go fix`, vet, formatting, docs, dependencies, workspaces         | [modules-and-dependencies.md](modules-and-dependencies.md)                 |
+| `go generate`, tool pinning, generated headers, deterministic generators            | [code-generation.md](code-generation.md)                                   |
+| CI gates, reproducible builds, coverage merging, version stamping                   | [ci-and-reproducible-builds.md](ci-and-reproducible-builds.md)             |
+| Cross-compilation, cgo, WASM, containers, static/non-root images                    | [containers-and-cross-compilation.md](containers-and-cross-compilation.md) |
+| golangci-lint v2 config, linters, exclusions, CI, and finding triage                | [lint.md](lint.md)                                                         |
+| `go/ast`, `go/parser`, `go/types`, `go/format`, `go/doc`, doc-comment format, gopls | [go-source-tools.md](go-source-tools.md)                                   |
 
 Load the hub plus one leaf; add a second only for a release/pipeline review.
 

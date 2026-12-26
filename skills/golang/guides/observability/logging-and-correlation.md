@@ -48,6 +48,9 @@ func newLogger(w io.Writer) *slog.Logger {
   Never log an entire request, config, or database row; log explicit fields.
 - A library must return `error`, not log and return; the caller logs once with correlation and causal chain. Avoid
   duplicate logs at every layer.
+- Test a custom `slog.Handler` with `testing/slogtest.TestHandler` or `slogtest.Run`: both drive the logger API and
+  check output structure (groups, time/level/message keys, attributes). If a handler drops an attribute intentionally,
+  the results function must assert its absence.
 
 ## Request and trace correlation
 
@@ -119,5 +122,6 @@ func observeGood(logger *slog.Logger, requests *prometheus.CounterVec, r *http.R
 
 - [`log/slog`](https://pkg.go.dev/log/slog)
 - [`log/slog.HandlerOptions`](https://pkg.go.dev/log/slog#HandlerOptions)
+- [`testing/slogtest`](https://pkg.go.dev/testing/slogtest)
 - [`crypto/rand.Text`](https://pkg.go.dev/crypto/rand#Text)
 - [Go 1.27 release notes](https://go.dev/doc/go1.27)

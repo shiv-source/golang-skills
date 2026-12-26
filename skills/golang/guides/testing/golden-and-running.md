@@ -31,6 +31,9 @@ development or CI.
   contract under test.
 - Keep fakes deterministic and thread-safe if parallel tests use them; isolate mutable fake state per test.
 - Prefer real values/standard library over mocks when the behavior is cheap and observable.
+- Exercise I/O error and short-read paths with `testing/iotest` (`ErrReader`, `OneByteReader`, `HalfReader`,
+  `DataErrReader`, `TimeoutReader`, `TruncateWriter`) instead of hand-rolled fakes; `iotest.TestReader` validates a
+  custom `io.Reader`.
 
 ## Running
 
@@ -73,6 +76,7 @@ go vet ./...
 ## Sources
 
 - [`testing` package](https://pkg.go.dev/testing)
+- [`testing/iotest` package](https://pkg.go.dev/testing/iotest)
 - [`testing` flags](https://pkg.go.dev/cmd/test)
 - [Go 1.26 release notes: `ArtifactDir`](https://go.dev/doc/go1.26)
 - [Go 1.27 release notes](https://go.dev/doc/go1.27)

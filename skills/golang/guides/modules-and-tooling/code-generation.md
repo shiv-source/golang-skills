@@ -21,6 +21,8 @@ run only when explicitly invoked.
   the source of truth is machine-readable.
 - Package-specific generator APIs and templates belong in the package's `skills/golang-<package>/` skill, not in core
   `golang`.
+- When a generator parses, type-checks, or formats Go source, use stdlib `go/ast`, `go/parser`, `go/types`, and
+  `go/format`; the rules live in `go-source-tools.md`.
 
 ## Workflow
 

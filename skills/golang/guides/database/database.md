@@ -105,6 +105,17 @@ if err := tx.Commit(); err != nil {
 - Keep transactions short, avoid network calls between acquire and commit, and set lock/statement timeouts so a stuck
   transaction cannot pin a worker.
 
+## Prepared statements
+
+- Use `db.PrepareContext` for statements executed repeatedly; it returns a `*sql.Stmt` that is safe for concurrent use
+  and must be closed with `Stmt.Close`. The prepare context does not govern execution.
+- A `*sql.Stmt` prepared on a `*sql.DB` survives pool churn and re-prepares on new connections; one prepared on a
+  `*sql.Tx` or `*sql.Conn` is bound to that connection and unusable after it closes.
+- Call `Stmt.QueryContext`/`ExecContext` so execution honors the request context; for one-off statements,
+  `db.QueryContext`/`ExecContext` is simpler.
+- Placeholders bind values only; never interpolate user input as identifiers, even with prepared statements
+  (`../security/security.md`).
+
 ## Drivers, `sqlc`, and 1.27 APIs
 
 - Postgres: `github.com/jackc/pgx/v5`, via its `stdlib` adapter for `database/sql` or its native API for `CopyFrom` and

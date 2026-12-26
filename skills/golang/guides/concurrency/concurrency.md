@@ -2,7 +2,7 @@
 
 ## Read this when
 
-Any goroutine, channel, lock, or background job.
+Any goroutine, channel, lock, background job, or happens-before/data-race question.
 
 **Version:** Go 1.27.x. `sync.WaitGroup.Go` is Go 1.25+; `testing/synctest` is stable since Go 1.25 and adds
 `synctest.Sleep` in Go 1.27; `goroutineleak` is GA in Go 1.27.
@@ -25,6 +25,7 @@ Any goroutine, channel, lock, or background job.
 
 | Task or need                                                                                                            | Read                                                     |
 | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Happens-before, data races, DRF-SC, initialization/goroutine lifecycle, channel/lock/atomic/`Once` ordering             | [memory-model.md](memory-model.md)                       |
 | Goroutine ownership/cancel/recover, channels/select/close, Bad/Good                                                     | [goroutines-and-channels.md](goroutines-and-channels.md) |
 | Mutex/RWMutex, critical sections, `WaitGroup.Go`, `Once`, typed atomics, `sync.Map`, race detection                     | [synchronization.md](synchronization.md)                 |
 | `errgroup`/`SetLimit` fan-out, singleflight/semaphore, result ordering, leak shapes/diagnostics, synctest, verification | [worker-pools-and-leaks.md](worker-pools-and-leaks.md)   |
