@@ -22,10 +22,20 @@ commands and change classes live in [verification.md](verification.md); core/pac
 ## Repo Map
 
 `AGENTS.md` owns the compact `## Repo Map` and the rule to update it in the same change for added, moved, or retired
-top-level assets. Keep it to top-level directories and key files only; detailed guide coverage lives in the product
-`SKILL.md` route tables and [docs/index.md](../../../../docs/index.md), not in the map. Ignored local scratch stays
-listed only as scratch. The new local project skill `.agents/skills/golang-skills-maintainer/` is a top-level asset in
-the map; vendored skill folders remain grouped as `.agents/skills/<name>/**`.
+top-level assets. Keep it to top-level directories and key files only; detailed guide and hop coverage lives in the
+product `SKILL.md` route tables and [docs/index.md](../../../../docs/index.md), not in the map. Ignored local scratch
+stays listed only as scratch. The new local project skill `.agents/skills/golang-skills-maintainer/` is a top-level
+asset in the map; vendored skill folders remain grouped as `.agents/skills/<name>/**`. The product
+`skills/golang-migration/SKILL.md` is a top-level asset; its hop directories and leaves live in its `SKILL.md` route
+table, not the map.
+
+### Adding a migration hop
+
+1. Add one adjacent hop `skills/golang-migration/references/hops/go-<from>-to-<to>/` with the artifacts, headings,
+   budgets, and source evidence required by [skill-authoring.md](skill-authoring.md); leave earlier hops unchanged
+   except documented errata.
+2. Route it once from `skills/golang-migration/SKILL.md`; never add a direct cross-minor route.
+3. Update the map only for top-level asset changes; sync overview docs and run [verification.md](verification.md).
 
 ## Markdown and CI tooling
 

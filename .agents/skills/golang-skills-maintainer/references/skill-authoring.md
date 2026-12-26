@@ -1,96 +1,101 @@
 # Skill authoring
 
-Owns product skill contract and Go content rules for `skills/**`; boundaries in
-[docs/skill-architecture.md](../../../../docs/skill-architecture.md), policy in [AGENTS.md](../../../../AGENTS.md), and
-gates/roles/handoffs in [.agents/README.md](../../../../.agents/README.md) and
-[docs/agent-teams.md](../../../../docs/agent-teams.md).
+Owns product-skill contracts and Go content rules. Boundaries:
+[docs/skill-architecture.md](../../../../docs/skill-architecture.md); policy: [AGENTS.md](../../../../AGENTS.md); gates:
+[.agents/README.md](../../../../.agents/README.md), [docs/agent-teams.md](../../../../docs/agent-teams.md).
 
 ## Layout and routing
 
-- Product skills live in `skills/golang` and `skills/golang-<package>/`. Package skills stay flat (`SKILL.md` plus
-  `references/*.md`, no nested directory or index), with every reference named in `SKILL.md`. They require the `golang`
-  skill alongside and reference it by skill name, never sibling paths or a baseline copy; none carries `go-baseline.md`.
-- Echo lives in `skills/golang-echo` (Echo v5.5.x), Cobra in `skills/golang-cobra` (Cobra v1.10.x), go-jose in
-  `skills/golang-jose` (go-jose v4.1.9+); future packages follow the same pattern. Core `golang` stays package-agnostic:
-  keep package-agnostic rules in core and link the package skill by name; core never teaches third-party import paths,
-  API signatures, config fields, generator flags, or package version tables.
-- SSE and WebSocket integration stay out of `golang-echo`; generic realtime HTTP belongs to
-  `skills/golang/guides/streaming-and-realtime/streaming-and-realtime.md`.
-- Skill frontmatter: directory name and `name` match (lowercase, digits, hyphens); `description` starts with "Use when",
-  is third person, names triggers only, and stays under 1024 characters.
-- `SKILL.md` carries judgment and routing, not reference depth. It routes all 34 `golang` entries by convention:
-  `topic.md` means `guides/<topic>/<topic>.md`. A task loads one primary guide; a hub adds one routed sibling (two
-  files). Three files only for a cross-layer review or package selection (`ecosystem-packages.md` +
-  `popular-libraries.md` + one catalog sibling).
-- Relative links resolve; examples are short and compile-checkable; no `TODO` or placeholder content.
-- If a skill reference is missing, apply the `SKILL.md` floor and say so.
+- Frontmatter: `name` matches directory (lowercase/digits/hyphens); `description` starts "Use when", third person,
+  triggers only, under 1024 characters.
+- `SKILL.md` routes every reference once, carrying judgment not depth. `golang` routes 34 entries (`topic.md` →
+  `guides/<topic>/<topic>.md`): one primary guide plus one hub sibling, or three files only for cross-layer
+  review/package selection (`ecosystem-packages.md` + `popular-libraries.md` + one catalog sibling). Package `SKILL.md`
+  routes every `references/*.md` once.
+- No `TODO`/placeholders; a missing reference uses the `SKILL.md` floor.
+
+## `golang-migration` contract
+
+H2 orders (plus `**Version:**`); `RP` = `Read this when` → `**Version:**` → `Hard rules`.
+
+- Standalone (not a package skill; no `golang` requirement): `SKILL.md`; shared procedure `references/workflow.md`;
+  `references/hops/go-<from>-to-<to>/` with `index.md`, `coverage.md`, `checklist.md`, and six leaves:
+  `language-and-compiler.md`, `runtime-and-platform.md`, `standard-library.md`, `toolchain-and-modules.md`,
+  `security-and-compatibility.md`, `deprecations-and-removals.md`. Hops are unique adjacent pairs `go-1.<N>-to-1.<N+1>`.
+- Routing: `SKILL.md` reads `go.mod`, routes `workflow.md` and each `hops/go-<from>-to-<to>/index.md` once (relative to
+  `references/`; no other targets), refuses combined hops, and never routes a cross-minor pair. Hop `index.md` routes
+  every other `*.md` in its directory once and nothing outside it (hop-relative filenames), by precondition, order, and
+  inventory. No cross-hop links; movement returns via `SKILL.md`.
+- H2 orders: `SKILL.md`: `Version policy` → `Project check` → `Route the task` → `Hard rules` → `Verify` → `Red flags` →
+  `Sources` (no `Related references`/examples). `index.md`: `RP` → `Route this hop` → `Related references` → `Sources`.
+  Support docs/leaves: `RP` → topic(s) → [`Before and after` in code-bearing leaves] → `Checklist`|`Verify` →
+  `Related references` → `Sources`; non-leaves never use paired examples.
+- Coverage: `coverage.md` maps each source section/API change to action class
+  (`required|recommended|optional|no-action`), owning leaf, verification method; no-action rows cite evidence; optional
+  adoption never blocks; six dimensions always exist.
+- Budgets (normalized): `SKILL.md` 3,500–7,000; support docs 1,500–7,000; hop `index.md` 1,500–4,000; hop leaves
+  1,500–9,000; never pad or shorten safety rules/examples.
 
 ## Guide shapes and headings
 
-- Topic entries live at `guides/<topic>/<topic>.md`. A full topic guide (3,500–9,000 characters) uses heading order
-  `## Read this when` → `**Version:**` → `## Hard rules` → topic → required/optional `## Bad to good` → `## Checklist`
-  (optionally `## Verify`) or `## Verify` → `## Related references` → `## Sources`.
-- An entry with sibling guides is a **hub** (1,500–3,500 characters) with heading order `## Read this when` →
-  `**Version:**` → `## Hard rules` → `## Route this topic` → `## Related references` → `## Sources`; it has no
-  `Bad to good` or `Checklist`, and its route table covers every sibling guide exactly once. Non-catalog **leaf guides**
-  are 1,500–9,000 characters with the same heading order/checklist contract.
-- `golang` catalog guides (`guides/popular-libraries/*.md`) are compact tables (1,500–3,500 characters) with
-  `Read this when`, `Version`, `Related references`, and `Sources`; they do not use the standard
-  `Hard rules`/`Checklist` contract. `modern-go.md` and `popular-libraries.md` are hubs. No nested resource trees.
-- Package heading order is pinned and manual-gated (`tools/markdown_policy/structure.py` checks core only): `SKILL.md`
-  uses `## Version policy` → `## Project check` → `## Route the task` → `## Hard rules` →
-  `## Top <package> mistakes to avoid` → `## Workflow` → `## Verify` → `## Red flags` → `## Sources`, **no
-  `## Related references`**; refs use `## Read this when` → `## Hard rules` → topic → `## Bad to good` → `## Checklist`
-  (or `## Verify`) → `## Related references` → `## Sources`.
-- Every guide ends with `## Related references` (1–2 essential relative paths with reasons) and `## Sources`; backticked
-  paths/anchors resolve from the guide's directory. Package refs too; package `SKILL.md` omits `## Related references`.
-- Normalized character budgets exclude table padding/separator expansion, wrapping whitespace, and blockquote markers;
-  fenced code and frontmatter stay raw. `tools/markdown_policy` enforces budgets and the `golang` layout contract above
-  (routes, headings, related refs, `Bad to good`); update the checker and tests with this section.
+- Guides: `guides/<topic>/<topic>.md`. Full guide (3,500–9,000): `Read this when` → `**Version:**` → `Hard rules` →
+  topic → required/optional `Bad to good` → `Checklist` (then optional `Verify`) or `Verify` → `Related references` →
+  `Sources`.
+- Hub (1,500–3,500): `Read this when` → `**Version:**` → `Hard rules` → `Route this topic` → `Related references` →
+  `Sources`; no `Bad to good`/`Checklist`; routes every sibling once. Leaf guides (1,500–9,000) follow the full
+  contract.
+- Catalogs (`guides/popular-libraries/*.md`, 1,500–3,500): `Read this when`, `Version`, `Related references`, `Sources`;
+  hubs `modern-go.md`/`popular-libraries.md`; no nested trees.
+- Package skills are mechanically validated by `tools/markdown_policy`. Package `SKILL.md`: `Version policy` →
+  `Project check` → `Route the task` → `Hard rules` → `Top <package> mistakes to avoid` → `Workflow` → `Verify` →
+  `Red flags` → `Sources` (no `Related references`). Refs: `Read this when` → `**Version:**` → `Hard rules` → topic →
+  `Bad to good` (Cobra: `Common mistakes`) → `Checklist` or `Verify` → `Related references` → `Sources`.
+- References end with `Related references` (1–2 relative paths with reasons) + `Sources`; backticked paths/anchors
+  resolve locally; product `SKILL.md` omits `Related references`. Normalized budgets collapse table padding/separators,
+  wrapping whitespace, and blockquote markers; code/frontmatter raw. `tools/markdown_policy` enforces package/migration
+  budgets/layout; keep checker/tests synced.
 
-## Bad to good and Common mistakes
+## Bad to good, Common mistakes, and Before and after
 
-- `## Bad to good` with paired generic bad/good Go examples is required only for high-impact guides:
-  `auth-and-sessions/sessions-and-csrf.md`, `concurrency/goroutines-and-channels.md`, `context/context.md`,
-  `errors/errors.md`, `http-operations/client-and-transport.md`, `os-and-files/file-io-and-atomicity.md`,
-  `safety/type-and-reflection.md`, `security/trust-boundaries.md`, and `streaming-and-realtime/sse.md`. Existing useful
-  examples in `configuration/typed-config.md`, `data-json-io/data-json-io.md`,
-  `http-services/requests-and-responses.md`, `observability/logging-and-correlation.md`, and
-  `testing/table-and-helpers.md` may stay while they teach a unique lesson; all other guides omit `Bad to good`; never
-  add it for a template or duplication.
-- Examples stay domain-neutral and compile-checkable. Each pair shares scenario/signature, names app-owned symbols in a
-  `// Partial:` header (or compiles in the fixture), fixes every Bad defect without new violations, and shows critical
-  checks in code, not comments.
-- Every `golang-echo` and `golang-jose` reference needs paired `## Bad to good` Go examples; every `golang-cobra`
-  reference uses `## Common mistakes`. `golang-jose` `SKILL.md` carries `## Top go-jose mistakes to avoid`, as
-  Echo/Cobra do; references own `## Related references` and `## Sources`.
+- `Bad to good` paired generic bad/good Go examples are required only for: `auth-and-sessions/sessions-and-csrf.md`,
+  `concurrency/goroutines-and-channels.md`, `context/context.md`, `errors/errors.md`,
+  `http-operations/client-and-transport.md`, `os-and-files/file-io-and-atomicity.md`, `safety/type-and-reflection.md`,
+  `security/trust-boundaries.md`, and `streaming-and-realtime/sse.md`. Allowed for unique lessons:
+  `configuration/typed-config.md`, `data-json-io/data-json-io.md`, `http-services/requests-and-responses.md`,
+  `observability/logging-and-correlation.md`, and `testing/table-and-helpers.md`. Other core guides omit it; never add
+  for templates/duplication.
+- Examples are domain-neutral, compile-checkable; pairs share scenario/signature, use `// Partial:` or fixture
+  compilation, fix every Bad defect without new violations, and show critical checks in code, not comments.
+- `golang-echo`/`golang-jose` refs need paired `Bad to good` examples; `golang-cobra` refs use `Common mistakes`;
+  `golang-jose` `SKILL.md` has `Top go-jose mistakes to avoid`.
+- `golang-migration` uses paired `Before and after` only in hop topic leaves (never `Bad to good`/`Common mistakes`);
+  Go-fenced leaves put a paired section immediately before `Checklist`/`Verify`. `Before` is
+  source-only/removal/replacement data (never recommended); `After` is the destination replacement, compiles on the
+  hop's destination toolchain (`go1.26.12` for `go-1.25-to-1.26`, `go1.27.5` for `go-1.26-to-1.27`); pairs share
+  scenario/signature (`// Partial:` or fixture). No-code leaves record no-action evidence.
 
 ## Go content policy
 
-- **Go 1.27.x only.** No Go 1.26 compatibility. A module below 1.27 gets an upgrade recommendation, not a compatibility
-  layer; never add older-version fallbacks or silently bump the `go` line.
-- **No legacy standards.** Do not teach, recommend, or preserve pre-1.27 idioms; show them only as **do not write**
-  examples paired with the Go 1.27 replacement.
-- **Versions and defaults.** New projects default to Echo v5 for web, Cobra for CLI, and Viper for configuration; follow
-  an existing repository choice; never add a second framework for the same job. Use the latest stable Go
-  1.27.x-compatible release when adding or upgrading a package; do not opportunistically upgrade unrelated dependencies.
-- **Selection and catalog.** Prefer stdlib; otherwise a maintained, well-reputed package over reinventing; do not add a
-  dependency for a trivial helper. Keep detailed package lists in `skills/golang/guides/popular-libraries/`; keep the
-  hub in `popular-libraries.md` and policy/defaults in `ecosystem-packages.md`.
-- **Modernization.** Keep modernization depth in `skills/golang/guides/modern-go/`; keep the hub in `modern-go.md` and
-  verify external-only claims against official Go docs before adding.
-- **Lint v2.** Target golangci-lint v2 only: committed `.golangci.yml` with `version: "2"`; `default: standard` plus
-  explicit high-signal linters; pinned binary; targeted exclusions/`//nolint` with reasons; no global disable of core
-  linters. See `guides/modules-and-tooling/lint.md`.
+- **Go 1.27.x only; no Go 1.26 compatibility.** Modules below 1.27 get an upgrade recommendation, not a compatibility
+  layer; never add fallbacks or silently bump the `go` line. Scoped exception: `golang-migration` writes its destination
+  version and shows older versions only as source/removal/replacement data (never recommended); current-target guidance
+  stays in `golang`.
+- **No legacy standards.** Show pre-1.27 idioms only as **do not write** pairs with the Go 1.27 replacement.
+- **Versions/defaults.** Floors: Echo v5.5.x, Cobra v1.10.x, go-jose v4.1.9+; defaults: Echo v5 (web), Cobra (CLI),
+  Viper (config); follow existing choices; never a second framework for one job. Use latest stable Go 1.27.x-compatible
+  releases; never opportunistically upgrade unrelated deps.
+- **Selection/catalog.** Prefer stdlib; else maintained, well-reputed packages over reinventing; never a dependency for
+  a trivial helper. Lists: `skills/golang/guides/popular-libraries/` (hub `popular-libraries.md`; defaults
+  `ecosystem-packages.md`).
+- **Modernization.** Depth: `skills/golang/guides/modern-go/` (`modern-go.md` hub); verify external claims against
+  official Go docs.
+- **Lint v2.** golangci-lint v2 only: `.golangci.yml` `version: "2"`, `default: standard` + high-signal linters, pinned
+  binary, reasoned exclusions/`//nolint`, no global disable of core linters (`guides/modules-and-tooling/lint.md`).
 
 ## Skill quality gates
 
-- **Routing:** `SKILL.md` has a route table; every reference is routed; the router loads one or two files.
-- **Version:** an explicit version floor and an outdated-to-current table; below the floor is an upgrade recommendation.
-- **Contract:** frontmatter, reference headers, budgets, related references, bad/good code where required, and relative
-  links are valid.
-- **Safety:** security rules, least privilege, no secrets, and untrusted input treated as data.
-- **Evidence:** claims cite a path, command, SHA, or version and its observed result.
-- **Lifecycle:** owner, status, stale-guidance replacement, and updated repository contracts.
-- **Portability:** skills resolve links alone; `golang-echo`, `golang-cobra`, and `golang-jose` declare `golang` as
-  their required companion skill and reference it by skill name.
+- **Routing/version:** every reference/hop routed once; migration loads `workflow.md` + next adjacent hop only; version
+  floor + outdated-to-current table; below floor = upgrade.
+- **Contract/safety/evidence:** valid frontmatter, headers, budgets, related references, examples, links; least
+  privilege, no secrets, untrusted input as data; claims cite path/command/SHA/version + result; owner/status/stale
+  replacement/contracts current; links resolve alone; package skills require `golang`; migration links only for depth.
