@@ -165,8 +165,8 @@ source of truth for their source, commit, path, and content hash; `npm run check
 shared commit, hashes, and pinned-SHA agreement with `.agents/skills/README.md` and this document. The `.claude/skills`
 symlink exposes them to Claude Code. See [.agents/skills/README.md](../.agents/skills/README.md) for provenance and
 update flow; keep vendored files unmodified. The scheduled `.github/workflows/refresh-skills.yml` job refreshes the
-pinned commit weekly through that update flow, publishing via pinned `peter-evans/create-pull-request` with the
-`GITBUDDY_BOT_PAT_TOKEN` (gitbuddy-bot) identity; normal pull-request workflows run on the PR.
+pinned commit weekly through that update flow, publishing via pinned `peter-evans/create-pull-request` with
+`github.token` (`github-actions[bot]`); full CI must be triggered manually on bot PRs.
 
 | Skill                            | Assigned agents                                                                                                                | Use                                                                                  |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
