@@ -61,11 +61,6 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.12"
-
       - name: Install tooling
         run: npm ci --ignore-scripts --no-audit --no-fund
 
@@ -117,8 +112,18 @@ jobs:
               status=1
             fi
           }
-          run_check "npm run check:agents" npm run check:agents
-          run_check "npm run check:md" npm run check:md
+          run_check "node --test scripts/refresh-skills.test.mjs" node --test scripts/refresh-skills.test.mjs
+          prettier_args=(
+            --check
+            "docs/**/*.md"
+            ".agents/README.md"
+            ".agents/skills/README.md"
+            ".agents/skills/golang-skills-maintainer/SKILL.md"
+            ".agents/skills/golang-skills-maintainer/references/*.md"
+            "scripts/**/*.mjs"
+          )
+          run_check "prettier --check" npx prettier "${prettier_args[@]}"
+          run_check "markdownlint docs" npx markdownlint-cli2 "docs/**/*.md"
           run_check "npx skills check" npx --yes "skills@${SKILLS_CLI_VERSION}" check
           run_check "jq empty skills-lock.json" jq empty skills-lock.json
           run_check "git diff --check HEAD" git diff --check HEAD
@@ -161,7 +166,7 @@ jobs:
           body="$ARTIFACTS_DIR/pr-body.md"
           changed_files="$(git show --name-only --format='' HEAD)"
           if [ "$CHECKS_OK" = "true" ]; then
-            status_line="Ready for review: all automated checks passed."
+            status_line="Ready for review: Node refresh checks passed; markdown.yml dispatched for full CI."
           else
             status_line="Draft: automated validation failed; see below and complete the manual follow-up."
           fi
