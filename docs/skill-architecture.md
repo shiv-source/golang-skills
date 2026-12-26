@@ -5,11 +5,11 @@ skills from agent-repository skills.
 
 ## Skill families
 
-| Family                                                   | Location                                   | Status                                                                                                                                                                                  |
-| -------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Product skills (`golang`, `golang-echo`, `golang-cobra`) | `skills/`                                  | Published to Go skill consumers; `golang` owns core guidance and package skills own third-party guidance                                                                                |
-| Vendored agent skills (four upstream skills)             | `.agents/skills/<name>/**`                 | Upstream-maintained, pinned in `skills-lock.json`, and kept unmodified; provenance, license, overrides, and update flow live in [.agents/skills/README.md](../.agents/skills/README.md) |
-| Project skill (`golang-skills-maintainer`)               | `.agents/skills/golang-skills-maintainer/` | Authored in this repository for maintainer procedure; not vendored, not in `skills-lock.json`, and not shipped to Go skill consumers                                                    |
+| Family                                                                  | Location                                   | Status                                                                                                                                                                                  |
+| ----------------------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Product skills (`golang`, `golang-echo`, `golang-cobra`, `golang-jose`) | `skills/`                                  | Published to Go skill consumers; `golang` owns core guidance and package skills own third-party guidance                                                                                |
+| Vendored agent skills (four upstream skills)                            | `.agents/skills/<name>/**`                 | Upstream-maintained, pinned in `skills-lock.json`, and kept unmodified; provenance, license, overrides, and update flow live in [.agents/skills/README.md](../.agents/skills/README.md) |
+| Project skill (`golang-skills-maintainer`)                              | `.agents/skills/golang-skills-maintainer/` | Authored in this repository for maintainer procedure; not vendored, not in `skills-lock.json`, and not shipped to Go skill consumers                                                    |
 
 The project skill is discovered through the `.claude/skills` symlink and is not assigned through agent `skills:`
 frontmatter. Its references own the product skill authoring contract
@@ -26,10 +26,11 @@ policy.
 Third-party package guidance lives in its own package skill under `skills/golang-<package>/`. Present package skills
 are:
 
-| Skill          | Package family | Version floor |
-| -------------- | -------------- | ------------- |
-| `golang-echo`  | Echo v5        | Echo v5.5.x   |
-| `golang-cobra` | Cobra CLIs     | Cobra v1.10.x |
+| Skill          | Package family | Version floor     |
+| -------------- | -------------- | ----------------- |
+| `golang-echo`  | Echo v5        | Echo v5.5.x       |
+| `golang-cobra` | Cobra CLIs     | Cobra v1.10.x     |
+| `golang-jose`  | go-jose v4     | `go-jose v4.1.9+` |
 
 Future package skills follow the same pattern. For example, gRPC and protobuf guidance belongs in `skills/golang-grpc/`,
 Redis client guidance in `skills/golang-redis/`, and messaging-client guidance in a `skills/golang-<package>/` directory

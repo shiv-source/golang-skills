@@ -41,9 +41,9 @@ alternatives; core/package boundary and single-source decisions; hub/leaf topolo
 limits, budget risks; open questions (user terms, 2–4 options/trade-offs, one recommendation, blocking impact); disjoint
 ownership map with task IDs/dependencies; acceptance criteria, risks, edge cases.
 
-Apply version floors: Go 1.27.x only, Echo v5.5.x, Cobra v1.10.x; no pre-1.27 idioms, no third-party APIs in core
-`golang`, no SSE/WebSocket guidance in `golang-echo`; package skills reference `golang` by skill name. Do not copy rules
-from `AGENTS.md`; link to it.
+Apply version floors: Go 1.27.x only, Echo v5.5.x, Cobra v1.10.x, go-jose v4.1.9+; no pre-1.27 idioms, no third-party
+APIs in core `golang`, no SSE/WebSocket guidance in `golang-echo`; package skills reference `golang` by skill name. Do
+not copy rules from `AGENTS.md`; link to it.
 
 `design.md` header (written only by you; full state table in `.agents/README.md`): `Status` is `draft`, `proposed`,
 `approved`, or `rejected`; `User approval` is `pending`, `approved`, `changes_requested`, or `stopped`. Start

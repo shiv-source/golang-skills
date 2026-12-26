@@ -31,7 +31,8 @@ full or stop, report to the lead, and record the missing reference in `verify-NN
 applies only to missing skill references; see `.agents/skills/golang-skills-maintainer/references/skill-authoring.md`.
 Handoff inputs cap at ≤8 path+section items; never read full docs outside this matrix unless the handoff says `full`.
 Check tools first: Go 1.27 and fixtures `.plans/fixtures/golang-v3/`, `.plans/fixtures/echo-v2/`,
-`.plans/fixtures/cobra-v2/` are ignored scratch; if missing, report **not run** with the reason — never passed.
+`.plans/fixtures/cobra-v2/`, `.plans/fixtures/jose-v1/` are ignored scratch; if missing, report **not run** with the
+reason — never passed.
 
 ## Checks
 
@@ -42,15 +43,20 @@ vendored lock hashes, unit tests when assigned); `git diff --check main` plus tr
 `git ls-files --others --exclude-standard` files (`main...HEAD` is committed history only); routing/structure —
 `SKILL.md` routes all 34 `golang` entries, 21 hubs route each sibling once (84 leaves), `modern-go.md` routes 5,
 `popular-libraries.md` routes 6, heading order, budgets, 1–2 relative `## Related references`, links/anchors;
-`## Bad to good` only on required/allowed `golang` guides and `golang-echo` refs (Cobra uses `## Common mistakes`;
-absent from hubs, catalog, `modern-go` leaves, others); no pre-1.27 idioms, no Echo v4 APIs outside the marked
-`golang-echo/SKILL.md` table, no SSE/WebSocket in `golang-echo`, golangci-lint v2 config (`version: "2"`).
+`## Bad to good` only on required/allowed `golang` guides and `golang-echo`/`golang-jose` refs (Cobra uses
+`## Common mistakes`; absent from hubs, catalog, `modern-go` leaves, others); no pre-1.27 idioms, no Echo v4 APIs
+outside the marked `golang-echo/SKILL.md` table, no SSE/WebSocket in `golang-echo`, golangci-lint v2 config
+(`version: "2"`). Package structure (`golang-echo`, `golang-cobra`, `golang-jose`) is manual-gated (`structure.py`
+checks core only): pinned `SKILL.md`/reference heading order, no `## Related references` on package `SKILL.md`,
+reference `## Related references` + `## Sources`, each reference routed once, budgets, `golang-jose` mistakes table and
+paired `Bad to good`, `golang` companion, no copied core baseline.
 
-**Go examples:** only when examples or fixtures changed; report skipped checks: `.plans/fixtures/golang-v3/` —
-`test -z "$(gofmt -l .)"`, `go vet ./...`, `go test -count=1 -race ./...`, `go mod tidy -diff`,
-`golangci-lint run ./...` (starter config); `.plans/fixtures/echo-v2/` and `.plans/fixtures/cobra-v2/` —
-`go test -mod=readonly ./...`. If changed examples lack fixture coverage, say so; compile snippets in `/tmp` only when
-safe and record commands; never claim coverage that does not exist.
+**Go examples:** only when examples or fixtures changed; report skipped checks: `.plans/fixtures/golang-v3/` and
+`.plans/fixtures/jose-v1/` (Go 1.27.x >=go1.27.5, go-jose v4.1.9+; no deprecated root `ParseSigned`/`ParseEncrypted`;
+non-deprecated `jwt` APIs) — `test -z "$(gofmt -l .)"`, `go vet ./...`, `go test -count=1 -race ./...`,
+`go mod tidy -diff`, `golangci-lint run ./...` (starter config); `.plans/fixtures/echo-v2/` and
+`.plans/fixtures/cobra-v2/` — `go test -mod=readonly ./...`. If changed examples lack fixture coverage, say so; compile
+snippets in `/tmp` only when safe and record commands; never claim coverage that does not exist.
 
 **Pipeline/setup:** when assigned, verify agent definitions (`.agents/agents/*.md` frontmatter names match
 filenames/tool names, valid `Agent(...)` handles), `.claude/settings.json` JSON/env keys, `.claude/agents`,

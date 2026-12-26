@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping improve Go Agent Skills. This repository holds version-gated skills for Go 1.27, Echo v5.5, and Cobra v1.10. Contributions can change skill instructions, references, examples, or repository docs.
+Thanks for helping improve Go Agent Skills. This repository holds version-gated skills for Go 1.27, Echo v5.5, Cobra v1.10, and go-jose v4.1.9+. Contributions can change skill instructions, references, examples, or repository docs.
 
 ## Before you start
 
@@ -39,7 +39,7 @@ Same-repository pull requests are automatically labeled from changed paths and a
 
 ## Skill and docs conventions
 
-- **Product skill contract:** [skill-authoring.md](.agents/skills/golang-skills-maintainer/references/skill-authoring.md) owns Go 1.27.x-only rules, Echo v5.5.x and Cobra v1.10.x floors, core/package boundaries (with [docs/skill-architecture.md](docs/skill-architecture.md)), routed `guides/` shape and budgets, `Bad to good`/`Common mistakes`, examples, lint v2, and the seven skill quality gates.
+- **Product skill contract:** [skill-authoring.md](.agents/skills/golang-skills-maintainer/references/skill-authoring.md) owns Go 1.27.x-only rules, Echo v5.5.x, Cobra v1.10.x, and go-jose v4.1.9+ floors, core/package boundaries (with [docs/skill-architecture.md](docs/skill-architecture.md)), routed `guides/` shape and budgets, `Bad to good`/`Common mistakes`, examples, lint v2, and the seven skill quality gates.
 - **One source of truth:** put a rule in its owner and link from elsewhere instead of copying it. `AGENTS.md` `## Hard rules` owns change discipline, secrets, and vendored-asset rules.
 - **Repository changes:** [repo-operations.md](.agents/skills/golang-skills-maintainer/references/repo-operations.md) owns docs and plans, Repo Map sync, Markdown/CI tooling, agent assets, the project skill, and release checks. Pipeline gates and roles live in [.agents/README.md](.agents/README.md) and [docs/agent-teams.md](docs/agent-teams.md).
 

@@ -24,7 +24,7 @@
 ## Constraints and required reading
 
 - Authoritative rules: `AGENTS.md`, `docs/skill-architecture.md`, `.agents/README.md`, `docs/agent-teams.md`.
-- Version floors: <Go 1.27.x / Echo v5.5.x / Cobra v1.10.x as applicable>.
+- Version floors: <Go 1.27.x / Echo v5.5.x / Cobra v1.10.x / go-jose v4.1.9+ as applicable>.
 - Required reading for teammates: <paths / handoff / design / evidence>.
 
 ## User design gate

@@ -40,12 +40,13 @@ Detail lives in the owning references under `.agents/skills/golang-skills-mainta
 - **Contract:** frontmatter names/descriptions; heading order and sections; normalized budgets; hub routes cover each
   sibling once; routing coverage; 1–2 relative `## Related references`; `## Sources`; links/anchors; no
   placeholders/`TODO` in skill content (template placeholders allowed for scaffold).
-- **Bad/good:** `## Bad to good` only on required/allowed high-impact `golang` guides and all `golang-echo` refs; Cobra
-  uses `## Common mistakes`; absent from hubs, catalog, `modern-go` leaves, others. Pairs share scenario/signature, use
-  `// Partial:` for app-owned symbols, fix every named defect, show critical checks in code.
+- **Bad/good:** `## Bad to good` only on required/allowed high-impact `golang` guides and all `golang-echo` and
+  `golang-jose` refs; Cobra uses `## Common mistakes`; absent from hubs, catalog, `modern-go` leaves, others. Pairs
+  share scenario/signature, use `// Partial:` for app-owned symbols, fix every named defect, show critical checks in
+  code.
 - **Versioning:** Go 1.27.x only; below-floor modules get upgrade advice, not a compatibility layer; pre-1.27 idioms
-  only as do-not-write pairs with Go 1.27 replacements; Echo v5.5.x/Cobra v1.10.x match evidence; no Echo v4 outside the
-  marked table; no SSE/WebSocket in `golang-echo`.
+  only as do-not-write pairs with Go 1.27 replacements; Echo v5.5.x/Cobra v1.10.x/go-jose v4.1.9+ match evidence; no
+  Echo v4 outside the marked table; no SSE/WebSocket in `golang-echo`.
 - **Architecture/ownership:** core `golang` stays package-agnostic; no third-party imports, API signatures, config
   fields, generator flags, or version tables in core; package skills reference `golang` by name, never sibling paths or
   a baseline; single source of truth with links; package references flat/routed.

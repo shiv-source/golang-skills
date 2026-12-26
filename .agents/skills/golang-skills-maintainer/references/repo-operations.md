@@ -38,11 +38,11 @@ the map; vendored skill folders remain grouped as `.agents/skills/<name>/**`.
   `.agents/skills/README.md`) is Prettier-checked; vendored skill folders keep upstream formatting and are excluded.
 - **PR labels and assignment.** Same-repository pull requests are labeled from changed paths by
   `.github/workflows/label-pr.yml` using `.github/labeler.yml`; labels are `golang`, `golang-echo`, `golang-cobra`,
-  `docs`, `agents`, `ci`, `tooling`, and `deps`, resynced on change, and configured labels that no longer match are
-  removed. `.github/workflows/assign-pr.yml` auto-assigns same-repository pull requests to their author on open/reopen,
-  preserving existing assignees and not re-adding a removed author. Fork and Dependabot pull requests are skipped by the
-  `pull_request` guards and labeled and assigned manually. Verify workflow changes by opening or updating a
-  same-repository PR and checking `gh pr view --json labels,assignees`; to change the label mapping, update
+  `golang-jose`, `docs`, `agents`, `ci`, `tooling`, and `deps`, resynced on change, and configured labels that no longer
+  match are removed. `.github/workflows/assign-pr.yml` auto-assigns same-repository pull requests to their author on
+  open/reopen, preserving existing assignees and not re-adding a removed author. Fork and Dependabot pull requests are
+  skipped by the `pull_request` guards and labeled and assigned manually. Verify workflow changes by opening or updating
+  a same-repository PR and checking `gh pr view --json labels,assignees`; to change the label mapping, update
   `.github/labeler.yml` and keep the list current.
 
 ## Agent assets and project skill
