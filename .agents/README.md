@@ -10,9 +10,9 @@ evidence/delta rules, area artifact naming, prompt and command ceilings, and pip
 owns repository policy, [docs/agent-teams.md](../docs/agent-teams.md) is the operator playbook linking here, role
 prompts own role procedure, templates own artifact formats, `tools/check_agent_assets` owns validation,
 `.agents/skills/golang-skills-maintainer/` owns maintainer procedure (product skill authoring, verification matrix and
-commands, repository operations), and [`.agents/skills/README.md`](skills/README.md) owns vendor provenance, overrides,
-and assignments. Full gate transition tables live only here; safety invariants may be mirrored in commands and role
-prompts.
+commands, repository operations), `.agents/skills/git-workflow/` owns repository Git procedure, and
+[`.agents/skills/README.md`](skills/README.md) owns vendor provenance, overrides, and assignments. Full gate transition
+tables live only here; safety invariants may be mirrored in commands and role prompts.
 
 Use this pipeline for **team runs** that split work across multiple agents and for design-only `/team-discuss <idea>`
 discussions that stop at an approved design. The pipeline is lean by default: risk tiers and active/spawn caps
@@ -40,6 +40,7 @@ confirms the exact intended tracked edits with the user via `AskUserQuestion` be
   skills/verification-before-completion/  # vendored upstream skill folder, unmodified
   skills/writing-plans/      # vendored upstream skill folder, unmodified
   skills/golang-skills-maintainer/  # local project skill: SKILL.md plus references, authored here, not locked
+  skills/git-workflow/        # local project skill: Git workflow SKILL.md plus references, authored here, not locked
 ```
 
 Claude Code wiring:
@@ -49,7 +50,7 @@ Claude Code wiring:
 - `.claude/skills` is a relative symlink resolving to `.agents/skills`.
 - `.claude/settings.json` is a regular file that enables teams and task tools.
 - `skills-lock.json` at the repository root pins each vendored skill's source, commit, path, and content hash for
-  `npx skills`; the local project skill `golang-skills-maintainer` is not a lock entry.
+  `npx skills`; local project skills (`golang-skills-maintainer`, `git-workflow`) are not lock entries.
 
 Per-run state lives at `.agents-runs/<YYYY-MM-DD-NNN-slug>/`:
 
@@ -114,13 +115,14 @@ never be committed.
   helpers) plus `.agents/skills/LICENSE` and `.agents/skills/README.md` are present, and the lock validates: schema,
   shared commit, computed hashes over each skill folder, and pinned-commit agreement with `.agents/skills/README.md` and
   `docs/agent-teams.md`.
-- Local project skills in `PROJECT_SKILLS` (`golang-skills-maintainer`) are validated separately from vendored skills:
-  `SKILL.md` frontmatter (`name` matches the directory, `description` starts with `Use when` and stays under 1,024
-  characters), required `references/skill-authoring.md`, `references/verification.md`, and
-  `references/repo-operations.md` (`skill-reference` when missing), and raw-character ceilings (`agents-md-size` on
-  `AGENTS.md`, `project-skill-size` on project `SKILL.md`, and `project-reference-size` on each project reference).
-  Local skills are never vendored, never enter `skills-lock.json`, and are never assigned through `skills:`; unlisted
-  extra directories under `.agents/skills/` still fail `skill-extra`.
+- Local project skills in `PROJECT_SKILLS` (`golang-skills-maintainer`, `git-workflow`) are validated separately from
+  vendored skills: `SKILL.md` frontmatter (`name` matches the directory, `description` starts with `Use when` and stays
+  under 1,024 characters), required references from `PROJECT_SKILL_REFERENCES` per skill (`skill-reference` when
+  missing: maintainer's `skill-authoring.md`, `verification.md`, `repo-operations.md`; Git workflow's
+  `branching-and-commits.md`, `pull-requests-and-review.md`, `safety-and-recovery.md`), and raw-character ceilings
+  (`agents-md-size` on `AGENTS.md`, `project-skill-size` on project `SKILL.md`, and `project-reference-size` on each
+  project reference). Local skills are never vendored, never enter `skills-lock.json`, and are never assigned through
+  `skills:`; unlisted extra directories under `.agents/skills/` still fail `skill-extra`.
 
 Manual conventions (not checked by the script):
 
@@ -153,17 +155,23 @@ non-dry-run `install`. The scheduled `.github/workflows/refresh-skills.yml` job 
 
 ## Local project skills
 
-`.agents/skills/golang-skills-maintainer/` is the repository's local project skill: `SKILL.md` routes maintainer tasks
-to `references/skill-authoring.md` (product-skill contract, Go content rules, lint v2, version floors),
-`references/verification.md` (change-class verification matrix, commands, fixtures, smoke/waiver rules), and
-`references/repo-operations.md` (docs, Repo Map, Markdown/CI tooling, agent assets, release checks). It is discovered
-through the `.claude/skills` symlink but is distinct from the lock-listed vendored folders: it is authored here, not
-pinned, not in `skills-lock.json`, never updated by `npx skills`, and not assigned through agent `skills:` frontmatter —
-role prompts point directly to the owning reference instead. `tools/check_agent_assets` (`npm run check:agents`) allows
-it through the explicit `PROJECT_SKILLS` allowlist, validates its frontmatter and required references, enforces
-raw-character ceilings on `AGENTS.md` (9,000), project `SKILL.md` (2,500), and each project reference (8,000), and
-Prettier-checks its Markdown via `format:agents`/`check:agents` (vendored skill folders are excluded by pattern in
-`.prettierignore`). See [`.agents/skills/README.md`](skills/README.md) for provenance and update separation.
+Two local project skills are authored here:
+
+- `.agents/skills/golang-skills-maintainer/` holds maintainer procedure: `SKILL.md` routes maintainer tasks to
+  `references/skill-authoring.md` (product-skill contract, Go content rules, lint v2, version floors),
+  `references/verification.md` (change-class verification matrix, commands, fixtures, smoke/waiver rules), and
+  `references/repo-operations.md` (docs, Repo Map, Markdown/CI tooling, agent assets, release checks).
+- `.agents/skills/git-workflow/` holds repository Git procedure: `SKILL.md` routes branch/commit, pull request/review
+  and automated-PR, and safety/recovery procedures to its references.
+
+Both are discovered through the `.claude/skills` symlink but are distinct from the lock-listed vendored folders: they
+are authored here, not pinned, not in `skills-lock.json`, never updated by `npx skills`, and not assigned through agent
+`skills:` frontmatter — role prompts point directly to the owning reference instead. `tools/check_agent_assets`
+(`npm run check:agents`) allows them through the explicit `PROJECT_SKILLS` allowlist, validates their frontmatter and
+required references, enforces raw-character ceilings on `AGENTS.md` (9,000), project `SKILL.md` (2,500), and each
+project reference (8,000), and Prettier-checks their Markdown via `format:agents`/`check:agents` (vendored skill folders
+are excluded by pattern in `.prettierignore`). See [`.agents/skills/README.md`](skills/README.md) for provenance and
+update separation.
 
 ## Risk tiers and lean runs
 
@@ -211,27 +219,26 @@ guess. The `SKILL.md` floor applies only to missing skill references.
 Full owning-layer reads for verifier/reviewer (record files read in `verify-NN.md` / `review-NN.md`):
 
 - Pipeline / agent-assets change: full `.agents/README.md` (state table, handoff protocol, ownership, coordination,
-  lifecycle, verification, lean rules), `AGENTS.md` Hard rules/Repo Map/Verification/Git/Definition of Done,
+  lifecycle, verification, lean rules), `AGENTS.md` Hard rules/Repo Map/Verification/Definition of Done,
   `docs/agent-teams.md` pipeline sections (activation, discussing, roster, presets, run sequence, verification gate,
   guardrails, troubleshooting), `.agents/skills/golang-skills-maintainer/references/repo-operations.md`, and changed
   commands/agents/templates.
-- Skill content change: full `AGENTS.md` Hard rules/Repo Map/Verification/Git/Definition of Done, full
+- Skill content change: full `AGENTS.md` Hard rules/Repo Map/Verification/Definition of Done, full
   `docs/skill-architecture.md`, `.agents/skills/golang-skills-maintainer/references/skill-authoring.md` and
   `verification.md`, changed `SKILL.md`/guides/references, related templates.
-- Validator/tooling change: full `AGENTS.md` Hard rules/Repo Map/Verification/Git/Definition of Done,
-  `.agents/README.md` verification/ownership/handoff/lean rules,
-  `.agents/skills/golang-skills-maintainer/references/verification.md` and `repo-operations.md`, changed
-  `tools/check_agent_assets/**`, `package.json`, tests.
+- Validator/tooling change: full `AGENTS.md` Hard rules/Repo Map/Verification/Definition of Done, `.agents/README.md`
+  verification/ownership/handoff/lean rules, `.agents/skills/golang-skills-maintainer/references/verification.md` and
+  `repo-operations.md`, changed `tools/check_agent_assets/**`, `package.json`, tests.
 
-| Role                               | Always first                                                                                                                                                                                                                       | Read only when task/change requires it                                                                                                                                                 | Not by default                                                         |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `team-lead`                        | Handoff/run state; `AGENTS.md` Hard rules, Repo Map, Verification, Git, Definition of Done; `.agents/README.md` gate/handoff/ownership/coordination/lean rules; `docs/agent-teams.md` presets/run sequence/verification/guardrails | `docs/skill-architecture.md`, skill files, and `golang-skills-maintainer/references/*.md` for skill scope; full docs for cross-layer                                                   | Unrelated guides/skills, vendor, prior runs                            |
-| `skill-architect`                  | Handoff, `run.md`, task files/evidence, `.agents/README.md` gate/ownership/handoff, design template                                                                                                                                | `AGENTS.md` Hard rules and `golang-skills-maintainer/references/skill-authoring.md` when skill; `docs/skill-architecture.md` for boundaries; `docs/agent-teams.md` for pipeline design | Unrelated guides/skills, vendor                                        |
-| `golang-author` / `package-author` | Handoff, `run.md`; `AGENTS.md` Hard rules, Repo Map; `golang-skills-maintainer/references/skill-authoring.md`, `verification.md`; assigned `SKILL.md`, hubs/leaves/references, `evidence/*.md`                                     | `docs/skill-architecture.md` for boundaries; `docs/agent-teams.md` role/guardrail sections                                                                                             | Unrelated guides/skills/docs, vendor, other handoffs                   |
-| `source-researcher`                | Handoff, `run.md`, `AGENTS.md` Hard rules (version floors), `golang-skills-maintainer/references/skill-authoring.md`, `verification.md`, evidence template, named claims/sources                                                   | Relevant guide `## Sources` or docs when the claim lives there                                                                                                                         | Full skill tree/docs unless claim is about them                        |
-| `repo-steward`                     | Handoff, `run.md`; `AGENTS.md` Hard rules, Repo Map, Verification, Git, Definition of Done; `golang-skills-maintainer/references/repo-operations.md`, `verification.md`; `CONTRIBUTING.md` Verify/What not commit; assigned files  | `skill-authoring.md` when mirroring skill docs; `docs/index.md` for added/moved/retired docs; `.agents/README.md`/`docs/agent-teams.md`/`docs/skill-architecture.md` when assigned     | Skill content unless referenced, vendor, other handoffs                |
-| `verifier`                         | Handoff, `run.md`, design acceptance/verification; full owning-layer files per change class above; change-class matrix in `golang-skills-maintainer/references/verification.md`; frozen manifest/diff + changed paths              | Tools source only to diagnose a failure; working files for diff context                                                                                                                | Unrelated guides/skills/vendor, old artifacts, duplicate runs          |
-| `reviewer`                         | Handoff, design scope/acceptance, `verify-NN.md`, scoped manifest/diff + changed files; full owning-layer files per change class above                                                                                             | Working files for diff context; validator source when validator changed; relevant evidence                                                                                             | All handoffs, unchanged docs/agents/templates, vendor, unrelated files |
+| Role                               | Always first                                                                                                                                                                                                                                                          | Read only when task/change requires it                                                                                                                                                 | Not by default                                                         |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `team-lead`                        | Handoff/run state; `AGENTS.md` Hard rules, Repo Map, Verification, Definition of Done; `.agents/skills/git-workflow/SKILL.md`; `.agents/README.md` gate/handoff/ownership/coordination/lean rules; `docs/agent-teams.md` presets/run sequence/verification/guardrails | `docs/skill-architecture.md`, skill files, and `golang-skills-maintainer/references/*.md` for skill scope; full docs for cross-layer                                                   | Unrelated guides/skills, vendor, prior runs                            |
+| `skill-architect`                  | Handoff, `run.md`, task files/evidence, `.agents/README.md` gate/ownership/handoff, design template                                                                                                                                                                   | `AGENTS.md` Hard rules and `golang-skills-maintainer/references/skill-authoring.md` when skill; `docs/skill-architecture.md` for boundaries; `docs/agent-teams.md` for pipeline design | Unrelated guides/skills, vendor                                        |
+| `golang-author` / `package-author` | Handoff, `run.md`; `AGENTS.md` Hard rules, Repo Map; `golang-skills-maintainer/references/skill-authoring.md`, `verification.md`; assigned `SKILL.md`, hubs/leaves/references, `evidence/*.md`                                                                        | `docs/skill-architecture.md` for boundaries; `docs/agent-teams.md` role/guardrail sections                                                                                             | Unrelated guides/skills/docs, vendor, other handoffs                   |
+| `source-researcher`                | Handoff, `run.md`, `AGENTS.md` Hard rules (version floors), `golang-skills-maintainer/references/skill-authoring.md`, `verification.md`, evidence template, named claims/sources                                                                                      | Relevant guide `## Sources` or docs when the claim lives there                                                                                                                         | Full skill tree/docs unless claim is about them                        |
+| `repo-steward`                     | Handoff, `run.md`; `AGENTS.md` Hard rules, Repo Map, Verification, Definition of Done; `golang-skills-maintainer/references/repo-operations.md`, `verification.md`; `CONTRIBUTING.md` Verify/What not commit; assigned files                                          | `skill-authoring.md` when mirroring skill docs; `docs/index.md` for added/moved/retired docs; `.agents/README.md`/`docs/agent-teams.md`/`docs/skill-architecture.md` when assigned     | Skill content unless referenced, vendor, other handoffs                |
+| `verifier`                         | Handoff, `run.md`, design acceptance/verification; full owning-layer files per change class above; change-class matrix in `golang-skills-maintainer/references/verification.md`; frozen manifest/diff + changed paths                                                 | Tools source only to diagnose a failure; working files for diff context                                                                                                                | Unrelated guides/skills/vendor, old artifacts, duplicate runs          |
+| `reviewer`                         | Handoff, design scope/acceptance, `verify-NN.md`, scoped manifest/diff + changed files; full owning-layer files per change class above                                                                                                                                | Working files for diff context; validator source when validator changed; relevant evidence                                                                                             | All handoffs, unchanged docs/agents/templates, vendor, unrelated files |
 
 ## Lean artifacts
 
@@ -262,7 +269,7 @@ with LF line endings — via the shared `raw_char_count` helper, with no normali
 - `COMMAND_CEILINGS` sets `team.md` 4,000 and `team-discuss.md` 3,500; `COMMAND_DEFAULT_CEILING` is 4,000 for extra
   commands.
 - Repository ceilings: `AGENTS.md` 9,000 (`agents-md-size`), local project `SKILL.md` 2,500 (`project-skill-size`), and
-  each Markdown file under `.agents/skills/golang-skills-maintainer/references/` 8,000 (`project-reference-size`).
+  each Markdown file under any project skill's `references/` directory 8,000 (`project-reference-size`).
 - Calibration: `ceiling = ceil(trimmed_chars * 1.15 / 500) * 500` (15% margin, rounded up to the nearest 500). Changing
   a prompt or command, or adding a role or command, requires updating these constants and their tests deliberately.
 - Rules report path, actual chars, and ceiling with the existing message formats. Boundary tests cover N (pass) and N+1
@@ -398,9 +405,9 @@ records the gate in `run.md`.
 - Never include secrets, tokens, personal data, or private URLs; use `<redacted>` in examples.
 - Writers and `repo-steward` never commit, push, merge, rewrite history, or run destructive/history-mutating Git
   (`reset --hard`, `rebase`, `clean -f`, force-push); they run only assigned formatting/self-checks. `verifier` runs
-  read-only checks and never edits tracked files. The lead follows `AGENTS.md` Git rules: `git add`/`git commit` only
-  when the user explicitly asks, and push, merge, or open a PR only when explicitly asked; never rewrite published
-  history or run destructive Git.
+  read-only checks and never edits tracked files. The lead follows the `git-workflow` project skill:
+  `git add`/`git commit` only when the user explicitly asks, and push, merge, or open a PR only when explicitly asked;
+  never rewrite published history or run destructive Git.
 - Release checks: the lead syncs docs via `repo-steward` when needed, confirms the `AGENTS.md` Repo Map covers added,
   moved, or retired top-level assets and the `AGENTS.md` Definition of Done is satisfied, and records the smoke pass or
   explicit user waiver in `release.md`; headless pending smoke blocks release.
@@ -533,15 +540,15 @@ Run the change-class commands in [`verification.md`](skills/golang-skills-mainta
 summary below covers what `npm run check:agents` validates for `.agents/`, `.claude/`, and `docs/agent-teams.md`
 changes.
 
-`npm run check:agents` runs Prettier on authored `.agents` Markdown including `.agents/skills/golang-skills-maintainer/`
-(vendored skill folders are excluded by pattern in `.prettierignore`), `docs/agent-teams.md`, and `scripts/**/*.mjs`,
-`tools/check_agent_assets` (required commands, agent frontmatter/tools/handles/coordination, prompt/command ceilings,
-`AGENTS.md` and project-skill/reference size guardrails, local project-skill allowlist/frontmatter/references,
-templates, lock/provenance, pinned SHA, settings, symlinks, scratch ignores), its unit tests under
-`tools/check_agent_assets/tests/` (including ceiling and project-size boundary tests plus static gate-preservation
-tests), `scripts/refresh-skills.test.mjs`, `scripts/skill-upgrades.test.mjs`, and
-`skill-upgrades.mjs validate --lock golang-lock.json`. `npm run format:agents` formats the same authored agent Markdown
-and `scripts/**/*.mjs` scope. `npm run check:md` runs Prettier (including `golang-lock.json`, `schema/`,
+`npm run check:agents` runs Prettier on authored `.agents` Markdown including the local project skills under
+`.agents/skills/` (vendored skill folders are excluded by pattern in `.prettierignore`), `docs/agent-teams.md`, and
+`tools/**/*.ts`, `tools/check_agent_assets` (required commands, agent frontmatter/tools/handles/coordination,
+prompt/command ceilings, `AGENTS.md` and project-skill/reference size guardrails, local project-skill
+allowlist/frontmatter/references, templates, lock/provenance, pinned SHA, settings, symlinks, scratch ignores), its unit
+tests under `tools/check_agent_assets/tests/` (including ceiling and project-size boundary tests plus static
+gate-preservation tests), `tools/refresh-skills/tests/`, `tools/skill-upgrades/tests/`, TypeScript `typecheck`, and
+`tools/skill-upgrades/cli.ts validate --lock golang-lock.json`. `npm run format:agents` formats the same authored agent
+Markdown and `tools/**/*.ts` scope. `npm run check:md` runs Prettier (including `golang-lock.json`, `schema/`,
 `skill-upgrades` Markdown, and `.github` globs), markdownlint, the Python policy checker, and the policy unit tests.
 Smoke-test in an interactive session separately per [Headless smoke gate](#headless-smoke-gate). Confirm
 `.claude/agents`, `.claude/commands`, and `.claude/skills` symlinks resolve and `.agents-runs/` is ignored

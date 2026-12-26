@@ -46,11 +46,11 @@ in each route table, not the map.
   Prettier-checked; vendored folders keep upstream formatting and are excluded.
 - **Vendored skill refresh.** `.github/workflows/refresh-skills.yml` (Sundays 02:00 UTC, `workflow_dispatch`) skips
   while a `chore/refresh-skills` PR is open; else updates via pinned `npx skills`, validates with
-  `scripts/refresh-skills.mjs`, and opens a ready/draft PR with `github.token`; guard failures abort. Full CI is manual
+  `tools/refresh-skills/cli.ts`, and opens a ready/draft PR with `github.token`; guard failures abort. Full CI is manual
   on bot PRs; the Actions PR-creation setting is required. Update flow:
   [.agents/skills/README.md](../../../../.agents/skills/README.md#updating).
 - **Skill upgrades.** Monthly 15th/16th 03:00 UTC; root lock `golang-lock.json`, static schema
-  `schema/golang-lock.schema.json`, guards: `scripts/skill-upgrades.mjs`; setup:
+  `schema/golang-lock.schema.json`, guards: `tools/skill-upgrades/cli.ts`; setup:
   [README](../../../../skill-upgrades/README.md).
 - **PR labels and assignment.** `.github/workflows/label-pr.yml` resyncs `.github/labeler.yml` area labels (`golang`,
   `golang-echo`, `golang-cobra`, `golang-jose`, `golang-migration`, `golang-echo-migration`, `docs`, `agents`, `ci`,
@@ -82,9 +82,9 @@ in each route table, not the map.
   Small/sequential `/team` work skips the run, but the lead confirms intended tracked edits with the user first.
   Presets, gates, handoffs, smoke, and ownership live in `.agents/README.md` and `docs/agent-teams.md`; link to owners
   from roles, commands, and templates instead of copying rules. When changing `.agents/**`, `.claude/**`,
-  `docs/agent-teams.md`, `tools/**`, or `scripts/**`, keep roles, commands, templates, settings, symlinks, docs, and
-  validator tests aligned; run `npm run check:agents` and record results. List roles with `ls .claude/agents/` or by
-  asking Claude; `/agents` was removed.
+  `docs/agent-teams.md`, or `tools/**`, keep roles, commands, templates, settings, symlinks, docs, and validator tests
+  aligned; run `npm run check:agents` and record results. List roles with `ls .claude/agents/` or by asking Claude;
+  `/agents` was removed.
 - **Tool support.** Only Claude Code is wired now. Adding another tool's agent directory is future work and requires its
   own format and symlink compatibility check; see [docs/agent-teams.md](../../../../docs/agent-teams.md).
 

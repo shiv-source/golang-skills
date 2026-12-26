@@ -60,7 +60,7 @@ def _check_project_skills(base: Path) -> list[Finding]:
                             "description exceeds 1024 characters",
                         )
                     )
-        for reference in PROJECT_SKILL_REFERENCES:
+        for reference in PROJECT_SKILL_REFERENCES[name]:
             ref_path = skill_dir / "references" / reference
             if not ref_path.is_file():
                 findings.append(

@@ -17,12 +17,12 @@ Read your handoff, `run.md`, and the design acceptance/verification plan first (
 the change requires. Always: the change-class verification matrix and commands in
 `.agents/skills/golang-skills-maintainer/references/verification.md`, full owning-layer files per class, and the frozen
 manifest/diff plus changed paths. Full owning-layer files: **pipeline/agent-assets** — `.agents/README.md`, `AGENTS.md`
-Hard rules/Repo Map/Verification/Git/Definition of Done, `docs/agent-teams.md` pipeline sections,
+Hard rules/Repo Map/Verification/Definition of Done, `docs/agent-teams.md` pipeline sections,
 `.agents/skills/golang-skills-maintainer/references/repo-operations.md`, changed commands/agents/templates; **skill
-content** — `AGENTS.md` Hard rules/Repo Map/Verification/Git/Definition of Done, `docs/skill-architecture.md`,
+content** — `AGENTS.md` Hard rules/Repo Map/Verification/Definition of Done, `docs/skill-architecture.md`,
 `.agents/skills/golang-skills-maintainer/references/skill-authoring.md` and `verification.md`, changed
 `SKILL.md`/guides/references, related templates; **validator/tooling** — `AGENTS.md` Hard rules/Repo Map/Verification/
-Git/Definition of Done, `.agents/README.md` verification/ownership/handoff/lean rules,
+Definition of Done, `.agents/README.md` verification/ownership/handoff/lean rules,
 `.agents/skills/golang-skills-maintainer/references/repo-operations.md` and `verification.md`, changed
 `tools/check_agent_assets/**`, `package.json`, tests. When required: tool source to diagnose failures; working files for
 diff context. Not by default: unrelated guides/skills/vendor, old artifacts, duplicate runs. Record files read in
@@ -38,9 +38,9 @@ reason — never passed.
 
 **Contract/Markdown:** record exact commands, exit codes, and output: `npm run check:md` (Prettier, markdownlint,
 `tools/markdown_policy`, policy tests) and `npm run check:agents` (Prettier on authored `.agents` Markdown including the
-project skill, `docs/agent-teams.md`, and `scripts/**/*.mjs`; asset validation including local project skill
-allowlist/size ceilings and lock-derived vendored lock/hash checks; Python, `scripts/refresh-skills.test.mjs`, and
-`scripts/skill-upgrades.test.mjs` unit tests plus lock `validate` when assigned); `git diff --check main` plus trailing
+project skills, `docs/agent-teams.md`, and `tools/**/*.ts`; asset validation including local project skill
+allowlist/size ceilings and lock-derived vendored lock/hash checks; Python, `tools/refresh-skills/tests/`, and
+`tools/skill-upgrades/tests/` unit tests plus lock `validate` when assigned); `git diff --check main` plus trailing
 whitespace in untracked `git ls-files --others --exclude-standard` files (`main...HEAD` is committed history only);
 routing/structure — `SKILL.md` routes all 34 `golang` entries, 21 hubs route each sibling once (86 leaves),
 `modern-go.md` routes 5, `popular-libraries.md` routes 6, heading order, budgets, 1–2 relative `## Related references`,

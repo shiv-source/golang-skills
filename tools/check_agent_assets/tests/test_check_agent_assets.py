@@ -174,7 +174,7 @@ class AgentAssetsTest(unittest.TestCase):
                 f".agents/skills/{name}/SKILL.md",
                 self.project_skill_fixture_text(name),
             )
-            for reference in checker.PROJECT_SKILL_REFERENCES:
+            for reference in checker.PROJECT_SKILL_REFERENCES[name]:
                 self.write(
                     f".agents/skills/{name}/references/{reference}",
                     self.reference_fixture_text(reference),
@@ -1004,48 +1004,59 @@ class AgentAssetsTest(unittest.TestCase):
                 self.assertIn(expected, findings[0].message)
 
     def test_project_skill_required_references_are_validated(self) -> None:
-        rel = ".agents/skills/golang-skills-maintainer/references/skill-authoring.md"
-        (self.root / rel).unlink()
-        findings = self.findings()
-        self.assertEqual(
-            [(finding.path, finding.rule) for finding in findings],
-            [(rel, "skill-reference")],
-        )
+        for name in PROJECT_SKILLS:
+            for reference in PROJECT_SKILL_REFERENCES[name]:
+                rel = f".agents/skills/{name}/references/{reference}"
+                with self.subTest(skill=name, reference=reference):
+                    (self.root / rel).unlink()
+                    findings = self.findings()
+                    self.assertEqual(
+                        [(finding.path, finding.rule) for finding in findings],
+                        [(rel, "skill-reference")],
+                    )
+                    self.write(rel, self.reference_fixture_text(reference))
 
     def test_project_skill_must_not_be_in_lock(self) -> None:
-        data = copy.deepcopy(self.load_lock())
-        data["skills"]["golang-skills-maintainer"] = {
-            "commit": COMMIT,
-            "computedHash": checker.computed_skill_hash(
-                self.root / ".agents/skills/golang-skills-maintainer"
-            ),
-            "ref": COMMIT,
-            "skillPath": "skills/golang-skills-maintainer/SKILL.md",
-            "source": "obra/superpowers",
-            "sourceType": "github",
-        }
-        self.write_lock(data)
-        findings = self.findings()
-        self.assertEqual(
-            [(finding.path, finding.rule) for finding in findings],
-            [("skills-lock.json", "skills-lock")],
-        )
-        self.assertIn(
-            "unexpected skill entries: golang-skills-maintainer",
-            findings[0].message,
-        )
+        for name in PROJECT_SKILLS:
+            with self.subTest(skill=name):
+                data = copy.deepcopy(self.load_lock())
+                data["skills"][name] = {
+                    "commit": COMMIT,
+                    "computedHash": checker.computed_skill_hash(
+                        self.root / ".agents/skills" / name
+                    ),
+                    "ref": COMMIT,
+                    "skillPath": f"skills/{name}/SKILL.md",
+                    "source": "obra/superpowers",
+                    "sourceType": "github",
+                }
+                self.write_lock(data)
+                findings = self.findings()
+                self.assertEqual(
+                    [(finding.path, finding.rule) for finding in findings],
+                    [("skills-lock.json", "skills-lock")],
+                )
+                self.assertIn(
+                    f"unexpected skill entries: {name}",
+                    findings[0].message,
+                )
 
     def test_project_skill_cannot_be_assigned_to_agents(self) -> None:
-        self.write_agent(
-            "helper",
-            f"Read, Skill, {COORDINATION}",
-            skills_block="skills:\n  - golang-skills-maintainer\n",
-        )
-        findings = self.findings()
-        self.assertEqual(
-            [(finding.path, finding.rule) for finding in findings],
-            [(".agents/agents/helper.md", "agent-skill-project")],
-        )
+        helper = ".agents/agents/helper.md"
+        original = (self.root / helper).read_text(encoding="utf-8")
+        for name in PROJECT_SKILLS:
+            with self.subTest(skill=name):
+                self.write_agent(
+                    "helper",
+                    f"Read, Skill, {COORDINATION}",
+                    skills_block=f"skills:\n  - {name}\n",
+                )
+                findings = self.findings()
+                self.assertEqual(
+                    [(finding.path, finding.rule) for finding in findings],
+                    [(helper, "agent-skill-project")],
+                )
+                self.write(helper, original)
 
     def test_unlisted_skill_directory_still_fails_after_allowlist(self) -> None:
         self.write(
@@ -1501,11 +1512,22 @@ class AgentAssetsTest(unittest.TestCase):
 
     def test_project_skill_constants(self) -> None:
         self.assertEqual(checker.PROJECT_SKILLS, PROJECT_SKILLS)
-        self.assertEqual(PROJECT_SKILLS, ("golang-skills-maintainer",))
+        self.assertEqual(PROJECT_SKILLS, ("golang-skills-maintainer", "git-workflow"))
         self.assertEqual(checker.PROJECT_SKILL_REFERENCES, PROJECT_SKILL_REFERENCES)
         self.assertEqual(
             PROJECT_SKILL_REFERENCES,
-            ("skill-authoring.md", "verification.md", "repo-operations.md"),
+            {
+                "golang-skills-maintainer": (
+                    "skill-authoring.md",
+                    "verification.md",
+                    "repo-operations.md",
+                ),
+                "git-workflow": (
+                    "branching-and-commits.md",
+                    "pull-requests-and-review.md",
+                    "safety-and-recovery.md",
+                ),
+            },
         )
         self.assertEqual(AGENTS_MD_CEILING, 9000)
         self.assertEqual(PROJECT_SKILL_CEILING, 2500)
@@ -1535,58 +1557,64 @@ class AgentAssetsTest(unittest.TestCase):
             self.assertIn(f"ceiling {AGENTS_MD_CEILING}", findings[0].message)
 
     def test_project_skill_size_boundary(self) -> None:
-        rel = ".agents/skills/golang-skills-maintainer/SKILL.md"
-        base = self.project_skill_fixture_text()
-        with self.subTest(chars=PROJECT_SKILL_CEILING):
-            self.write_sized(rel, base, PROJECT_SKILL_CEILING)
-            self.assertEqual(raw_char_count(self.root / rel), PROJECT_SKILL_CEILING)
-            self.assertEqual(self.rules(), [])
-        with self.subTest(chars=PROJECT_SKILL_CEILING + 1):
-            self.write_sized(rel, base, PROJECT_SKILL_CEILING + 1)
-            self.assertEqual(
-                raw_char_count(self.root / rel), PROJECT_SKILL_CEILING + 1
-            )
-            findings = self.findings()
-            self.assertEqual(
-                [(finding.path, finding.rule) for finding in findings],
-                [(rel, "project-skill-size")],
-            )
-            self.assertIn(f"{PROJECT_SKILL_CEILING + 1} chars", findings[0].message)
-            self.assertIn(f"ceiling {PROJECT_SKILL_CEILING}", findings[0].message)
-
-    def test_project_reference_size_boundary(self) -> None:
-        for reference in PROJECT_SKILL_REFERENCES:
-            rel = (
-                ".agents/skills/golang-skills-maintainer/"
-                f"references/{reference}"
-            )
-            base = self.reference_fixture_text(reference)
-            with self.subTest(reference=reference, chars=PROJECT_REFERENCE_CEILING):
-                self.write_sized(rel, base, PROJECT_REFERENCE_CEILING)
-                self.assertEqual(
-                    raw_char_count(self.root / rel), PROJECT_REFERENCE_CEILING
-                )
+        for name in PROJECT_SKILLS:
+            rel = f".agents/skills/{name}/SKILL.md"
+            base = self.project_skill_fixture_text(name)
+            with self.subTest(skill=name, chars=PROJECT_SKILL_CEILING):
+                self.write_sized(rel, base, PROJECT_SKILL_CEILING)
+                self.assertEqual(raw_char_count(self.root / rel), PROJECT_SKILL_CEILING)
                 self.assertEqual(self.rules(), [])
-            with self.subTest(
-                reference=reference, chars=PROJECT_REFERENCE_CEILING + 1
-            ):
-                self.write_sized(rel, base, PROJECT_REFERENCE_CEILING + 1)
+            with self.subTest(skill=name, chars=PROJECT_SKILL_CEILING + 1):
+                self.write_sized(rel, base, PROJECT_SKILL_CEILING + 1)
                 self.assertEqual(
-                    raw_char_count(self.root / rel), PROJECT_REFERENCE_CEILING + 1
+                    raw_char_count(self.root / rel), PROJECT_SKILL_CEILING + 1
                 )
                 findings = self.findings()
                 self.assertEqual(
                     [(finding.path, finding.rule) for finding in findings],
-                    [(rel, "project-reference-size")],
+                    [(rel, "project-skill-size")],
                 )
                 self.assertIn(
-                    f"{PROJECT_REFERENCE_CEILING + 1} chars",
-                    findings[0].message,
+                    f"{PROJECT_SKILL_CEILING + 1} chars", findings[0].message
                 )
-                self.assertIn(
-                    f"ceiling {PROJECT_REFERENCE_CEILING}", findings[0].message
-                )
+                self.assertIn(f"ceiling {PROJECT_SKILL_CEILING}", findings[0].message)
                 self.write(rel, base)
+
+    def test_project_reference_size_boundary(self) -> None:
+        for name, references in PROJECT_SKILL_REFERENCES.items():
+            for reference in references:
+                rel = f".agents/skills/{name}/references/{reference}"
+                base = self.reference_fixture_text(reference)
+                with self.subTest(
+                    skill=name, reference=reference, chars=PROJECT_REFERENCE_CEILING
+                ):
+                    self.write_sized(rel, base, PROJECT_REFERENCE_CEILING)
+                    self.assertEqual(
+                        raw_char_count(self.root / rel), PROJECT_REFERENCE_CEILING
+                    )
+                    self.assertEqual(self.rules(), [])
+                with self.subTest(
+                    skill=name,
+                    reference=reference,
+                    chars=PROJECT_REFERENCE_CEILING + 1,
+                ):
+                    self.write_sized(rel, base, PROJECT_REFERENCE_CEILING + 1)
+                    self.assertEqual(
+                        raw_char_count(self.root / rel), PROJECT_REFERENCE_CEILING + 1
+                    )
+                    findings = self.findings()
+                    self.assertEqual(
+                        [(finding.path, finding.rule) for finding in findings],
+                        [(rel, "project-reference-size")],
+                    )
+                    self.assertIn(
+                        f"{PROJECT_REFERENCE_CEILING + 1} chars",
+                        findings[0].message,
+                    )
+                    self.assertIn(
+                        f"ceiling {PROJECT_REFERENCE_CEILING}", findings[0].message
+                    )
+                    self.write(rel, base)
 
     def test_current_repository_size_guardrails_pass(self) -> None:
         self.assertEqual(check_sizes(REPO_ROOT), [])
@@ -2085,7 +2113,7 @@ class StaticGatePreservationTest(unittest.TestCase):
         self.assert_markers(
             ".agents/README.md",
             "Writers and `repo-steward` never commit, push, merge, rewrite history, or run destructive/history-mutating Git (`reset --hard`, `rebase`, `clean -f`, force-push); they run only assigned formatting/self-checks. `verifier` runs read-only checks and never edits tracked files.",
-            "The lead follows `AGENTS.md` Git rules: `git add`/`git commit` only when the user explicitly asks, and push, merge, or open a PR only when explicitly asked; never rewrite published history or run destructive Git.",
+            "The lead follows the `git-workflow` project skill: `git add`/`git commit` only when the user explicitly asks, and push, merge, or open a PR only when explicitly asked; never rewrite published history or run destructive Git.",
         )
         self.assert_markers(
             ".agents/agents/team-lead.md",
@@ -2106,8 +2134,12 @@ class StaticGatePreservationTest(unittest.TestCase):
         )
         self.assert_markers(
             "AGENTS.md",
-            "Never push, merge to `main`, or open a pull request unless explicitly asked.",
-            "Never rewrite published history.",
+            "| Git workflow, branches, commits, PRs, recovery | [git-workflow project skill](.agents/skills/git-workflow/SKILL.md) |",
+        )
+        self.assert_markers(
+            ".agents/skills/git-workflow/SKILL.md",
+            "Never commit on `main`; always create a new branch from latest `origin/main` (`git fetch origin`).",
+            "Every commit uses a conventional subject and a non-empty body explaining why and the verification evidence.",
         )
         self.assert_markers(
             ".agents/templates/release.md",

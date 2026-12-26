@@ -40,8 +40,8 @@ configured by the `ANTHROPIC_BASE_URL`, `ANTROPIC_API_KEY`, and `MODEL` reposito
 read-only token, no shell/Bash execution, no push/PR tools, and an allowlisted `Read`/`Edit`/`Write`/`Glob`/`Grep`
 tool set plus allowlisted `WebFetch` hosts; it treats upstream release notes as untrusted data and its patch is accepted
 only for existing files inside the pending owned skills. A separate write-scoped job checks out the current default
-branch, validates patch paths against a trusted HEAD copy of the base lock and guard before running repository tooling,
-rejects lock/tooling/script edits, restores the lock, fails red if the selected scope pin moved (`from` no longer equals
+branch, archives a trusted HEAD snapshot of `tools/skill-upgrades/` and the base lock and runs the guard with plain
+Node before running workspace tooling, rejects lock/tooling edits, restores the lock, fails red if the selected scope pin moved (`from` no longer equals
 `pinned`), advances only that scope's pins/timestamps deterministically, formats changed files, checks paths and target
 versions, runs the Markdown contract checks, and opens a PR (draft on validation failure or reported manual follow-up)
 for human review; PRs are never auto-merged. New stable lines outside the configured series open an issue instead of

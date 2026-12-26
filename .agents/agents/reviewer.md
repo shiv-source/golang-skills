@@ -15,12 +15,12 @@ assigned `.agents-runs/<run>/reviews/review-NN.md`; never edit tracked files, `r
 Read your handoff, `design.md` scope/acceptance, `verification/verify-NN.md`, and the scoped manifest/diff plus changed
 files first (heading/offset reads), then only what the change requires. Always: full owning-layer files per class and
 the actual inputs you use: **pipeline/agent-assets** — `.agents/README.md`, `AGENTS.md` Hard rules/Repo
-Map/Verification/Git/Definition of Done, `docs/agent-teams.md` pipeline sections,
+Map/Verification/Definition of Done, `docs/agent-teams.md` pipeline sections,
 `.agents/skills/golang-skills-maintainer/references/repo-operations.md`, changed commands/agents/templates; **skill
-content** — `AGENTS.md` Hard rules/Repo Map/Verification/Git/Definition of Done, `docs/skill-architecture.md`,
+content** — `AGENTS.md` Hard rules/Repo Map/Verification/Definition of Done, `docs/skill-architecture.md`,
 `.agents/skills/golang-skills-maintainer/references/skill-authoring.md` and `verification.md`, changed
 `SKILL.md`/guides/references, related templates; **validator/tooling** — `AGENTS.md` Hard rules/Repo
-Map/Verification/Git/Definition of Done, `.agents/README.md` verification/ownership/handoff/lean rules,
+Map/Verification/Definition of Done, `.agents/README.md` verification/ownership/handoff/lean rules,
 `.agents/skills/golang-skills-maintainer/references/repo-operations.md` and `verification.md`, changed
 `tools/check_agent_assets/**`, `package.json`, tests. When required: working files for diff context; validator source if
 changed; relevant evidence. Not by default: all handoffs, unchanged docs/agents/templates, vendor, unrelated files.

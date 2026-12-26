@@ -131,10 +131,10 @@ artifact and stay read-only on tracked files; role prompts enforce editing scope
 `Bash` only for checks; `team-lead` uses `ListAgents`/`TaskStop` for monitoring and shutdown; runtime tool use is
 manual; and `skills:` assignments match the tables in this document and `.agents/skills/README.md`. Agents may list
 assigned vendored skills in YAML-list `skills:` frontmatter; subagents and main-session agents preload them, while
-teammates invoke them explicitly with the `Skill` tool (preloading does not carry to teammates). The local project skill
-`golang-skills-maintainer` is not assigned through `skills:` frontmatter; role prompts point directly to the owning
-reference. `team-lead` is the sole user communicator and the only role that lists `AskUserQuestion`; teammates route
-user questions to `main` via `SendMessage`.
+teammates invoke them explicitly with the `Skill` tool (preloading does not carry to teammates). The local project
+skills (`golang-skills-maintainer`, `git-workflow`) are not assigned through `skills:` frontmatter; role prompts point
+directly to the owning reference. `team-lead` is the sole user communicator and the only role that lists
+`AskUserQuestion`; teammates route user questions to `main` via `SendMessage`.
 
 | Agent                                                         | Mission                                                                                    | Tools                                                                                                                                                                          | Writes or artifact                                               |
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
@@ -180,17 +180,19 @@ handoff win; write artifacts under `.agents-runs/<run>/` (never `docs/superpower
 installed project skill `<name>` when present and ignore uninstalled execution skills; send human-partner questions from
 teammates to `main` via `SendMessage`; do not create worktrees, commit, push, or open PRs from a skill.
 
-## Local project skill
+## Local project skills
 
-`.agents/skills/golang-skills-maintainer/` is a local project skill authored in this repository, separate from the four
-vendored skills above. It holds `SKILL.md` plus `references/skill-authoring.md`, `references/verification.md`, and
-`references/repo-operations.md`; it is discovered through the `.claude/skills` symlink but is not pinned, not in
-`skills-lock.json`, never updated by `npx skills`, and not assigned through agent `skills:` frontmatter. Role prompts
-point directly to the owning reference. [.agents/skills/README.md](../.agents/skills/README.md) owns provenance and
-update separation, and `.agents/README.md` owns pipeline conventions. `npm run check:agents` allows it through the
-explicit `PROJECT_SKILLS` allowlist, validates its frontmatter and required references, enforces raw-character ceilings
-on `AGENTS.md` (9,000), project `SKILL.md` (2,500), and each project reference (8,000), and Prettier-checks its Markdown
-via `format:agents`/`check:agents` while vendored skill folders stay excluded by pattern in `.prettierignore`.
+Two local project skills are authored in this repository, separate from the four vendored skills above.
+`.agents/skills/golang-skills-maintainer/` holds `SKILL.md` plus `references/skill-authoring.md`,
+`references/verification.md`, and `references/repo-operations.md`; `.agents/skills/git-workflow/` holds `SKILL.md` plus
+branch/commit, pull-request/review, and safety/recovery references. Both are discovered through the `.claude/skills`
+symlink but are not pinned, not in `skills-lock.json`, never updated by `npx skills`, and not assigned through agent
+`skills:` frontmatter; role prompts point directly to the owning reference.
+[.agents/skills/README.md](../.agents/skills/README.md) owns provenance and update separation, and `.agents/README.md`
+owns pipeline conventions. `npm run check:agents` allows them through the explicit `PROJECT_SKILLS` allowlist, validates
+their frontmatter and required references, enforces raw-character ceilings on `AGENTS.md` (9,000), project `SKILL.md`
+(2,500), and each project reference (8,000), and Prettier-checks their Markdown via `format:agents`/`check:agents` while
+vendored skill folders stay excluded by pattern in `.prettierignore`.
 
 ## Lean runs, read scopes, and budgets
 
@@ -349,14 +351,15 @@ invalidation, and Small/sequential confirmation. The release checks the `AGENTS.
 records interactive smoke pass or explicit user waiver before commit/PR/merge; headless smoke is
 `manual/unverified (pending)` and blocks release without a waiver.
 
-`npm run check:agents` runs Prettier on authored `.agents` Markdown including the local project skill (vendored skill
-folders are excluded by pattern in `.prettierignore`), `docs/agent-teams.md`, and `scripts/**/*.mjs`, validates both
+`npm run check:agents` runs Prettier on authored `.agents` Markdown including the local project skills (vendored skill
+folders are excluded by pattern in `.prettierignore`), `docs/agent-teams.md`, and `tools/**/*.ts`, validates both
 required commands (`team.md` and `team-discuss.md`), the scaffold, agent frontmatter/tools/handles/coordination,
 prompt/command ceilings, `AGENTS.md`/project-skill/reference size guardrails, local project-skill
 allowlist/frontmatter/references, templates, vendored lock/provenance, and boundary/static gate-preservation tests; it
-also runs `scripts/refresh-skills.test.mjs`, `scripts/skill-upgrades.test.mjs`, and
-`skill-upgrades.mjs validate --lock golang-lock.json`. `npm run format:agents` formats the same authored agent Markdown
-and `scripts/**/*.mjs` scope. Smoke-test the interactive `/team`, `/team-discuss`, and design-gate flows separately.
+also runs `tools/refresh-skills/tests/`, `tools/skill-upgrades/tests/`, TypeScript `typecheck`, and
+`tools/skill-upgrades/cli.ts validate --lock golang-lock.json`. `npm run format:agents` formats the same authored agent
+Markdown and `tools/**/*.ts` scope. Smoke-test the interactive `/team`, `/team-discuss`, and design-gate flows
+separately.
 
 ## Best practices and guardrails
 
@@ -415,15 +418,14 @@ and `scripts/**/*.mjs` scope. Smoke-test the interactive `/team`, `/team-discuss
   `brainstorming` only for vague/multi-option design work, `writing-plans` only for non-trivial multi-task breakdowns,
   `verification-before-completion` before completion claims, and `receiving-code-review` on rework. Follow
   `.agents/skills/README.md` overrides over upstream paths or process; never run mutating `npx skills` commands. The
-  local project skill `golang-skills-maintainer` is not assigned in agent `skills:` frontmatter; read its routed
-  reference directly when maintaining this repository.
+  local project skills (`golang-skills-maintainer`, `git-workflow`) are not assigned in agent `skills:` frontmatter;
+  read their routed references directly for maintainer procedure and repository Git workflow.
 - **Least privilege.** Read-only roles stay read-only on tracked files; only report artifacts use `Write`. Do not run
   teammates in `bypassPermissions`; permission prompts appear in the lead session.
 - **No secrets.** Use `<redacted>` for secrets or personal data; never place private URLs in tracked files or pipeline
   artifacts.
-- **Repo hygiene.** Never commit `.agents-runs/`, `.plans/`, `.superpowers/`, or `.playwright-mcp/`. Follow `AGENTS.md`
-  Git rules: branch from `main`, conventional commits, no push/merge/PR without an explicit request, never rewrite
-  published history.
+- **Repo hygiene.** Never commit `.agents-runs/`, `.plans/`, `.superpowers/`, or `.playwright-mcp/`. Follow the
+  `git-workflow` project skill for branches, conventional commits with bodies, pull requests, merging, and recovery.
 - **Single source of truth.** Full gate transition tables, state values, ownership, read matrix, risk tiers, ceilings,
   and frozen evidence/delta live only in `.agents/README.md`; product skill authoring, verification matrix/commands, and
   repository operations live in `.agents/skills/golang-skills-maintainer/references/`; core/package boundaries live in
@@ -451,7 +453,7 @@ and `scripts/**/*.mjs` scope. Smoke-test the interactive `/team`, `/team-discuss
 | Teammate asks the user directly or gate questions are unclear | Only `team-lead` lists `AskUserQuestion` and talks to the user. Teammates route questions to `main`; the lead consolidates context, 2–4 options and trade-offs, a recommendation, and blocking impact, records them in `run.md` `## User design gate`, and relays answers to `skill-architect` (the sole `design.md` writer; keep/respawn it through the gate)                                                                                                                                                                     |
 | Task status lags behind                                       | The lead checks `TaskList` and updates `run.md`; teammates update tasks when they finish                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | Agent asset validation fails                                  | Run `npm run check:agents`; it validates symlinks, exact settings keys/values, both required command definitions, agent frontmatter/tools/handles/coordination, prompt/command ceilings, `AGENTS.md` and project-skill/reference size guardrails, local project-skill allowlist/frontmatter/references, boundary and static gate-preservation tests, templates, vendored skill/lock provenance and hashes, Prettier coverage for authored `.agents` Markdown, and required `.gitignore` scratch ignores without unignore negations |
-| Local project skill validation fails                          | Run `npm run check:agents`; `skill-frontmatter`, `skill-reference`, `project-skill-size`, `project-reference-size`, and `agents-md-size` report the issue. `golang-skills-maintainer` is authored here, not vendored or in `skills-lock.json`; restore required references and keep `AGENTS.md` ≤9,000, `SKILL.md` ≤2,500, and each reference ≤8,000                                                                                                                                                                               |
+| Local project skill validation fails                          | Run `npm run check:agents`; `skill-frontmatter`, `skill-reference`, `project-skill-size`, `project-reference-size`, and `agents-md-size` report the issue. `golang-skills-maintainer` and `git-workflow` are authored here, not vendored or in `skills-lock.json`; restore required references and keep `AGENTS.md` ≤9,000, `SKILL.md` ≤2,500, and each reference ≤8,000                                                                                                                                                           |
 | Vendored skill missing or unassigned                          | Run `npm run check:agents`; restore from the lock with `npx skills install --frozen-lockfile -a claude-code` (see [.agents/skills/README.md](../.agents/skills/README.md) for the update flow), confirm `.claude/skills` still resolves to `../.agents/skills` after restore, and check agent `skills:` lists                                                                                                                                                                                                                      |
 | Teammate stopped after resume                                 | In-process teammates can stop on resume; respawn it with its handoff context                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Split panes unavailable                                       | Use the default `in-process` mode, or install tmux/iTerm2 (`it2`) for `auto`/`tmux`/`iterm2`                                                                                                                                                                                                                                                                                                                                                                                                                                       |

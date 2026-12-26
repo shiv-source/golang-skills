@@ -15,11 +15,11 @@ and unchanged.
 
 ## How it works
 
-1. **Detect (no model call).** `scripts/skill-upgrades.mjs detect --lock golang-lock.json --scope <name>` reads only the
-   selected lock scope and compares pinned versions with stable releases from `go.dev/dl` and `proxy.golang.org` (plus
-   GitHub releases where a repo is configured, to catch new major module lines). If an open PR already exists for the
-   selected scope branch, that scope stops without touching it. No newer same-line release means no PR and no further
-   jobs. Detect never writes the lock.
+1. **Detect (no model call).** `tools/skill-upgrades/cli.ts detect --lock golang-lock.json --scope <name>` reads only
+   the selected lock scope and compares pinned versions with stable releases from `go.dev/dl` and `proxy.golang.org`
+   (plus GitHub releases where a repo is configured, to catch new major module lines). If an open PR already exists for
+   the selected scope branch, that scope stops without touching it. No newer same-line release means no PR and no
+   further jobs. Detect never writes the lock.
 2. **Notice.** A stable release outside the configured series (for example Go 1.28 or Echo v6), or a `notify`-mode pin,
    opens one idempotent issue with the `deps` and area labels. Skills are never auto-rewritten for a new line.
 3. **Update (read-only model step).** When same-line updates exist, `anthropics/claude-code-action` runs against the
@@ -28,14 +28,15 @@ and unchanged.
    `runbook.md` and the generated pending context (`scope`, `lockPath`, `lockVersion`, `checkedAt`, `updates`,
    `notices`), edits only the owned skill directories for `updates`, and finishes with a report; notices require no
    edits.
-4. **Publish (write-scoped).** From the current default branch, a separate job snapshots the trusted HEAD script and
-   base lock, validates the model patch paths against the selected scope before running any repository tooling, rejects
-   lock/tooling/script edits, restores the lock from HEAD, advances `pinned` values and `lastUpdatedAt` timestamps only
-   in the selected scope, formats changed files, runs the path/target-version guards and `npm run check:md`, and opens
-   or updates a PR with scope, lock path, checked-at time, release links, changed files, report, validation, and manual
-   follow-up. If the selected scope's pending `from` no longer equals the current lock pin (base moved), publish fails
-   red instead of overwriting. Passing validation gives a ready PR; validation failure or a `MANUAL_FOLLOW_UP:` line in
-   the model report gives a draft PR. Guard failures abort with a red run and no PR. PRs are never auto-merged.
+4. **Publish (write-scoped).** From the current default branch, a separate job archives a trusted HEAD snapshot of
+   `tools/skill-upgrades/` and the base lock, runs the guard with plain Node against the selected scope before running
+   any workspace tooling, rejects lock/tooling edits, restores the lock from HEAD, advances `pinned` values and
+   `lastUpdatedAt` timestamps only in the selected scope, formats changed files, runs the path/target-version guards and
+   `npm run check:md`, and opens or updates a PR with scope, lock path, checked-at time, release links, changed files,
+   report, validation, and manual follow-up. If the selected scope's pending `from` no longer equals the current lock
+   pin (base moved), publish fails red instead of overwriting. Passing validation gives a ready PR; validation failure
+   or a `MANUAL_FOLLOW_UP:` line in the model report gives a draft PR. Guard failures abort with a red run and no PR.
+   PRs are never auto-merged.
 
 Branches are `chore/upgrade-golang-skills` and `chore/upgrade-package-skills`. The detect and update jobs use the
 triggering commit (`github.sha`), and detection uses bounded parallel fetches with retries; publish uses the current
@@ -74,7 +75,7 @@ Root `golang-lock.json` is the versioned lock (version `"1.0.0"`) with top-level
 schema key, mutable root timestamp, or shared gate. Strict unknown-key, version, shape, URL, series/pin, skill, and
 branch validation applies at every level. The static JSON Schema at `schema/golang-lock.schema.json` (draft 2020-12;
 schema-document top-level `version` `"1.0.0"`, matching lock data `version` `"1.0.0"`) documents this lock shape for
-editors and tooling; its title and description embed no version numbers; `validate` and `scripts/skill-upgrades.mjs`
+editors and tooling; its title and description embed no version numbers; `validate` and `tools/skill-upgrades/cli.ts`
 remain authoritative for dynamic checks: calendar timestamp validity, scope `lastUpdatedAt` as the maximum source
 timestamp, `pinned` inside `series`, source `skills` subset of scope skills and pinned versions present in every listed
 skill directory, distinct branches, disjoint skills, normalized `ignore` duplicates, URL parsing/host normalization and
@@ -111,7 +112,7 @@ Only `update` sources are patched by the updater. To add a watched upstream, add
 selected scope, update timestamps to satisfy the scope max, then run:
 
 ```bash
-node scripts/skill-upgrades.mjs validate --lock golang-lock.json
+npx tsx tools/skill-upgrades/cli.ts validate --lock golang-lock.json
 ```
 
 `validate` also runs in `npm run check:agents`, so a manual pin edit that drifts from the lock or skill prose fails CI.
@@ -121,9 +122,9 @@ in the same PR.
 ## Local checks and smoke tests
 
 ```bash
-node --test scripts/skill-upgrades.test.mjs
-node scripts/skill-upgrades.mjs validate --lock golang-lock.json
-node scripts/skill-upgrades.mjs detect --lock golang-lock.json --scope golang --out /tmp/golang.json
+npx tsx --test tools/skill-upgrades/tests
+npx tsx tools/skill-upgrades/cli.ts validate --lock golang-lock.json
+npx tsx tools/skill-upgrades/cli.ts detect --lock golang-lock.json --scope golang --out /tmp/golang.json
 actionlint .github/workflows/*.yml
 gh workflow run update-golang-skills.yml -f dry_run=true
 gh workflow run update-package-skills.yml -f dry_run=true

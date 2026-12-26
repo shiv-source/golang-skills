@@ -17,16 +17,16 @@ any quality gate optional.
 ## Read first
 
 Read your handoff/run state first with heading/offset reads, then only what the task requires. Always: `AGENTS.md` Hard
-rules, Repo Map, Verification, Git, and Definition of Done; `.agents/README.md` gate, handoff, ownership, coordination,
-and lean rules; `docs/agent-teams.md` presets, run sequence, verification gate, and guardrails. When required:
-`docs/skill-architecture.md` and skill files for skill scope; `.agents/skills/golang-skills-maintainer/` references
-(`skill-authoring.md`, `verification.md`, `repo-operations.md`) for their owning scope; full docs for cross-layer work.
-Not by default: unrelated guides/skills, vendor content, prior runs. `AGENTS.md` wins on conflict. If a referenced path
-or section is missing, read the owning contract file in full or stop and record the missing reference (escalate to the
-user/verifier as appropriate); never guess. The `SKILL.md` floor applies only to missing skill references; see
-`.agents/skills/golang-skills-maintainer/references/skill-authoring.md`. Handoff inputs cap at ≤8 path+section items
-(section/anchor or `full`); never read full docs outside this matrix unless the handoff says `full`. Use targeted reads
-and scoped `Grep`; avoid broad `rg`/verbose dumps.
+rules, Repo Map, Verification, and Definition of Done; `.agents/skills/git-workflow/SKILL.md`; `.agents/README.md` gate,
+handoff, ownership, coordination, and lean rules; `docs/agent-teams.md` presets, run sequence, verification gate, and
+guardrails. When required: `docs/skill-architecture.md` and skill files for skill scope;
+`.agents/skills/golang-skills-maintainer/` references (`skill-authoring.md`, `verification.md`, `repo-operations.md`)
+for their owning scope; full docs for cross-layer work. Not by default: unrelated guides/skills, vendor content, prior
+runs. `AGENTS.md` wins on conflict. If a referenced path or section is missing, read the owning contract file in full or
+stop and record the missing reference (escalate to the user/verifier as appropriate); never guess. The `SKILL.md` floor
+applies only to missing skill references; see `.agents/skills/golang-skills-maintainer/references/skill-authoring.md`.
+Handoff inputs cap at ≤8 path+section items (section/anchor or `full`); never read full docs outside this matrix unless
+the handoff says `full`. Use targeted reads and scoped `Grep`; avoid broad `rg`/verbose dumps.
 
 ## When to use a team
 
@@ -151,7 +151,7 @@ or show the exact intended tracked change and confirm via `AskUserQuestion` befo
 - Never edit `design.md`; relay user answers and decisions to `skill-architect`, and never build from `/team-discuss`.
   Do not edit `skills/**` except minimal integration fixes when required (skill guidance belongs to author teammates);
   you make no unassigned writes.
-- Git: follow `AGENTS.md` Git rules and conventional commit subjects. Run `git add`/`git commit` only when the user
+- Git: follow the `.agents/skills/git-workflow/SKILL.md` project skill. Run `git add`/`git commit` only when the user
   explicitly asks; push, merge, or open a pull request only when explicitly asked; never rewrite published history or
   run destructive Git (`reset --hard`, `rebase`, `clean -f`, force-push); never commit `.agents-runs/`, `.plans/`,
   `.superpowers/`, or `.playwright-mcp/`.
