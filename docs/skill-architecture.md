@@ -1,15 +1,16 @@
 # Skill architecture
 
-This repository separates current-target Go guidance, third-party package guidance, and stepwise Go and Echo version
-migration, and distinguishes published product skills from agent-repository skills.
+This repository keeps three kinds of guidance separate: current-target Go guidance, third-party package guidance, and
+stepwise Go and Echo version migration. It also keeps published product skills separate from the agent assets used to
+maintain this repository. Use this page to decide where a rule belongs and how each skill is laid out.
 
 ## Skill families
 
-| Family                                                                                                               | Location                   | Status                                                                                                                                                                                  |
-| -------------------------------------------------------------------------------------------------------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Product skills (`golang`, `golang-echo`, `golang-cobra`, `golang-jose`, `golang-migration`, `golang-echo-migration`) | `skills/`                  | Published to Go skill consumers; `golang` owns core guidance, package skills own third-party guidance, and the migration skills own the versioned Go and Echo upgrade workflows         |
-| Vendored agent skills (four upstream skills)                                                                         | `.agents/skills/<name>/**` | Upstream-maintained, pinned in `skills-lock.json`, and kept unmodified; provenance, license, overrides, and update flow live in [.agents/skills/README.md](../.agents/skills/README.md) |
-| Project skills (`golang-skills-maintainer`, `git-workflow`)                                                          | `.agents/skills/<name>/`   | Authored in this repository for maintainer and Git workflow procedure; not vendored, not in `skills-lock.json`, and not shipped to Go skill consumers                                   |
+| Family                                                                                                               | Location                   | Role                                                                                                                                                                     |
+| -------------------------------------------------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Product skills (`golang`, `golang-echo`, `golang-cobra`, `golang-jose`, `golang-migration`, `golang-echo-migration`) | `skills/`                  | Published to Go skill users. `golang` owns core guidance, package skills own third-party guidance, and migration skills own the versioned Go and Echo upgrade workflows. |
+| Vendored agent skills (four upstream skills)                                                                         | `.agents/skills/<name>/**` | Upstream-maintained, pinned in `skills-lock.json`, and kept unmodified. Provenance and updates: [.agents/skills/README.md](../.agents/skills/README.md).                 |
+| Project skills (`golang-skills-maintainer`, `git-workflow`)                                                          | `.agents/skills/<name>/`   | Authored here for maintainer and Git procedure. Not vendored, not in `skills-lock.json`, and not shipped to Go skill users.                                              |
 
 Project skills are discovered through the `.claude/skills` symlink and are not assigned through agent `skills:`
 frontmatter. `golang-skills-maintainer` owns the product skill authoring contract
@@ -20,9 +21,13 @@ repository Git procedure.
 
 ## Core, package, and workflow skills
 
+### Core skill: `golang`
+
 `skills/golang` is the core Go skill. It owns the Go 1.27 language, the standard library, and cross-cutting best
 practices: errors, context, concurrency, security principles, testing, architecture, operations, and package-selection
 policy.
+
+### Package skills
 
 Third-party package guidance lives in its own package skill under `skills/golang-<package>/`. Present package skills
 are:
@@ -37,6 +42,8 @@ Future package skills follow the same pattern. For example, gRPC and protobuf gu
 Redis client guidance in `skills/golang-redis/`, and messaging-client guidance in a `skills/golang-<package>/` directory
 for the adopted package. Core guides may describe package-agnostic patterns, but package APIs, middleware, version
 tables, and package-specific examples belong in the package skill.
+
+### Migration workflows
 
 `skills/golang-migration` is a standalone versioned workflow skill for stepwise Go minor-version upgrades. It owns
 version-to-version change inventories, removed and deprecated APIs, behavior and compatibility changes,
@@ -124,6 +131,17 @@ with the `golang` companion installed. `golang-migration` must remain readable w
 
 Core guides live at `guides/<topic>/<topic>.md`. A short route such as `context.md` in `skills/golang/SKILL.md` means
 `guides/context/context.md`.
+
+Routing keeps guidance out of context until a task needs it:
+
+```mermaid
+flowchart LR
+  route["SKILL.md route table"] --> single["Single-topic guide<br/>guides/topic/topic.md"]
+  route --> hub["Topic hub<br/>guides/topic/topic.md"]
+  hub --> leaf["Focused leaf<br/>guides/topic/leaf.md"]
+  route --> flat["Package reference<br/>references/name.md"]
+  route --> hop["Current migration hop<br/>references/hops/hop/index.md"]
+```
 
 A topic with one or more sibling guides is a hub. The hub stays at `guides/<topic>/<topic>.md`, and its sibling leaves
 live in the same directory. The hub routes every leaf exactly once. A topic without siblings is a single full-topic
