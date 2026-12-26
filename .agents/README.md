@@ -540,11 +540,12 @@ changes.
 `AGENTS.md` and project-skill/reference size guardrails, local project-skill allowlist/frontmatter/references,
 templates, lock/provenance, pinned SHA, settings, symlinks, scratch ignores), its unit tests under
 `tools/check_agent_assets/tests/` (including ceiling and project-size boundary tests plus static gate-preservation
-tests), and `scripts/refresh-skills.test.mjs`. `npm run format:agents` formats the same authored agent Markdown and
-`scripts/**/*.mjs` scope. `npm run check:md` runs Prettier, markdownlint, the Python policy checker, and the policy unit
-tests. Smoke-test in an interactive session separately per [Headless smoke gate](#headless-smoke-gate). Confirm
-`.claude/agents`, `.claude/commands`, and `.claude/skills` symlinks resolve and `.agents/runs/` is ignored
-(`check:agents` validates these).
+tests), `scripts/refresh-skills.test.mjs`, `scripts/skill-upgrades.test.mjs`, and
+`skill-upgrades.mjs validate --lock .skill-upgrades/lock.json`. `npm run format:agents` formats the same authored agent
+Markdown and `scripts/**/*.mjs` scope. `npm run check:md` runs Prettier (including `.skill-upgrades` and `.github`
+globs), markdownlint, the Python policy checker, and the policy unit tests. Smoke-test in an interactive session
+separately per [Headless smoke gate](#headless-smoke-gate). Confirm `.claude/agents`, `.claude/commands`, and
+`.claude/skills` symlinks resolve and `.agents/runs/` is ignored (`check:agents` validates these).
 
 ## Scope
 

@@ -1,34 +1,34 @@
 # Verification
 
-Owns change-class verification matrix, commands, manual checks, fixtures, smoke/waiver rules. Pipeline
-roles/gates/frozen evidence/delta rules: [.agents/README.md](../../../../.agents/README.md); walkthroughs:
+Owns change-class verification matrix, commands, manual checks, fixtures, and smoke rules. Pipeline roles/gates/frozen
+evidence/delta rules: [.agents/README.md](../../../../.agents/README.md); walkthroughs:
 [docs/agent-teams.md](../../../../docs/agent-teams.md); boundaries:
 [docs/skill-architecture.md](../../../../docs/skill-architecture.md).
 
 ## Change-class verification matrix
 
-`.github/workflows/markdown.yml` runs Markdown checks on push/PR; Go contract/fixture checks are manual. Record exact
-commands/results; claims name command/result; manual checks stated.
+`.github/workflows/markdown.yml` runs Markdown checks on push/PR; Go checks are manual. Name exact commands/results;
+state manual checks.
 
 Mandatory baseline for every change:
 
 - **Scope/manifest:** `git status --porcelain=v1`, `git diff --name-status <base>` (plus `--cached` when staged), and
-  `git ls-files --others --exclude-standard`; compare ownership map and working tree.
+  `git ls-files --others --exclude-standard`; compare ownership map/tree.
 - **Whitespace:** `git diff --check <base>` (base) plus an untracked trailing-whitespace check over
   `git ls-files --others --exclude-standard` (e.g.
   `git ls-files --others --exclude-standard -z | xargs -0 grep -n '[[:blank:]]$'`; exit 1 = none).
 - **JSON:** `jq empty .claude/settings.json` and `jq empty skills-lock.json` when `.agents/**`, `.claude/**`,
   `docs/agent-teams.md`, or any JSON changes.
-- **Markdown:** `npm run check:md` for `skills/**`/`docs/**` or `tools/markdown_policy/**`; `.github/**`:
-  `npx prettier --check .github`.
+- **Markdown:** `npm run check:md` for `skills/**`, `docs/**`, `.skill-upgrades/**`, `.github/**`, or
+  `tools/markdown_policy/**`; Prettier checks `.skill-upgrades/**/*.{json,md}` and `.github/**/*.{yml,json,md}`;
+  workflow YAML: `actionlint .github/workflows/*.yml`.
 - **Agent assets:** `npm run check:agents` whenever `.agents/**`, `.claude/**`, `docs/agent-teams.md`, `tools/**`, or
   `scripts/**` changes.
 
 Class-specific first-round checks:
 
-- **Pipeline docs/agent assets:** baseline + `check:md` + `check:agents` + read-only
-  `npx skills list`/`npx skills check` for `.agents/`/`.claude/`/`docs/agent-teams.md` changes + static gate tests +
-  smoke/waiver below.
+- **Pipeline docs/agent assets:** baseline + `check:md` + `check:agents` + read-only `npx skills list`/`check` (when
+  `.agents/`/`.claude/`/`docs/agent-teams.md` change) + static gate tests + smoke/waiver below.
 - **Skill content:** baseline; `check:md` (core, package, and both migration skills' policy checks); `check:agents` only
   if pipeline/assets also touched; manual review: ownership, version claims, changed examples, source accuracy, Go/Echo
   migration coverage; Go fixtures for changed examples; Echo/Cobra/go-jose per changed package; Go/Echo migration
@@ -36,9 +36,8 @@ Class-specific first-round checks:
 - **Validator/tooling:** baseline; `check:md` (always for `tools/markdown_policy/**`); `check:agents` (validator +
   tests); new-test coverage (positive/negative cases, budget boundaries).
 
-`npx skills` run manually or by agents is read-only (`list`, `check`); the scheduled refresh workflow owns mutation. Run
-them where required (`.agents/`/`.claude/`/`docs/agent-teams.md` or vendored skill/lock changes). Use scoped `rg`
-(`-l`/counts; exclude `.agents/runs/**` and vendor unless scoped), record summary counts/matches, not dumps; no
+`npx skills` is read-only (`list`, `check`); the scheduled refresh workflow owns mutation. Run where required; use
+scoped `rg` (`-l`/counts; exclude `.agents/runs/**` and vendor unless scoped), record counts/matches, not dumps; no
 duplicate `git status` snapshots.
 
 ## Commands
@@ -46,16 +45,18 @@ duplicate `git status` snapshots.
 ```bash
 npm ci --ignore-scripts --no-audit --no-fund
 npm run check:md
+npm run check:agents
+node scripts/skill-upgrades.mjs validate --lock .skill-upgrades/lock.json
+actionlint .github/workflows/*.yml
 git diff --check main
 ```
 
-Run from repository root. `npm run check:md` runs Prettier, markdownlint, the Python policy checker, and policy unit
-tests. Compare against base; `main...HEAD` is committed history only.
-
-`npm run check:agents` runs Prettier on authored `.agents` Markdown (including the project skill),
-`docs/agent-teams.md`, and `scripts/` JS, validates agent assets and project-skill allowlisting/size ceilings, and runs
-unit tests under `tools/check_agent_assets/tests/` (ceiling/static-gate) and `scripts/refresh-skills.test.mjs`. Exact
-rules: [.agents/README.md](../../../../.agents/README.md#agent-definition-conventions).
+Run from repo root; compare against base (`main...HEAD` is committed history only). `npm run check:md` runs Prettier,
+markdownlint, Python policy checks, and policy tests. `npm run check:agents` runs Prettier on authored `.agents`
+Markdown (including the project skill), `docs/agent-teams.md`, and `scripts/` JS, validates agent assets/project-skill
+ceilings, and runs `tools/check_agent_assets/tests/`, `scripts/refresh-skills.test.mjs`,
+`scripts/skill-upgrades.test.mjs`, and lock `validate`. Exact rules:
+[.agents/README.md](../../../../.agents/README.md#agent-definition-conventions).
 
 ## Skill and asset checks
 
@@ -73,8 +74,7 @@ rules: [.agents/README.md](../../../../.agents/README.md#agent-definition-conven
   coverage-ledger completeness/classes/no-action evidence, stepwise refusal, Echo Go 1.27.x precondition/delegation,
   standalone use.
 - Each skill installs and links alone; relative links and anchors resolve; no `TODO` or placeholder content.
-- Lint uses golangci-lint v2 (`version: "2"`). Markdown/Python policy checks run via `npm run check:md` and
-  `.github/workflows/markdown.yml`.
+- Lint: golangci-lint v2 (`version: "2"`). Policy checks: `npm run check:md` and `.github/workflows/markdown.yml`.
 - Review changed Go guidance against Go 1.27.x docs/release notes and the owning guide; run fixtures for changed
   complete examples.
 - Go examples compile under Go 1.27.x and gofmt/lint-clean. Run core/`jose-v1` fixtures (`test -z "$(gofmt -l .)"`,
@@ -102,7 +102,7 @@ rules: [.agents/README.md](../../../../.agents/README.md#agent-definition-conven
 ## Smoke and waiver
 
 Smoke-test `/team`, `/team-discuss`, user design gate (clarification, approval, changes-requested, stop, reuse,
-mid-build re-gate, mismatch reset), named-agent delegation, teammate spawning in interactive Claude Code. Task
-tools/spawning do not run headless; record smoke `manual/unverified (pending)`, never a pass. Pipeline/gate changes need
-interactive smoke pass before commit/push/merge/PR or explicit acceptance in `run.md`/`release.md`; else release
-blocked. Enumerated cases/headless smoke gate: [.agents/README.md](../../../../.agents/README.md#headless-smoke-gate).
+mid-build re-gate, mismatch reset), named-agent delegation, and spawning in interactive Claude Code. Headless task
+tools/spawning do not run; smoke is `manual/unverified (pending)`, never a pass. Pipeline/gate changes need interactive
+smoke pass before commit/push/merge/PR or explicit acceptance in `run.md`/`release.md`; else release blocked. Headless
+gate: [.agents/README.md](../../../../.agents/README.md#headless-smoke-gate).

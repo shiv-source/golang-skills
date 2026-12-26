@@ -45,11 +45,12 @@ in each route table, not the map.
   policy checks/tests; commands/change classes: [verification.md](verification.md). Authored `.agents/` Markdown is
   Prettier-checked; vendored folders keep upstream formatting and are excluded.
 - **Vendored skill refresh.** `.github/workflows/refresh-skills.yml` (Sundays 02:00 UTC, `workflow_dispatch`) skips
-  while a `chore/refresh-skills` PR is open; else updates via pinned `npx skills`, runs `scripts/refresh-skills.mjs`
-  (lock/source/hash, pin sync, lock-derived path guard), validates Node-only, and publishes a ready/draft PR via pinned
-  `peter-evans/create-pull-request` with `github.token`; guard failures abort without a PR. The action labels/assigns;
-  full CI must be triggered manually on bot PRs; the Actions PR-creation setting is required. Update flow:
+  while a `chore/refresh-skills` PR is open; else updates via pinned `npx skills`, validates with
+  `scripts/refresh-skills.mjs`, and opens a ready/draft PR with `github.token`; guard failures abort. Full CI is manual
+  on bot PRs; the Actions PR-creation setting is required. Update flow:
   [.agents/skills/README.md](../../../../.agents/skills/README.md#updating).
+- **Automated skill upgrades.** Monthly 15th/16th 03:00 UTC workflows; lock/preflight/guards:
+  `scripts/skill-upgrades.mjs`; setup/scope: [README](../../../../.skill-upgrades/README.md).
 - **PR labels and assignment.** `.github/workflows/label-pr.yml` resyncs `.github/labeler.yml` area labels (`golang`,
   `golang-echo`, `golang-cobra`, `golang-jose`, `golang-migration`, `golang-echo-migration`, `docs`, `agents`, `ci`,
   `tooling`, `deps`); `assign-pr.yml` assigns authors on open/reopen, preserving assignees. Fork/Dependabot PRs skip;

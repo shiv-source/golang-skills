@@ -52,12 +52,14 @@ Run the checks from the repository root and report exact commands with observed 
 npm ci --ignore-scripts --no-audit --no-fund
 npm run check:md
 npm run check:agents   # when changing .agents/, .claude/, docs/agent-teams.md, tools/**, or scripts/**
+node scripts/skill-upgrades.mjs validate --lock .skill-upgrades/lock.json   # when the lock changes
 jq empty .claude/settings.json skills-lock.json   # when agent assets, scaffold, or JSON change
 npx prettier --check .github   # when .github/** changes
+actionlint .github/workflows/*.yml   # when workflow YAML changes
 git diff --check main
 ```
 
-The full change-class verification matrix, manual skill checks, Go fixture runs (`gofmt`, `go vet`, `go test`, `golangci-lint`), interactive smoke requirements, and waiver rules live in [verification.md](.agents/skills/golang-skills-maintainer/references/verification.md). Go migration `After` examples compile under `go1.26.12`/`go1.27.5`; Echo migration `After` examples compile under Go 1.27.5 + Echo v5.5.0. If a check was manual, say so.
+The full change-class verification matrix, manual skill checks, Go fixture runs (`gofmt`, `go vet`, `go test`, `golangci-lint`), interactive smoke requirements, and waiver rules live in [verification.md](.agents/skills/golang-skills-maintainer/references/verification.md). Scheduled skill-upgrade automation, the upgrade lock, and local dry-run commands live in [.skill-upgrades/README.md](.skill-upgrades/README.md). Go migration `After` examples compile under `go1.26.12`/`go1.27.5`; Echo migration `After` examples compile under Go 1.27.5 + Echo v5.5.0. If a check was manual, say so.
 
 ## What not to commit
 

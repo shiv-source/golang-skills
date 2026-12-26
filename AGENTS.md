@@ -33,17 +33,18 @@ skills/golang-jose/SKILL.md               # go-jose v4.1.9 router; 2 flat refere
 skills/golang-migration/SKILL.md          # Go migration router; 2 hops, 20 files
 skills/golang-echo-migration/SKILL.md     # Echo v4→v5.5 router; 1 hop + split leaf, 12 files
 README.md, CONTRIBUTING.md, AGENTS.md, SECURITY.md, LICENSE  # overview/workflow/contract/trust/MIT
-docs/index.md                             # doc map; agent-teams, skill-architecture, design
+docs/index.md                             # doc map
 .agents/README.md                         # pipeline contract; {agents,commands,templates}/*
-.agents/skills/README.md                  # vendor provenance/overrides/updates
+.agents/skills/README.md                  # vendor provenance/updates
 .agents/skills/<name>/**                  # four vendored upstream skill folders
 .agents/skills/golang-skills-maintainer/  # project skill: SKILL.md + 3 references
 .claude/{agents,commands,skills}          # symlinks to ../.agents/...; settings.json
 skills-lock.json                          # vendored commit, hashes
 package.json, package-lock.json, .npmrc, .nvmrc, .prettierrc.json, .prettierignore, .markdownlint-cli2.jsonc
 tools/__init__.py, tools/{markdown_policy,check_agent_assets}/  # Python tooling/tests
-scripts/  # refresh-skills helper/tests
-.github/   # templates, label/assign/refresh workflows, Markdown CI
+scripts/  # refresh/upgrade helpers and tests
+.github/   # templates, label/assign/refresh/upgrade workflows, CI
+.skill-upgrades/  # lock, runbook, docs
 .agents/runs/, .plans/, .superpowers/, .playwright-mcp/  # ignored local scratch
 ```
 

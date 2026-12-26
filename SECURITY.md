@@ -32,6 +32,22 @@ Skills are instructions, not sandboxed code. Installing a skill gives an agent g
 
 `.github/workflows/refresh-skills.yml` updates only third-party skills listed in `skills-lock.json` and opens a pull request for manual review; project/custom skills are never modified and vendored files are never formatted. Update, validation, and commit steps run without credentials; the workflow uses the ephemeral `GITHUB_TOKEN` (write only for the publish job) and the repository setting allowing GitHub Actions to create pull requests. No long-lived PAT is stored. Review each refresh PR's upstream compare link and manual follow-ups before merging even though vendored files are otherwise not line-reviewed.
 
+### Automated skill upgrades
+
+`.github/workflows/update-golang-skills.yml` and `update-package-skills.yml` (monthly) call a shared workflow that
+detects upstream releases from public registries, then runs Claude Code Action against the Anthropic-compatible API
+configured by the `ANTHROPIC_BASE_URL`, `ANTROPIC_API_KEY`, and `MODEL` repository secrets. The model step has a
+read-only token, no shell/Bash execution, no push/PR tools, and an allowlisted `Read`/`Edit`/`Write`/`Glob`/`Grep`
+tool set plus allowlisted `WebFetch` hosts; it treats upstream release notes as untrusted data and its patch is accepted
+only for existing files inside the pending owned skills. A separate write-scoped job checks out the current default
+branch, validates patch paths against a trusted HEAD copy of the base lock and guard before running repository tooling,
+rejects lock/tooling/script edits, restores the lock, fails red if the selected scope pin moved (`from` no longer equals
+`pinned`), advances only that scope's pins/timestamps deterministically, formats changed files, checks paths and target
+versions, runs the Markdown contract checks, and opens a PR (draft on validation failure or reported manual follow-up)
+for human review; PRs are never auto-merged. New stable lines outside the configured series open an issue instead of
+editing skills. The provider API key is exposed only to the update job through the action input, and no PAT is stored.
+Review each upgrade PR's release links, validation output, and manual follow-up list before merging.
+
 ## Scope
 
 In scope: skill instructions that could cause secret exposure, destructive commands, unsafe generated code, dependency confusion, an authorization bypass, or prompt injection; and repository docs, tooling, or automation that could affect contributors or users.

@@ -106,6 +106,8 @@ Use golang-echo-migration to plan the Echo v4 to v5.5.0 upgrade; confirm Go 1.27
 ## Documentation
 
 - [Documentation index](docs/index.md) — map of repository documents and design records
+- [Automated skill upgrades](.skill-upgrades/README.md) — scheduled same-line lock, runbook, and local dry-run
+  commands
 - [Skill architecture](docs/skill-architecture.md) — core, package, and migration-skill ownership, hop layouts, and routing
 - [Agent teams](docs/agent-teams.md) — Claude Code team roster, presets, and `.agents/` handoff pipeline
 - [Markdown formatting standard](docs/design/markdown-formatting.md) — hybrid Prettier, markdownlint, and Python policy checks
