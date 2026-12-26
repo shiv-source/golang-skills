@@ -13,8 +13,8 @@ Applying or reviewing `go fix`, `go doc`, `go.mod`/tidy, gofmt, VCS, response-fi
   running patch (`go 1.27.5` on a local probe), so use `go mod edit -go=1.27` and verify the file.
 - Review every `go fix`/modernizer diff and keep only test-passing changes; update/remove scripts that reference removed
   analyzers. Removed GODEBUG names in `go.mod`/`//go:debug` fail the build; fix them rather than adding shims.
-- Update `go` line, toolchain pins, CI, containers, and docs together; never downgrade or remove Go 1.26 compatibility
-  via untracked hacks.
+- Update `go` line, toolchain pins, CI, containers, and docs together; never downgrade the `go` line, add shims, or
+  preserve Go 1.26 compatibility via untracked hacks.
 
 ## go fix and tooling changes
 

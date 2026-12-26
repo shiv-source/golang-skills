@@ -57,9 +57,9 @@ draining, UnixConn EOF, httptest/synctest, compression, and new APIs. Read with 
   `testing/synctest`; `testing/synctest.Sleep` advances bubble time; earlier in-memory network behavior avoids ports.
   Modernize tests only where it helps; record decisions.
 - **Recommended:** `compress/flate` speed improved and output may differ (`archive/zip`, `compress/gzip`,
-  `compress/zlib`, `image/png`)—refresh compressed/image goldens; `net/http` `MaxHeaderValueCount`; `net.URL` clones;
-  `go test -json` `OutputType`; `go tool trace -http` binds localhost; `go vet` warns on `%w` with `*E`; `go test` runs
-  `stdversion` by default. Fix `%w`/`stdversion` findings in code, not by lowering the `go` line.
+  `compress/zlib`, `image/png`)—refresh compressed/image goldens; `net/url` `URL.Clone`/`Values.Clone`; `go test -json`
+  `OutputType`; `go tool trace -http` binds localhost; `go vet` warns on `%w` with `*E`; `go test` runs `stdversion` by
+  default. Fix `%w`/`stdversion` findings in code, not by lowering the `go` line.
 
 ## Before and after
 
