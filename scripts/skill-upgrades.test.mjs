@@ -28,7 +28,8 @@ import {
 const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
 const TS = "2026-12-26T15:00:00Z";
 const LATER = "2026-12-26T18:00:00Z";
-const LOCK_PATH = ".skill-upgrades/lock.json";
+const LOCK_PATH = "golang-lock.json";
+const SCHEMA_PATH = "schema/golang-lock.schema.json";
 
 function write(root, relative, text) {
   const path = join(root, relative);
@@ -38,8 +39,8 @@ function write(root, relative, text) {
 
 function makeLock() {
   return {
-    schema: "skill-upgrades-lock",
-    version: 1,
+    $schema: "./schema/golang-lock.schema.json",
+    version: "1.0.0",
     scopes: {
       golang: {
         branch: "chore/upgrade-golang-skills",
@@ -118,7 +119,7 @@ function makePending(scope, updates, overrides = {}) {
   return {
     scope,
     lockPath: LOCK_PATH,
-    lockVersion: 1,
+    lockVersion: "1.0.0",
     checkedAt: TS,
     updates: updates.map((update) => ({
       ...update,
@@ -228,6 +229,40 @@ function scopeSlice(serialized, scopeName) {
   throw new Error(`scope ${scopeName} not closed`);
 }
 
+function loadSchema() {
+  return JSON.parse(readFileSync(join(REPO_ROOT, SCHEMA_PATH), "utf8"));
+}
+
+function collectRefs(value, refs = []) {
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      collectRefs(item, refs);
+    }
+  } else if (value !== null && typeof value === "object") {
+    for (const [key, child] of Object.entries(value)) {
+      if (key === "$ref" && typeof child === "string") {
+        refs.push(child);
+      }
+      collectRefs(child, refs);
+    }
+  }
+  return refs;
+}
+
+function resolveSchemaRef(schema, ref) {
+  assert.match(ref, /^#\/\$defs\//);
+  const parts = ref
+    .slice(2)
+    .split("/")
+    .map((part) => part.replace(/~1/g, "/").replace(/~0/g, "~"));
+  let current = schema;
+  for (const part of parts) {
+    assert.ok(current && Object.prototype.hasOwnProperty.call(current, part), `unresolved schema ref ${ref}`);
+    current = current[part];
+  }
+  return current;
+}
+
 const GO_URL = "https://go.dev/dl/?mode=json&include=all";
 const VIPER_LIST = "https://proxy.golang.org/github.com/spf13/viper/@v/list";
 const VIPER_INFO = "https://proxy.golang.org/github.com/spf13/viper/@v/v1.21.1.info";
@@ -273,6 +308,9 @@ test("compareVersions orders numerically and inSeries matches leading segments",
 test("repository lock validates with schema and skill tree", () => {
   const lock = loadLock(join(REPO_ROOT, LOCK_PATH));
   validateLockSchema(lock);
+  assert.equal(lock.$schema, "./schema/golang-lock.schema.json");
+  assert.equal("schema" in lock, false);
+  assert.equal(lock.version, "1.0.0");
   assert.deepEqual(Object.keys(lock.scopes).sort(), ["golang", "packages"]);
   const sourceCount = Object.values(lock.scopes).reduce((count, scope) => count + Object.keys(scope.sources).length, 0);
   assert.equal(sourceCount, 15);
@@ -297,6 +335,214 @@ test("repository lock validates with schema and skill tree", () => {
   ]);
   assert.deepEqual(lock, canonicalizeLock(lock));
   assert.doesNotThrow(() => validateLock(lock, REPO_ROOT));
+});
+
+test("JSON Schema is draft 2020-12 with strict fixed objects and internal refs", () => {
+  const schema = loadSchema();
+  assert.equal(schema.$schema, "https://json-schema.org/draft/2020-12/schema");
+  assert.match(schema.version, /^\d+\.\d+\.\d+$/);
+  assert.equal(schema.version, "1.0.0");
+  assert.equal(schema.title, "Golang skill-upgrade lock schema");
+  assert.doesNotMatch(schema.title, /\d/);
+  assert.equal(typeof schema.description, "string");
+  assert.ok(schema.description.trim().length > 0);
+  assert.match(schema.description, /golang-lock\.json/);
+  assert.doesNotMatch(schema.description, /\d/);
+  assert.doesNotMatch(schema.description, /skill-upgrades-lock/i);
+  assert.doesNotMatch(schema.description, /\bv\d+\b/i);
+  assert.doesNotMatch(schema.description, /version\s+\d|schema-document version|data version/i);
+  assert.equal("$id" in schema, false);
+  assert.equal(schema.type, "object");
+  assert.equal(schema.additionalProperties, false);
+  assert.deepEqual(schema.required, ["$schema", "version", "scopes"]);
+  assert.deepEqual(Object.keys(schema.properties), ["$schema", "version", "scopes"]);
+  assert.equal(schema.properties.$schema.const, "./schema/golang-lock.schema.json");
+  assert.equal(schema.properties.version.const, "1.0.0");
+  const scopes = schema.properties.scopes;
+  assert.equal(scopes.type, "object");
+  assert.equal(scopes.minProperties, 1);
+  assert.equal(scopes.propertyNames.$ref, "#/$defs/slug");
+  assert.equal(scopes.additionalProperties.$ref, "#/$defs/scope");
+  const scope = schema.$defs.scope;
+  assert.equal(scope.type, "object");
+  assert.equal(scope.additionalProperties, false);
+  assert.deepEqual(scope.required, ["branch", "labels", "skills", "lastUpdatedAt", "sources"]);
+  assert.deepEqual(Object.keys(scope.properties), ["branch", "labels", "skills", "lastUpdatedAt", "sources"]);
+  assert.equal(scope.properties.branch.$ref, "#/$defs/branch");
+  assert.equal(scope.properties.labels.$ref, "#/$defs/name-list");
+  assert.equal(scope.properties.skills.$ref, "#/$defs/name-list");
+  assert.equal(scope.properties.lastUpdatedAt.$ref, "#/$defs/timestamp");
+  const sources = scope.properties.sources;
+  assert.equal(sources.type, "object");
+  assert.equal(sources.minProperties, 1);
+  assert.equal(sources.propertyNames.$ref, "#/$defs/source-id");
+  assert.equal(sources.additionalProperties.$ref, "#/$defs/source");
+  const source = schema.$defs.source;
+  assert.equal(source.type, "object");
+  assert.equal(source.additionalProperties, false);
+  assert.deepEqual(source.required, ["name", "kind", "series", "pinned", "lastUpdatedAt", "sourceUrl", "skills"]);
+  assert.deepEqual(Object.keys(source.properties), [
+    "name",
+    "kind",
+    "module",
+    "repo",
+    "series",
+    "pinned",
+    "lastUpdatedAt",
+    "mode",
+    "sourceUrl",
+    "skills",
+    "ignore",
+  ]);
+  assert.deepEqual(source.properties.kind.enum, ["go", "module"]);
+  assert.deepEqual(source.properties.mode.enum, ["update", "notify"]);
+  const conditional = source.allOf[0];
+  assert.deepEqual(conditional.if, { properties: { kind: { const: "module" } }, required: ["kind"] });
+  assert.deepEqual(conditional.then.required, ["module"]);
+  assert.equal(conditional.then.properties.series.$ref, "#/$defs/module-version");
+  assert.equal(conditional.then.properties.pinned.$ref, "#/$defs/module-version");
+  assert.equal(conditional.else.properties.module, false);
+  assert.equal(conditional.else.properties.repo, false);
+  assert.equal(conditional.else.properties.series.$ref, "#/$defs/go-version");
+  assert.equal(conditional.else.properties.pinned.$ref, "#/$defs/go-version");
+  const list = schema.$defs["name-list"];
+  assert.equal(list.type, "array");
+  assert.equal(list.minItems, 1);
+  assert.equal(list.uniqueItems, true);
+  assert.equal(list.items.$ref, "#/$defs/safe-name");
+  assert.equal(schema.$defs.ignore.uniqueItems, true);
+  assert.equal(schema.$defs.ignore.items.$ref, "#/$defs/stable-version");
+  const refs = collectRefs(schema);
+  assert.ok(refs.length > 0);
+  for (const ref of refs) {
+    assert.match(ref, /^#\/\$defs\//);
+    assert.ok(resolveSchemaRef(schema, ref));
+  }
+  for (const [name, definition] of Object.entries(schema.$defs)) {
+    if (typeof definition.pattern === "string") {
+      assert.doesNotThrow(() => new RegExp(definition.pattern), name);
+    }
+  }
+});
+
+test("JSON Schema patterns and keys accept current lock values and reject invalid representatives", () => {
+  const schema = loadSchema();
+  const lock = loadLock(join(REPO_ROOT, LOCK_PATH));
+  const patterns = {
+    slug: new RegExp(schema.$defs.slug.pattern),
+    sourceId: new RegExp(schema.$defs["source-id"].pattern),
+    safeName: new RegExp(schema.$defs["safe-name"].pattern),
+    branch: new RegExp(schema.$defs.branch.pattern),
+    timestamp: new RegExp(schema.$defs.timestamp.pattern),
+    goVersion: new RegExp(schema.$defs["go-version"].pattern),
+    moduleVersion: new RegExp(schema.$defs["module-version"].pattern),
+    stableVersion: new RegExp(schema.$defs["stable-version"].pattern),
+    module: new RegExp(schema.$defs.module.pattern),
+    repo: new RegExp(schema.$defs.repo.pattern),
+    sourceName: new RegExp(schema.$defs["source-name"].pattern),
+    sourceUrl: new RegExp(schema.$defs["source-url"].pattern),
+  };
+  const rootKeys = Object.keys(schema.properties);
+  const scopeKeys = Object.keys(schema.$defs.scope.properties);
+  const sourceKeys = Object.keys(schema.$defs.source.properties);
+  assert.deepEqual(Object.keys(lock), ["$schema", "version", "scopes"]);
+  for (const key of Object.keys(lock)) {
+    assert.ok(rootKeys.includes(key));
+  }
+  for (const requiredKey of schema.required) {
+    assert.ok(requiredKey in lock);
+  }
+  assert.equal(schema.properties.$schema.const, lock.$schema);
+  assert.equal("schema" in lock, false);
+  assert.equal(schema.properties.version.const, lock.version);
+  let scopeCount = 0;
+  let sourceCount = 0;
+  for (const [scopeName, scope] of Object.entries(lock.scopes)) {
+    scopeCount += 1;
+    assert.match(scopeName, patterns.slug);
+    for (const key of Object.keys(scope)) {
+      assert.ok(scopeKeys.includes(key));
+    }
+    for (const requiredKey of schema.$defs.scope.required) {
+      assert.ok(requiredKey in scope);
+    }
+    assert.match(scope.branch, patterns.branch);
+    for (const listName of ["labels", "skills"]) {
+      assert.ok(Array.isArray(scope[listName]) && scope[listName].length > 0);
+      for (const value of scope[listName]) {
+        assert.match(value, patterns.safeName);
+      }
+    }
+    assert.match(scope.lastUpdatedAt, patterns.timestamp);
+    for (const [sourceId, source] of Object.entries(scope.sources)) {
+      sourceCount += 1;
+      assert.match(sourceId, patterns.sourceId);
+      for (const key of Object.keys(source)) {
+        assert.ok(sourceKeys.includes(key));
+      }
+      for (const requiredKey of schema.$defs.source.required) {
+        assert.ok(requiredKey in source);
+      }
+      assert.match(source.name, patterns.sourceName);
+      assert.ok(schema.$defs.source.properties.kind.enum.includes(source.kind));
+      assert.match(source.lastUpdatedAt, patterns.timestamp);
+      assert.match(source.sourceUrl, patterns.sourceUrl);
+      for (const skill of source.skills) {
+        assert.match(skill, patterns.safeName);
+      }
+      if (source.kind === "module") {
+        assert.equal(typeof source.module, "string");
+        assert.match(source.module, patterns.module);
+        if (source.repo !== undefined) {
+          assert.match(source.repo, patterns.repo);
+        }
+        assert.match(source.series, patterns.moduleVersion);
+        assert.match(source.pinned, patterns.moduleVersion);
+      } else {
+        assert.equal("module" in source, false);
+        assert.equal("repo" in source, false);
+        assert.match(source.series, patterns.goVersion);
+        assert.match(source.pinned, patterns.goVersion);
+      }
+      if (source.mode !== undefined) {
+        assert.ok(schema.$defs.source.properties.mode.enum.includes(source.mode));
+      }
+      if (source.ignore !== undefined) {
+        assert.ok(Array.isArray(source.ignore));
+        for (const entry of source.ignore) {
+          assert.match(entry, patterns.stableVersion);
+        }
+      }
+    }
+  }
+  assert.equal(scopeCount, 2);
+  assert.equal(sourceCount, 15);
+
+  assert.match("x/crypto", patterns.sourceName);
+  assert.doesNotMatch("", patterns.sourceName);
+  assert.doesNotMatch("bad\nname", patterns.sourceName);
+  assert.match("golang-migration", patterns.safeName);
+  assert.doesNotMatch("skills/golang", patterns.safeName);
+  assert.doesNotMatch("Bad_Slug", patterns.slug);
+  assert.doesNotMatch("BadId", patterns.sourceId);
+  assert.doesNotMatch("-bad", patterns.branch);
+  assert.doesNotMatch("bad branch", patterns.branch);
+  assert.doesNotMatch("http://github.com/spf13/viper", patterns.sourceUrl);
+  assert.doesNotMatch("https://example.com/viper", patterns.sourceUrl);
+  assert.doesNotMatch("https://u:p@github.com/spf13/viper", patterns.sourceUrl);
+  assert.doesNotMatch("https://github.com/spf13/viper\nx", patterns.sourceUrl);
+  assert.match("https://raw.githubusercontent.com/a/b", patterns.sourceUrl);
+  assert.match("https://pkg.go.dev/golang.org/x/crypto", patterns.sourceUrl);
+  assert.match("1.27.5", patterns.goVersion);
+  assert.doesNotMatch("v1.27.5", patterns.goVersion);
+  assert.match("v1.21.0", patterns.moduleVersion);
+  assert.doesNotMatch("1.21.0", patterns.moduleVersion);
+  assert.doesNotMatch("v1.21-rc1", patterns.moduleVersion);
+  assert.match("go1.27.6", patterns.stableVersion);
+  assert.match("v1.21.0", patterns.stableVersion);
+  assert.doesNotMatch("v1.21-rc1", patterns.stableVersion);
+  assert.doesNotMatch("github.com/spf13/../viper", patterns.module);
+  assert.doesNotMatch("spf13", patterns.repo);
 });
 
 test("validateLock accepts pins present in every listed skill directory", (t) => {
@@ -325,8 +571,7 @@ test("validateLock fails when a skill loses a pinned version", (t) => {
 test("validateLockSchema accepts unsorted keys/arrays and duplicate ids across scopes", (t) => {
   const lock = makeLock();
   const accepted = {
-    version: 1,
-    schema: "skill-upgrades-lock",
+    version: "1.0.0",
     scopes: {
       packages: lock.scopes.packages,
       golang: {
@@ -343,10 +588,13 @@ test("validateLockSchema accepts unsorted keys/arrays and duplicate ids across s
         },
       },
     },
+    $schema: "./schema/golang-lock.schema.json",
   };
   assert.doesNotThrow(() => validateLockSchema(accepted));
   const canonical = canonicalizeLock(accepted);
-  assert.deepEqual(Object.keys(canonical), ["schema", "version", "scopes"]);
+  assert.deepEqual(Object.keys(canonical), ["$schema", "version", "scopes"]);
+  assert.equal(canonical.$schema, "./schema/golang-lock.schema.json");
+  assert.equal(canonical.version, "1.0.0");
   assert.deepEqual(Object.keys(canonical.scopes), ["golang", "packages"]);
   assert.deepEqual(Object.keys(canonical.scopes.golang), ["branch", "labels", "skills", "lastUpdatedAt", "sources"]);
   assert.deepEqual(Object.keys(canonical.scopes.golang.sources), ["go-1.27", "viper"]);
@@ -373,10 +621,18 @@ test("validateLockSchema accepts unsorted keys/arrays and duplicate ids across s
 test("validateLockSchema rejects invalid root, scope, timestamp, and cross-scope values", () => {
   const cases = [
     [(lock) => (lock.extra = true), /unknown key/i],
-    [(lock) => delete lock.schema, /missing key/i],
-    [(lock) => (lock.schema = "other"), /schema/i],
-    [(lock) => (lock.version = 2), /version/i],
+    [(lock) => delete lock.$schema, /missing key/i],
+    [(lock) => (lock.$schema = 1), /\$schema/i],
+    [(lock) => (lock.$schema = "schema/golang-lock.schema.json"), /\$schema/i],
+    [(lock) => (lock.$schema = "./golang-lock.schema.json"), /\$schema/i],
+    [(lock) => (lock.$schema = "/schema/golang-lock.schema.json"), /\$schema/i],
+    [(lock) => (lock.$schema = "https://example.com/golang-lock.schema.json"), /\$schema/i],
+    [(lock) => (lock.$schema = "./schema/other.json"), /\$schema/i],
+    [(lock) => (lock.schema = "skill-upgrades-lock"), /unknown key.*schema/i],
+    [(lock) => (lock.schema = "other"), /unknown key.*schema/i],
+    [(lock) => (lock.version = 1), /version/i],
     [(lock) => (lock.version = "1"), /version/i],
+    [(lock) => (lock.version = "1.0"), /version/i],
     [(lock) => (lock.scopes = {}), /scopes must be a non-empty/i],
     [(lock) => (lock.scopes.Golang = lock.scopes.golang), /scope name/i],
     [(lock) => (lock.scopes.golang.extra = true), /unknown key/i],
@@ -504,7 +760,10 @@ test("createLockFromLegacyConfigs migrates, canonicalizes, and preserves data", 
   };
   const lock = createLockFromLegacyConfigs([legacyGolang, legacyPackages], "2026-12-26T17:30:00Z");
   validateLockSchema(lock);
-  assert.deepEqual(Object.keys(lock), ["schema", "version", "scopes"]);
+  assert.equal(lock.$schema, "./schema/golang-lock.schema.json");
+  assert.equal("schema" in lock, false);
+  assert.equal(lock.version, "1.0.0");
+  assert.deepEqual(Object.keys(lock), ["$schema", "version", "scopes"]);
   assert.deepEqual(Object.keys(lock.scopes), ["golang", "packages"]);
   assert.deepEqual(lock.scopes.golang.labels, ["golang", "golang-migration"]);
   assert.deepEqual(lock.scopes.golang.skills, ["golang", "golang-migration"]);
@@ -547,7 +806,8 @@ test("applyPins advances selected-scope pins and timestamps only", () => {
   assert.equal(scopeSlice(serializeLock(next), "packages"), scopeSlice(serializeLock(lock), "packages"));
   assert.equal(lock.scopes.golang.sources["go-1.27"].pinned, "1.27.5");
   assert.deepEqual(next, canonicalizeLock(next));
-  assert.equal(next.schema, lock.schema);
+  assert.equal(next.$schema, lock.$schema);
+  assert.equal("schema" in next, false);
   assert.equal(next.version, lock.version);
 });
 
@@ -623,17 +883,11 @@ test("applyPins rejects policy, pending, and timestamp mismatches", () => {
   );
   assert.throws(
     () =>
-      applyPins(
-        lock,
-        "golang",
-        makePending("golang", [goUpdate()], { lockPath: ".skill-upgrades/other.json" }),
-        LATER,
-        options,
-      ),
+      applyPins(lock, "golang", makePending("golang", [goUpdate()], { lockPath: "other-lock.json" }), LATER, options),
     /pending lockPath/i,
   );
   assert.throws(
-    () => applyPins(lock, "golang", makePending("golang", [goUpdate()], { lockVersion: 2 }), LATER, options),
+    () => applyPins(lock, "golang", makePending("golang", [goUpdate()], { lockVersion: 1 }), LATER, options),
     /lockVersion/i,
   );
   assert.throws(
@@ -679,7 +933,7 @@ test("detect detects only the selected scope and returns pending metadata", asyn
   });
   assert.equal(pending.scope, "golang");
   assert.equal(pending.lockPath, LOCK_PATH);
-  assert.equal(pending.lockVersion, 1);
+  assert.equal(pending.lockVersion, "1.0.0");
   assert.equal(pending.checkedAt, TS);
   assert.deepEqual(pending.counts, { updates: 1, notices: 0 });
   assert.deepEqual(
@@ -797,7 +1051,7 @@ test("detect emits one new-line notice when multiple Go sources are configured",
   assert.equal(pending.notices[0].id, "go-1.27");
   assert.equal(pending.notices[0].version, "1.28.0");
   assert.match(pending.notices[0].body, /scopes\.golang\.sources\.go-1\.27/);
-  assert.match(pending.notices[0].body, /\.skill-upgrades\/lock\.json/);
+  assert.match(pending.notices[0].body, /golang-lock\.json/);
 });
 
 test("detect emits grouped Go in-series updates and honors each source's ignore", async () => {
@@ -1362,6 +1616,7 @@ test("guardChanges requires list of lock changes and rejects tooling/scripts/oth
     "package.json",
     ".prettierrc.json",
     "tools/markdown_policy/__main__.py",
+    SCHEMA_PATH,
     "skills/golang-echo/SKILL.md",
   ]) {
     assert.throws(
@@ -1488,18 +1743,11 @@ test("guardChanges rejects pending scope, lockPath, lockVersion, and allowedPath
     /pending scope/i,
   );
   assert.throws(
-    () =>
-      guardChanges(
-        next,
-        "golang",
-        { ...pending, lockPath: ".skill-upgrades/other.json" },
-        parseNameStatus(""),
-        options,
-      ),
+    () => guardChanges(next, "golang", { ...pending, lockPath: "other-lock.json" }, parseNameStatus(""), options),
     /pending lockPath/i,
   );
   assert.throws(
-    () => guardChanges(next, "golang", { ...pending, lockVersion: 2 }, parseNameStatus(""), options),
+    () => guardChanges(next, "golang", { ...pending, lockVersion: "1.0" }, parseNameStatus(""), options),
     /lockVersion/i,
   );
 });
@@ -1530,6 +1778,7 @@ test("guardPatch rejects lock, tooling, script, non-owned, added, deleted, trave
     "M\tscripts/skill-upgrades.mjs",
     "M\tpackage.json",
     "M\t.prettierrc.json",
+    `M\t${SCHEMA_PATH}`,
     "M\tREADME.md",
     "M\tskills/golang-migration/SKILL.md",
     "M\tskills/golang-echo/SKILL.md",
@@ -1573,18 +1822,12 @@ test("guardPatch rejects pending scope, lockPath, lockVersion, notify, prereleas
   );
   assert.throws(
     () =>
-      guardPatch(
-        base,
-        "golang",
-        makePending("golang", [viperUpdate()], { lockPath: ".skill-upgrades/other.json" }),
-        [],
-        options,
-      ),
+      guardPatch(base, "golang", makePending("golang", [viperUpdate()], { lockPath: "other-lock.json" }), [], options),
     /pending lockPath/i,
   );
   assert.throws(
     () =>
-      guardPatch(base, "golang", makePending("golang", [viperUpdate()], { lockVersion: 2 }), [], {
+      guardPatch(base, "golang", makePending("golang", [viperUpdate()], { lockVersion: 1 }), [], {
         root,
         lockPath: LOCK_PATH,
       }),
@@ -1631,7 +1874,7 @@ test("main returns exit code 2 for malformed commands and 1 for validation error
     assert.equal(await main(argv, io), 2);
   }
   const invalid = silentIo();
-  assert.equal(await main(["validate", "--lock", ".skill-upgrades/missing.json", "--root", root], invalid.io), 1);
+  assert.equal(await main(["validate", "--lock", "missing.json", "--root", root], invalid.io), 1);
   assert.match(invalid.errors[0], /unable to read/);
 });
 
@@ -1668,13 +1911,13 @@ test("main validates the lock, detects, apply-pins writes, and no-op leaves lock
   const pending = JSON.parse(readFileSync(outPath, "utf8"));
   assert.equal(pending.scope, "golang");
   assert.equal(pending.lockPath, LOCK_PATH);
-  assert.equal(pending.lockVersion, 1);
+  assert.equal(pending.lockVersion, "1.0.0");
   assert.ok(pending.checkedAt);
   assert.equal(pending.updates[0].to, "1.27.6");
   const output = readFileSync(outputPath, "utf8");
   assert.match(output, /^scope=golang$/m);
-  assert.match(output, /^lock_path=\.skill-upgrades\/lock\.json$/m);
-  assert.match(output, /^lock_version=1$/m);
+  assert.match(output, /^lock_path=golang-lock\.json$/m);
+  assert.match(output, /^lock_version=1\.0\.0$/m);
   assert.match(output, /^has_updates=true$/m);
   assert.match(output, /^has_notices=false$/m);
   assert.match(output, /^updates_count=1$/m);

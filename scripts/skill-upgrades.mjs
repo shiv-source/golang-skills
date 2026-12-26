@@ -16,9 +16,9 @@ const DEFAULT_TIMEOUT_MS = 20_000;
 const DEFAULT_RETRIES = 2;
 const DEFAULT_RETRY_DELAY_MS = 1_000;
 const FETCH_CONCURRENCY = 4;
-const LOCK_SCHEMA = "skill-upgrades-lock";
-const LOCK_VERSION = 1;
-const LOCK_ROOT_KEYS = ["schema", "version", "scopes"];
+const LOCK_SCHEMA_REF = "./schema/golang-lock.schema.json";
+const LOCK_VERSION = "1.0.0";
+const LOCK_ROOT_KEYS = ["$schema", "version", "scopes"];
 const LOCK_SCOPE_KEYS = ["branch", "labels", "skills", "lastUpdatedAt", "sources"];
 const LEGACY_CONFIG_KEYS = ["scope", "branch", "labels", "skills", "sources"];
 const LEGACY_SOURCE_KEYS = [
@@ -444,8 +444,8 @@ export function validateLockSchema(lock) {
     throw new SkillUpgradeError("lock must be a JSON object");
   }
   assertExactKeys(lock, LOCK_ROOT_KEYS, "lock");
-  if (lock.schema !== LOCK_SCHEMA) {
-    throw new SkillUpgradeError(`lock.schema must be ${LOCK_SCHEMA}`);
+  if (lock.$schema !== LOCK_SCHEMA_REF) {
+    throw new SkillUpgradeError(`lock.$schema must be ${LOCK_SCHEMA_REF}`);
   }
   if (lock.version !== LOCK_VERSION) {
     throw new SkillUpgradeError(`lock.version must be ${LOCK_VERSION}`);
@@ -546,7 +546,7 @@ export function canonicalizeLock(lock) {
     };
   }
   return {
-    schema: lock.schema,
+    $schema: lock.$schema,
     version: lock.version,
     scopes,
   };
@@ -611,7 +611,7 @@ export function createLockFromLegacyConfigs(configs, timestamp) {
       sources,
     };
   });
-  const lock = { schema: LOCK_SCHEMA, version: LOCK_VERSION, scopes };
+  const lock = { $schema: LOCK_SCHEMA_REF, version: LOCK_VERSION, scopes };
   validateLockSchema(lock);
   return canonicalizeLock(lock);
 }
@@ -828,7 +828,7 @@ function makeNotice(source, version, kind, lockPath, scopeName) {
       ? [
           "A newer stable release exists outside the configured supported series. This needs a human design decision (new migration hop, version-floor rewrite, or explicit support policy); the automated updater will not edit skills for it.",
           "",
-          `When adopting the new line, update \`scopes.${scopeName}.sources.${source.id}\` (series and pinned) in \`${lockPath || ".skill-upgrades/lock.json"}\` and the affected skill docs in the same PR.`,
+          `When adopting the new line, update \`scopes.${scopeName}.sources.${source.id}\` (series and pinned) in \`${lockPath || "golang-lock.json"}\` and the affected skill docs in the same PR.`,
         ].join("\n")
       : [
           "A newer in-series release is available for a notify-only pin. This pin is a frozen source/evidence snapshot, so it is not auto-edited.",

@@ -1,6 +1,6 @@
 {
-  "schema": "skill-upgrades-lock",
-  "version": 1,
+  "$schema": "./schema/golang-lock.schema.json",
+  "version": "1.0.0",
   "scopes": {
     "golang": {
       "branch": "chore/upgrade-golang-skills",
