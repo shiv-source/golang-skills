@@ -15,7 +15,7 @@ Idea: $ARGUMENTS
 If the idea is empty, ask the user for it before creating anything. If it is small or fully specified, say a design
 discussion and pipeline run are unnecessary and create nothing unless the user explicitly asks to discuss it anyway.
 
-1. **Initialize.** Create `.agents/runs/<YYYY-MM-DD-NNN-slug>/` from `.agents/templates/run.md` with
+1. **Initialize.** Create `.agents-runs/<YYYY-MM-DD-NNN-slug>/` from `.agents/templates/run.md` with
    `Design approval: pending`, `Current stage: design`, `Status: in_progress`, and `## User design gate`; create design
    and optional evidence tasks only, with no build, verify, review, or release tasks and no build authors. Spawn only
    `skill-architect` and, when claims need evidence, `source-researcher`.

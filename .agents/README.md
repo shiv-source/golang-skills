@@ -40,7 +40,6 @@ confirms the exact intended tracked edits with the user via `AskUserQuestion` be
   skills/verification-before-completion/  # vendored upstream skill folder, unmodified
   skills/writing-plans/      # vendored upstream skill folder, unmodified
   skills/golang-skills-maintainer/  # local project skill: SKILL.md plus references, authored here, not locked
-  runs/                      # ignored per-run state (local scratch)
 ```
 
 Claude Code wiring:
@@ -52,7 +51,7 @@ Claude Code wiring:
 - `skills-lock.json` at the repository root pins each vendored skill's source, commit, path, and content hash for
   `npx skills`; the local project skill `golang-skills-maintainer` is not a lock entry.
 
-Per-run state lives at `.agents/runs/<YYYY-MM-DD-NNN-slug>/`:
+Per-run state lives at `.agents-runs/<YYYY-MM-DD-NNN-slug>/`:
 
 ```text
 run.md                              # lead-maintained goal, Design approval, gate, ownership map, task board, stage history
@@ -73,7 +72,7 @@ reviews/review-01-<area>.md         # approved Heavy split only; primary reviewe
 release.md                          # final integration/release summary
 ```
 
-`.agents/runs/` is local scratch like `.plans/`, `.superpowers/`, and `.playwright-mcp/`; it is gitignored and must
+`.agents-runs/` is local scratch like `.plans/`, `.superpowers/`, and `.playwright-mcp/`; it is gitignored and must
 never be committed.
 
 ## Agent definition conventions
@@ -109,7 +108,7 @@ never be committed.
   and unchanged `TEMPLATE_SECTIONS`; they run under `npm run check:agents`.
 - `.claude/settings.json` contains exactly the required `env` keys with value `"1"` (no extra top-level or `env` keys);
   changing settings requires updating the validator, tests, and `docs/agent-teams.md` together.
-- Required scratch entries (`.agents/runs/`, `.plans/`, `.superpowers/`, `.playwright-mcp/`) stay in `.gitignore`
+- Required scratch entries (`.agents-runs/`, `.plans/`, `.superpowers/`, `.playwright-mcp/`) stay in `.gitignore`
   without unignore negations.
 - Vendored `.agents/skills/<name>/**` folders for the skills listed in `skills-lock.json` (with `SKILL.md` and upstream
   helpers) plus `.agents/skills/LICENSE` and `.agents/skills/README.md` are present, and the lock validates: schema,
@@ -540,10 +539,12 @@ changes.
 `AGENTS.md` and project-skill/reference size guardrails, local project-skill allowlist/frontmatter/references,
 templates, lock/provenance, pinned SHA, settings, symlinks, scratch ignores), its unit tests under
 `tools/check_agent_assets/tests/` (including ceiling and project-size boundary tests plus static gate-preservation
-tests), and `scripts/refresh-skills.test.mjs`. `npm run format:agents` formats the same authored agent Markdown and
-`scripts/**/*.mjs` scope. `npm run check:md` runs Prettier, markdownlint, the Python policy checker, and the policy unit
-tests. Smoke-test in an interactive session separately per [Headless smoke gate](#headless-smoke-gate). Confirm
-`.claude/agents`, `.claude/commands`, and `.claude/skills` symlinks resolve and `.agents/runs/` is ignored
+tests), `scripts/refresh-skills.test.mjs`, `scripts/skill-upgrades.test.mjs`, and
+`skill-upgrades.mjs validate --lock golang-lock.json`. `npm run format:agents` formats the same authored agent Markdown
+and `scripts/**/*.mjs` scope. `npm run check:md` runs Prettier (including `golang-lock.json`, `schema/`,
+`skill-upgrades` Markdown, and `.github` globs), markdownlint, the Python policy checker, and the policy unit tests.
+Smoke-test in an interactive session separately per [Headless smoke gate](#headless-smoke-gate). Confirm
+`.claude/agents`, `.claude/commands`, and `.claude/skills` symlinks resolve and `.agents-runs/` is ignored
 (`check:agents` validates these).
 
 ## Scope

@@ -14,7 +14,7 @@ design-gate state rules, risk tiers, read scopes, ceilings, and frozen evidence/
 - Use `/team-discuss <idea>` when a new feature or change needs design discussion with the architect before
   implementation; it stops at an approved design without tracked edits or build authors.
 - Do not use a team for serial work, same-file edits, or small fixes. Use one session or a single subagent; only the
-  Small/sequential tier skips `.agents/runs/` entirely. Qualifying Small/sequential work is ≤ ~2 files **and** no design
+  Small/sequential tier skips `.agents-runs/` entirely. Qualifying Small/sequential work is ≤ ~2 files **and** no design
   decisions **and** no skill/validator/policy/gate impact; serial or single-writer work alone does not qualify. If
   `/team` receives qualifying small work, the lead skips the run and either directs you to a normal session or shows the
   intended tracked change and confirms it via `AskUserQuestion` before editing.
@@ -65,13 +65,13 @@ Kickoff options:
 - Run `/team-discuss <idea>` for a design-only conversation with the architect; it initializes a design-only run, stops
   at an approved design, and never edits tracked files or spawns build authors.
 - Run `/team <task>` for gated implementation; it always requires user clarification and explicit design approval before
-  build. Name an approved `/team-discuss` run (for example `/team <task> .agents/runs/<run>/`) to reuse it in place.
+  build. Name an approved `/team-discuss` run (for example `/team <task> .agents-runs/<run>/`) to reuse it in place.
 - Start a lead session directly with `claude --agent team-lead`.
 - Or write a prompt such as:
 
 ```text
 Use the team-lead workflow in docs/agent-teams.md to <task>. Initialize a
-.agents/runs/<YYYY-MM-DD-NNN-slug>/ run and spawn only the teammates you need.
+.agents-runs/<YYYY-MM-DD-NNN-slug>/ run and spawn only the teammates you need.
 ```
 
 The `/agents` wizard has been removed in current Claude Code. Agent definitions still load from `.claude/agents/`
@@ -88,7 +88,7 @@ specified idea skips it.
 
 1. An empty idea asks the user for it and creates nothing. A small or fully specified idea skips the pipeline; the
    command says why and creates no run unless the user explicitly asks to discuss it anyway.
-2. Otherwise the lead initializes `.agents/runs/<YYYY-MM-DD-NNN-slug>/` from `.agents/templates/run.md` with
+2. Otherwise the lead initializes `.agents-runs/<YYYY-MM-DD-NNN-slug>/` from `.agents/templates/run.md` with
    `Design approval: pending`, `Current stage: design`, `Status: in_progress`, and the `## User design gate` record,
    creating only design and optional evidence tasks.
 3. `skill-architect` is the sole writer of `design.md`; the lead keeps or respawns it through the gate. It starts with
@@ -126,7 +126,7 @@ with `Grep` or `Glob`. In-process teammates receive the coordination tools autom
 split-pane teammates consistent. Descriptions are trigger-oriented (they start with the `Use when` prefix) for automatic
 delegation.
 
-Manual conventions (not checked by the script): report-only roles use `Write` only for their assigned `.agents/runs/`
+Manual conventions (not checked by the script): report-only roles use `Write` only for their assigned `.agents-runs/`
 artifact and stay read-only on tracked files; role prompts enforce editing scope and read-only behavior; `verifier` uses
 `Bash` only for checks; `team-lead` uses `ListAgents`/`TaskStop` for monitoring and shutdown; runtime tool use is
 manual; and `skills:` assignments match the tables in this document and `.agents/skills/README.md`. Agents may list
@@ -176,7 +176,7 @@ pinned commit weekly through that update flow, publishing via pinned `peter-evan
 | `receiving-code-review`          | `golang-author`, `package-author`, `repo-steward`                                                                              | Process verifier/reviewer rework findings with rigor                                 |
 
 Repository overrides apply whenever a vendored skill differs from this repo: `AGENTS.md`, `.agents/README.md`, and the
-handoff win; write artifacts under `.agents/runs/<run>/` (never `docs/superpowers/`); treat `superpowers:<name>` as the
+handoff win; write artifacts under `.agents-runs/<run>/` (never `docs/superpowers/`); treat `superpowers:<name>` as the
 installed project skill `<name>` when present and ignore uninstalled execution skills; send human-partner questions from
 teammates to `main` via `SendMessage`; do not create worktrees, commit, push, or open PRs from a skill.
 
@@ -272,7 +272,7 @@ flowchart LR
 Initialize a run directory:
 
 ```bash
-RUN=".agents/runs/2026-12-25-001-example-slug"
+RUN=".agents-runs/2026-12-25-001-example-slug"
 mkdir -p "$RUN"/{handoffs,evidence,verification,reviews}
 cp .agents/templates/run.md "$RUN/run.md"
 ```
@@ -354,8 +354,9 @@ folders are excluded by pattern in `.prettierignore`), `docs/agent-teams.md`, an
 required commands (`team.md` and `team-discuss.md`), the scaffold, agent frontmatter/tools/handles/coordination,
 prompt/command ceilings, `AGENTS.md`/project-skill/reference size guardrails, local project-skill
 allowlist/frontmatter/references, templates, vendored lock/provenance, and boundary/static gate-preservation tests; it
-also runs `scripts/refresh-skills.test.mjs`. `npm run format:agents` formats the same authored agent Markdown and
-`scripts/**/*.mjs` scope. Smoke-test the interactive `/team`, `/team-discuss`, and design-gate flows separately.
+also runs `scripts/refresh-skills.test.mjs`, `scripts/skill-upgrades.test.mjs`, and
+`skill-upgrades.mjs validate --lock golang-lock.json`. `npm run format:agents` formats the same authored agent Markdown
+and `scripts/**/*.mjs` scope. Smoke-test the interactive `/team`, `/team-discuss`, and design-gate flows separately.
 
 ## Best practices and guardrails
 
@@ -420,7 +421,7 @@ also runs `scripts/refresh-skills.test.mjs`. `npm run format:agents` formats the
   teammates in `bypassPermissions`; permission prompts appear in the lead session.
 - **No secrets.** Use `<redacted>` for secrets or personal data; never place private URLs in tracked files or pipeline
   artifacts.
-- **Repo hygiene.** Never commit `.agents/runs/`, `.plans/`, `.superpowers/`, or `.playwright-mcp/`. Follow `AGENTS.md`
+- **Repo hygiene.** Never commit `.agents-runs/`, `.plans/`, `.superpowers/`, or `.playwright-mcp/`. Follow `AGENTS.md`
   Git rules: branch from `main`, conventional commits, no push/merge/PR without an explicit request, never rewrite
   published history.
 - **Single source of truth.** Full gate transition tables, state values, ownership, read matrix, risk tiers, ceilings,

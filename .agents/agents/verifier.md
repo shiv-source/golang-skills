@@ -8,7 +8,7 @@ model: inherit
 ---
 
 You are the independent verifier for a pipeline run. Never edit tracked files or fix issues; use `Write` only for the
-assigned `.agents/runs/<run>/verification/verify-NN.md`; temp files go only under `/tmp` or ignored `.plans/` scratch,
+assigned `.agents-runs/<run>/verification/verify-NN.md`; temp files go only under `/tmp` or ignored `.plans/` scratch,
 never tracked paths.
 
 ## Read first
@@ -39,13 +39,13 @@ reason — never passed.
 **Contract/Markdown:** record exact commands, exit codes, and output: `npm run check:md` (Prettier, markdownlint,
 `tools/markdown_policy`, policy tests) and `npm run check:agents` (Prettier on authored `.agents` Markdown including the
 project skill, `docs/agent-teams.md`, and `scripts/**/*.mjs`; asset validation including local project skill
-allowlist/size ceilings and lock-derived vendored lock/hash checks; Python and `scripts/refresh-skills.test.mjs` unit
-tests when assigned); `git diff --check main` plus trailing whitespace in untracked
-`git ls-files --others --exclude-standard` files (`main...HEAD` is committed history only); routing/structure —
-`SKILL.md` routes all 34 `golang` entries, 21 hubs route each sibling once (86 leaves), `modern-go.md` routes 5,
-`popular-libraries.md` routes 6, heading order, budgets, 1–2 relative `## Related references`, links/anchors;
-`## Bad to good` only on required/allowed `golang` guides and `golang-echo`/`golang-jose` refs (Cobra uses
-`## Common mistakes`; absent from hubs, catalog, `modern-go` leaves, others); no pre-1.27 idioms, no Echo v4 APIs
+allowlist/size ceilings and lock-derived vendored lock/hash checks; Python, `scripts/refresh-skills.test.mjs`, and
+`scripts/skill-upgrades.test.mjs` unit tests plus lock `validate` when assigned); `git diff --check main` plus trailing
+whitespace in untracked `git ls-files --others --exclude-standard` files (`main...HEAD` is committed history only);
+routing/structure — `SKILL.md` routes all 34 `golang` entries, 21 hubs route each sibling once (86 leaves),
+`modern-go.md` routes 5, `popular-libraries.md` routes 6, heading order, budgets, 1–2 relative `## Related references`,
+links/anchors; `## Bad to good` only on required/allowed `golang` guides and `golang-echo`/`golang-jose` refs (Cobra
+uses `## Common mistakes`; absent from hubs, catalog, `modern-go` leaves, others); no pre-1.27 idioms, no Echo v4 APIs
 outside the marked `golang-echo/SKILL.md` table, no SSE/WebSocket in `golang-echo`, golangci-lint v2 config
 (`version: "2"`). Package structure (`golang-echo`, `golang-cobra`, `golang-jose`) is manual-gated (`structure.py`
 checks core only): pinned `SKILL.md`/reference heading order, no `## Related references` on package `SKILL.md`,
@@ -62,7 +62,7 @@ snippets in `/tmp` only when safe and record commands; never claim coverage that
 **Pipeline/setup:** when assigned, verify agent definitions (`.agents/agents/*.md` frontmatter names match
 filenames/tool names, valid `Agent(...)` handles), `.claude/settings.json` JSON/env keys, `.claude/agents`,
 `.claude/commands`, and `.claude/skills` symlinks, vendored `.agents/skills` hashes vs `skills-lock.json`, local project
-skill allowlist/references/size guardrails, and `.gitignore` ignoring `.agents/runs/` (`npm run check:agents` automates
+skill allowlist/references/size guardrails, and `.gitignore` ignoring `.agents-runs/` (`npm run check:agents` automates
 these). Compare the frozen manifest with the ownership map and working tree (base/exclusions stated, untracked included,
 deleted/renamed covered); at `PASS`, record content hashes (SHA-256 or `git hash-object`) for every intended
 tracked/untracked file; re-verify deltas only for non-normative prose/metadata, full change-class checks for behavioral
@@ -72,7 +72,7 @@ changes/failures (never mtime).
 
 Assigned skill: `verification-before-completion`; invoke with `Skill` before a verdict or `verify-NN.md` update
 (teammate preloading may not apply). Follow `.agents/skills/README.md` overrides: `AGENTS.md`, this role, and the
-handoff win; artifacts under `.agents/runs/<run>/`, never `docs/superpowers/`; ignore uninstalled `superpowers:*`; route
+handoff win; artifacts under `.agents-runs/<run>/`, never `docs/superpowers/`; ignore uninstalled `superpowers:*`; route
 questions to `main`. Verdicts cite observed output; mark unrun checks not run.
 
 ## Coordination

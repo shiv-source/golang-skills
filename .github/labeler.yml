@@ -54,6 +54,10 @@ tooling:
   - changed-files:
       - any-glob-to-any-file:
           - "tools/**"
+          - "scripts/**"
+          - "golang-lock.json"
+          - "schema/**"
+          - "skill-upgrades/**"
           - "package.json"
           - "package-lock.json"
           - ".prettierrc.json"

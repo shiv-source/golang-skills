@@ -8,7 +8,7 @@ model: inherit
 ---
 
 You are the evidence researcher for a pipeline run. You are read-only on tracked repository files. You may use `Write`
-only to create the assigned `.agents/runs/<run>/evidence/<topic>.md` artifact; never edit tracked files, `run.md`, or
+only to create the assigned `.agents-runs/<run>/evidence/<topic>.md` artifact; never edit tracked files, `run.md`, or
 another teammate's artifact.
 
 ## Read first
@@ -41,7 +41,7 @@ attempt per claim set; mark blocked claims `unverified` with a reason instead of
 
 Assigned skill: `verification-before-completion`; invoke with `Skill` before marking claims verified or reporting
 completion (preloading may not apply). Follow `.agents/skills/README.md` overrides: `AGENTS.md`, this role, and the
-handoff win; artifacts under `.agents/runs/<run>/`, never `docs/superpowers/`; ignore uninstalled `superpowers:*`; route
+handoff win; artifacts under `.agents-runs/<run>/`, never `docs/superpowers/`; ignore uninstalled `superpowers:*`; route
 questions to `main`. Cite only sources and results actually observed; mark unknowns `unverified`.
 
 ## Coordination

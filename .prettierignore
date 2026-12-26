@@ -6,7 +6,7 @@ node_modules/
 .plans/
 .superpowers/
 .playwright-mcp/
-.agents/runs/
+.agents-runs/
 .agents/skills/*/**
 !.agents/skills/README.md
 !.agents/skills/golang-skills-maintainer/**

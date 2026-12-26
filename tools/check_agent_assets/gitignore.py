@@ -7,7 +7,7 @@ from pathlib import Path
 from .models import Finding
 
 GITIGNORE_ENTRIES = (
-    ".agents/runs/",
+    ".agents-runs/",
     ".plans/",
     ".superpowers/",
     ".playwright-mcp/",

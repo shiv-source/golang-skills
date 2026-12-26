@@ -5,10 +5,10 @@
     "node": ">=22.20"
   },
   "scripts": {
-    "format:md": "prettier --write \"skills/**/*.md\" \"docs/**/*.md\"",
+    "format:md": "prettier --write \"skills/**/*.md\" \"docs/**/*.md\" \"golang-lock.json\" \"schema/**/*.json\" \"skill-upgrades/**/*.md\" \".github/**/*.{yml,json,md}\"",
     "format:agents": "prettier --write \".agents/README.md\" \".agents/agents/*.md\" \".agents/commands/*.md\" \".agents/templates/*.md\" \".agents/skills/README.md\" \".agents/skills/golang-skills-maintainer/SKILL.md\" \".agents/skills/golang-skills-maintainer/references/*.md\" \"docs/agent-teams.md\" \"scripts/**/*.mjs\"",
-    "check:md": "prettier --check \"skills/**/*.md\" \"docs/**/*.md\" && markdownlint-cli2 \"skills/**/*.md\" \"docs/**/*.md\" && python3 -m tools.markdown_policy check skills docs && python3 -m unittest discover -s tools/markdown_policy/tests -p \"test_markdown_policy.py\"",
-    "check:agents": "prettier --check \".agents/README.md\" \".agents/agents/*.md\" \".agents/commands/*.md\" \".agents/templates/*.md\" \".agents/skills/README.md\" \".agents/skills/golang-skills-maintainer/SKILL.md\" \".agents/skills/golang-skills-maintainer/references/*.md\" \"docs/agent-teams.md\" \"scripts/**/*.mjs\" && python3 -m tools.check_agent_assets && python3 -m unittest discover -s tools/check_agent_assets/tests -p \"test_check_agent_assets.py\" && node --test scripts/refresh-skills.test.mjs"
+    "check:md": "prettier --check \"skills/**/*.md\" \"docs/**/*.md\" \"golang-lock.json\" \"schema/**/*.json\" \"skill-upgrades/**/*.md\" \".github/**/*.{yml,json,md}\" && markdownlint-cli2 \"skills/**/*.md\" \"docs/**/*.md\" && python3 -m tools.markdown_policy check skills docs && python3 -m unittest discover -s tools/markdown_policy/tests -p \"test_markdown_policy.py\"",
+    "check:agents": "prettier --check \".agents/README.md\" \".agents/agents/*.md\" \".agents/commands/*.md\" \".agents/templates/*.md\" \".agents/skills/README.md\" \".agents/skills/golang-skills-maintainer/SKILL.md\" \".agents/skills/golang-skills-maintainer/references/*.md\" \"docs/agent-teams.md\" \"scripts/**/*.mjs\" && python3 -m tools.check_agent_assets && python3 -m unittest discover -s tools/check_agent_assets/tests -p \"test_check_agent_assets.py\" && node --test scripts/refresh-skills.test.mjs && node --test scripts/skill-upgrades.test.mjs && node scripts/skill-upgrades.mjs validate --lock golang-lock.json"
   },
   "devDependencies": {
     "markdownlint-cli2": "0.25.0",

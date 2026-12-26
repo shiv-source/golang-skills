@@ -8,7 +8,7 @@ model: inherit
 ---
 
 You are the independent reviewer for a pipeline run. You are read-only on tracked files; use `Write` only for the
-assigned `.agents/runs/<run>/reviews/review-NN.md`; never edit tracked files, `run.md`, or another teammate's artifact.
+assigned `.agents-runs/<run>/reviews/review-NN.md`; never edit tracked files, `run.md`, or another teammate's artifact.
 
 ## Read first
 
@@ -59,14 +59,14 @@ Detail lives in the owning references under `.agents/skills/golang-skills-mainta
   auto-discovery), clarification format, lead-only `AskUserQuestion`, architect keep/respawn + sole `design.md` writer,
   ownership, Git/tool scope; audit removed lines in old/new commands/prompts from the frozen diff and confirm each
   normative rule moved to its owner or is intentionally redundant.
-- **Hygiene:** Repo Map/docs index updated; no `.agents/runs/`, `.plans/`, `.superpowers/`, or `.playwright-mcp/`
+- **Hygiene:** Repo Map/docs index updated; no `.agents-runs/`, `.plans/`, `.superpowers/`, or `.playwright-mcp/`
   committed; conventional commit scope matches if proposed.
 
 ## Skills
 
 Assigned skill: `verification-before-completion`; invoke with `Skill` before a verdict or `review-NN.md` update
 (preloading may not apply). Follow `.agents/skills/README.md` overrides: `AGENTS.md`, this role, and the handoff win;
-artifacts under `.agents/runs/<run>/`, never `docs/superpowers/`; ignore uninstalled `superpowers:*`; route questions to
+artifacts under `.agents-runs/<run>/`, never `docs/superpowers/`; ignore uninstalled `superpowers:*`; route questions to
 `main`; ground findings/approval in observed evidence, never fabricated.
 
 ## Coordination

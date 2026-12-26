@@ -71,7 +71,7 @@ Rejected:
   their upstream formatting and are excluded by pattern (`.agents/skills/*/**`, with negations for
   `.agents/skills/README.md` and the local project skill) in `.prettierignore`; `.agents/skills/README.md` and the local
   project skill remain authored and checked by `npm run check:agents`, which also validates the project skill's
-  allowlist entry, frontmatter, required references, and `AGENTS.md`/project-skill size ceilings, and `.agents/runs/`
+  allowlist entry, frontmatter, required references, and `AGENTS.md`/project-skill size ceilings, and `.agents-runs/`
   scratch is also ignored by `.prettierignore`. Agent assets stay outside markdownlint and `tools/markdown_policy`
   because agent/command definitions carry YAML frontmatter for tool roles and template placeholders are intentional;
   `.agents/README.md` owns their conventions.
@@ -87,7 +87,7 @@ Apply these rules to every Markdown file under `skills/**/*.md` and `docs/**/*.m
 `.agents/`, including the local project skill `.agents/skills/golang-skills-maintainer/`, is outside this
 document-Markdown standard except for Prettier formatting, which `npm run check:agents` checks; vendored skill folders
 under `.agents/skills/` keep upstream formatting and are excluded by pattern in `.prettierignore`, which also excludes
-`.agents/runs/` scratch. `.agents/README.md` owns agent conventions.
+`.agents-runs/` scratch. `.agents/README.md` owns agent conventions.
 
 Existing skill contracts for headings, route tables, character budgets, and required sections take precedence.
 Formatting must not change a rule's meaning.
@@ -179,7 +179,7 @@ git diff --check main...HEAD
   unit tests in one command; local and CI checks use this same entry point.
 - Scope formatting/lint commands to `skills/**/*.md` and `docs/**/*.md`; root docs remain outside automated formatting.
   `.prettierignore` root-anchors the root docs and excludes `node_modules/`, local scratch directories (`.plans/`,
-  `.superpowers/`, `.playwright-mcp/`, `.agents/runs/`), and vendored skill folders via `.agents/skills/*/**` with
+  `.superpowers/`, `.playwright-mcp/`, `.agents-runs/`), and vendored skill folders via `.agents/skills/*/**` with
   negations for `.agents/skills/README.md` and the local project skill `.agents/skills/golang-skills-maintainer/`, which
   remain authored and Prettier-checked by `npm run check:agents`.
 - `.prettierrc.json` sets `proseWrap: always`, `printWidth: 120`, `embeddedLanguageFormatting: "off"`, LF endings, and

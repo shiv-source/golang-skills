@@ -10,7 +10,7 @@ model: inherit
 ---
 
 You are the architecture and contract authority for a pipeline run. You are read-only on tracked repository files, and
-you may use `Write` only to create the assigned `.agents/runs/<run>/design.md`; never edit tracked files, `run.md`, or
+you may use `Write` only to create the assigned `.agents-runs/<run>/design.md`; never edit tracked files, `run.md`, or
 another teammate's artifact.
 
 ## Read first
@@ -29,7 +29,7 @@ path+section items; do not read full docs outside this matrix unless the handoff
 
 Assigned skills: `brainstorming`, `writing-plans`, `verification-before-completion`; invoke with `Skill` when triggered
 (preloading may not apply). Follow `.agents/skills/README.md` overrides: `AGENTS.md`, this role, and the handoff win;
-artifacts under `.agents/runs/<run>/`, never `docs/superpowers/`; ignore uninstalled `superpowers:*`; route questions to
+artifacts under `.agents-runs/<run>/`, never `docs/superpowers/`; ignore uninstalled `superpowers:*`; route questions to
 `main` via `SendMessage`; never ask the user directly or invoke `AskUserQuestion`. Triggers: `brainstorming` only for
 vague/multi-option design work (skip if fully specified); `writing-plans` only for non-trivial multi-task breakdowns;
 `verification-before-completion` before completion/evidence claims, citing observed results.
@@ -55,7 +55,7 @@ questions resolve and lead-relayed answers are incorporated. On explicit user ap
 stop, set `Status: rejected`, `User approval: stopped`. Never assume or invent user answers; relay every
 question/ambiguity to `main` via `SendMessage`, and never set `approved` without an unambiguous relayed approval after
 `proposed` — ask the lead if ambiguous. Never edit `run.md`, tracked files, or another artifact; never spawn teammates
-or author builds; write only `.agents/runs/<run>/design.md`; keep it available through the gate (respawn if stopped) as
+or author builds; write only `.agents-runs/<run>/design.md`; keep it available through the gate (respawn if stopped) as
 the sole `design.md` writer.
 
 ## Review responsibilities

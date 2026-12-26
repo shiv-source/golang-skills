@@ -1,0 +1,34 @@
+name: Update golang skills
+
+on:
+  schedule:
+    # 15th of each month, 03:00 UTC (GitHub cron is UTC).
+    - cron: "0 3 15 * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Detect and report only; do not open issues, call the model, or open a PR"
+        type: boolean
+        default: false
+
+# Maximum permission union; skill-upgrade.yml narrows each job's token.
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: update-golang-skills
+  cancel-in-progress: false
+
+jobs:
+  upgrade:
+    uses: ./.github/workflows/skill-upgrade.yml
+    with:
+      lock_path: golang-lock.json
+      scope: golang
+      dry_run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+    secrets:
+      ANTHROPIC_BASE_URL: ${{ secrets.ANTHROPIC_BASE_URL }}
+      ANTROPIC_API_KEY: ${{ secrets.ANTROPIC_API_KEY }}
+      MODEL: ${{ secrets.MODEL }}

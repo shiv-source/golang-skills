@@ -14,13 +14,13 @@ core/package boundaries: [docs/skill-architecture.md](../../../../docs/skill-arc
   [docs/design/markdown-formatting.md](../../../../docs/design/markdown-formatting.md). Keep current; update
   `docs/index.md` when a doc under `docs/` is added/moved/retired.
 - **Local plans.** `.plans/YYYY-MM-DD-NNN-<slug>.md`, git-ignored and never linked from tracked docs.
-- **Agent pipeline runs.** `.agents/runs/YYYY-MM-DD-NNN-<slug>/`, git-ignored and never committed or linked from tracked
+- **Agent pipeline runs.** `.agents-runs/YYYY-MM-DD-NNN-<slug>/`, git-ignored and never committed or linked from tracked
   docs.
 
 ## Repo Map
 
 `AGENTS.md` owns the compact `## Repo Map` and its same-change rule for added, moved, or retired top-level assets. Keep
-it to top-level dirs/key files; guide and hop detail lives in product `SKILL.md` route tables and
+it to top-level dirs/key files; guide/hop detail lives in `SKILL.md` routes and
 [docs/index.md](../../../../docs/index.md), not the map; scratch stays listed only as scratch. The project skill
 `.agents/skills/golang-skills-maintainer/` is a top-level asset; vendored folders stay grouped as
 `.agents/skills/<name>/**`. Product migration `SKILL.md` files are top-level assets; their hop directories/leaves stay
@@ -45,11 +45,13 @@ in each route table, not the map.
   policy checks/tests; commands/change classes: [verification.md](verification.md). Authored `.agents/` Markdown is
   Prettier-checked; vendored folders keep upstream formatting and are excluded.
 - **Vendored skill refresh.** `.github/workflows/refresh-skills.yml` (Sundays 02:00 UTC, `workflow_dispatch`) skips
-  while a `chore/refresh-skills` PR is open; else updates via pinned `npx skills`, runs `scripts/refresh-skills.mjs`
-  (lock/source/hash, pin sync, lock-derived path guard), validates Node-only, and publishes a ready/draft PR via pinned
-  `peter-evans/create-pull-request` with `github.token`; guard failures abort without a PR. The action labels/assigns;
-  full CI must be triggered manually on bot PRs; the Actions PR-creation setting is required. Update flow:
+  while a `chore/refresh-skills` PR is open; else updates via pinned `npx skills`, validates with
+  `scripts/refresh-skills.mjs`, and opens a ready/draft PR with `github.token`; guard failures abort. Full CI is manual
+  on bot PRs; the Actions PR-creation setting is required. Update flow:
   [.agents/skills/README.md](../../../../.agents/skills/README.md#updating).
+- **Skill upgrades.** Monthly 15th/16th 03:00 UTC; root lock `golang-lock.json`, static schema
+  `schema/golang-lock.schema.json`, guards: `scripts/skill-upgrades.mjs`; setup:
+  [README](../../../../skill-upgrades/README.md).
 - **PR labels and assignment.** `.github/workflows/label-pr.yml` resyncs `.github/labeler.yml` area labels (`golang`,
   `golang-echo`, `golang-cobra`, `golang-jose`, `golang-migration`, `golang-echo-migration`, `docs`, `agents`, `ci`,
   `tooling`, `deps`); `assign-pr.yml` assigns authors on open/reopen, preserving assignees. Fork/Dependabot PRs skip;
@@ -92,5 +94,5 @@ in each route table, not the map.
 - Exact commands/results are recorded and change-class checks complete per [verification.md](verification.md).
 - Pipeline/gate changes have an interactive smoke pass or explicit user acceptance of unverified smoke recorded in
   `run.md`/`release.md`; otherwise release is blocked. Headless smoke stays `manual/unverified (pending)`.
-- The working tree is clean apart from ignored local scratch; nothing from `.agents/runs/`, `.plans/`, `.superpowers/`,
+- The working tree is clean apart from ignored local scratch; nothing from `.agents-runs/`, `.plans/`, `.superpowers/`,
   or `.playwright-mcp/` is committed.

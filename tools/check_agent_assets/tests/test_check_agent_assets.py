@@ -230,7 +230,7 @@ class AgentAssetsTest(unittest.TestCase):
         self.write(
             ".gitignore",
             "# local scratch\n"
-            ".agents/runs/\n"
+            ".agents-runs/\n"
             ".plans/\n"
             ".superpowers/\n"
             ".playwright-mcp/\n",
@@ -894,7 +894,7 @@ class AgentAssetsTest(unittest.TestCase):
 
     def test_gitignore_requires_all_scratch_entries(self) -> None:
         entries = [
-            ".agents/runs/",
+            ".agents-runs/",
             ".plans/",
             ".superpowers/",
             ".playwright-mcp/",
@@ -910,7 +910,7 @@ class AgentAssetsTest(unittest.TestCase):
 
     def test_gitignore_rejects_unignore_negations(self) -> None:
         base = (
-            ".agents/runs/\n"
+            ".agents-runs/\n"
             ".plans/\n"
             ".superpowers/\n"
             ".playwright-mcp/\n"
@@ -918,9 +918,9 @@ class AgentAssetsTest(unittest.TestCase):
         self.write(".gitignore", base + "!keep.txt\n")
         self.assertEqual(self.rules(), [])
         negations = [
-            "!.agents/runs/",
-            "!.agents/runs/**",
-            "!.agents/runs/run.md",
+            "!.agents-runs/",
+            "!.agents-runs/**",
+            "!.agents-runs/run.md",
             "!.plans",
             "!.plans/**",
             "!/.superpowers/",
@@ -1919,7 +1919,7 @@ class StaticGatePreservationTest(unittest.TestCase):
         self.assert_markers(
             ".agents/agents/team-lead.md",
             "**Mid-build re-gate.** If a material scope or acceptance-criteria change emerges after approval, freeze edits, ask the user, have `skill-architect` reset `design.md` to `Status: proposed`, `User approval: pending` and `run.md` to `Design approval: pending`, and obtain fresh explicit approval before resuming build",
-            "Only when the user names a `.agents/runs/<run>/` or design path (no auto-discovery)",
+            "Only when the user names a `.agents-runs/<run>/` or design path (no auto-discovery)",
             "Reject reuse — never infer approval — for stopped runs, missing or mismatched approval fields, new scope, a design path without a verifiable approved run, or no named path",
         )
         self.assert_markers(
@@ -2010,7 +2010,7 @@ class StaticGatePreservationTest(unittest.TestCase):
         self.assert_markers(
             ".agents/agents/skill-architect.md",
             "keep it available through the gate (respawn if stopped) as the sole `design.md` writer.",
-            "write only `.agents/runs/<run>/design.md`",
+            "write only `.agents-runs/<run>/design.md`",
             "Never edit `run.md`, tracked files, or another artifact",
         )
         for role in ("golang-author", "package-author", "repo-steward"):
@@ -2029,11 +2029,11 @@ class StaticGatePreservationTest(unittest.TestCase):
         )
         self.assert_markers(
             ".agents/agents/verifier.md",
-            "Never edit tracked files or fix issues; use `Write` only for the assigned `.agents/runs/<run>/verification/verify-NN.md`",
+            "Never edit tracked files or fix issues; use `Write` only for the assigned `.agents-runs/<run>/verification/verify-NN.md`",
         )
         self.assert_markers(
             ".agents/agents/reviewer.md",
-            "You are read-only on tracked files; use `Write` only for the assigned `.agents/runs/<run>/reviews/review-NN.md`",
+            "You are read-only on tracked files; use `Write` only for the assigned `.agents-runs/<run>/reviews/review-NN.md`",
         )
         self.assert_markers(
             "docs/agent-teams.md",

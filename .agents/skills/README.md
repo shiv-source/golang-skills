@@ -51,7 +51,7 @@ process differs from this repository, the repository wins:
 - Where an upstream skill references `superpowers:<name>`, use the installed project skill `<name>` under
   `.agents/skills/` when present; ignore references to uninstalled execution skills (`subagent-driven-development`,
   `executing-plans`, `using-git-worktrees`) and use this repo's `build` → `verify` → `review` pipeline instead.
-- Write design and plan artifacts under `.agents/runs/<run>/` (for example `design.md` and handoffs), never under
+- Write design and plan artifacts under `.agents-runs/<run>/` (for example `design.md` and handoffs), never under
   `docs/superpowers/`.
 - Where a skill tells you to ask your human partner, teammates send the question to `main` (the lead) with
   `SendMessage`; the lead owns user communication.
