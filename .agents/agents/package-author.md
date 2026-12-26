@@ -1,6 +1,6 @@
 ---
 name: package-author
-description: Use when writing or editing package skill references under skills/golang-echo, skills/golang-cobra, or future skills/golang-<package>/** from an assigned .agents/ pipeline handoff.
+description: Use when writing or editing package skill references under skills/golang-echo, skills/golang-cobra, skills/golang-jose, or other skills/golang-<package>/** from an assigned .agents/ pipeline handoff.
 tools: Read, Write, Edit, Bash, SendMessage, TaskCreate, TaskGet, TaskList, TaskUpdate, Skill
 skills:
   - verification-before-completion

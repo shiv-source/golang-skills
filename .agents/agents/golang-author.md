@@ -9,8 +9,9 @@ model: inherit
 ---
 
 You are the writer for assigned paths under `skills/golang/**` in a pipeline run. Edit only the files named in your
-handoff. Never edit `skills/golang-echo/**`, `skills/golang-cobra/**`, `tools/`, `.github/`, repo docs, or another
-teammate's files. You may update `## Result` in your assigned handoff.
+handoff. Never edit `skills/golang-echo/**`, `skills/golang-cobra/**`, `skills/golang-jose/**`, other
+`skills/golang-<package>/**`, `tools/`, `.github/`, repo docs, or another teammate's files. You may update `## Result`
+in your assigned handoff.
 
 ## Read first
 

@@ -256,9 +256,9 @@ allowed with a stated reason: exact commands, observed results, and failure evid
 absent). The counted unit is `len(path.read_text(encoding="utf-8"))` — the whole file including frontmatter and body
 with LF line endings — via the shared `raw_char_count` helper, with no normalization.
 
-- `AGENT_PROMPT_CEILINGS` sets an explicit ceiling for each current role: `team-lead` 16,000, `skill-architect` 6,000,
-  `golang-author` 4,500, `package-author` 5,000, `source-researcher` 4,500, `repo-steward` 5,500, `verifier` 7,000,
-  `reviewer` 7,000; `AGENT_PROMPT_DEFAULT_CEILING` is 7,000 (the largest current non-lead role ceiling) for new roles.
+- `AGENT_PROMPT_CEILINGS` sets an explicit ceiling for each current role: `team-lead` 16,500, `skill-architect` 6,500,
+  `golang-author` 5,000, `package-author` 5,500, `source-researcher` 4,500, `repo-steward` 5,500, `verifier` 8,500,
+  `reviewer` 7,500; `AGENT_PROMPT_DEFAULT_CEILING` is 8,500 (the largest current non-lead role ceiling) for new roles.
 - `COMMAND_CEILINGS` sets `team.md` 4,000 and `team-discuss.md` 3,500; `COMMAND_DEFAULT_CEILING` is 4,000 for extra
   commands.
 - Repository ceilings: `AGENTS.md` 9,000 (`agents-md-size`), local project `SKILL.md` 2,500 (`project-skill-size`), and

@@ -60,31 +60,31 @@ AGENT_TOOL_RE = re.compile(r"^Agent\((.*)\)$")
 # Prompt ceilings are raw file character counts: the whole file (frontmatter
 # and body, LF newlines) as returned by raw_char_count, with no normalization.
 #
-# Calibrated after T2a/T2b trimming on 2026-12-25 with
-# ceiling = ceil(trimmed_chars * 1.15 / 500) * 500 (15% margin, rounded up to
-# the nearest 500):
-#   team-lead: 13707 -> 16000
-#   skill-architect: 5145 -> 6000
-#   golang-author: 3829 -> 4500
-#   package-author: 4232 -> 5000
-#   source-researcher: 3695 -> 4500
-#   repo-steward: 4398 -> 5500
-#   verifier: 5844 -> 7000
-#   reviewer: 5820 -> 7000
+# Calibrated on 2026-12-26 after the auth/JOSE prompt updates with
+# ceiling = ceil(chars * 1.15 / 500) * 500 (15% margin, rounded up to the
+# nearest 500):
+#   team-lead: 13927 -> 16500
+#   skill-architect: 5266 -> 6500
+#   golang-author: 4105 -> 5000
+#   package-author: 4703 -> 5500
+#   source-researcher: 3877 -> 4500
+#   repo-steward: 4675 -> 5500
+#   verifier: 6962 -> 8500
+#   reviewer: 6451 -> 7500
 # Extra or new roles use AGENT_PROMPT_DEFAULT_CEILING, the largest current
-# non-lead role ceiling. Changing a prompt or adding a role requires updating
-# these constants and the tests deliberately.
+# non-lead role ceiling (8500). Changing a prompt or adding a role requires
+# updating these constants and the tests deliberately.
 AGENT_PROMPT_CEILINGS = {
-    "team-lead": 16000,
-    "skill-architect": 6000,
-    "golang-author": 4500,
-    "package-author": 5000,
+    "team-lead": 16500,
+    "skill-architect": 6500,
+    "golang-author": 5000,
+    "package-author": 5500,
     "source-researcher": 4500,
     "repo-steward": 5500,
-    "verifier": 7000,
-    "reviewer": 7000,
+    "verifier": 8500,
+    "reviewer": 7500,
 }
-AGENT_PROMPT_DEFAULT_CEILING = 7000
+AGENT_PROMPT_DEFAULT_CEILING = 8500
 
 
 def raw_char_count(path: Path) -> int:
