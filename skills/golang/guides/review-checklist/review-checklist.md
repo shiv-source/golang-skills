@@ -15,8 +15,8 @@ Before handing off code or a review.
 
 ## Order
 
-1. **Version gate.** `go` 1.27.x; older module is an upgrade prerequisite; current patch; review changed code against
-   1.27; run `go vet`/`go test` for `stdversion`. Ref: `../modern-go/modern-go.md`.
+1. **Version gate.** `go` 1.27.x; older module is an upgrade prerequisite; current patch (1.27.5+); review changed code
+   against 1.27; run `go vet`/`go test` for `stdversion`. Ref: `../modern-go/modern-go.md`.
 2. **Scope/layout.** Generated/vendor boundary; `cmd/`/`internal/`/`pkg/` by audience; existing layout wins. Ref:
    `../style-and-design/style-and-design.md#scope`,
    `../modules-and-tooling/modules-and-dependencies.md#versions-and-layout`.
@@ -91,7 +91,7 @@ Before handing off code or a review.
 
 ## Checklist
 
-- [ ] Version 1.27.x, current patch, and scope/layout verified.
+- [ ] Version 1.27.x, current patch (1.27.5+), and scope/layout verified.
 - [ ] All owners reviewed; findings ordered by severity/file with `path:line`, fix, evidence, and commands/output
       recorded.
 

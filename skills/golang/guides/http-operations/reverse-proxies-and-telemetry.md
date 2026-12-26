@@ -5,8 +5,8 @@
 Configuring `httputil.ReverseProxy`, rewriting upstream requests/headers, handling proxy errors/streaming, or wiring
 outbound telemetry and correlation.
 
-**Version:** Go 1.27.x, standard library. `httputil.ReverseProxy.Rewrite` and `ProxyRequest` replace the deprecated
-insecure `Director`; `SetURL` and `SetXForwarded` are the supported helpers.
+**Version:** Go 1.27.x, standard library. `httputil.ReverseProxy.Rewrite`/`ProxyRequest` (Go 1.20+) replace the insecure
+`Director`, deprecated in Go 1.26; `SetURL` and `SetXForwarded` are the supported helpers.
 
 ## Hard rules
 

@@ -6,14 +6,14 @@ Writing an HTTP client, tuning a transport, setting timeouts, closing/draining r
 limits, handling redirects, validating user URLs (SSRF), or configuring TLS/auth for outbound calls.
 
 **Version:** Go 1.27.x, standard library. Go 1.27's Transport automatically drains unread HTTP/1 response bodies
-asynchronously up to 50 ms or 256 KB; `url.URL.Clone`/`url.Values.Clone` are Go 1.27.
+asynchronously up to 50 ms or 256 KiB; `url.URL.Clone`/`url.Values.Clone` are Go 1.27.
 
 ## Hard rules
 
 - `http.DefaultClient` has no timeout and can hang forever; never use `http.Get` or `http.DefaultClient` in production.
   Build one shared client with a timeout and a cloned, tuned transport.
 - Close the response body on every path. Go 1.27's Transport automatically drains unread HTTP/1 response bodies
-  asynchronously up to 50 ms or 256 KB; do not add manual drain loops just to reuse connections. HTTP/2 does not need
+  asynchronously up to 50 ms or 256 KiB; do not add manual drain loops just to reuse connections. HTTP/2 does not need
   draining.
 - Check the status code before decoding, and cap the response body size.
 - Pass the caller's context, and validate a user-supplied URL at dial time (SSRF), including after each redirect.

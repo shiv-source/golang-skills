@@ -58,7 +58,7 @@ initialization, goroutine creation or exit, channel/lock/atomic/`sync.Once` orde
 | Locks                  | For `n < m`, call `n` of `Unlock` on a `sync.Mutex` or `sync.RWMutex` is synchronized before call `m` of `Lock` returns. `RLock`/`RUnlock` have matching rules; successful `TryLock`/`TryRLock` act like `Lock`/`RLock`, and a failed call has no synchronizing effect. |
 | Lazy initialization    | Completion of the single `f()` call from `once.Do(f)` is synchronized before any call of `once.Do(f)` returns.                                                                                                                                                          |
 | Atomics                | If the effect of atomic operation `A` is observed by atomic operation `B`, `A` is synchronized before `B`; all atomic operations behave as if executed in a sequentially consistent order.                                                                              |
-| Finalizers             | A `runtime.SetFinalizer(x, f)` call is synchronized before the finalization call `f(x)`.                                                                                                                                                                                |
+| Finalizers             | A `runtime.SetFinalizer(x, f)` call is synchronized before the finalization call `f(x)` (new code should prefer `runtime.AddCleanup`).                                                                                                                                  |
 
 - Program initialization runs in a single goroutine, but it may start other goroutines that run concurrently; the
   ordering above does not wait for those goroutines before `main.main` starts.

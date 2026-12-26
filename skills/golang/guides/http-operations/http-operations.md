@@ -15,7 +15,7 @@ are in `../auth-and-sessions/auth-and-sessions.md`; production telemetry is in
 - `http.DefaultClient` has no timeout and can hang forever; build one shared client with a timeout and a cloned, tuned
   transport.
 - Close the response body on every path. Go 1.27's Transport automatically drains unread HTTP/1 response bodies
-  asynchronously up to 50 ms or 256 KB; do not add manual drain loops just to reuse connections.
+  asynchronously up to 50 ms or 256 KiB; do not add manual drain loops just to reuse connections.
 - Retry only idempotent requests, with jitter, a total deadline, a bounded attempt count, and `Retry-After`; a retried
   POST carries an idempotency key.
 - Check the status code before decoding, and cap the response body size.

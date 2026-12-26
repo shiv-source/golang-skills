@@ -3,7 +3,8 @@
 ## Read this when
 
 Modernizing older idioms or standard-library calls from Go 1.21 through 1.26 while targeting Go 1.27.x. Go 1.27-only
-changes are in `go-1.27.md`; deprecated packages are in `deprecated-apis.md`.
+changes are in `go-1.27.md`; deprecated packages are in `deprecated-apis.md`. For upgrades across Go minor versions, use
+`golang-migration`: one adjacent minor hop at a time, never a direct cross-minor jump.
 
 **Version:** Go 1.27.x only. These features are available because the module's `go` line is 1.27.x; do not add
 older-version branches.
@@ -11,7 +12,7 @@ older-version branches.
 ## Hard rules
 
 - Read `go.mod` first; below 1.27 gets an upgrade recommendation, not a compatibility layer. Never lower the `go` line
-  to make an API compile.
+  to make an API compile. For cross-minor upgrades use `golang-migration` (adjacent hops only).
 - Do not rewrite unrelated code during an active task; use `workflow.md` for scope, baselining, and reviewed sweeps.
 - Apply a modern change only after tests prove behavior is unchanged; `go test` enforces `stdversion` in Go 1.27, and
   `go build` catches language features newer than the module.
@@ -106,8 +107,9 @@ older-version branches.
   (`../testing/testing.md`).
 - Prefer `slog.NewMultiHandler` for simple slog fan-out before adding a third-party handler-composition dependency
   (`../observability/observability.md`).
-- Use `ReverseProxy{Rewrite: ...}` instead of `Director`; use reflect iterators (`Type.Fields`, `Methods`, `Ins`,
-  `Outs`; `Value.Fields`, `Methods`) where clearer (`../http-operations/http-operations.md`).
+- `ReverseProxy.Director` is deprecated in Go 1.26; use `ReverseProxy{Rewrite: ...}` (Rewrite was added in Go 1.20). Use
+  reflect iterators (`Type.Fields`, `Methods`, `Ins`, `Outs`; `Value.Fields`, `Methods`) where clearer
+  (`../http-operations/http-operations.md`).
 - The goroutine leak profile is experimental behind `GOEXPERIMENT=goroutineleakprofile` in Go 1.26 and GA in Go 1.27;
   `go doc` is the command (not `go tool doc`); Go 1.26 shipped the rewritten `go fix`, modernizers, and
   `//go:fix inline` (`inline` analyzer).

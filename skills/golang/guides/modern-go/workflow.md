@@ -2,8 +2,8 @@
 
 ## Read this when
 
-Planning a modernization pass, deciding whether to suggest changes during an active feature task, handling ignored
-suggestions, or staging a broad upgrade across a codebase.
+Planning an in-project modernization pass while targeting Go 1.27, deciding whether to suggest changes during an active
+feature task, handling ignored suggestions, or staging a broad modernization across a codebase.
 
 **Version:** Go 1.27.x only. **Reviewed:** 2026-12-25.
 
@@ -15,7 +15,8 @@ suggestions, or staging a broad upgrade across a codebase.
   consolidate suggestions, then apply a codebase-wide rewrite on a clean branch/worktree so the main tree stays safe to
   review or abandon.
 - Read `go.mod`/`go.work` first. A module below `go 1.27` gets an upgrade recommendation, not compatibility shims or a
-  lowered `go` line.
+  lowered `go` line. For upgrades across Go minor versions, use `golang-migration`: one adjacent minor hop at a time,
+  never a direct cross-minor jump; this workflow covers in-project modernization targeting Go 1.27.
 - Record deliberate skips with tool-native suppressions: `//nolint:modernize // reason` or `.golangci.yml` exclusions
   for golangci-lint, and selected analyzer flags for `go fix` (`tooling.md`). Never re-suggest a skipped item unless the
   developer asks or the skip expires; a `.modernize` memo is not read by Go or golangci-lint and must not be treated as
@@ -47,7 +48,7 @@ Use suppressions the tools actually read:
   do not assume a repository memo disables a fixer.
 - If a team keeps a `.modernize` note for humans, label it as an optional memo; Go and golangci-lint do not read it.
 
-## Migration priority guide
+## Modernization priority guide
 
 1. **Safety and correctness first:** remove loop-variable shadow copies; prefer `math/rand/v2` for new/changed code; use
    `os.Root`/`os.OpenInRoot` for user-controlled paths; run `govulncheck`; use `errors.Is`/`errors.AsType`; migrate

@@ -5,13 +5,14 @@
 Verifying module checksums, toolchain security patches, vulnerable dependencies, `govulncheck`, dependency review,
 fuzzing, or reproducible security checks.
 
-**Version:** Go 1.27.x. The current 1.27 security patch verifies Ed25519 + ML-DSA-44 checksum signatures, ships FIPS
-v1.26.0, and includes current TLS PQC defaults; earlier 1.27 patches lack these.
+**Version:** Go 1.27.x. Go 1.27.5+ (current 1.27 patch) verifies Ed25519 + ML-DSA-44 checksum signatures, ships FIPS
+v1.26.0, and includes TLS PQC defaults; earlier 1.27 patches lack these.
 
 ## Hard rules
 
-- Use the current 1.27 security patch for checksum-database ML-DSA verification, TLS PQC defaults, and FIPS module
-  v1.26.0; keep `go.mod` on `1.27.x` without a patch pin and update local/CI toolchains.
+- Use Go 1.27.5+ (current 1.27 patch) for checksum-database ML-DSA verification, TLS PQC defaults, and FIPS module
+  v1.26.0; keep `go.mod` on a patch-free `go 1.27` line (`go mod init` writes the running patch; see
+  `../modules-and-tooling/modules-and-dependencies.md`) and update local/CI toolchains.
 - Never disable checksum verification or `GOSUMDB` for public modules; `GOPRIVATE`/`GONOSUMDB` are for private modules
   only.
 - Update Go and dependencies together when a vulnerability requires it; transitive dependencies are not a waiver. Review
@@ -21,9 +22,9 @@ v1.26.0, and includes current TLS PQC defaults; earlier 1.27 patches lack these.
 
 ## Checksums and toolchains
 
-The current 1.27 security patch verifies module checksums with both Ed25519 and ML-DSA-44 signatures. Earlier 1.27
-patches do not provide that verification, so security-sensitive builds should stay on the current patch even though the
-module's `go` line remains `1.27.x`. Check the installed toolchain and module graph before claiming a build is verified:
+Go 1.27.5+ verifies module checksums with both Ed25519 and ML-DSA-44 signatures. Earlier 1.27 patches do not provide
+that verification, so security-sensitive builds should stay on Go 1.27.5+ even though the module's `go` line stays
+patch-free (`go 1.27`). Check the installed toolchain and module graph before claiming a build is verified:
 
 ```bash
 go version
@@ -48,7 +49,7 @@ dependency is not a waiver.
 - Patch the toolchain for standard-library/runtime fixes; update modules for dependency fixes. Keep unrelated upgrades
   out of urgent security patches.
 - Use the vulnerability database and release notes as evidence; never rely on a stale local scanner alone.
-- Keep CI and local toolchains on the current Go 1.27 patch so checksum, TLS, and FIPS behavior match production.
+- Keep CI and local toolchains on Go 1.27.5+ (current 1.27 patch) so checksum, TLS, and FIPS behavior match production.
 
 ## Dependency and release review
 
@@ -78,7 +79,7 @@ noise.
 
 ## Checklist
 
-- [ ] Current 1.27 security patch is used and recorded.
+- [ ] Go 1.27.5+ current 1.27 patch is used and recorded.
 - [ ] Checksum verification is on; `GOSUMDB`/`GOPRIVATE` settings are deliberate.
 - [ ] `govulncheck` is clean or risks have an owner and expiry.
 - [ ] `go.mod`/`go.sum` diff, licenses, and release notes were reviewed.

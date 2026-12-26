@@ -2,11 +2,12 @@
 
 ## Read this when
 
-Setting `GODEBUG` for one diagnostic run, confirming the deployed binary/commit/ build flags, or attaching Delve to
+Setting `GODEBUG` for one diagnostic run, confirming the deployed binary/commit/build flags, or attaching Delve to
 inspect a live process or core.
 
-**Version:** Go 1.27.x. `GODEBUG` settings are read at startup (most); Delve v1.28.0 (verified 2026-12-25) supports Go
-1.27; `go version -m` prints module, dependency, and build settings.
+**Version:** Go 1.27.x. `GODEBUG` settings are read at startup (most); Delve v1.28.0 is the latest release (2026-12-17),
+and `--check-go-version` rejects an incompatible Delve/Go pairing by default; `go version -m` prints module, dependency,
+and build settings.
 
 ## Hard rules
 
@@ -14,8 +15,8 @@ inspect a live process or core.
   value and revert after diagnosis.
 - Verify the deployed binary first with `go version -m ./bin/service`; confirm Go version, module, dependencies,
   `GOOS`/`GOARCH`, `CGO_ENABLED`, `vcs.revision`, and `vcs.modified`. Never diagnose a different binary than production.
-- Use Delve only on a debug build or a binary that matches the running source; `--check-go-version` rejects mismatched
-  Delve/Go combinations by default.
+- Use a Delve release whose supported Go versions match the installed toolchain, only on a debug build or a binary that
+  matches the running source; `--check-go-version` rejects mismatched Delve/Go combinations by default.
 - For a hang, a goroutine dump is cheaper and does not pause the process; attaching pauses it and trips liveness probes.
   Prefer dumps unless you need live state.
 - Keep diagnostic endpoints on internal listeners and behind access policy; do not expose Delve/pprof publicly.
@@ -60,7 +61,8 @@ Confirm the deployed commit; `runtime/debug.ReadBuildInfo()` returns the same da
 - Headless: `dlv debug --headless --listen=127.0.0.1:2345`, then `dlv connect 127.0.0.1:2345`.
 - For a hang, `goroutines`, `goroutine <id>`, and `bt` show the wait state, but a dump is cheaper and does not pause the
   process; attaching trips liveness probes.
-- Delve v1.28.0 (verified 2026-12-25) supports Go 1.27; `--check-go-version` rejects a mismatch by default.
+- Delve v1.28.0 is the latest release (2026-12-17); check its supported Go versions for your installed toolchain.
+  `--check-go-version` (default true) rejects a mismatch.
 - For core dumps (`GOTRACEBACK=crash`), use `dlv core ./bin/service core`; keep the exact binary for symbol resolution.
 - Use `go version -m`/`debug.ReadBuildInfo` in bug reports and deploy checks; log the build revision at startup (not
   secrets) so runtime evidence maps to a commit.
@@ -71,7 +73,8 @@ Confirm the deployed commit; `runtime/debug.ReadBuildInfo()` returns the same da
       production.
 - [ ] `go version -m` confirms Go version, commit, `GOOS`/`GOARCH`, `CGO_ENABLED`, and `vcs.modified` state before
       diagnosis.
-- [ ] Delve supports Go 1.27 and matches the source/binary; debug builds use `-N -l`; core dumps use the exact binary.
+- [ ] Delve supports the installed Go 1.27 toolchain and matches the source/binary; debug builds use `-N -l`; core dumps
+      use the exact binary.
 - [ ] Dumps are preferred for hangs; attach/headless listeners are loopback and access-controlled and do not break
       liveness probes.
 - [ ] Runtime tuning knobs are only changed with profile/leak evidence and a documented before/after measurement.

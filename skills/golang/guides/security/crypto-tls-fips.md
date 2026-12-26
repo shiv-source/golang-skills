@@ -7,7 +7,7 @@ mode, or crypto-related deprecations.
 
 **Version:** Go 1.27.x. `crypto/mlkem` is Go 1.24+; `crypto/mldsa` is Go 1.27; `tls.Config.Rand` is deprecated in Go
 1.27; `runtime/secret` is Linux amd64/arm64 experimental (Go 1.26+). ML-DSA checksum verification, TLS PQC defaults, and
-FIPS v1.26.0 require the current 1.27 security patch.
+FIPS v1.26.0 require Go 1.27.5+ (the current 1.27 patch).
 
 ## Hard rules
 
@@ -16,21 +16,21 @@ FIPS v1.26.0 require the current 1.27 security patch.
   `../auth-and-sessions/auth-and-sessions.md`.
 - Keep TLS verification on; floor is TLS 1.2+. Never set `InsecureSkipVerify` or lower `MinVersion`. Don't set
   `CurvePreferences` by habit (it can disable PQC `X25519MLKEM768`); `go 1.24+` in `go.mod` enables PQ defaults.
-- Use the current 1.27 security patch for ML-DSA checksum verification, TLS PQC defaults, and FIPS module v1.26.0;
-  earlier 1.27 patches lack them.
+- Use Go 1.27.5+ (current 1.27 patch) for ML-DSA checksum verification, TLS PQC defaults, and FIPS module v1.26.0;
+  earlier patches lack them.
 - Rotate secrets at source, redact errors before clients/crash reports, and keep keys out of logs, fixtures, and source
   control.
 
 ## Crypto, secrets, and PQC
 
-- `crypto/rand.Text` gives 128-bit entropy; `crypto/subtle` compares secrets safely. Never use `math/rand`, invent
-  crypto, or reuse a nonce.
+- `crypto/rand.Text` returns at least 128 bits of randomness; `crypto/subtle` compares secrets safely. Never use
+  `math/rand`, invent crypto, or reuse a nonce.
 - `crypto/mlkem` covers PQ key establishment; `crypto/mldsa` (Go 1.27) covers FIPS 204 signatures (docs recommend
   `MLDSA44` for most applications). TLS 1.3 supports `MLDSA44`/`MLDSA65`/`MLDSA87`; do not mix parameter sets.
-- Current-patch TLS 1.3 clients send only `X25519MLKEM768` and P-384 key shares; clients/TLS 1.3 servers prefer
-  P-384/P-521 over X25519/P-256. GODEBUG policy (current patch): `tlskex=pq`, `tlskex=no256ecc`, `tlsauth=no256ecc`,
-  `tlsauth=pq`; `tlsdemote256ecc=0` restores old order. Earlier 1.27 patches lack these defaults/GODEBUGs.
-- Private-root certs can use ML-DSA, P-384, P-521, or RSA; browsers plan to drop P-256 CAs by March 2027.
+- Go 1.27.5+ TLS 1.3 clients send only `X25519MLKEM768` and P-384 key shares; clients/TLS 1.3 servers prefer P-384/P-521
+  over X25519/P-256. GODEBUG policy: `tlskex=pq`, `tlskex=no256ecc`, `tlsauth=no256ecc`, `tlsauth=pq`;
+  `tlsdemote256ecc=0` restores old order. Earlier 1.27 patches lack these defaults/GODEBUGs.
+- Private-root certs can use ML-DSA, P-384, P-521, or RSA; browsers plan to stop trusting P-256 CAs by March 15, 2027.
 - `runtime/secret` (Linux amd64/arm64, `GOEXPERIMENT=runtimesecret`) erases temporaries but is not a secret store; 1.27
   goroutines inherit secret mode.
 - `tls.Config.Rand` is deprecated; tests use `testing/cryptotest.SetGlobalRandom(t, seed)`.
@@ -46,17 +46,17 @@ FIPS v1.26.0 require the current 1.27 security patch.
   authorization grant; test expired, revoked, wrong-EKU, and wrong-host certs.
 - Test handshakes with real client/server pairs and current-patch toolchains. Check certificate chains, expiry, SNI,
   ALPN, and failure paths.
-- Go 1.27 TLS adds `ConnectionState.LocalCertificate`, `QUICConfig.ClientHelloInfoConn`, and ALPN on custom `net/http`
-  connections implementing `ConnectionState() tls.ConnectionState`; x509 `SystemCertPool` respects
-  `SSL_CERT_FILE`/`SSL_CERT_DIR` on Windows/Darwin. `GODEBUG=x509sslcertoverrideplatform=0` disables that override and
-  restores platform certificate verification APIs.
+- Go 1.27 adds `ConnectionState.LocalCertificate`, `QUICConfig.ClientHelloInfoConn`, and TLS ALPN in `net/http`
+  `Transport`/`Server` for user-provided `net.Conn` connections implementing `ConnectionState() tls.ConnectionState`;
+  x509 `SystemCertPool` respects `SSL_CERT_FILE`/`SSL_CERT_DIR` on Windows/Darwin.
+  `GODEBUG=x509sslcertoverrideplatform=0` disables that override and restores platform certificate verification APIs.
 
 ## FIPS 140-3
 
-- `GODEBUG=fips140=on` enables approved algorithms, self-tests, and FIPS TLS; `fips140=only` is experimental strict
-  mode.
-- Current 1.27 security patch ships v1.26.0 (ML-DSA); build with `GOFIPS140=v1.26.0` (earlier patches have an earlier
-  iteration). `GOFIPS140=certified` selects v1.0.0 until Go 1.28 (no ML-DSA).
+- `GODEBUG=fips140=on` enables approved algorithms, self-tests, and FIPS TLS; `fips140=only` is a best-effort mode for
+  testing, assessment, and debugging (not production; non-approved algorithms error or panic).
+- Go 1.27.5+ ships v1.26.0 (ML-DSA); build with `GOFIPS140=v1.26.0` (earlier patches have an earlier iteration).
+  `GOFIPS140=certified` selects v1.0.0 until Go 1.28 (no ML-DSA).
 - Verify with `go version -m`; treat FIPS as compliance, not a substitute for threat modeling. Record the chosen mode in
   deployment/security documentation.
 
@@ -73,7 +73,7 @@ FIPS v1.26.0 require the current 1.27 security patch.
 
 - [ ] Randomness and comparisons use `crypto/rand`/`crypto/subtle`.
 - [ ] TLS verification stays on; `MinVersion`, ALPN, certificates, and PQ curve defaults are deliberate and tested.
-- [ ] Current 1.27 security patch and FIPS mode are stated and verified.
+- [ ] Go 1.27.5+ (current 1.27 patch) is used and FIPS mode is stated and verified.
 - [ ] Secrets come from env/secret manager, rotate at source, and stay out of logs/errors/examples.
 - [ ] Password hashing and session policy follow `../auth-and-sessions/auth-and-sessions.md`.
 
