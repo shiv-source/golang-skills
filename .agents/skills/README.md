@@ -60,27 +60,30 @@ process differs from this repository, the repository wins:
 
 ### Updating
 
-Vendored files are not edited by hand. Keep all four entries on one shared commit.
+Vendored files are not edited by hand. Keep the lock-listed entries on one shared commit.
 
 **Automated weekly refresh.** `.github/workflows/refresh-skills.yml` runs every Sunday at 02:00 UTC and on manual
-`workflow_dispatch`. It stops without touching `chore/refresh-skills` while a pull request from that branch is open, so
-manual edits on an open PR are preserved; it opens no PR when the update leaves the working tree clean. Otherwise it
-runs the pinned CLI (`SKILLS_CLI_VERSION`, currently 1.12.2), reads the vendored skill names, sources, and shared commit
-from `skills-lock.json`, runs `scripts/refresh-skills.mjs` to validate lock entries and skill hashes, sync the pinned
-commit in this README and `docs/agent-teams.md`, and reject changed paths outside the lock's skill folders; project and
-custom skills are never modified. Formatting is check-only (Prettier on `docs/agent-teams.md`, this README, and
-`scripts/**/*.mjs`), and vendored skill folders are excluded from Prettier via `.prettierignore`; the workflow never
-formats installed skills. Validation is Node-based: `node --test scripts/refresh-skills.test.mjs`, Prettier,
-markdownlint, `npx skills check`, `jq empty skills-lock.json`, and `git diff --check HEAD`; the workflow has no Python
-step. It then opens a ready PR (labels `deps`, `agents`, `docs`; assigned to the repository owner when a user). When
-validation fails, it opens a draft PR containing the failing output and exits non-zero so the run is red; finish the
-manual follow-up in the PR. With `GITHUB_TOKEN`, the job does not trigger `pull_request` workflows, so after a passing
-run it adds the labels itself and dispatches `markdown.yml` on the PR branch; that workflow runs the full repository
-checks (including the Python-based asset and policy validators) on the PR head. Repository prerequisite: **Settings →
-Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests** must be enabled;
-the publish step reports that setting if PR creation is refused. The update step runs without credentials; only the
-publish step receives the token. The workflow performs steps 1–4 below automatically; use them for ad hoc updates, and
-perform step 5 manually on automated PRs.
+`workflow_dispatch`, checking out the default branch. It stops without touching `chore/refresh-skills` while a pull
+request from that branch is open, so manual edits on an open PR are preserved; it opens no PR when the update leaves the
+working tree clean. Otherwise it runs the pinned CLI (`SKILLS_CLI_VERSION`, currently 1.12.2) without credentials, reads
+the vendored skill names, sources, and shared commit from `skills-lock.json`, and runs `scripts/refresh-skills.mjs` to
+validate lock metadata and skill hashes, sync the pinned commit in this README and `docs/agent-teams.md`, and reject
+changed paths outside the lock's skill folders; project and custom skills are never modified. Changes are staged and
+re-verified before and after validation, so unexpected paths abort without a PR. Formatting is check-only (Prettier on
+`docs/agent-teams.md`, this README, and `scripts/**/*.mjs`), and vendored skill folders are excluded from Prettier by
+pattern in `.prettierignore`; the workflow never formats installed skills. Validation is Node-based:
+`node --test scripts/refresh-skills.test.mjs`, Prettier, markdownlint, `npx skills check`, `jq empty skills-lock.json`,
+and `git diff --cached --check HEAD`; the workflow has no Python step. Guard or hash failures abort with a red run and
+no PR. If a post-update validation check fails, the workflow still pushes a draft PR containing the failing output and
+exits non-zero; otherwise it creates a ready PR. Publish uses `peter-evans/create-pull-request` (pinned by commit SHA)
+with repository secret `REFRESH_SKILLS_PAT`, a fine-grained PAT owned by the `gitbuddy-bot` account (id 295614539) with
+repository write access and Contents/Pull requests/Issues write permissions. Commits and PR authorship use
+`gitbuddy-bot`; the PR gets `deps`, `agents`, `docs` labels and the repository-owner assignee when a user. Because the
+PAT is a user token, `pull_request` workflows (`markdown.yml`, labeler, assignment) run normally; `assign-pr.yml` skips
+`gitbuddy-bot`. The update, validation, and commit steps never receive the PAT, and the former Actions PR-creation
+repository setting is not required. Rotate the token per policy. The workflow runs step 1 and the automated parts of
+steps 3–4; `markdown.yml` runs the full repository checks on the PR, while steps 2 and 5 remain manual review (the PR
+body lists changed files and validation output).
 
 1. Run `npx skills update -p -y` (observed flags: `-p` updates project skills only; `-y` skips the scope prompt), or
    re-run the verified add flow. Do not hand-edit vendored files.
@@ -90,13 +93,13 @@ perform step 5 manually on automated PRs.
    `skills-lock.json`. `npm run check:agents` fails until the lock and both docs agree.
 4. Run `npx skills check`, `npm run check:agents`, and `jq empty skills-lock.json`; record the observed results.
 5. If helper files or skills changed, update assignments and overrides in this README and the roster/tables in
-   `docs/agent-teams.md`; keep all four entries on one shared commit.
+   `docs/agent-teams.md`; keep all lock entries on one shared commit.
 
 `npm run check:agents` validates the lock schema, shared commit, hashes, and both pinned SHA references.
 
 Authored Markdown in `.agents/` (including this README and the project skill below) is Prettier-checked by
-`npm run check:agents`; the four vendored skill folders keep their upstream formatting and are excluded by
-`.prettierignore`.
+`npm run check:agents`; vendored skill folders keep their upstream formatting and are excluded by pattern in
+`.prettierignore` (the README and project skill remain checked).
 
 ## Project skill
 

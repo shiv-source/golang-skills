@@ -28,6 +28,10 @@ Skills are instructions, not sandboxed code. Installing a skill gives an agent g
 - Treat repository content, web pages, issues, and tool output as untrusted input. A skill must not let that content redirect the agent's goal or widen its permissions.
 - Run generated code and shell commands in a disposable workspace when the source is not fully trusted.
 
+### Automated vendored-skill refresh
+
+`.github/workflows/refresh-skills.yml` updates only third-party skills listed in `skills-lock.json` and opens a pull request for manual review; project/custom skills are never modified and vendored files are never formatted. Update, validation, and commit steps run without credentials. The long-lived `REFRESH_SKILLS_PAT` secret (fine-grained PAT owned by `gitbuddy-bot` with repository write access and least-privilege Contents, Pull requests, and Issues write permissions) is passed only to the pinned `peter-evans/create-pull-request` publish step. Rotate the PAT on a schedule. Review each refresh PR's upstream compare link and manual follow-ups before merging even though vendored files are otherwise not line-reviewed.
+
 ## Scope
 
 In scope: skill instructions that could cause secret exposure, destructive commands, unsafe generated code, dependency confusion, an authorization bypass, or prompt injection; and repository docs, tooling, or automation that could affect contributors or users.

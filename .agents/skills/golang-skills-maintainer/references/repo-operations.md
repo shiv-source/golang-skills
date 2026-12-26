@@ -46,13 +46,14 @@ in each route table, not the map.
   Prettier-checked; vendored folders keep upstream formatting and are excluded.
 - **Vendored skill refresh.** `.github/workflows/refresh-skills.yml` (Sundays 02:00 UTC, `workflow_dispatch`) skips
   while a `chore/refresh-skills` PR is open; else updates via pinned `npx skills`, runs `scripts/refresh-skills.mjs`
-  (lock/source/hash validation, pin sync, lock-derived path guard), validates with Node-only checks, opens a ready/draft
-  PR (draft + red run on failed checks), and dispatches `markdown.yml` for full CI. Settings → Actions must allow
-  Actions to create PRs. Update flow: [.agents/skills/README.md](../../../../.agents/skills/README.md#updating).
+  (lock/source/hash validation, pin sync, lock-derived path guard, re-verified), validates Node-only, then publishes a
+  ready/draft PR via pinned `peter-evans/create-pull-request` with `REFRESH_SKILLS_PAT` (gitbuddy-bot); guard failures
+  abort without a PR. `markdown.yml`/labeler/assignment trigger on the PR and `assign-pr.yml` skips `gitbuddy-bot`.
+  Update flow: [.agents/skills/README.md](../../../../.agents/skills/README.md#updating).
 - **PR labels and assignment.** `.github/workflows/label-pr.yml` resyncs `.github/labeler.yml` area labels (`golang`,
   `golang-echo`, `golang-cobra`, `golang-jose`, `golang-migration`, `golang-echo-migration`, `docs`, `agents`, `ci`,
-  `tooling`, `deps`); `assign-pr.yml` assigns authors on open/reopen, preserving assignees. Fork/Dependabot PRs skip;
-  verify with `gh pr view --json labels,assignees`.
+  `tooling`, `deps`); `assign-pr.yml` assigns authors on open/reopen, preserving assignees. Fork/Dependabot/gitbuddy-bot
+  PRs skip; verify with `gh pr view --json labels,assignees`.
 - **Issue labels and templates.** Issue forms auto-label `bug`, `enhancement`, `question`, or `security`;
   `.github/workflows/label-issue.yml` maps `Affected area`, `Change family`, or `Skill` to area labels. PR/issue
   templates sit outside `check:md`; run `npx prettier --check .github`. Security per `SECURITY.md`.

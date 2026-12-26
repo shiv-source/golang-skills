@@ -60,8 +60,8 @@ concise summary.
    `python3 -m tools.check_agent_assets`, `npm run check:md` or `check:agents` where assigned, `jq`,
    `git diff --check`), and nothing out of scope.
 3. Run relevant checks: `npm run check:md` when Markdown under `skills/` or `docs/` changed, `npm run check:agents` when
-   `.agents/`, `.claude/`, or `docs/agent-teams.md` changed, `jq empty .claude/settings.json` when JSON changed, and
-   `git diff --check`; record exact commands and observed results.
+   `.agents/`, `.claude/`, `docs/agent-teams.md`, `tools/**`, or `scripts/**` changed, `jq empty .claude/settings.json`
+   when JSON changed, and `git diff --check`; record exact commands and observed results.
 4. Update `## Result` in your handoff: status, files changed, commands and observed output, open questions/blockers,
    next handoff path.
 5. Return a concise summary with files changed, checks observed, and anything the verifier must confirm.

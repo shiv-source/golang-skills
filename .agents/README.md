@@ -111,10 +111,10 @@ never be committed.
   changing settings requires updating the validator, tests, and `docs/agent-teams.md` together.
 - Required scratch entries (`.agents/runs/`, `.plans/`, `.superpowers/`, `.playwright-mcp/`) stay in `.gitignore`
   without unignore negations.
-- Vendored `.agents/skills/<name>/**` folders (exactly the four required folders, with `SKILL.md` and upstream helpers)
-  plus `.agents/skills/LICENSE` and `.agents/skills/README.md` are present, and `skills-lock.json` validates: lock
-  schema (version and fields), shared commit, computed hashes over each skill folder, and pinned-commit agreement with
-  `.agents/skills/README.md` and `docs/agent-teams.md`.
+- Vendored `.agents/skills/<name>/**` folders for the skills listed in `skills-lock.json` (with `SKILL.md` and upstream
+  helpers) plus `.agents/skills/LICENSE` and `.agents/skills/README.md` are present, and the lock validates: schema,
+  shared commit, computed hashes over each skill folder, and pinned-commit agreement with `.agents/skills/README.md` and
+  `docs/agent-teams.md`.
 - Local project skills in `PROJECT_SKILLS` (`golang-skills-maintainer`) are validated separately from vendored skills:
   `SKILL.md` frontmatter (`name` matches the directory, `description` starts with `Use when` and stays under 1,024
   characters), required `references/skill-authoring.md`, `references/verification.md`, and
@@ -158,12 +158,12 @@ non-dry-run `install`. The scheduled `.github/workflows/refresh-skills.yml` job 
 to `references/skill-authoring.md` (product-skill contract, Go content rules, lint v2, version floors),
 `references/verification.md` (change-class verification matrix, commands, fixtures, smoke/waiver rules), and
 `references/repo-operations.md` (docs, Repo Map, Markdown/CI tooling, agent assets, release checks). It is discovered
-through the `.claude/skills` symlink but is distinct from the four vendored folders: it is authored here, not pinned,
-not in `skills-lock.json`, never updated by `npx skills`, and not assigned through agent `skills:` frontmatter — role
-prompts point directly to the owning reference instead. `tools/check_agent_assets` (`npm run check:agents`) allows it
-through the explicit `PROJECT_SKILLS` allowlist, validates its frontmatter and required references, enforces
+through the `.claude/skills` symlink but is distinct from the lock-listed vendored folders: it is authored here, not
+pinned, not in `skills-lock.json`, never updated by `npx skills`, and not assigned through agent `skills:` frontmatter —
+role prompts point directly to the owning reference instead. `tools/check_agent_assets` (`npm run check:agents`) allows
+it through the explicit `PROJECT_SKILLS` allowlist, validates its frontmatter and required references, enforces
 raw-character ceilings on `AGENTS.md` (9,000), project `SKILL.md` (2,500), and each project reference (8,000), and
-Prettier-checks its Markdown via `format:agents`/`check:agents` (the four vendored paths are excluded explicitly in
+Prettier-checks its Markdown via `format:agents`/`check:agents` (vendored skill folders are excluded by pattern in
 `.prettierignore`). See [`.agents/skills/README.md`](skills/README.md) for provenance and update separation.
 
 ## Risk tiers and lean runs
@@ -535,15 +535,16 @@ summary below covers what `npm run check:agents` validates for `.agents/`, `.cla
 changes.
 
 `npm run check:agents` runs Prettier on authored `.agents` Markdown including `.agents/skills/golang-skills-maintainer/`
-(the four vendored skill folders are excluded explicitly in `.prettierignore`) and `docs/agent-teams.md`,
+(vendored skill folders are excluded by pattern in `.prettierignore`), `docs/agent-teams.md`, and `scripts/**/*.mjs`,
 `tools/check_agent_assets` (required commands, agent frontmatter/tools/handles/coordination, prompt/command ceilings,
 `AGENTS.md` and project-skill/reference size guardrails, local project-skill allowlist/frontmatter/references,
-templates, lock/provenance, pinned SHA, settings, symlinks, scratch ignores), and its unit tests under
+templates, lock/provenance, pinned SHA, settings, symlinks, scratch ignores), its unit tests under
 `tools/check_agent_assets/tests/` (including ceiling and project-size boundary tests plus static gate-preservation
-tests). `npm run format:agents` formats the same authored agent Markdown scope. `npm run check:md` runs Prettier,
-markdownlint, the Python policy checker, and the 20 policy unit tests. Smoke-test in an interactive session separately
-per [Headless smoke gate](#headless-smoke-gate). Confirm `.claude/agents`, `.claude/commands`, and `.claude/skills`
-symlinks resolve and `.agents/runs/` is ignored (`check:agents` validates these).
+tests), and `scripts/refresh-skills.test.mjs`. `npm run format:agents` formats the same authored agent Markdown and
+`scripts/**/*.mjs` scope. `npm run check:md` runs Prettier, markdownlint, the Python policy checker, and the policy unit
+tests. Smoke-test in an interactive session separately per [Headless smoke gate](#headless-smoke-gate). Confirm
+`.claude/agents`, `.claude/commands`, and `.claude/skills` symlinks resolve and `.agents/runs/` is ignored
+(`check:agents` validates these).
 
 ## Scope
 
