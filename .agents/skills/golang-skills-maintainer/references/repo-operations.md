@@ -46,13 +46,15 @@ route table, not the map.
   Python policy checker, and policy unit tests; commands/change classes live in [verification.md](verification.md).
   Authored Markdown under `.agents/` (including the project skill and `.agents/skills/README.md`) is Prettier-checked;
   vendored skill folders keep upstream formatting and are excluded.
-- **PR labels and assignment.** Same-repository pull requests are labeled from changed paths by
-  `.github/workflows/label-pr.yml` using `.github/labeler.yml`; labels are `golang`, `golang-echo`, `golang-cobra`,
-  `golang-jose`, `docs`, `agents`, `ci`, `tooling`, and `deps`, resynced on change, removing configured labels that no
-  longer match. `.github/workflows/assign-pr.yml` auto-assigns same-repository PRs to their author on open/reopen,
-  preserving assignees and not re-adding a removed author. Fork/Dependabot PRs are skipped by `pull_request` guards and
-  labeled/assigned manually. Verify workflow changes via `gh pr view --json labels,assignees`; to change mapping, update
-  `.github/labeler.yml` and keep the list current.
+- **PR labels and assignment.** `.github/workflows/label-pr.yml` gives same-repository PRs the area labels from
+  `.github/labeler.yml` (`golang`, `golang-echo`, `golang-cobra`, `golang-jose`, `golang-migration`,
+  `golang-echo-migration`, `docs`, `agents`, `ci`, `tooling`, `deps`), resyncing; `.github/workflows/assign-pr.yml`
+  assigns the author on open/reopen, preserving assignees. Fork/Dependabot PRs skip both; verify via
+  `gh pr view --json labels,assignees` and keep this list current.
+- **Issue labels and templates.** Issue forms auto-label `bug`, `enhancement`, `question`, or `security`;
+  `.github/workflows/label-issue.yml` adds the area label for mapped `Affected area`, `Change family`, or `Skill`
+  selections. PR/issue templates (`.github/pull_request_template.md`, `.github/ISSUE_TEMPLATE/`) sit outside `check:md`;
+  run `npx prettier --check .github`. Security per `SECURITY.md`.
 
 ## Agent assets and project skill
 

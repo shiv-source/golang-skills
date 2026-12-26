@@ -18,6 +18,16 @@ golang-jose:
       - any-glob-to-any-file:
           - "skills/golang-jose/**"
 
+golang-migration:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "skills/golang-migration/**"
+
+golang-echo-migration:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "skills/golang-echo-migration/**"
+
 docs:
   - changed-files:
       - any-glob-to-any-file:

@@ -1,0 +1,59 @@
+name: Usage question
+description: Ask how to install, use, or adapt a skill.
+title: "[question]: "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check `README.md`, the owning `SKILL.md`, and `docs/index.md` first, then search existing issues.
+        Do not include secrets, tokens, or personal data; use `<redacted>`.
+  - type: dropdown
+    id: skill
+    attributes:
+      label: Skill
+      description: Pick the skill the question is about; choose "Not sure" if unsure.
+      options:
+        - golang
+        - golang-echo
+        - golang-cobra
+        - golang-jose
+        - golang-migration
+        - golang-echo-migration
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do?
+      description: Describe the task and the outcome you want.
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What have you tried?
+      description: Include the prompt, command, or skill route you used and what happened.
+      placeholder: |
+        Prompt or command: ...
+        Result: ...
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Agent/tool, Go or package versions, and commit if known.
+      placeholder: e.g. Claude Code, Go 1.27.5, Echo v5.5.0, commit 327260c
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I read the README, the owning skill, or the docs and searched existing issues.
+          required: true
+        - label: I removed secrets, tokens, and personal data (using `<redacted>` where needed).
+          required: true

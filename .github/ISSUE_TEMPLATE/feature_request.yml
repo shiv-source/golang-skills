@@ -1,0 +1,71 @@
+name: Feature or new skill
+description: Propose a new guide, package skill, migration hop, or repository capability.
+title: "[feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Read the boundaries in `docs/skill-architecture.md` first: core `golang` stays package-agnostic, third-party
+        guidance lives in `skills/golang-<package>/`, and migration skills add only adjacent hops. Open an issue before a
+        large change, as described in `CONTRIBUTING.md`. Do not include secrets, tokens, or personal data; use
+        `<redacted>`.
+  - type: dropdown
+    id: family
+    attributes:
+      label: Change family
+      description: Pick the closest owning family.
+      options:
+        - Core golang guide or reference
+        - golang-echo package skill
+        - golang-cobra package skill
+        - golang-jose package skill
+        - New package skill (other golang-<package>)
+        - Go migration hop (golang-migration)
+        - Echo migration hop (golang-echo-migration)
+        - Repository tooling
+        - GitHub Actions / CI
+        - Docs or contributor contracts
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: gap
+    attributes:
+      label: Problem or gap
+      description: What is missing or wrong, who hits it, and why the current skills or docs do not cover it.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: Describe the route, reference, hop layout, or tooling behavior; keep versions and examples concrete.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Target versions
+      description: Target Go or package versions, or proposed version floors.
+      placeholder: e.g. Go 1.27.x, Echo v5.5.0, Cobra v1.10.x, go-jose v4.1.9+
+    validations:
+      required: false
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sources and prior art
+      description: Link official docs, release notes, module source, or comparable skills that support the proposal.
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I read `docs/skill-architecture.md` and the relevant owning skill or doc.
+          required: true
+        - label: I searched existing issues.
+          required: true
+        - label: I removed secrets, tokens, and personal data (using `<redacted>` where needed).
+          required: true
