@@ -166,7 +166,7 @@ shared commit, hashes, and pinned-SHA agreement with `.agents/skills/README.md` 
 symlink exposes them to Claude Code. See [.agents/skills/README.md](../.agents/skills/README.md) for provenance and
 update flow; keep vendored files unmodified. The scheduled `.github/workflows/refresh-skills.yml` job refreshes the
 pinned commit weekly through that update flow, publishing via pinned `peter-evans/create-pull-request` with
-`github.token` (`github-actions[bot]`) and dispatching `markdown.yml` on the PR branch.
+`github.token` (`github-actions[bot]`); full CI must be triggered manually on bot PRs.
 
 | Skill                            | Assigned agents                                                                                                                | Use                                                                                  |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |

@@ -48,7 +48,7 @@ in each route table, not the map.
   while a `chore/refresh-skills` PR is open; else updates via pinned `npx skills`, runs `scripts/refresh-skills.mjs`
   (lock/source/hash, pin sync, lock-derived path guard), validates Node-only, and publishes a ready/draft PR via pinned
   `peter-evans/create-pull-request` with `github.token`; guard failures abort without a PR. The action labels/assigns;
-  the workflow dispatches `markdown.yml` for full CI on pass; the Actions PR-creation setting is required. Update flow:
+  full CI must be triggered manually on bot PRs; the Actions PR-creation setting is required. Update flow:
   [.agents/skills/README.md](../../../../.agents/skills/README.md#updating).
 - **PR labels and assignment.** `.github/workflows/label-pr.yml` resyncs `.github/labeler.yml` area labels (`golang`,
   `golang-echo`, `golang-cobra`, `golang-jose`, `golang-migration`, `golang-echo-migration`, `docs`, `agents`, `ci`,
