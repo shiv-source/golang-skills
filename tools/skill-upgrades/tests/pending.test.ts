@@ -139,3 +139,17 @@ test("applyPins rejects policy, pending, and timestamp mismatches", () => {
     /notify-only/i,
   );
 });
+
+test("applyPins rejects inherited scope and source names as unknown", () => {
+  const options = { lockPath: LOCK_PATH };
+  for (const scopeName of ["constructor", "toString", "__proto__"]) {
+    assert.throws(() => applyPins(makeLock(), scopeName, makePending(scopeName, []), LATER, options), /unknown scope/i);
+  }
+  const lock = makeLock();
+  for (const sourceId of ["constructor", "toString", "__proto__"]) {
+    assert.throws(
+      () => applyPins(lock, "golang", makePending("golang", [goUpdate({ id: sourceId })]), LATER, options),
+      /unknown source/i,
+    );
+  }
+});

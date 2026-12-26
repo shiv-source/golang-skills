@@ -44,7 +44,7 @@ Same-repository pull requests are automatically labeled from changed paths and a
 - **Product skill contract:** [skill-authoring.md](.agents/skills/golang-skills-maintainer/references/skill-authoring.md) owns Go 1.27.x-only rules, Echo v5.5.x, Cobra v1.10.x, and go-jose v4.1.9+ floors, core/package/migration boundaries (with [docs/skill-architecture.md](docs/skill-architecture.md)), routed `guides/` shape and versioned migration hop contracts, budgets, `Bad to good`/`Common mistakes`, `Before and after`, examples, lint v2, and the seven skill quality gates.
 - **Migration workflows:** `golang-migration` (Go `1.25.x → 1.26.x`, then `1.26.x → 1.27.x`) and `golang-echo-migration` (Echo `v4 → v5.5.0`, requiring Go 1.27.x first) are standalone; ownership and hop layouts live in [docs/skill-architecture.md](docs/skill-architecture.md), contracts in [skill-authoring.md](.agents/skills/golang-skills-maintainer/references/skill-authoring.md), and hop addition in [repo-operations.md](.agents/skills/golang-skills-maintainer/references/repo-operations.md#adding-a-migration-hop).
 - **One source of truth:** put a rule in its owner and link from elsewhere instead of copying it. `AGENTS.md` `## Hard rules` owns change discipline, secrets, and vendored-asset rules.
-- **Repository changes:** [repo-operations.md](.agents/skills/golang-skills-maintainer/references/repo-operations.md) owns docs and plans, Repo Map sync, Markdown/CI tooling, agent assets, the project skill, and release checks. Pipeline gates and roles live in [.agents/README.md](.agents/README.md) and [docs/agent-teams.md](docs/agent-teams.md).
+- **Repository changes:** [repo-operations.md](.agents/skills/golang-skills-maintainer/references/repo-operations.md) owns docs and plans, Repo Map sync, Markdown/CI tooling, agent assets, the project skills, and release checks. Pipeline gates and roles live in [.agents/README.md](.agents/README.md) and [docs/agent-teams.md](docs/agent-teams.md).
 
 ## Verify
 
@@ -53,7 +53,7 @@ Run the checks from the repository root and report exact commands with observed 
 ```bash
 npm ci --ignore-scripts --no-audit --no-fund
 npm run check:md
-npm run check:agents   # when changing .agents/, .claude/, docs/agent-teams.md, or tools/**
+npm run check:agents   # when changing .agents/**, .claude/**, docs/agent-teams.md, tools/**, package*.json, or tsconfig.json
 npx tsx tools/skill-upgrades/cli.ts validate --lock golang-lock.json   # when the lock changes
 jq empty .claude/settings.json skills-lock.json golang-lock.json schema/golang-lock.schema.json   # when agent assets, scaffold, or JSON change
 npx prettier --check .github   # when .github/** changes

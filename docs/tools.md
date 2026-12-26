@@ -152,8 +152,9 @@ python3 -m unittest discover -s tools/check_agent_assets/tests -p "test_check_ag
   `npm run typecheck` runs `tsc --noEmit`. There is no build step or compiled output.
 - `tsconfig.json` enables strict checking, `noUncheckedIndexedAccess`, `verbatimModuleSyntax`, and `erasableSyntaxOnly`,
   and emits nothing.
-- Keep runtime modules on Node builtins and local type-only imports (`import type`); each tool owns its `types.ts` and
-  avoids cross-tool runtime imports so it stays runnable when copied into a trusted directory.
+- Keep runtime modules on Node builtins and local relative `.ts` imports, using `import type` for type-only imports;
+  each tool owns its `types.ts` and avoids cross-tool runtime imports so it stays runnable when copied into a trusted
+  directory.
 - Add tests under the tool's `tests/` directory with `node:test`.
 - Module headers describe purpose and owning workflow; exported APIs use JSDoc; inline comments explain non-obvious
   constraints and point to the owning workflow or policy document.

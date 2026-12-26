@@ -1017,9 +1017,10 @@ class AgentAssetsTest(unittest.TestCase):
                     self.write(rel, self.reference_fixture_text(reference))
 
     def test_project_skill_must_not_be_in_lock(self) -> None:
+        baseline = self.load_lock()
         for name in PROJECT_SKILLS:
             with self.subTest(skill=name):
-                data = copy.deepcopy(self.load_lock())
+                data = copy.deepcopy(baseline)
                 data["skills"][name] = {
                     "commit": COMMIT,
                     "computedHash": checker.computed_skill_hash(
@@ -1036,9 +1037,9 @@ class AgentAssetsTest(unittest.TestCase):
                     [(finding.path, finding.rule) for finding in findings],
                     [("skills-lock.json", "skills-lock")],
                 )
-                self.assertIn(
-                    f"unexpected skill entries: {name}",
+                self.assertEqual(
                     findings[0].message,
+                    f"unexpected skill entries: {name}",
                 )
 
     def test_project_skill_cannot_be_assigned_to_agents(self) -> None:
@@ -2138,7 +2139,8 @@ class StaticGatePreservationTest(unittest.TestCase):
         )
         self.assert_markers(
             ".agents/skills/git-workflow/SKILL.md",
-            "Never commit on `main`; always create a new branch from latest `origin/main` (`git fetch origin`).",
+            "Commit, push, merge, open a pull request, rewrite history, or run destructive Git only when the user explicitly asks. In agent teams, writers and `repo-steward` never mutate Git; `verifier` is read-only.",
+            "Never commit on `main`; always create a new branch from latest `origin/main` (`git fetch origin`). No worktrees unless asked. Never commit scratch, secrets, personal data, or edits under vendored `.agents/skills/<name>/**`; use `<redacted>`.",
             "Every commit uses a conventional subject and a non-empty body explaining why and the verification evidence.",
         )
         self.assert_markers(

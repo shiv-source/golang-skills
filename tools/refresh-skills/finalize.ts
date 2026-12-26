@@ -33,7 +33,9 @@ function assertCommitChange(oldSha: string, newSha: string): void {
   assertChanged(validOld, validNew, "old and new commits must differ");
 }
 
-function writeUpdatesAtomically(updates: DocUpdate[]): void {
+// Replace each doc via a same-directory temp file. Temp files are cleaned on failure, but a crash between
+// renames can leave one doc updated and the other pending; the scheduled workflow reruns validation next time.
+function writeDocUpdates(updates: DocUpdate[]): void {
   const attempted: Array<DocUpdate & { tmp: string }> = [];
   try {
     for (const update of updates) {
@@ -65,7 +67,7 @@ function writeUpdatesAtomically(updates: DocUpdate[]): void {
 export function syncPinnedCommit(root: string, oldSha: string, newSha: string): void {
   assertCommitChange(oldSha, newSha);
   const updates = PINNED_COMMIT_DOCS.map((docRel) => planDocUpdate(root, docRel, oldSha, newSha));
-  writeUpdatesAtomically(updates);
+  writeDocUpdates(updates);
 }
 
 function assertPinnedDocsRecord(root: string, commit: string): void {

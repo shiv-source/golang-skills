@@ -59,6 +59,7 @@ tooling:
           - "skill-upgrades/**"
           - "package.json"
           - "package-lock.json"
+          - "tsconfig.json"
           - ".prettierrc.json"
           - ".prettierignore"
           - ".markdownlint-cli2.jsonc"

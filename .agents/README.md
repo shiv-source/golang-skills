@@ -135,7 +135,7 @@ Manual conventions (not checked by the script):
 - `team-lead` writes `run.md` and handoffs; `skill-architect` writes `design.md` and applies user decisions relayed by
   the lead.
 - `skills:` assignments match the tables in `docs/agent-teams.md` and `.agents/skills/README.md`; the local project
-  skill is not assigned, and role prompts point directly to its owning reference.
+  skills are not assigned, and role prompts point directly to their owning references.
 - Writers and `repo-steward` never commit, push, merge, rewrite history, or run destructive Git; `verifier` runs
   read-only checks; the lead follows the Git scope in [Ownership rules](#ownership-rules).
 

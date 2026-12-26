@@ -50,8 +50,9 @@ operation while one is unfinished.
 ### Wrong branch or accidental commit on `main`
 
 - If work was accidentally committed on `main` before pushing, create a branch at that commit to keep it
-  (`git switch -c fix/<slug>`), then ask before moving local `main` back to `origin/main`; never delete or reset commits
-  to move work. Create new branches from latest `origin/main`, not from the polluted local `main`.
+  (`git switch -c fix/<slug>`), then ask whether to move local `main` back to `origin/main`; if approved, run
+  `git branch -f main origin/main` while on the new branch (never force-push). Never delete or reset commits to move
+  work. Create new branches from latest `origin/main`, not from the polluted local `main`.
 - If work was committed on another wrong local branch, create a branch at the current commit to keep it
   (`git switch -c fix/<slug>`), then return to the intended branch; do not delete or reset commits to move work.
 - On a dirty tree that blocks switching, do not force the switch or stash unasked; report the files and ask.

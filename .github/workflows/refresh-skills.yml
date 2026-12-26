@@ -78,8 +78,9 @@ jobs:
           GIT_TERMINAL_PROMPT: "0"
         run: |
           set -euo pipefail
-          # Call the installed tsx binary directly (not npx) after the upstream update so workspace
-          # package.json cannot redirect tool resolution.
+          # Call the installed tsx binary directly (not npx) so workspace package.json cannot
+          # redirect tool resolution; the first call runs before npx skills update to capture
+          # the old commit.
           old_commit="$(./node_modules/.bin/tsx tools/refresh-skills/cli.ts commit)"
           echo "old_commit=$old_commit" >> "$GITHUB_OUTPUT"
           npx --yes "skills@${SKILLS_CLI_VERSION}" update -p -y
@@ -137,7 +138,7 @@ jobs:
             --check
             "docs/agent-teams.md"
             ".agents/skills/README.md"
-            "tools/refresh-skills/**/*.ts"
+            "tools/**/*.ts"
           )
           run_check "prettier --check" npx prettier "${prettier_args[@]}"
           run_check "markdownlint docs" npx markdownlint-cli2 "docs/agent-teams.md"

@@ -11,7 +11,7 @@ import {
   timestampMs,
   validateTimestamp,
 } from "./validation.ts";
-import { isRecord } from "./utils.ts";
+import { hasOwn, isRecord } from "./utils.ts";
 import { compareVersions, inSeries } from "./version.ts";
 
 /** One validated pending update pointing at its resolved scope source. */
@@ -36,6 +36,9 @@ export function validatePending(
   pending: unknown,
   options: { lockPath?: string } = {},
 ): PendingInfo {
+  if (!hasOwn(lock.scopes, scopeName)) {
+    throw new SkillUpgradeError(`unknown scope: ${scopeName}`);
+  }
   const scope = lock.scopes[scopeName];
   if (scope === undefined) {
     throw new SkillUpgradeError(`unknown scope: ${scopeName}`);
@@ -78,7 +81,7 @@ export function validatePending(
     }
     seen.add(id);
     const source = scope.sources[id];
-    if (!source) {
+    if (!hasOwn(scope.sources, id) || source === undefined) {
       throw new SkillUpgradeError(`unknown source id in ${scopeName} scope: ${id}`);
     }
     if ((source.mode ?? "update") === "notify") {
@@ -151,12 +154,12 @@ export function applyPins(
   const nowText = validateTimestamp(now instanceof Date ? now.toISOString() : now, "apply-pins timestamp");
   const next = structuredClone(lock);
   const scope = next.scopes[scopeName];
-  if (scope === undefined) {
+  if (!hasOwn(next.scopes, scopeName) || scope === undefined) {
     throw new SkillUpgradeError(`unknown scope: ${scopeName}`);
   }
   for (const { id, to } of pendingInfo.updates) {
     const source = scope.sources[id];
-    if (source === undefined) {
+    if (!hasOwn(scope.sources, id) || source === undefined) {
       throw new SkillUpgradeError(`unknown source id in ${scopeName} scope: ${id}`);
     }
     source.pinned = to;
