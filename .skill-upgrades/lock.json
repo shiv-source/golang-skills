@@ -1,0 +1,180 @@
+{
+  "schema": "skill-upgrades-lock",
+  "version": 1,
+  "scopes": {
+    "golang": {
+      "branch": "chore/upgrade-golang-skills",
+      "labels": ["golang", "golang-migration"],
+      "skills": ["golang", "golang-migration"],
+      "lastUpdatedAt": "2026-12-26T16:19:25Z",
+      "sources": {
+        "fx": {
+          "name": "Fx",
+          "kind": "module",
+          "module": "go.uber.org/fx",
+          "repo": "uber-go/fx",
+          "series": "v1.24",
+          "pinned": "v1.24.0",
+          "lastUpdatedAt": "2026-12-26T16:19:25Z",
+          "sourceUrl": "https://github.com/uber-go/fx",
+          "skills": ["golang"]
+        },
+        "go-1.26": {
+          "name": "Go",
+          "kind": "go",
+          "series": "1.26",
+          "pinned": "1.26.12",
+          "lastUpdatedAt": "2026-12-26T16:19:25Z",
+          "sourceUrl": "https://go.dev/doc/devel/release",
+          "skills": ["golang-migration"]
+        },
+        "go-1.27": {
+          "name": "Go",
+          "kind": "go",
+          "series": "1.27",
+          "pinned": "1.27.5",
+          "lastUpdatedAt": "2026-12-26T16:19:25Z",
+          "sourceUrl": "https://go.dev/doc/devel/release",
+          "skills": ["golang", "golang-migration"]
+        },
+        "golangci-lint": {
+          "name": "golangci-lint",
+          "kind": "module",
+          "module": "github.com/golangci/golangci-lint/v2",
+          "repo": "golangci/golangci-lint",
+          "series": "v2.16",
+          "pinned": "v2.16.0",
+          "lastUpdatedAt": "2026-12-26T16:19:25Z",
+          "sourceUrl": "https://github.com/golangci/golangci-lint",
+          "skills": ["golang"]
+        },
+        "pflag": {
+          "name": "pflag",
+          "kind": "module",
+          "module": "github.com/spf13/pflag",
+          "repo": "spf13/pflag",
+          "series": "v1.1",
+          "pinned": "v1.1.0",
+          "lastUpdatedAt": "2026-12-26T16:19:25Z",
+          "sourceUrl": "https://github.com/spf13/pflag",
+          "skills": ["golang"]
+        },
+        "viper": {
+          "name": "Viper",
+          "kind": "module",
+          "module": "github.com/spf13/viper",
+          "repo": "spf13/viper",
+          "series": "v1.21",
+          "pinned": "v1.21.0",
+          "lastUpdatedAt": "2026-12-26T16:19:25Z",
+          "sourceUrl": "https://github.com/spf13/viper",
+          "skills": ["golang"]
+        }
+      }
+    },
+    "packages": {
+      "branch": "chore/upgrade-package-skills",
+      "labels": ["golang-cobra", "golang-echo", "golang-echo-migration", "golang-jose"],
+      "skills": ["golang-cobra", "golang-echo", "golang-echo-migration", "golang-jose"],
+      "lastUpdatedAt": "2026-12-26T16:19:25Z",
+      "sources": {
+        "cobra": {
+          "name": "Cobra",
+          "kind": "module",
+          "module": "github.com/spf13/cobra",
+          "repo": "spf13/cobra",
+          "series": "v1.10",
+          "pinned": "v1.10.2",
+          "lastUpdatedAt": "2026-12-26T16:19:25Z",
+          "sourceUrl": "https://github.com/spf13/cobra",
+          "skills": ["golang-cobra"]
+        },
+        "echo-jwt": {
+          "name": "echo-jwt",
+          "kind": "module",
+          "module": "github.com/labstack/echo-jwt/v5",
+          "repo": "labstack/echo-jwt",
+          "series": "v5.0",
+          "pinned": "v5.0.2",
+          "lastUpdatedAt": "2026-12-26T16:19:25Z",
+          "sourceUrl": "https://github.com/labstack/echo-jwt",
+          "skills": ["golang-echo", "golang-echo-migration"]
+        },
+        "echo-v4.16": {
+          "name": "Echo",
+          "kind": "module",
+          "module": "github.com/labstack/echo/v4",
+          "series": "v4.16",
+          "pinned": "v4.16.6",
+          "lastUpdatedAt": "2026-12-26T16:19:25Z",
+          "mode": "notify",
+          "sourceUrl": "https://github.com/labstack/echo",
+          "skills": ["golang-echo-migration"]
+        },
+        "echo-v5.5": {
+          "name": "Echo",
+          "kind": "module",
+          "module": "github.com/labstack/echo/v5",
+          "repo": "labstack/echo",
+          "series": "v5.5",
+          "pinned": "v5.5.0",
+          "lastUpdatedAt": "2026-12-26T16:19:25Z",
+          "sourceUrl": "https://github.com/labstack/echo",
+          "skills": ["golang-echo", "golang-echo-migration"]
+        },
+        "go-1.27": {
+          "name": "Go",
+          "kind": "go",
+          "series": "1.27",
+          "pinned": "1.27.5",
+          "lastUpdatedAt": "2026-12-26T16:19:25Z",
+          "sourceUrl": "https://go.dev/doc/devel/release",
+          "skills": ["golang-echo-migration", "golang-jose"]
+        },
+        "go-jose": {
+          "name": "go-jose",
+          "kind": "module",
+          "module": "github.com/go-jose/go-jose/v4",
+          "repo": "go-jose/go-jose",
+          "series": "v4.1",
+          "pinned": "v4.1.9",
+          "lastUpdatedAt": "2026-12-26T16:19:25Z",
+          "sourceUrl": "https://github.com/go-jose/go-jose",
+          "skills": ["golang-jose"]
+        },
+        "pflag": {
+          "name": "pflag",
+          "kind": "module",
+          "module": "github.com/spf13/pflag",
+          "repo": "spf13/pflag",
+          "series": "v1.1",
+          "pinned": "v1.1.0",
+          "lastUpdatedAt": "2026-12-26T16:19:25Z",
+          "sourceUrl": "https://github.com/spf13/pflag",
+          "skills": ["golang-cobra"]
+        },
+        "viper": {
+          "name": "Viper",
+          "kind": "module",
+          "module": "github.com/spf13/viper",
+          "repo": "spf13/viper",
+          "series": "v1.21",
+          "pinned": "v1.21.0",
+          "lastUpdatedAt": "2026-12-26T16:19:25Z",
+          "sourceUrl": "https://github.com/spf13/viper",
+          "skills": ["golang-cobra"]
+        },
+        "x-crypto": {
+          "name": "x/crypto",
+          "kind": "module",
+          "module": "golang.org/x/crypto",
+          "series": "v0.62",
+          "pinned": "v0.62.0",
+          "lastUpdatedAt": "2026-12-26T16:19:25Z",
+          "sourceUrl": "https://pkg.go.dev/golang.org/x/crypto",
+          "skills": ["golang-echo-migration"]
+        }
+      }
+    }
+  }
+}

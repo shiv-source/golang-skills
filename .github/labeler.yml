@@ -54,6 +54,8 @@ tooling:
   - changed-files:
       - any-glob-to-any-file:
           - "tools/**"
+          - "scripts/**"
+          - ".skill-upgrades/**"
           - "package.json"
           - "package-lock.json"
           - ".prettierrc.json"
