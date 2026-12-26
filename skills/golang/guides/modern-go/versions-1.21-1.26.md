@@ -77,7 +77,7 @@ older-version branches.
   `../security/security.md` and `../auth-and-sessions/auth-and-sessions.md`.
 - Use `go` tool directives (`go get -tool`, `go tool`, `go install tool`) instead of `tools.go` blank imports for
   ordinary tools; see `../modules-and-tooling/modules-and-tooling.md`. Keep golangci-lint on a pinned binary
-  (`../lint/lint.md`).
+  (`../modules-and-tooling/lint.md`).
 
 ## Go 1.25
 

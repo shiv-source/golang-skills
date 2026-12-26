@@ -34,7 +34,7 @@ Load one primary topic; add a second only for a named boundary or review.
 ## Related references
 
 - Read `../modules-and-tooling/modules-and-tooling.md` for module versions, layout, and tooling.
-- Read `../lint/lint.md` for golangci-lint v2 config and the `modernize` linter.
+- Read `../modules-and-tooling/lint.md` for golangci-lint v2 config and the `modernize` linter.
 
 ## Sources
 

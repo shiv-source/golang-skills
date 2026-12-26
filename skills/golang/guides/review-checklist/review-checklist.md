@@ -84,7 +84,7 @@ Before handing off code or a review.
 28. **Lint and static analysis.** `.golangci.yml` has `version: "2"` and passes `config verify`; `default: standard`
     plus explicit high-signal linters (no `default: all` or global disable of errcheck/govet/staticcheck/gosec); v2
     binary pinned; truncation off; exclusions/`//nolint` specific with reasons; generated/vendor excluded, tests linted;
-    formatter/fix diffs reviewed; legacy baselined. Ref: `../lint/lint.md`.
+    formatter/fix diffs reviewed; legacy baselined. Ref: `../modules-and-tooling/lint.md`.
 29. **Tooling/evidence.** `go`/`toolchain`; layout; `go fix` diff reviewed;
     `gofmt`/`go vet`/`go build`/`go test`/`go mod verify`/`govulncheck` output recorded; no output = no claim. Ref:
     `../modules-and-tooling/modules-and-tooling.md`, `../../SKILL.md#verify`.

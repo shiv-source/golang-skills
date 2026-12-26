@@ -63,8 +63,7 @@ guides in that directory.
 | HTTP client, retries, pagination, proxies, TLS            | `http-operations.md`                                                             |
 | SSE, WebSocket, streaming HTTP, flush, backpressure       | `streaming-and-realtime.md`                                                      |
 | Logs, metrics, traces, health checks, alerts              | `observability.md`                                                               |
-| Modules, layout, tooling, `go fix`, build/CI              | `modules-and-tooling.md`                                                         |
-| golangci-lint config and triage                           | `lint.md`                                                                        |
+| Modules, layout, tooling, lint, `go fix`, build/CI        | `modules-and-tooling.md`                                                         |
 | Choose dependency/library                                 | `ecosystem-packages.md`, then `popular-libraries.md` → one catalog sibling guide |
 | Review code                                               | `review-checklist.md`, then at most one deep dive                                |
 
@@ -106,7 +105,7 @@ For Echo/Cobra use `golang-echo`/`golang-cobra`; core is Go/stdlib/agnostic, `go
 - `go fix` is a review tool: run on a clean branch, use `-diff`/`go tool fix help`, keep only test-passing changes, and
   rerun to a fixed point. See `modules-and-tooling.md`.
 - Run `go test -race` on concurrent code. Run `gofmt`, `go vet`, `go build`, and `go test`; lint with pinned
-  golangci-lint v2 (`version: "2"`, `default: standard`). See `testing.md` and `lint.md`.
+  golangci-lint v2 (`version: "2"`, `default: standard`). See `testing.md` and `modules-and-tooling/lint.md`.
 - Standard library first; otherwise use a maintained, reputable package at its latest stable Go 1.27-compatible release.
   No pre-release or old familiar pin. See `ecosystem-packages.md`. Do not hand-roll JWT, password hashing, validation,
   migrations, CLI parsing, retries, WebSocket, or JSON Schema, or add a dependency for a trivial helper. Defaults for

@@ -42,7 +42,7 @@ Use suppressions the tools actually read:
 ```
 
 - In golangci-lint, prefer config exclusions in `.golangci.yml` for a repository-wide, reviewed exception
-  (`../lint/lint.md`); use a line `//nolint:modernize // reason` only for a narrow, justified case.
+  (`../modules-and-tooling/lint.md`); use a line `//nolint:modernize // reason` only for a narrow, justified case.
 - With `go fix`, select or disable analyzers explicitly (`go tool fix help`, `go fix -diff ./...`, or analyzer flags);
   do not assume a repository memo disables a fixer.
 - If a team keeps a `.modernize` note for humans, label it as an optional memo; Go and golangci-lint do not read it.
@@ -65,7 +65,7 @@ explicit tests.
 ## Large-codebase rollout
 
 - Enable linters and fixers incrementally; record a baseline and require new/changed code to pass. Use `golangci-lint`
-  baseline flags (`../lint/lint.md`) or `go fix -diff` per package.
+  baseline flags (`../modules-and-tooling/lint.md`) or `go fix -diff` per package.
 - For legacy code, choose small packages or a single linter/analyzer at a time; do not reformat and change behavior in
   the same commit.
 - Keep PRs independently reviewable: one concern per PR, tests with the change, and no drive-by edits to unrelated
@@ -84,7 +84,7 @@ explicit tests.
 ## Related references
 
 - Read `../modules-and-tooling/modules-and-tooling.md` for module/toolchain mechanics and `go fix`.
-- Read `../lint/lint.md` for golangci-lint v2 baseline and `modernize` configuration.
+- Read `../modules-and-tooling/lint.md` for golangci-lint v2 baseline and `modernize` configuration.
 
 ## Sources
 

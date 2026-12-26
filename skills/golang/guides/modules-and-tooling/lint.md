@@ -126,8 +126,8 @@ golangci-lint migrate
   changes.
 - `config verify` validates the schema; `config path` shows the loaded config (`-v` for detail). Run from the module
   root; use `run.build-tags` for tagged files; keep tests enabled.
-- Keep `gofmt`, `go vet`, `go test`, `go test -race`, and `govulncheck` as separate gates
-  (`../modules-and-tooling/modules-and-tooling.md`, `../security/security.md`).
+- Keep `gofmt`, `go vet`, `go test`, `go test -race`, and `govulncheck` as separate gates (`modules-and-tooling.md`,
+  `../security/security.md`).
 
 ## Exclusions and nolint
 
@@ -176,7 +176,7 @@ linters:
 ## Related references
 
 - Read `../testing/testing.md` for test structure, race runs, and verification commands.
-- Read `../modules-and-tooling/modules-and-tooling.md` for toolchain pins, `go vet`, and `go fix`.
+- Read `modules-and-tooling.md` for toolchain pins, `go vet`, and `go fix`.
 
 ## Sources
 
