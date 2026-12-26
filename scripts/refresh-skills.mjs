@@ -13,12 +13,6 @@ import { parseArgs } from "node:util";
 
 export const LOCK_REL = "skills-lock.json";
 export const PINNED_COMMIT_DOCS = [".agents/skills/README.md", "docs/agent-teams.md"];
-export const REQUIRED_SKILLS = [
-  "brainstorming",
-  "receiving-code-review",
-  "verification-before-completion",
-  "writing-plans",
-];
 
 const SKILLS_DIR_REL = ".agents/skills/";
 const ALLOWED_PATHS = new Set([
@@ -61,7 +55,7 @@ export function loadLock(root) {
   }
 }
 
-export function sharedCommit(lock) {
+export function lockState(lock) {
   if (!isRecord(lock)) {
     throw new RefreshError(`${LOCK_REL} must be a JSON object`);
   }
@@ -72,20 +66,17 @@ export function sharedCommit(lock) {
   if (!isRecord(entries)) {
     throw new RefreshError(`${LOCK_REL} must contain a skills object`);
   }
-  const missing = REQUIRED_SKILLS.filter((name) => !Object.hasOwn(entries, name));
-  const extra = Object.keys(entries).filter((name) => !REQUIRED_SKILLS.includes(name));
-  if (missing.length > 0 || extra.length > 0) {
-    const details = [];
-    if (missing.length > 0) {
-      details.push(`missing: ${missing.join(", ")}`);
+  const skills = Object.keys(entries);
+  if (skills.length === 0) {
+    throw new RefreshError(`${LOCK_REL} must list at least one vendored skill`);
+  }
+  for (const name of skills) {
+    if (name === "" || name === "." || name === ".." || name.includes("/") || name.includes("\\")) {
+      throw new RefreshError(`${LOCK_REL} contains an unsafe skill name: ${JSON.stringify(name)}`);
     }
-    if (extra.length > 0) {
-      details.push(`unexpected: ${extra.join(", ")}`);
-    }
-    throw new RefreshError(`${LOCK_REL} must contain exactly the vendored skills (${details.join("; ")})`);
   }
   const commits = new Set();
-  for (const name of REQUIRED_SKILLS) {
+  for (const name of skills) {
     const entry = entries[name];
     if (!isRecord(entry)) {
       throw new RefreshError(`${LOCK_REL} entry for '${name}' must be an object`);
@@ -95,10 +86,14 @@ export function sharedCommit(lock) {
   if (commits.size !== 1) {
     throw new RefreshError(`${LOCK_REL} entries must all pin the same commit`);
   }
-  return [...commits][0];
+  return { commit: [...commits][0], skills: skills.sort() };
 }
 
-export function isAllowedChange(path) {
+export function sharedCommit(lock) {
+  return lockState(lock).commit;
+}
+
+export function isAllowedChange(path, skills) {
   if (ALLOWED_PATHS.has(path)) {
     return true;
   }
@@ -112,7 +107,7 @@ export function isAllowedChange(path) {
   }
   const skill = remainder.slice(0, slash);
   const child = remainder.slice(slash + 1);
-  return REQUIRED_SKILLS.includes(skill) && child.length > 0;
+  return skills.includes(skill) && child.length > 0;
 }
 
 export function parsePorcelainZ(data) {
@@ -163,8 +158,8 @@ export function gitChangedPaths(root) {
   return parsePorcelainZ(stdout);
 }
 
-export function checkChangedPaths(paths) {
-  const unexpected = [...new Set(paths.filter((path) => !isAllowedChange(path)))].sort();
+export function checkChangedPaths(paths, skills) {
+  const unexpected = [...new Set(paths.filter((path) => !isAllowedChange(path, skills)))].sort();
   if (unexpected.length > 0) {
     throw new RefreshError(`unexpected changed paths: ${unexpected.join(", ")}`);
   }
@@ -197,11 +192,11 @@ export function syncPinnedCommit(root, oldSha, newSha) {
 
 export function finalize(root, oldSha, changedPaths = null) {
   validateSha(oldSha, "old commit");
-  const newSha = sharedCommit(loadLock(root));
+  const { commit: newSha, skills } = lockState(loadLock(root));
   if (newSha === oldSha) {
     throw new RefreshError(`${LOCK_REL} still pins ${oldSha}; nothing to finalize`);
   }
-  checkChangedPaths(changedPaths ?? gitChangedPaths(root));
+  checkChangedPaths(changedPaths ?? gitChangedPaths(root), skills);
   syncPinnedCommit(root, oldSha, newSha);
   return newSha;
 }

@@ -9,11 +9,11 @@ import test from "node:test";
 
 import {
   PINNED_COMMIT_DOCS,
-  REQUIRED_SKILLS,
   RefreshError,
   checkChangedPaths,
   finalize,
   isAllowedChange,
+  lockState,
   main,
   parsePorcelainZ,
   sharedCommit,
@@ -23,6 +23,7 @@ import {
 const OLD_COMMIT = "522986dabe61efd8bee711a6ffe30df679cf6195";
 const NEW_COMMIT = "a".repeat(40);
 const OTHER_COMMIT = "b".repeat(40);
+const SKILLS = ["brainstorming", "receiving-code-review", "verification-before-completion", "writing-plans"];
 
 function write(root, relative, text) {
   const path = join(root, relative);
@@ -30,9 +31,9 @@ function write(root, relative, text) {
   writeFileSync(path, text, "utf8");
 }
 
-function makeLock(commit) {
+function makeLock(commit, names = SKILLS) {
   const skills = {};
-  for (const name of REQUIRED_SKILLS) {
+  for (const name of names) {
     skills[name] = {
       commit,
       computedHash: "0".repeat(64),
@@ -45,10 +46,10 @@ function makeLock(commit) {
   return { version: 2, skills };
 }
 
-function setup(t) {
+function setup(t, names = SKILLS) {
   const root = mkdtempSync(join(tmpdir(), "refresh-skills-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  write(root, "skills-lock.json", JSON.stringify(makeLock(OLD_COMMIT)));
+  write(root, "skills-lock.json", JSON.stringify(makeLock(OLD_COMMIT, names)));
   for (const doc of PINNED_COMMIT_DOCS) {
     write(root, doc, `Pinned at \`${OLD_COMMIT}\`.\n`);
   }
@@ -87,7 +88,7 @@ test("parsePorcelainZ rejects malformed records", () => {
   assertRefreshError(() => parsePorcelainZ(Buffer.from("R  new.md\0")), "missing its source path");
 });
 
-test("isAllowedChange accepts only the update surface", () => {
+test("isAllowedChange uses the skill list from the lock", () => {
   const allowed = [
     "skills-lock.json",
     ".agents/skills/LICENSE",
@@ -109,50 +110,55 @@ test("isAllowedChange accepts only the update surface", () => {
     "docs/other.md",
   ];
   for (const path of allowed) {
-    assert.equal(isAllowedChange(path), true, path);
+    assert.equal(isAllowedChange(path, SKILLS), true, path);
   }
   for (const path of rejected) {
-    assert.equal(isAllowedChange(path), false, path);
+    assert.equal(isAllowedChange(path, SKILLS), false, path);
   }
+  assert.equal(isAllowedChange(".agents/skills/custom-skill/SKILL.md", ["custom-skill"]), true);
+  assert.equal(isAllowedChange(".agents/skills/brainstorming/SKILL.md", ["custom-skill"]), false);
 });
 
 test("checkChangedPaths lists unexpected paths", () => {
-  checkChangedPaths(["skills-lock.json", ".agents/skills/brainstorming/SKILL.md"]);
+  checkChangedPaths(["skills-lock.json", ".agents/skills/brainstorming/SKILL.md"], SKILLS);
   assertRefreshError(
-    () => checkChangedPaths(["skills-lock.json", ".claude/skills", "docs/agent-teams.md"]),
+    () => checkChangedPaths(["skills-lock.json", ".claude/skills", "docs/agent-teams.md"], SKILLS),
     "unexpected changed paths: .claude/skills",
   );
 });
 
-test("sharedCommit validates lock shape", () => {
+test("lockState validates the lock and derives vendored skills", () => {
+  assert.deepEqual(lockState(makeLock(NEW_COMMIT)), { commit: NEW_COMMIT, skills: [...SKILLS].sort() });
   assert.equal(sharedCommit(makeLock(NEW_COMMIT)), NEW_COMMIT);
+  assert.deepEqual(lockState(makeLock(NEW_COMMIT, ["zeta", "alpha"])), {
+    commit: NEW_COMMIT,
+    skills: ["alpha", "zeta"],
+  });
 
   const mixed = makeLock(NEW_COMMIT);
   mixed.skills.brainstorming.commit = OTHER_COMMIT;
-  assertRefreshError(() => sharedCommit(mixed), "must all pin the same commit");
-
-  const missing = makeLock(NEW_COMMIT);
-  delete missing.skills["writing-plans"];
-  assertRefreshError(() => sharedCommit(missing), "missing: writing-plans");
-
-  const extra = makeLock(NEW_COMMIT);
-  extra.skills.extra = structuredClone(extra.skills.brainstorming);
-  assertRefreshError(() => sharedCommit(extra), "unexpected: extra");
+  assertRefreshError(() => lockState(mixed), "must all pin the same commit");
 
   const shortSha = makeLock(NEW_COMMIT);
   shortSha.skills.brainstorming.commit = "abc";
-  assertRefreshError(() => sharedCommit(shortSha), "full 40-hex");
+  assertRefreshError(() => lockState(shortSha), "full 40-hex");
 
   const badVersion = makeLock(NEW_COMMIT);
   badVersion.version = 1;
-  assertRefreshError(() => sharedCommit(badVersion), "version must be 2");
+  assertRefreshError(() => lockState(badVersion), "version must be 2");
 
   const nonObject = makeLock(NEW_COMMIT);
   nonObject.skills.brainstorming = "not-an-object";
-  assertRefreshError(() => sharedCommit(nonObject), "must be an object");
+  assertRefreshError(() => lockState(nonObject), "must be an object");
 
-  assertRefreshError(() => sharedCommit([]), "must be a JSON object");
-  assertRefreshError(() => sharedCommit({ version: 2, skills: [] }), "must contain a skills object");
+  assertRefreshError(() => lockState([]), "must be a JSON object");
+  assertRefreshError(() => lockState({ version: 2, skills: [] }), "must contain a skills object");
+  assertRefreshError(() => lockState({ version: 2, skills: {} }), "at least one vendored skill");
+
+  for (const name of ["", ".", "..", "a/b", "a\\b"]) {
+    const unsafe = { version: 2, skills: { [name]: { commit: NEW_COMMIT } } };
+    assertRefreshError(() => lockState(unsafe), "unsafe skill name");
+  }
 });
 
 test("loadLock reports missing and invalid JSON", (t) => {
@@ -205,6 +211,20 @@ test("finalize rejects unexpected paths before editing docs", (t) => {
   assertRefreshError(() => finalize(root, OLD_COMMIT, ["skills-lock.json", ".claude/skills"]), ".claude/skills");
   for (const doc of PINNED_COMMIT_DOCS) {
     assert.ok(readFileSync(join(root, doc), "utf8").includes(OLD_COMMIT), doc);
+  }
+});
+
+test("finalize limits skill folders to those listed in the lock", (t) => {
+  const root = setup(t, ["alpha"]);
+  write(root, "skills-lock.json", JSON.stringify(makeLock(NEW_COMMIT, ["alpha"])));
+  assertRefreshError(
+    () => finalize(root, OLD_COMMIT, ["skills-lock.json", ".agents/skills/brainstorming/SKILL.md"]),
+    ".agents/skills/brainstorming/SKILL.md",
+  );
+  assert.equal(finalize(root, OLD_COMMIT, ["skills-lock.json", ".agents/skills/alpha/SKILL.md"]), NEW_COMMIT);
+  for (const doc of PINNED_COMMIT_DOCS) {
+    const text = readFileSync(join(root, doc), "utf8");
+    assert.ok(text.includes(NEW_COMMIT), doc);
   }
 });
 
