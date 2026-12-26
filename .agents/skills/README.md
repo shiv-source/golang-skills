@@ -76,8 +76,8 @@ pattern in `.prettierignore`; the workflow never formats installed skills. Valid
 and `git diff --cached --check HEAD`; the workflow has no Python step. Guard or hash failures abort with a red run and
 no PR. If a post-update validation check fails, the workflow still pushes a draft PR containing the failing output and
 exits non-zero; otherwise it creates a ready PR. Publish uses `peter-evans/create-pull-request` (pinned by commit SHA)
-with repository secret `REFRESH_SKILLS_PAT`, a fine-grained PAT owned by the `gitbuddy-bot` account (id 295614539) with
-repository write access and Contents/Pull requests/Issues write permissions. Commits and PR authorship use
+with repository secret `GITBUDDY_BOT_PAT_TOKEN`, a fine-grained PAT owned by the `gitbuddy-bot` account (id 295614539)
+with repository write access and Contents/Pull requests/Issues write permissions. Commits and PR authorship use
 `gitbuddy-bot`; the PR gets `deps`, `agents`, `docs` labels and the repository-owner assignee when a user. Because the
 PAT is a user token, `pull_request` workflows (`markdown.yml`, labeler, assignment) run normally; `assign-pr.yml` skips
 `gitbuddy-bot`. The update, validation, and commit steps never receive the PAT, and the former Actions PR-creation

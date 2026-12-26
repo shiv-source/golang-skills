@@ -47,9 +47,9 @@ in each route table, not the map.
 - **Vendored skill refresh.** `.github/workflows/refresh-skills.yml` (Sundays 02:00 UTC, `workflow_dispatch`) skips
   while a `chore/refresh-skills` PR is open; else updates via pinned `npx skills`, runs `scripts/refresh-skills.mjs`
   (lock/source/hash validation, pin sync, lock-derived path guard, re-verified), validates Node-only, then publishes a
-  ready/draft PR via pinned `peter-evans/create-pull-request` with `REFRESH_SKILLS_PAT` (gitbuddy-bot); guard failures
-  abort without a PR. `markdown.yml`/labeler/assignment trigger on the PR and `assign-pr.yml` skips `gitbuddy-bot`.
-  Update flow: [.agents/skills/README.md](../../../../.agents/skills/README.md#updating).
+  ready/draft PR via pinned `peter-evans/create-pull-request` with `GITBUDDY_BOT_PAT_TOKEN` (gitbuddy-bot); guard
+  failures abort without a PR. `markdown.yml`/labeler/assignment trigger on the PR and `assign-pr.yml` skips
+  `gitbuddy-bot`. Update flow: [.agents/skills/README.md](../../../../.agents/skills/README.md#updating).
 - **PR labels and assignment.** `.github/workflows/label-pr.yml` resyncs `.github/labeler.yml` area labels (`golang`,
   `golang-echo`, `golang-cobra`, `golang-jose`, `golang-migration`, `golang-echo-migration`, `docs`, `agents`, `ci`,
   `tooling`, `deps`); `assign-pr.yml` assigns authors on open/reopen, preserving assignees. Fork/Dependabot/gitbuddy-bot
