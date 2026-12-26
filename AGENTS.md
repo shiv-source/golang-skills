@@ -44,7 +44,9 @@ schema/                                   # JSON Schema for golang-lock.json
 package.json, package-lock.json, tsconfig.json, .npmrc, .nvmrc, .prettierrc.json, .prettierignore, .markdownlint-cli2.jsonc
 tools/__init__.py, tools/{markdown_policy,check_agent_assets}/  # Python
 tools/{refresh-skills,skill-upgrades}/  # TS
-.github/   # templates, label/assign/refresh/upgrade workflows, CI
+scripts/release.sh                        # manual SemVer tag helper; tag push publishes release
+Makefile                                  # release-tag make entry points (major/minor/patch)
+.github/   # templates, label/assign/refresh/upgrade/release workflows, CI
 skill-upgrades/  # runbook, docs
 .agents-runs/, .plans/, .superpowers/, .playwright-mcp/  # ignored local scratch
 ```

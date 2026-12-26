@@ -26,6 +26,8 @@ on:
 
 jobs:
   detect:
+    # Upstream-only guard on every reusable-workflow job prevents cross-repo/fork invocation.
+    if: github.repository == 'shiv-source/golang-skills'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -149,7 +151,10 @@ jobs:
 
   update:
     needs: detect
-    if: needs.detect.outputs.has_updates == 'true' && inputs.dry_run != true
+    # Combine the upstream guard with the existing update/dry-run condition.
+    if:
+      github.repository == 'shiv-source/golang-skills' && needs.detect.outputs.has_updates == 'true' && inputs.dry_run
+      != true
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # Read-only token for the analysis/edit step; the model never receives write credentials.
@@ -286,7 +291,10 @@ jobs:
 
   publish:
     needs: [detect, update]
-    if: needs.detect.outputs.has_updates == 'true' && inputs.dry_run != true
+    # Keep the write-scoped publisher upstream-only as well.
+    if:
+      github.repository == 'shiv-source/golang-skills' && needs.detect.outputs.has_updates == 'true' && inputs.dry_run
+      != true
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

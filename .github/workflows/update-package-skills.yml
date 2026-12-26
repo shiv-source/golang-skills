@@ -23,6 +23,8 @@ concurrency:
 
 jobs:
   upgrade:
+    # Upstream-only scheduled/manual automation; fork copies skip the reusable workflow call.
+    if: github.repository == 'shiv-source/golang-skills'
     uses: ./.github/workflows/skill-upgrade.yml
     with:
       lock_path: golang-lock.json

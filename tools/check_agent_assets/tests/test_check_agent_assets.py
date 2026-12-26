@@ -1526,6 +1526,7 @@ class AgentAssetsTest(unittest.TestCase):
                 "git-workflow": (
                     "branching-and-commits.md",
                     "pull-requests-and-review.md",
+                    "releasing.md",
                     "safety-and-recovery.md",
                 ),
             },

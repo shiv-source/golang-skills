@@ -185,9 +185,9 @@ teammates to `main` via `SendMessage`; do not create worktrees, commit, push, or
 Two local project skills are authored in this repository, separate from the four vendored skills above.
 `.agents/skills/golang-skills-maintainer/` holds `SKILL.md` plus `references/skill-authoring.md`,
 `references/verification.md`, and `references/repo-operations.md`; `.agents/skills/git-workflow/` holds `SKILL.md` plus
-branch/commit, pull-request/review, and safety/recovery references. Both are discovered through the `.claude/skills`
-symlink but are not pinned, not in `skills-lock.json`, never updated by `npx skills`, and not assigned through agent
-`skills:` frontmatter; role prompts point directly to the owning reference.
+branch/commit, pull-request/review, release, and safety/recovery references. Both are discovered through the
+`.claude/skills` symlink but are not pinned, not in `skills-lock.json`, never updated by `npx skills`, and not assigned
+through agent `skills:` frontmatter; role prompts point directly to the owning reference.
 [.agents/skills/README.md](../.agents/skills/README.md) owns provenance and update separation, and `.agents/README.md`
 owns pipeline conventions. `npm run check:agents` allows them through the explicit `PROJECT_SKILLS` allowlist, validates
 their frontmatter and required references, enforces raw-character ceilings on `AGENTS.md` (9,000), project `SKILL.md`

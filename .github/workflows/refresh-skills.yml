@@ -16,6 +16,8 @@ env:
 
 jobs:
   gate:
+    # Upstream-only scheduled automation: fork copies skip before reading PRs or writing.
+    if: github.repository == 'shiv-source/golang-skills'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -42,7 +44,8 @@ jobs:
 
   refresh:
     needs: gate
-    if: needs.gate.outputs.skip != 'true'
+    # Keep the write-scoped publish job skipped when either the repo guard or gate says no.
+    if: github.repository == 'shiv-source/golang-skills' && needs.gate.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # Job-scoped write token for publishing: contents pushes the refresh branch;

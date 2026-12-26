@@ -15,6 +15,7 @@ concurrency:
 
 jobs:
   markdown:
+    # Read-only validation intentionally remains available in forks.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -37,6 +38,13 @@ jobs:
 
       - name: Install Markdown tooling
         run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Check release helper
+        run: |
+          # Release helper, Makefile, and workflow SemVer regression checks; safe in forks.
+          bash -n scripts/release.sh
+          shellcheck scripts/release.sh
+          npm run test:release
 
       - name: Check Markdown
         run: npm run check:md

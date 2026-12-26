@@ -20,8 +20,8 @@ Mandatory baseline for every change:
 - **JSON:** `jq empty` for `.claude/settings.json`, `skills-lock.json`, `golang-lock.json`, and
   `schema/golang-lock.schema.json` when `.agents/**`, `.claude/**`, `docs/agent-teams.md`, or JSON changes.
 - **Markdown:** `npm run check:md` for `skills/**`, `docs/**`, `skill-upgrades/**`, `.github/**`, or
-  `tools/markdown_policy/**`; Prettier checks `golang-lock.json`, `schema/**/*.json`, `skill-upgrades/**/*.md`,
-  `.github/**/*.{yml,json,md}`; workflow YAML: `actionlint .github/workflows/*.yml`.
+  `tools/markdown_policy/**`; Prettier checks JSON/Markdown/YAML globs in `package.json`; workflow YAML:
+  `actionlint .github/workflows/*.yml`.
 - **Agent assets:** `npm run check:agents` for `.agents/**`, `.claude/**`, `docs/agent-teams.md`, `tools/**`,
   `package*.json`, or `tsconfig.json` changes.
 
@@ -45,15 +45,16 @@ exclude `.agents-runs/**` and vendor unless scoped), record counts/matches; no d
 npm ci --ignore-scripts --no-audit --no-fund
 npm run check:md
 npm run check:agents
+npm run test:release
 npx tsx tools/skill-upgrades/cli.ts validate --lock golang-lock.json
+bash -n scripts/release.sh && shellcheck scripts/release.sh
 actionlint .github/workflows/*.yml
 git diff --check main
 ```
 
-Run from repo root; compare against base (`main...HEAD` is committed history only). `npm run check:md` runs Prettier,
-markdownlint, and Python policy checks/tests. `npm run check:agents` runs Prettier on authored `.agents` Markdown,
-`docs/agent-teams.md`, and `tools/**/*.ts`, runs `typecheck`, validates agent assets/project-skill ceilings, and runs
-`tools/check_agent_assets/tests/`, `tools/refresh-skills/tests/`, `tools/skill-upgrades/tests/`, and lock `validate`.
+Run from repo root; compare against base (`main...HEAD` is committed history only). `check:md` runs Prettier,
+markdownlint, Python policy checks/tests; `check:agents` runs Prettier, `typecheck`, agent-asset/ceiling validation,
+tool tests, and lock `validate`; `test:release` checks the release helper, Makefile, and workflow SemVer validation.
 Exact rules: [.agents/README.md](../../../../.agents/README.md#agent-definition-conventions).
 
 ## Skill and asset checks

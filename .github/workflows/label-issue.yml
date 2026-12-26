@@ -13,6 +13,8 @@ concurrency:
 
 jobs:
   label:
+    # Upstream-only: fork copies lack the canonical issue-form label mapping.
+    if: github.repository == 'shiv-source/golang-skills'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
