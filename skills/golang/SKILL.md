@@ -54,6 +54,7 @@ guides in that directory.
 | `any`, `reflect`, `unsafe`, cgo, binary parsing           | `safety.md`                                                                      |
 | Files, paths, permissions, atomic writes, processes       | `os-and-files.md`                                                                |
 | JSON, streams, UUID                                       | `data-json-io.md`                                                                |
+| Zip/tar archives, compression, base64/hex/PEM/gob/binary  | `encoding-and-archives.md`                                                       |
 | SQL, transactions, pools, migrations, drivers             | `database.md`                                                                    |
 | Load or validate configuration                            | `configuration.md`                                                               |
 | Sockets, `netip`, DNS, dial timeouts                      | `networking.md`                                                                  |
