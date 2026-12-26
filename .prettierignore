@@ -7,4 +7,7 @@ node_modules/
 .superpowers/
 .playwright-mcp/
 .agents/runs/
-.agents/skills/*/
+.agents/skills/brainstorming/
+.agents/skills/receiving-code-review/
+.agents/skills/verification-before-completion/
+.agents/skills/writing-plans/

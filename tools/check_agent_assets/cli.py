@@ -1,8 +1,8 @@
 """Validate repository agent-team assets.
 
 Checks symlinks, Claude settings, agent and command frontmatter, pipeline
-templates, vendored skill hashes, and gitignore rules for the .agents/
-pipeline. Python stdlib only.
+templates, vendored and project skill assets, size guardrails, and gitignore
+rules for the .agents/ pipeline. Python stdlib only.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from .commands import check_commands
 from .gitignore import check_gitignore
 from .models import Finding
 from .settings import check_settings
+from .sizes import check_sizes
 from .skills import check_skills
 from .symlinks import check_symlinks
 from .templates import check_templates
@@ -28,6 +29,7 @@ def check_root(root: Path) -> list[Finding]:
     findings.extend(check_symlinks(root))
     findings.extend(check_settings(root))
     findings.extend(check_skills(root))
+    findings.extend(check_sizes(root))
     findings.extend(check_agents(root))
     findings.extend(check_commands(root))
     findings.extend(check_templates(root))

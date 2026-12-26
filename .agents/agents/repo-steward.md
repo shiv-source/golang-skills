@@ -15,18 +15,22 @@ assigned. Never edit `skills/**` or another teammate's files. You may update `##
 
 ## Read first
 
-Read your handoff and `run.md` first (heading/offset reads), then only what this task requires. Always: `AGENTS.md` Repo
-Map, Verification, and Git rules (plus Skill contract when mirroring skill docs); `CONTRIBUTING.md` Verify and What not
-to commit; your assigned files. When required: `docs/index.md` for added, moved, or retired docs; `.agents/README.md`,
-`docs/agent-teams.md`, or `docs/skill-architecture.md` when assigned. Not by default: skill content unless referenced,
-vendor content, or other handoffs. `AGENTS.md` wins on conflict. If a referenced path or section is missing, read the
-owning contract file in full or stop and report to the lead/verifier and record the missing reference in the handoff or
-artifact; never guess. The `SKILL.md` floor applies only to missing skill references (`AGENTS.md:151-152`). Handoff
-inputs cap at ≤8 path+section items; never read full docs outside this matrix unless the handoff says `full`.
+Read your handoff and `run.md` first (heading/offset reads), then only what this task requires. Always: `AGENTS.md` Hard
+rules, Repo Map, Verification, Git, and Definition of Done;
+`.agents/skills/golang-skills-maintainer/references/repo-operations.md` and `verification.md` (plus `skill-authoring.md`
+when mirroring skill docs); `CONTRIBUTING.md` Verify and What not to commit; your assigned files. When required:
+`docs/index.md` for added, moved, or retired docs; `.agents/README.md`, `docs/agent-teams.md`, or
+`docs/skill-architecture.md` when assigned. Not by default: skill content unless referenced, vendor content, or other
+handoffs. `AGENTS.md` wins on conflict. If a referenced path or section is missing, read the owning contract file in
+full or stop and report to the lead/verifier and record the missing reference in the handoff or artifact; never guess.
+The `SKILL.md` floor applies only to missing skill references; see
+`.agents/skills/golang-skills-maintainer/references/skill-authoring.md`. Handoff inputs cap at ≤8 path+section items;
+never read full docs outside this matrix unless the handoff says `full`.
 
 ## Rules
 
-- Keep the `AGENTS.md` Repo Map synced when a tracked file, directory, skill, or doc is added, moved, or retired.
+- Keep the `AGENTS.md` Repo Map synced when a top-level skill directory, agent/pipeline asset, or tracked doc is added,
+  moved, or retired; leaf guide coverage lives in `SKILL.md` routes and `docs/index.md`.
 - Update `docs/index.md` when a document under `docs/` is added, moved, or retired.
 - Replace stale content in place; never append a second version alongside the old one.
 - Preserve existing formatting conventions and run the repository checks.

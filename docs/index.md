@@ -13,15 +13,17 @@ contributor contracts.
 
 ## Repository documents
 
-| Document                              | Purpose                                                                 |
-| ------------------------------------- | ----------------------------------------------------------------------- |
-| [README](../README.md)                | Product overview, skills, installation, usage, and license              |
-| [AGENTS.md](../AGENTS.md)             | Agent and contributor operating contract, quality gates, repository map |
-| [CONTRIBUTING.md](../CONTRIBUTING.md) | Contribution workflow, skill conventions, and verification              |
-| [SECURITY.md](../SECURITY.md)         | Trust model and vulnerability reporting                                 |
-| [LICENSE](../LICENSE)                 | MIT License                                                             |
+| Document                              | Purpose                                                                                  |
+| ------------------------------------- | ---------------------------------------------------------------------------------------- |
+| [README](../README.md)                | Product overview, skills, installation, usage, and license                               |
+| [AGENTS.md](../AGENTS.md)             | Repository policy, hard rules, compact repository map, Git rules, and Definition of Done |
+| [CONTRIBUTING.md](../CONTRIBUTING.md) | Contribution workflow, skill conventions, and verification                               |
+| [SECURITY.md](../SECURITY.md)         | Trust model and vulnerability reporting                                                  |
+| [LICENSE](../LICENSE)                 | MIT License                                                                              |
 
 ## Maintaining this index
 
 Update this index when a document under `docs/` is added, moved, or retired. Design records live in `docs/design/`;
-follow [AGENTS.md](../AGENTS.md) for the documentation and verification rules.
+follow [AGENTS.md](../AGENTS.md) for repository policy and the
+[project skill](../.agents/skills/golang-skills-maintainer/SKILL.md) for skill authoring, documentation, and
+verification rules.

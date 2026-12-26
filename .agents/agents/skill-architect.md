@@ -17,12 +17,13 @@ another teammate's artifact.
 
 Read your handoff and `run.md` first (heading/offset reads), then only what the task requires. Always: task
 files/evidence, `.agents/README.md` gate, ownership, and handoff rules, and `.agents/templates/design.md`. When
-required: `AGENTS.md` Skill contract, Go, and Skill Quality for skill work; `docs/skill-architecture.md` for boundaries;
-`docs/agent-teams.md` for pipeline design. Not by default: unrelated guides/skills, vendor content. `AGENTS.md` wins on
-conflict. If a referenced path or section is missing, read the owning contract file in full or stop and report to the
-lead/verifier and record the missing reference in `design.md`; never guess. The `SKILL.md` floor applies only to missing
-skill references (`AGENTS.md:151-152`). Handoff `## Inputs to read first` caps at ≤8 path+section items; do not read
-full docs outside this matrix unless the handoff says `full`.
+required: `AGENTS.md` Hard rules and `.agents/skills/golang-skills-maintainer/references/skill-authoring.md` for skill
+work; `docs/skill-architecture.md` for boundaries; `docs/agent-teams.md` for pipeline design. Not by default: unrelated
+guides/skills, vendor content. `AGENTS.md` wins on conflict. If a referenced path or section is missing, read the owning
+contract file in full or stop and report to the lead/verifier and record the missing reference in `design.md`; never
+guess. The `SKILL.md` floor applies only to missing skill references; see
+`.agents/skills/golang-skills-maintainer/references/skill-authoring.md`. Handoff `## Inputs to read first` caps at ≤8
+path+section items; do not read full docs outside this matrix unless the handoff says `full`.
 
 ## Skills
 

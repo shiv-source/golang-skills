@@ -1,6 +1,21 @@
 # Skill architecture
 
-This repository separates general Go guidance from third-party package guidance.
+This repository separates general Go guidance from third-party package guidance, and distinguishes published product
+skills from agent-repository skills.
+
+## Skill families
+
+| Family                                                   | Location                                   | Status                                                                                                                                                                                  |
+| -------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Product skills (`golang`, `golang-echo`, `golang-cobra`) | `skills/`                                  | Published to Go skill consumers; `golang` owns core guidance and package skills own third-party guidance                                                                                |
+| Vendored agent skills (four upstream skills)             | `.agents/skills/<name>/**`                 | Upstream-maintained, pinned in `skills-lock.json`, and kept unmodified; provenance, license, overrides, and update flow live in [.agents/skills/README.md](../.agents/skills/README.md) |
+| Project skill (`golang-skills-maintainer`)               | `.agents/skills/golang-skills-maintainer/` | Authored in this repository for maintainer procedure; not vendored, not in `skills-lock.json`, and not shipped to Go skill consumers                                                    |
+
+The project skill is discovered through the `.claude/skills` symlink and is not assigned through agent `skills:`
+frontmatter. Its references own the product skill authoring contract
+([skill-authoring.md](../.agents/skills/golang-skills-maintainer/references/skill-authoring.md)), verification
+([verification.md](../.agents/skills/golang-skills-maintainer/references/verification.md)), and repository operations
+([repo-operations.md](../.agents/skills/golang-skills-maintainer/references/repo-operations.md)).
 
 ## Core and package skills
 
@@ -87,4 +102,9 @@ Run the boundary checks above before creating a new skill or leaf; do not add pa
 4. Keep Go-level rules in `golang`; link to them instead of copying them.
 5. Add the skill to `README.md`, `AGENTS.md`, and this document.
 
-The repository contract in [AGENTS.md](../AGENTS.md) governs heading order, budgets, verification, and commit policy.
+Always-on policy and Git rules live in [AGENTS.md](../AGENTS.md); the product skill authoring contract, heading order,
+budgets, and examples live in
+[skill-authoring.md](../.agents/skills/golang-skills-maintainer/references/skill-authoring.md); verification lives in
+[verification.md](../.agents/skills/golang-skills-maintainer/references/verification.md); documentation, Repo Map, CI,
+and agent-asset operations live in
+[repo-operations.md](../.agents/skills/golang-skills-maintainer/references/repo-operations.md).

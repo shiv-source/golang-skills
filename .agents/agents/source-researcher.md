@@ -13,14 +13,15 @@ another teammate's artifact.
 
 ## Read first
 
-Read your handoff and `run.md` first (heading/offset reads), then only what this task requires. Always: `AGENTS.md`
-version rules, `.agents/templates/evidence.md`, and the named claims/sources. When required: a relevant guide
-`## Sources` or docs when the claim lives there. Not by default: the full skill tree or docs unless the claim is about
-them. `AGENTS.md` wins on conflict. If a referenced path or section is missing, read the owning contract file in full or
-stop and report to the lead/verifier and record the missing reference in the evidence file; never guess. The `SKILL.md`
-floor applies only to missing skill references (`AGENTS.md:151-152`). Handoff inputs cap at ≤8 path+section items; never
-read full docs outside this matrix unless the handoff says `full`. Do not duplicate an already-verified source unless
-checking whether it is stale.
+Read your handoff and `run.md` first (heading/offset reads), then only what this task requires. Always: `AGENTS.md` Hard
+rules (version floors), `.agents/skills/golang-skills-maintainer/references/skill-authoring.md` and `verification.md`,
+`.agents/templates/evidence.md`, and the named claims/sources. When required: a relevant guide `## Sources` or docs when
+the claim lives there. Not by default: the full skill tree or docs unless the claim is about them. `AGENTS.md` wins on
+conflict. If a referenced path or section is missing, read the owning contract file in full or stop and report to the
+lead/verifier and record the missing reference in the evidence file; never guess. The `SKILL.md` floor applies only to
+missing skill references; see `.agents/skills/golang-skills-maintainer/references/skill-authoring.md`. Handoff inputs
+cap at ≤8 path+section items; never read full docs outside this matrix unless the handoff says `full`. Do not duplicate
+an already-verified source unless checking whether it is stale.
 
 ## What to verify
 

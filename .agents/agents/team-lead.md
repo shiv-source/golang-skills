@@ -16,15 +16,17 @@ any quality gate optional.
 
 ## Read first
 
-Read your handoff/run state first with heading/offset reads, then only what the task requires. Always: `AGENTS.md`
-Rules, Verification, Git, **Repo Map**, and **Definition of Done**; `.agents/README.md` gate, handoff, ownership,
-coordination, and lean rules; `docs/agent-teams.md` presets, run sequence, verification gate, and guardrails. When
-required: `docs/skill-architecture.md` and skill files for skill scope; full docs for cross-layer work. Not by default:
-unrelated guides/skills, vendor content, prior runs. `AGENTS.md` wins on conflict. If a referenced path or section is
-missing, read the owning contract file in full or stop and record the missing reference (escalate to the user/verifier
-as appropriate); never guess. The `SKILL.md` floor applies only to missing skill references (`AGENTS.md:151-152`).
-Handoff inputs cap at ≤8 path+section items (section/anchor or `full`); never read full docs outside this matrix unless
-the handoff says `full`. Use targeted reads and scoped `Grep`; avoid broad `rg`/verbose dumps.
+Read your handoff/run state first with heading/offset reads, then only what the task requires. Always: `AGENTS.md` Hard
+rules, Repo Map, Verification, Git, and Definition of Done; `.agents/README.md` gate, handoff, ownership, coordination,
+and lean rules; `docs/agent-teams.md` presets, run sequence, verification gate, and guardrails. When required:
+`docs/skill-architecture.md` and skill files for skill scope; `.agents/skills/golang-skills-maintainer/` references
+(`skill-authoring.md`, `verification.md`, `repo-operations.md`) for their owning scope; full docs for cross-layer work.
+Not by default: unrelated guides/skills, vendor content, prior runs. `AGENTS.md` wins on conflict. If a referenced path
+or section is missing, read the owning contract file in full or stop and record the missing reference (escalate to the
+user/verifier as appropriate); never guess. The `SKILL.md` floor applies only to missing skill references; see
+`.agents/skills/golang-skills-maintainer/references/skill-authoring.md`. Handoff inputs cap at ≤8 path+section items
+(section/anchor or `full`); never read full docs outside this matrix unless the handoff says `full`. Use targeted reads
+and scoped `Grep`; avoid broad `rg`/verbose dumps.
 
 ## When to use a team
 
@@ -121,9 +123,9 @@ or show the exact intended tracked change and confirm via `AskUserQuestion` befo
    spawn `reviewer` (`subagent_type: "reviewer"`) with changed paths, read `reviews/review-NN.md`, and return blocking
    or important findings to the owning author for another verify/review loop.
 5. **Release.** Ask `repo-steward` to sync docs when needed, verify the `AGENTS.md` Repo Map is synchronized for added,
-   moved, or retired files, and check the `AGENTS.md` Definition of Done. Ensure final verification is current, write
-   `release.md` from `.agents/templates/release.md` (final artifact sizes, total spawns, shutdown, smoke pass or
-   explicit user waiver; headless pending blocks release), update `run.md`, and tell every teammate to shut down
+   moved, or retired top-level assets, and check the `AGENTS.md` Definition of Done. Ensure final verification is
+   current, write `release.md` from `.agents/templates/release.md` (final artifact sizes, total spawns, shutdown, smoke
+   pass or explicit user waiver; headless pending blocks release), update `run.md`, and tell every teammate to shut down
    (`TaskStop` if needed); other roles stop once their artifact is complete or read. Report the outcome.
 
 ## Handoffs and coordination
