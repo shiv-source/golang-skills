@@ -45,8 +45,8 @@ in each route table, not the map.
   policy checks/tests; commands/change classes: [verification.md](verification.md). Authored `.agents/` Markdown is
   Prettier-checked; vendored folders keep upstream formatting and are excluded.
 - **Vendored skill refresh.** `.github/workflows/refresh-skills.yml` (Sundays 02:00 UTC, `workflow_dispatch`) skips
-  while a `chore/refresh-skills` PR is open; else updates via pinned `npx skills`, runs `tools/refresh_skills` (pin
-  sync + changed-path guard), validates, opens a ready/draft PR (draft + red run on failed checks), and dispatches
+  while a `chore/refresh-skills` PR is open; else updates via pinned `npx skills`, runs `scripts/refresh-skills.mjs`
+  (pin sync + changed-path guard), validates, opens a ready/draft PR (draft + red run on failed checks), and dispatches
   `markdown.yml`. Settings → Actions must allow Actions to create PRs. Update flow:
   [.agents/skills/README.md](../../../../.agents/skills/README.md#updating).
 - **PR labels and assignment.** `.github/workflows/label-pr.yml` resyncs `.github/labeler.yml` area labels (`golang`,
@@ -79,9 +79,9 @@ in each route table, not the map.
   Small/sequential `/team` work skips the run, but the lead confirms intended tracked edits with the user first.
   Presets, gates, handoffs, smoke, and ownership live in `.agents/README.md` and `docs/agent-teams.md`; link to owners
   from roles, commands, and templates instead of copying rules. When changing `.agents/**`, `.claude/**`,
-  `docs/agent-teams.md`, or `tools/**`, keep roles, commands, templates, settings, symlinks, docs, and validator tests
-  aligned; run `npm run check:agents` and record results. List roles with `ls .claude/agents/` or by asking Claude;
-  `/agents` was removed.
+  `docs/agent-teams.md`, `tools/**`, or `scripts/**`, keep roles, commands, templates, settings, symlinks, docs, and
+  validator tests aligned; run `npm run check:agents` and record results. List roles with `ls .claude/agents/` or by
+  asking Claude; `/agents` was removed.
 - **Tool support.** Only Claude Code is wired now. Adding another tool's agent directory is future work and requires its
   own format and symlink compatibility check; see [docs/agent-teams.md](../../../../docs/agent-teams.md).
 

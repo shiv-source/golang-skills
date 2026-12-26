@@ -89,7 +89,7 @@ jobs:
         if: steps.update.outputs.changed == 'true'
         env:
           OLD_COMMIT: ${{ steps.update.outputs.old_commit }}
-        run: python3 -m tools.refresh_skills finalize --old "$OLD_COMMIT"
+        run: node scripts/refresh-skills.mjs finalize --old "$OLD_COMMIT"
 
       - name: Validate update
         id: validate

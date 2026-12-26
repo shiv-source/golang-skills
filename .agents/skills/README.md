@@ -65,17 +65,17 @@ Vendored files are not edited by hand. Keep all four entries on one shared commi
 **Automated weekly refresh.** `.github/workflows/refresh-skills.yml` runs every Sunday at 02:00 UTC and on manual
 `workflow_dispatch`. It stops without touching `chore/refresh-skills` while a pull request from that branch is open, so
 manual edits on an open PR are preserved; it opens no PR when the update leaves the working tree clean. Otherwise it
-runs the pinned CLI (`SKILLS_CLI_VERSION`, currently 1.12.2), runs `tools/refresh_skills` to sync the pinned commit in
-this README and `docs/agent-teams.md` and reject unexpected changed paths, validates with `npm run check:agents`,
-`npm run check:md`, `npx skills check`, `jq empty skills-lock.json`, and `git diff --check HEAD`, and opens a ready PR
-(labels `deps`, `agents`, `docs`; assigned to the repository owner when a user). When validation fails, it opens a draft
-PR containing the failing output and exits non-zero so the run is red; finish the manual follow-up in the PR. With
-`GITHUB_TOKEN`, the job does not trigger `pull_request` workflows, so after a passing run it adds the labels itself and
-dispatches `markdown.yml` on the PR branch. Repository prerequisite: **Settings → Actions → General → Workflow
-permissions → Allow GitHub Actions to create and approve pull requests** must be enabled; the publish step reports that
-setting if PR creation is refused. The update step runs without credentials; only the publish step receives the token.
-The workflow performs steps 1–4 below automatically; use them for ad hoc updates, and perform step 5 manually on
-automated PRs.
+runs the pinned CLI (`SKILLS_CLI_VERSION`, currently 1.12.2), runs `scripts/refresh-skills.mjs` to sync the pinned
+commit in this README and `docs/agent-teams.md` and reject unexpected changed paths, validates with
+`npm run check:agents`, `npm run check:md`, `npx skills check`, `jq empty skills-lock.json`, and
+`git diff --check HEAD`, and opens a ready PR (labels `deps`, `agents`, `docs`; assigned to the repository owner when a
+user). When validation fails, it opens a draft PR containing the failing output and exits non-zero so the run is red;
+finish the manual follow-up in the PR. With `GITHUB_TOKEN`, the job does not trigger `pull_request` workflows, so after
+a passing run it adds the labels itself and dispatches `markdown.yml` on the PR branch. Repository prerequisite:
+**Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests** must
+be enabled; the publish step reports that setting if PR creation is refused. The update step runs without credentials;
+only the publish step receives the token. The workflow performs steps 1–4 below automatically; use them for ad hoc
+updates, and perform step 5 manually on automated PRs.
 
 1. Run `npx skills update -p -y` (observed flags: `-p` updates project skills only; `-y` skips the scope prompt), or
    re-run the verified add flow. Do not hand-edit vendored files.

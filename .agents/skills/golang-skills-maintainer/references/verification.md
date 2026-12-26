@@ -21,8 +21,8 @@ Mandatory baseline for every change:
   `docs/agent-teams.md`, or any JSON changes.
 - **Markdown:** `npm run check:md` for `skills/**`/`docs/**` or `tools/markdown_policy/**`; `.github/**`:
   `npx prettier --check .github`.
-- **Agent assets:** `npm run check:agents` whenever `.agents/**`, `.claude/**`, `docs/agent-teams.md`, or `tools/**`
-  changes.
+- **Agent assets:** `npm run check:agents` whenever `.agents/**`, `.claude/**`, `docs/agent-teams.md`, `tools/**`, or
+  `scripts/**` changes.
 
 Class-specific first-round checks:
 
@@ -52,10 +52,10 @@ git diff --check main
 Run from repository root. `npm run check:md` runs Prettier, markdownlint, the Python policy checker, and policy unit
 tests. Compare against base; `main...HEAD` is committed history only.
 
-`npm run check:agents` runs Prettier on authored `.agents` Markdown (including the project skill) and
-`docs/agent-teams.md`, validates agent assets and project-skill allowlisting/size ceilings, and runs unit tests under
-`tools/check_agent_assets/tests/` (ceiling/static-gate) and `tools/refresh_skills/tests/`. Exact rules:
-[.agents/README.md](../../../../.agents/README.md#agent-definition-conventions).
+`npm run check:agents` runs Prettier on authored `.agents` Markdown (including the project skill),
+`docs/agent-teams.md`, and `scripts/` JS, validates agent assets and project-skill allowlisting/size ceilings, and runs
+unit tests under `tools/check_agent_assets/tests/` (ceiling/static-gate) and `scripts/refresh-skills.test.mjs`. Exact
+rules: [.agents/README.md](../../../../.agents/README.md#agent-definition-conventions).
 
 ## Skill and asset checks
 
