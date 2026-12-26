@@ -42,7 +42,7 @@ Choosing an HTTP, API, or auth package for Go 1.27.
 | `github.com/golang-jwt/jwt/v5`     | JWT parsing/signing             | JWT auth              | Validate algorithm and claims   |
 | `github.com/coreos/go-oidc/v3`     | OIDC discovery and verification | OIDC login            | Pair with `golang.org/x/oauth2` |
 | `golang.org/x/oauth2`              | OAuth2 client                   | OAuth2 flows          | State and PKCE required         |
-| `github.com/go-jose/go-jose/v4`    | JOSE/JWE/JWS                    | JOSE interoperability | Check the current major         |
+| `github.com/go-jose/go-jose/v4`    | JOSE/JWE/JWS                    | JOSE interoperability | Use `golang-jose`               |
 | `github.com/casbin/casbin/v2`      | Authorization policies          | RBAC/ABAC             | Policy storage                  |
 | `github.com/open-policy-agent/opa` | Policy engine                   | Central policy        | Large runtime                   |
 

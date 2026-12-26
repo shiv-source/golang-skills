@@ -70,7 +70,8 @@ Load one primary guide; if it is a hub, add one routed sibling (package selectio
 `popular-libraries.md` + one catalog sibling). Add a third only for a boundary. Read named sections; guides link 1–2
 related refs.
 
-For Echo/Cobra use `golang-echo`/`golang-cobra`; core is Go/stdlib/agnostic, `golang-<package>` owns package APIs.
+For Echo/Cobra use `golang-echo`/`golang-cobra`, for JOSE/JWT use `golang-jose`; core is Go/stdlib/agnostic,
+`golang-<package>` owns package APIs.
 
 ## Hard rules
 

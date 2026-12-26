@@ -13,6 +13,11 @@ golang-cobra:
       - any-glob-to-any-file:
           - "skills/golang-cobra/**"
 
+golang-jose:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "skills/golang-jose/**"
+
 docs:
   - changed-files:
       - any-glob-to-any-file:
