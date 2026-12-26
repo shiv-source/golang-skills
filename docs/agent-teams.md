@@ -164,7 +164,8 @@ plus the helper or script files shipped with that skill (for example, `brainstor
 source of truth for their source, commit, path, and content hash; `npm run check:agents` validates the lock schema,
 shared commit, hashes, and pinned-SHA agreement with `.agents/skills/README.md` and this document. The `.claude/skills`
 symlink exposes them to Claude Code. See [.agents/skills/README.md](../.agents/skills/README.md) for provenance and
-update flow; keep vendored files unmodified.
+update flow; keep vendored files unmodified. The scheduled `.github/workflows/refresh-skills.yml` job refreshes the
+pinned commit weekly through that update flow.
 
 | Skill                            | Assigned agents                                                                                                                | Use                                                                                  |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |

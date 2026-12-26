@@ -147,9 +147,10 @@ hashes and `npx skills check` remain valid. `team-lead` and `skill-architect` us
 multi-option design work and `writing-plans` only for non-trivial multi-task breakdowns; every agent uses
 `verification-before-completion` before completion claims; authors and `repo-steward` use `receiving-code-review` on
 rework. Teammates do not inherit `skills:` preloading, so they invoke assigned skills explicitly with the `Skill` tool.
-`npx skills list` and `npx skills check` are read-only; never run mutating `add`, `update`, or non-dry-run `install`.
-The four folders `brainstorming`, `receiving-code-review`, `verification-before-completion`, and `writing-plans` are the
-only vendored skills.
+`npx skills list` and `npx skills check` are read-only; agents and PR runs never run mutating `add`, `update`, or
+non-dry-run `install`. The scheduled `.github/workflows/refresh-skills.yml` job is the sole automated caller; see the
+[update flow](skills/README.md#updating). The four folders `brainstorming`, `receiving-code-review`,
+`verification-before-completion`, and `writing-plans` are the only vendored skills.
 
 ## Local project skills
 

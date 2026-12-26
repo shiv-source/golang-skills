@@ -21,7 +21,7 @@ package skills in `skills/golang-<package>/` own third-party guidance, and stand
 
 - **Owner:** `shiv-source`. **License:** MIT (`LICENSE`).
 - **Security:** read [SECURITY.md](SECURITY.md) before changing the trust model.
-- Frontend/docs skills live in the separate `shiv-source/agent-skills` repo.
+- Frontend/docs skills live in `shiv-source/agent-skills`.
 
 ## Repo Map
 
@@ -41,12 +41,12 @@ docs/index.md                             # doc map; agent-teams, skill-architec
 .claude/{agents,commands,skills}          # symlinks to ../.agents/...; settings.json
 skills-lock.json                          # vendored commit, hashes
 package.json, package-lock.json, .npmrc, .nvmrc, .prettierrc.json, .prettierignore, .markdownlint-cli2.jsonc
-tools/__init__.py, tools/{markdown_policy,check_agent_assets}/  # Python tooling/tests
-.github/   # PR/issue templates, label/assign workflows, Markdown CI
+tools/{__init__.py,markdown_policy,check_agent_assets,refresh_skills}/  # Python tooling/tests
+.github/   # templates, label/assign/refresh workflows, Markdown CI
 .agents/runs/, .plans/, .superpowers/, .playwright-mcp/  # ignored local scratch
 ```
 
-Keep this map synced for added, moved, or retired top-level skill dirs, agent/pipeline assets, or tracked docs. Leaf
+Keep this map synced for added, moved, or retired top-level dirs, agent/pipeline assets, or tracked docs. Leaf
 detail: `SKILL.md` routes and [docs/index.md](docs/index.md).
 
 ## Hard rules
@@ -102,12 +102,12 @@ git diff --check main
 base (`main` or branch base) and check untracked files (`git ls-files --others --exclude-standard`) for trailing
 whitespace; `main...HEAD` is committed history only.
 
-When `.agents/**`, `.claude/**`, `docs/agent-teams.md`, or `tools/check_agent_assets/**` change, run
-`npm run check:agents`, `jq empty .claude/settings.json`, and `jq empty skills-lock.json`; record manifest
-(`git status --porcelain=v1`, `git diff --name-status <base>`, cached diff, `git ls-files --others --exclude-standard`).
+When `.agents/**`, `.claude/**`, `docs/agent-teams.md`, or `tools/**` change, run `npm run check:agents`,
+`jq empty .claude/settings.json`, and `jq empty skills-lock.json`; record manifest (`git status --porcelain=v1`,
+`git diff --name-status <base>`, cached diff, `git ls-files --others --exclude-standard`).
 
-Verification claims name the command and observed result; if none, say manual. Never run mutating `npx skills` (`add`,
-`update`, non-dry-run `install`). Full matrix, manual checks, fixtures, smoke/waiver:
+Verification claims name the command and observed result; if none, say manual. Never run mutating `npx skills`
+locally; only the scheduled refresh workflow may. Full matrix, manual checks, fixtures, smoke/waiver:
 [references/verification.md](.agents/skills/golang-skills-maintainer/references/verification.md).
 
 ## Git
