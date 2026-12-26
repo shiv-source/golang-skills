@@ -15,7 +15,7 @@ practices; third-party guidance lives in `skills/golang-<package>/` skills; see
 
 | Skill | Owns | Shape |
 | --- | --- | --- |
-| `golang` | Go 1.27 code, review, stdlib HTTP, configuration, packages, modernization, linting | 34 topic entries under `guides/<topic>/<topic>.md`; 21 hubs route 84 sibling guides (including `modern-go.md`, `popular-libraries.md`) |
+| `golang` | Go 1.27 code, review, stdlib HTTP, configuration, packages, modernization, linting | 34 topic entries under `guides/<topic>/<topic>.md`; 21 hubs route 86 sibling guides (including `modern-go.md`, `popular-libraries.md`) |
 | `golang-echo` | Echo v5 services, routing, requests, responses/pagination, templates, cookies, middleware, redirects/Auto TLS/Gzip, operations, tests | Thirteen flat references; requires `golang` skill |
 | `golang-cobra` | Cobra CLIs, flags/Viper, completion/docs, CLI UX, tests | Five flat references; requires `golang` skill |
 | `golang-jose` | go-jose v4.1.9+ JOSE (JWS/JWE/JWK), JWT, key handling, hardening, tests | Two flat references; requires `golang` skill |
@@ -27,7 +27,7 @@ practices; third-party guidance lives in `skills/golang-<package>/` skills; see
 ## Repo Map
 
 ```text
-skills/golang/SKILL.md                    # Go 1.27 router; guides/: 34 entries (21 hubs, 84 leaves)
+skills/golang/SKILL.md                    # Go 1.27 router; guides/: 34 entries (21 hubs, 86 leaves)
 skills/golang-echo/SKILL.md               # Echo v5.5 router; 13 flat references
 skills/golang-cobra/SKILL.md              # Cobra v1.10 router; 5 flat references
 skills/golang-jose/SKILL.md               # go-jose v4.1.9 router; 2 flat references

@@ -60,7 +60,7 @@ Exact rules live in [.agents/README.md](../../../../.agents/README.md#agent-defi
 ## Skill and asset checks
 
 - `npm run check:md` enforces the `golang` layout contract through `tools/markdown_policy`: `SKILL.md` routes all 34
-  entries; each of the 21 hubs routes every sibling (84 leaves total) exactly once; entry/leaf/catalog heading order,
+  entries; each of the 21 hubs routes every sibling (86 leaves total) exactly once; entry/leaf/catalog heading order,
   `**Version:**` placement, 1–2 `Related references` with resolvable backticked paths, and the `Bad to good`
   required/allowed set. Confirm the check passed and inspect changed route tables.
 - `golang-echo`, `golang-cobra`, and `golang-jose` skill structure stays manual (`structure.py` checks core only):
