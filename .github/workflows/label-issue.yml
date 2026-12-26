@@ -1,0 +1,62 @@
+name: Issue labels
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+
+concurrency:
+  group: label-issue-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Add area label from the issue form selection
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const LABEL_BY_SELECTION = new Map([
+              ['golang', 'golang'],
+              ['golang-echo', 'golang-echo'],
+              ['golang-cobra', 'golang-cobra'],
+              ['golang-jose', 'golang-jose'],
+              ['golang-echo package skill', 'golang-echo'],
+              ['golang-cobra package skill', 'golang-cobra'],
+              ['golang-jose package skill', 'golang-jose'],
+              ['golang-migration', 'golang-migration'],
+              ['golang-echo-migration', 'golang-echo-migration'],
+              ['Repository tooling', 'tooling'],
+              ['GitHub Actions / CI', 'ci'],
+              ['Docs or contributor contracts', 'docs'],
+              ['Core golang guide or reference', 'golang'],
+              ['Go migration hop (golang-migration)', 'golang-migration'],
+              ['Echo migration hop (golang-echo-migration)', 'golang-echo-migration'],
+            ]);
+            const SELECTION_HEADING = /^### (?:Affected area|Change family|Skill)\s*\r?\n+([^\r\n]+)/m;
+
+            const body = context.payload.issue.body ?? '';
+            const selection = body.match(SELECTION_HEADING)?.[1]?.trim();
+            const mapped = selection ? LABEL_BY_SELECTION.get(selection) : undefined;
+            const labels = new Set(typeof mapped === 'string' ? [mapped] : []);
+
+            const existing = new Set(
+              (context.payload.issue.labels ?? []).map((label) => label.name ?? label),
+            );
+            const toAdd = [...labels].filter((label) => !existing.has(label));
+            if (toAdd.length === 0) {
+              core.info('No area label to add');
+              return;
+            }
+
+            await github.rest.issues.addLabels({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.payload.issue.number,
+              labels: toAdd,
+            });
+            core.info(`Added issue labels: ${toAdd.join(', ')}`);

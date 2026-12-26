@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Contributing guide
+    url: https://github.com/shiv-source/golang-skills/blob/main/CONTRIBUTING.md
+    about: Read the workflow, conventions, and verification steps before contributing.
+  - name: Security policy
+    url: https://github.com/shiv-source/golang-skills/blob/main/SECURITY.md
+    about: Read the trust model and reporting scope before opening a security issue.

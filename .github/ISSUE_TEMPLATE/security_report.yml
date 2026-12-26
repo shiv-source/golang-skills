@@ -1,0 +1,68 @@
+name: Security report
+description: Report a vulnerability or unsafe skill guidance as described in SECURITY.md.
+title: "[security]: "
+labels: ["security"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Follow [SECURITY.md](https://github.com/shiv-source/golang-skills/blob/main/SECURITY.md), which defines the trust
+        model and in-scope and out-of-scope reports. This opens a **public** GitHub issue, so do not include secrets,
+        tokens, or personal data — use `<redacted>`.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      description: Pick the closest area; choose "Not sure" if it spans several.
+      options:
+        - golang
+        - golang-echo
+        - golang-cobra
+        - golang-jose
+        - golang-migration
+        - golang-echo-migration
+        - Repository tooling
+        - GitHub Actions / CI
+        - Docs or contributor contracts
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: affected
+    attributes:
+      label: Affected skill or file path
+      placeholder: e.g. skills/golang/guides/... or tools/markdown_policy/...
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact and attack scenario
+      description: What can go wrong, who is affected, and how an attacker or untrusted input triggers it.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction or example prompt
+      description: Smallest input, prompt, or steps that show the issue; use `<redacted>` for sensitive values.
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: Suggested fix
+      description: Optional fix or mitigation if you have one.
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I read `SECURITY.md` and believe this report is in scope.
+          required: true
+        - label: I removed secrets, tokens, and personal data (using `<redacted>` where needed).
+          required: true
+        - label: I understand GitHub issues are public.
+          required: true

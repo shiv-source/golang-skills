@@ -42,7 +42,7 @@ docs/index.md                             # doc map; agent-teams, skill-architec
 skills-lock.json                          # vendored commit, hashes
 package.json, package-lock.json, .npmrc, .nvmrc, .prettierrc.json, .prettierignore, .markdownlint-cli2.jsonc
 tools/__init__.py, tools/{markdown_policy,check_agent_assets}/  # Python tooling/tests
-.github/labeler.yml, .github/workflows/   # PR and Markdown CI
+.github/   # PR/issue templates, label/assign workflows, Markdown CI
 .agents/runs/, .plans/, .superpowers/, .playwright-mcp/  # ignored local scratch
 ```
 

@@ -1,0 +1,78 @@
+name: Bug or incorrect guidance
+description: Report wrong, stale, or broken skill guidance, examples, or repository tooling.
+title: "[bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Check the owning `SKILL.md` or docs and search existing issues first.
+        Do not include secrets, tokens, or personal data; use `<redacted>`. For vulnerabilities, use the Security report form.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      description: Pick the closest area; choose "Not sure" if it spans several.
+      options:
+        - golang
+        - golang-echo
+        - golang-cobra
+        - golang-jose
+        - golang-migration
+        - golang-echo-migration
+        - Repository tooling
+        - GitHub Actions / CI
+        - Docs or contributor contracts
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong?
+      description: Name the file or command, what it currently says or does, and what you expected instead.
+      placeholder: |
+        File or command: skills/golang/guides/...
+        Currently says/does: ...
+        Should say/do: ...
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description:
+        Link the Go, package, or tooling source (release notes, docs, module source) or paste command output that proves
+        it.
+      placeholder: |
+        Versions: Go 1.27.x / Echo v5.5.0 / Cobra v1.10.x / go-jose v4.1.9+
+        Source link or command output: ...
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Minimal prompt, steps, or command. Optional when the evidence already shows the problem.
+      placeholder: |
+        Prompt or steps: ...
+        Observed result: ...
+    validations:
+      required: false
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Skill commit or version, agent/tool, Go and package versions, OS if relevant.
+      placeholder: e.g. commit 327260c, Claude Code, Go 1.27.5, macOS 15
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and read the owning skill or docs.
+          required: true
+        - label: I removed secrets, tokens, and personal data (using `<redacted>` where needed).
+          required: true

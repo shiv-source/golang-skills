@@ -6,7 +6,7 @@ Security fixes land on `main`. There are no long-term support branches; use the 
 
 ## Reporting a vulnerability
 
-Create a GitHub issue at [shiv-source/golang-skills/issues/new](https://github.com/shiv-source/golang-skills/issues/new).
+Create a Security report issue using the [security form](https://github.com/shiv-source/golang-skills/issues/new?template=security_report.yml). The form mirrors the fields below.
 
 Include:
 

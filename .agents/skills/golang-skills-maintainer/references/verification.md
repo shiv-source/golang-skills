@@ -19,8 +19,8 @@ Mandatory baseline for every change:
   `git ls-files --others --exclude-standard -z | xargs -0 grep -n '[[:blank:]]$'`; exit 1 means none).
 - **JSON:** `jq empty .claude/settings.json` and `jq empty skills-lock.json` when `.agents/**`, `.claude/**`,
   `docs/agent-teams.md`, or any JSON changes.
-- **Markdown:** `npm run check:md` whenever `skills/**`/`docs/**` Markdown, `tools/markdown_policy/**`, or any Markdown
-  changes.
+- **Markdown:** `npm run check:md` for `skills/**`/`docs/**` Markdown or `tools/markdown_policy/**`; `.github/**`:
+  `npx prettier --check .github`.
 - **Agent assets:** `npm run check:agents` whenever `.agents/**`, `.claude/**`, `docs/agent-teams.md`, or
   `tools/check_agent_assets/**` changes.
 
