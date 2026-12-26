@@ -38,8 +38,8 @@ func waitFor(ctx context.Context, d time.Duration) error {
 ```
 
 - For one-shot waits, `time.After` is GC-recoverable since Go 1.23; use `NewTimer` when you need to stop or reset it.
-- Reset requires stopping and draining according to the timer state; prefer `NewTimer` when the lifecycle is not
-  obvious. Do not drain after `Stop` when the Go 1.23+ semantics guarantee no stale value.
+- As of Go 1.23, `Reset` and `Stop` guarantee no stale timer value is sent or received; do not add `Stop`-and-drain
+  workarounds. Prefer `NewTimer` when the lifecycle is not obvious.
 - Create a ticker once per loop, `defer ticker.Stop()`, and select on `ticker.C`, `ctx.Done()`, and the work channel.
   Never call `time.Tick` in a long-lived function.
 - `time.AfterFunc` runs in its own goroutine; stop it when the owner exits and do not capture request-scoped state

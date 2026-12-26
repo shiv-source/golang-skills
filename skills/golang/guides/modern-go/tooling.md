@@ -6,8 +6,9 @@ Running `go fix`, choosing between `go fix`, `golangci-lint modernize`, and manu
 or updating Go tools, docs, and dependencies. Configuration rules are in `../modules-and-tooling/lint.md`;
 module/toolchain rules are in `../modules-and-tooling/modules-and-tooling.md`.
 
-**Version:** Go 1.27.x; `golangci-lint` v2.13+ for Go 1.27 support and Go 1.27 modernizers (`modernize` has existed
-since v2.6.0; reviewed 2026-12-25 against v2.16.0 docs). Verify installed tool versions before relying on a fixer.
+**Version:** Go 1.27.x; `golangci-lint` v2.13+ for Go 1.27 support, including the Go 1.27 `modernize` analyzers
+(`modernize` since v2.6.0; v2.13.0 pinned `x/tools` v0.49.0; reviewed 2026-12-26 against v2.16.0 docs). Verify installed
+tool versions before relying on a fixer.
 
 ## Hard rules
 
@@ -48,8 +49,9 @@ GOOS=linux GOARCH=amd64 go fix ./...
 ## `golangci-lint modernize`
 
 The `modernize` linter (linter suite from `x/tools/go/analysis/passes/modernize`) has been in golangci-lint since
-v2.6.0, but Go 1.27 support and its Go 1.27 modernizers require v2.13.0+; use the current v2.16.0+ release. It can
-report and autofix overlapping modernizations and is configured by `../modules-and-tooling/lint.md`.
+v2.6.0, but Go 1.27 support, including the Go 1.27 `modernize` analyzers (v2.13.0 pinned `x/tools` v0.49.0), requires
+v2.13.0+; use the current v2.16.0+ release. It can report and autofix overlapping modernizations and is configured by
+`../modules-and-tooling/lint.md`.
 
 ```bash
 golangci-lint run --enable-only modernize ./...

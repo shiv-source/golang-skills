@@ -4,7 +4,7 @@
 
 Creating, reading, listing, securing, or deleting HTTP cookies with Echo's `Context` helpers and `http.Cookie`.
 
-**Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0 on 2026-12-25; module declares `go 1.25.0`).
+**Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0, published 2026-12-12; module declares `go 1.25.0`).
 
 ## Hard rules
 
@@ -47,7 +47,8 @@ func writeSessionCookie(c *echo.Context) error {
   - `Strict` — strongest same-site restriction; breaks some cross-site flows
   - `None` — requires `Secure`; only for deliberate cross-site use
 - `MaxAge` sets relative lifetime; `Expires` sets absolute time. `MaxAge < 0` deletes the cookie; session cookies omit
-  both. Keep cookie values under browser size limits (roughly 4 KB including attributes).
+  both. RFC 6265 requires user agents to allow at least 4096 bytes per cookie (name + value + attributes); keep values
+  small.
 - Cookie prefixes add browser-enforced constraints: `__Secure-` requires `Secure`; `__Host-` requires `Secure`,
   `Path: "/"`, and no `Domain`. Use only with HTTPS deployment.
 
@@ -103,14 +104,15 @@ func clearSessionCookie(c *echo.Context) {
   (`http.ErrNoCookie`), invalid values, and expired/deleted cookies.
 - In tests, use `httptest.NewRequest` with a `Cookie` header or `req.AddCookie(&http.Cookie{...})`; assert
   `rec.Result().Cookies()` rather than parsing raw headers manually.
-- For CSRF-protected forms, test that `middleware.CSRF` sets/reads the cookie with the configured flags and that the
-  token lookup source matches the client. Never log CSRF tokens.
+- CSRF cookie defaults are name `_csrf`, MaxAge 86400, Secure/HTTPOnly false, SameSiteDefaultMode, and empty
+  Path/Domain; `SameSiteNoneMode` forces `Secure`. For CSRF-protected forms, test that `middleware.CSRF` sets/reads the
+  cookie with the configured flags and that the token lookup source matches the client. Never log CSRF tokens.
 
 ## Bad to good
 
 ```go
 // Bad: client-controlled value and insecure/default cookie attributes.
-func setSessionCookieFromQuery(c *echo.Context) error {
+func setSessionCookie(c *echo.Context) error {
 	c.SetCookie(&http.Cookie{
 		Name: "session_id", Value: c.QueryParam("id"), Path: "/", MaxAge: 86400,
 	})
@@ -119,8 +121,13 @@ func setSessionCookieFromQuery(c *echo.Context) error {
 ```
 
 ```go
+// Partial: sessions is app-owned and issues server-side opaque IDs.
 // Good: server-issued opaque ID with explicit, safe attributes.
-func setSessionCookie(c *echo.Context, id string) error {
+func setSessionCookie(c *echo.Context) error {
+	id, err := sessions.Issue(c.Request().Context())
+	if err != nil {
+		return err
+	}
 	c.SetCookie(&http.Cookie{
 		Name: "session_id", Value: id, Path: "/", MaxAge: 3600,
 		Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode,
@@ -156,4 +163,6 @@ func setSessionCookie(c *echo.Context, id string) error {
 - [Echo v5 cookies guide](https://echo.labstack.com/guide/cookies/)
 - [Echo v5.5.0 source context.go](https://github.com/labstack/echo/blob/v5.5.0/context.go)
 - [Go net/http Cookie package](https://pkg.go.dev/net/http#Cookie)
+- [RFC 6265 cookie limits](https://www.rfc-editor.org/rfc/rfc6265#section-6.1)
+- [MDN Set-Cookie cookie prefixes](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie#cookie_prefixes)
 - [Echo v5 CSRF middleware](https://echo.labstack.com/middleware/csrf/)

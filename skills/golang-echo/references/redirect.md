@@ -5,7 +5,7 @@
 Configuring HTTP-to-HTTPS or `www`/non-`www` canonical redirects at the edge: redirect middleware, `RedirectConfig`,
 scheme trust, or redirect security.
 
-**Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0 on 2026-12-25; module declares `go 1.25.0`).
+**Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0, published 2026-12-12; module declares `go 1.25.0`).
 
 ## Hard rules
 
@@ -13,11 +13,11 @@ scheme trust, or redirect security.
   middleware.
 - Redirect decisions use `Context.Scheme()`. Configure trusted proxy ranges (`SchemeExtractor`/`TrustIPRange`) and
   ensure the edge overwrites `X-Forwarded-Proto`; otherwise HTTPS redirects can loop or be bypassed.
-- Echo v5.4.5+ validates redirect hosts and returns 400 for an empty host, a host starting with `:` or `.`, a
-  `%`-containing host, or a host emptied after stripping `www.`; never construct redirect hosts from untrusted input or
-  bypass this validation.
-- Do not redirect `OPTIONS *`; Echo skips path `*`. Avoid redirecting health, ACME challenge, or API preflight endpoints
-  unless the contract requires it.
+- Echo v5.4.5+ validates redirect hosts (when a redirect applies) and returns 400 for an empty host, a host starting
+  with `:` or `.`, a `%`-containing host, or a host emptied after stripping `www.`; never construct redirect hosts from
+  untrusted input or bypass this validation.
+- Do not redirect `OPTIONS *` requests: Echo skips any request whose path is `*`. Avoid redirecting health, ACME
+  challenge, or API preflight endpoints unless the contract requires it.
 - Use `RedirectConfig.Skipper` for deliberate exclusions; never skip broadly.
 - `c.Redirect` is a handler-level response helper (300–308). Redirect middleware owns host/scheme canonicalization at
   `Pre`; do not confuse them.
@@ -51,10 +51,10 @@ e.Pre(middleware.HTTPSRedirectWithConfig(middleware.RedirectConfig{
 
 - Default `RedirectConfig.Code` is `http.StatusMovedPermanently` (301). `RedirectConfig.Skipper` defaults to
   `DefaultSkipper`.
-- `RedirectConfig` with no redirect function fails `ToMiddleware`; `*WithConfig` panics through the constructor wrapper.
-  Prefer the named `*WithConfig` helpers or `ToMiddleware` error handling in startup code.
-- Preserve path and query string when redirecting; Echo builds targets from the request URI and percent-encodes control
-  characters. Tests should assert the exact `Location` including query parameters.
+- A zero `RedirectConfig` has no redirect logic (unexported) and fails `ToMiddleware`; use the named helpers or
+  `*WithConfig` variants. `*WithConfig` panics through its constructor wrapper on invalid configuration.
+- Preserve path and query string when redirecting; Echo builds targets from the request URI, percent-encoding C0 control
+  characters and DEL while preserving the rest. Tests should assert the exact `Location` including query parameters.
 - Secure requests (`https`) pass through unchanged. `HTTPSWWWRedirect` / `HTTPSNonWWWRedirect` handle both the scheme
   and `www.` prefix rules; test each branch.
 
@@ -77,9 +77,9 @@ e.Pre(middleware.HTTPSRedirect())
 
 ## Security and testing
 
-- Host validation (v5.4.5): empty host, host starting with `:` or `.`, host containing `%`, or a host that becomes empty
-  after stripping `www.` returns `400 Bad Request` instead of redirecting. This is the complete middleware check;
-  net/http still validates request authority syntax.
+- Host validation (v5.4.5): when redirecting, an empty host, host starting with `:` or `.`, host containing `%`, or a
+  host that becomes empty after stripping `www.` (matched case-insensitively) returns `400 Bad Request`. This is the
+  complete middleware check; net/http still validates request authority syntax.
 - `RedirectConfig.Code` should match cache semantics (301/308 permanent vs 302/307 temporary); don't use redirects for
   state-changing POST bodies.
 - Test status and `Location` for HTTP→HTTPS, www/non-www branches, query/escaped path preservation, `OPTIONS *`, secure

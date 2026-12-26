@@ -48,8 +48,7 @@ func Load(path string, flags *pflag.FlagSet) (Config, error) {
 		v.SetConfigFile(path) // extension selects YAML, JSON, or TOML
 	}
 	if err := v.ReadInConfig(); err != nil {
-		var notFound viper.ConfigFileNotFoundError
-		if !errors.As(err, &notFound) {
+		if _, ok := errors.AsType[viper.ConfigFileNotFoundError](err); !ok {
 			return Config{}, fmt.Errorf("read config: %w", err)
 		}
 	}

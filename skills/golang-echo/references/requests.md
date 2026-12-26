@@ -5,7 +5,7 @@
 Handling inbound data: binding path/query/headers/body into DTOs, validation, JSON/XML/form/multipart decoding, generic
 or fluent binders, body limits, and file uploads.
 
-**Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0 on 2026-12-25; module declares `go 1.25.0`).
+**Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0, published 2026-12-12; module declares `go 1.25.0`).
 
 ## Hard rules
 
@@ -33,12 +33,13 @@ if err := c.Bind(&req); err != nil {
 
 - Path uses `param`, query `query`, form `form`, header `header` (explicit tags required); JSON/XML honor `json`/`xml`
   and fall back to exported field names.
-- Later sources overwrite earlier ones: a body field wins over a path or query field with the same destination. Do not
-  reuse names across sources.
+- Each step can override earlier bound values: a body value can win over a path or query value with the same
+  destination. Do not reuse names across sources.
 - Headers are excluded from `c.Bind`. The single-source functions are `echo.BindPathValues`, `echo.BindQueryParams`,
   `echo.BindBody`, and `echo.BindHeaders`.
-- In Echo v5.5.0 `BindBody` matches media types case-insensitively; nil embedded scalar pointers with tags are allocated
-  during binding; map values support only `string`, `[]string`, or `any` (other map types return 400).
+- In Echo v5.5.0 `BindBody` matches media types case-insensitively; nil embedded pointers are allocated during binding
+  (embedded scalar pointers no longer panic); map destinations support only `string`, `[]string`, or `any` values
+  (others return 400 on path/query/header/form binding).
 - Repeated query/param/form/header values bind to slice fields. A pointer DTO field (`*bool`, `*string`) distinguishes
   absent from zero.
 - Struct fields honor `BindUnmarshaler.UnmarshalParam(string) error` and `encoding.TextUnmarshaler`; generic
@@ -59,8 +60,8 @@ type createResourceRequest struct {
 - Empty body (`ContentLength == 0`) leaves zero values and nil error; non-empty missing/unknown `Content-Type` is 415;
   malformed JSON/XML or type mismatch is 400; over limit is 413. Unknown-length (`-1`) empty JSON body is 400.
 - Default JSON serializer buffers and calls `json.Unmarshal`: unknown fields are ignored, trailing data is 400. A custom
-  `echo.JSONSerializer` can reject unknown fields; never decode twice. Multipart binds fields and
-  `*multipart.FileHeader`/`[]*multipart.FileHeader` with `form` tags.
+  `echo.JSONSerializer` can reject unknown fields; never decode twice. Multipart binds fields and file headers
+  (`*multipart.FileHeader`, `[]multipart.FileHeader`, `[]*multipart.FileHeader`) with `form` tags.
 
 ## Validation contract
 
@@ -144,9 +145,10 @@ if err := echo.QueryParamsBinder(c).
   fail with 413 when crossed; it takes bytes in v5 and must run before binding (default JSON buffers the body).
 - `FormParseMaxMemory` is the multipart memory allowance (default 32 MB; `Config.FormParseMaxMemory` overrides when >
   0); net/http spills parts beyond it to temporary files, so it is not a per-file cap.
-- `c.MultipartForm()`/`FormValues()` pass the configured memory limit; `FormFile` uses net/http's default unless already
-  parsed. Parse once and call `r.MultipartForm.RemoveAll()` in direct tests (the server cleans up after handlers). Check
-  `FileHeader.Size` and stream with `fh.Open()`, never `ReadAll`:
+- `c.MultipartForm()`/`FormValues()` pass the configured memory limit; `c.FormFile` calls net/http `Request.FormFile`,
+  closes the opened file, and returns the header (32 MB default unless already parsed). Parse once and call
+  `r.MultipartForm.RemoveAll()` in direct tests (the server cleans up after handlers). Check `FileHeader.Size` and
+  stream with `fh.Open()`, never `ReadAll`:
 
 ```go
 // Partial: c is the handler context and maxUploadBytes is a configured cap.

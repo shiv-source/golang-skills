@@ -77,6 +77,6 @@ go vet ./...
 
 - [`testing` package](https://pkg.go.dev/testing)
 - [`testing/iotest` package](https://pkg.go.dev/testing/iotest)
-- [`testing` flags](https://pkg.go.dev/cmd/test)
+- [`testing` flags](https://pkg.go.dev/cmd/go#hdr-Testing_flags)
 - [Go 1.26 release notes: `ArtifactDir`](https://go.dev/doc/go1.26)
 - [Go 1.27 release notes](https://go.dev/doc/go1.27)

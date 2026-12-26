@@ -5,8 +5,8 @@
 Writing or reviewing tests for a Cobra command tree, flags/args validation, config precedence, output, cancellation,
 exit codes, generated docs, or completion without spawning the compiled binary.
 
-**Version:** Go 1.27.x only. Cobra v1.10.2 (verified 2026-12-25). Follow existing repository test style; generic Go
-testing rules live in the `golang` skill's `testing.md`.
+**Version:** Go 1.27.x only. Cobra v1.10.2 (published 2025-12-03 UTC; verified 2026-12-26). Follow existing repository
+test style; generic Go testing rules live in the `golang` skill's testing guide.
 
 ## Hard rules
 
@@ -25,9 +25,9 @@ testing rules live in the `golang` skill's `testing.md`.
 Build a fresh tree per test (or per table case), inject args and output writers, then execute:
 
 ```go
-func execute(t *testing.T, args ...string) (stdout, stderr string, err error) {
+func execute(t *testing.T, deps Deps, args ...string) (stdout, stderr string, err error) {
 	t.Helper()
-	root, err := NewRootCmd()
+	root, err := NewRootCmd(deps)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -40,20 +40,20 @@ func execute(t *testing.T, args ...string) (stdout, stderr string, err error) {
 }
 
 func TestPushRejectsExtraArgs(t *testing.T) {
-	_, _, err := execute(t, "push", "a", "b")
+	_, _, err := execute(t, Deps{}, "push", "a", "b")
 	if err == nil {
 		t.Fatal("want positional-args error")
 	}
 }
 ```
 
-- `SetArgs` is mandatory before executing: without it Cobra reads `os.Args[1:]`. Build the full CLI invocation
+- `SetArgs` is mandatory before executing: without it Cobra falls back to `os.Args[1:]`. Build the full CLI invocation
   (subcommand included) through the root so flag parsing, `PersistentPreRunE`, and `Args` validation take the real path.
 - Use table tests with named cases; set up isolated temp files with `t.TempDir()` and env with `t.Setenv`. `t.Parallel`
-  is safe when each case builds its own tree and does not share env or files; `t.Setenv` blocks parallel use, so
-  structure env cases separately.
-- `ExecuteC` returns the command that failed; `ExecuteContextC` adds context. Use them when the test needs to know which
-  subcommand ran or pass a cancellable context. `ExecuteContext(t.Context())` is the default.
+  is safe when each case builds its own tree and does not share env, files, or Cobra package globals (such as
+  `EnableTraverseRunHooks`, `EnablePrefixMatching`); `t.Setenv` blocks parallel use, so structure env cases separately.
+- `ExecuteC` returns the command that failed; `ExecuteContextC(ctx)` also sets the command context. Use them when the
+  test needs to know which subcommand ran or pass a cancellable context. `ExecuteContext(t.Context())` is the default.
 - Use `root.SetOut`/`SetErr` buffers; also set `SetIn` for stdin prompts. Assert substrings/decoded JSON/structured
   fields, not verbatim help/usage text.
 
@@ -89,14 +89,14 @@ func TestPushRejectsExtraArgs(t *testing.T) {
 
 ## Common mistakes
 
-| Do not write                                                      | Write                                                            |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `os.Args = []string{...}` in a test                               | `root.SetArgs([]string{...})`                                    |
-| Execute a subcommand global directly                              | Fresh `NewRootCmd()` + execute through root with subcommand args |
-| `exec.Command` for every unit test                                | In-memory command/tests with injected fakes                      |
-| `gl := root.Flags().Lookup(...); ...` assumed shared across tests | Fresh tree per test; no shared flag state                        |
-| `time.Sleep` to wait for command goroutine                        | Context cancellation + channel/`testing/synctest`                |
-| Assert exact full `--help` output                                 | Assert behavior/output fields; smoke-test help contains key text |
+| Do not write                                                      | Write                                                                |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `os.Args = []string{...}` in a test                               | `root.SetArgs([]string{...})`                                        |
+| Execute a package-level subcommand directly                       | Fresh `NewRootCmd(deps)` + execute through root with subcommand args |
+| `exec.Command` for every unit test                                | In-memory command/tests with injected fakes                          |
+| `gl := root.Flags().Lookup(...); ...` assumed shared across tests | Fresh tree per test; no shared flag state                            |
+| `time.Sleep` to wait for command goroutine                        | Context cancellation + channel/`testing/synctest`                    |
+| Assert exact full `--help` output                                 | Assert behavior/output fields; smoke-test help contains key text     |
 
 ## Checklist
 
@@ -110,7 +110,7 @@ func TestPushRejectsExtraArgs(t *testing.T) {
 ## Related references
 
 - Read `commands.md` for factories and the `run` boundary.
-- Read `flags-and-config.md` for config, environment, and flag test isolation.
+- Read `viper-config.md` for flag/config precedence and test isolation.
 
 ## Sources
 

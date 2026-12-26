@@ -9,14 +9,13 @@ description: Use when signing, verifying, encrypting, decrypting, or reviewing J
 
 **Go 1.27.x only. The module's `go` line is law.** Read `go.mod` first.
 
-- Below Go 1.27, recommend an upgrade; never downgrade `go` or add shims. Use **go1.27.5** (2026-12-08) or newer 1.27.x
-  and update toolchains.
-- **go-jose v4.1.9 only** — latest tagged stable v4 (verified 2026-12-26); re-verify the latest v4 tag before upgrade.
-  v5 is an untagged pseudo-version (`v5.0.0-20261218202127-2ab6dbb21f4e`, `go 1.27.0`, `encoding/json/v2` planned) —
-  exclude it; the v4.1.9 module's `go 1.24.0` floor does not relax Go 1.27.x-only.
-- Security history: v4.1.5–v4.1.7 include security/hardening fixes (v4.1.6 RSA 4096-bit cap/CEK rejection; v4.1.7
-  signature/recipient limits and parse deprecations); v4.1.8 adds ML-DSA (Go 1.27+); v4.1.9 fixes
-  `OpaqueSigner`/key-type parsing (not security-labeled).
+- Below Go 1.27, recommend an upgrade; never downgrade `go` or add shims. Use **go1.27.5** (2026-12-08) or newer 1.27.x.
+- **go-jose v4.1.9 only** — latest tagged v4 (verified 2026-12-26); re-verify the latest v4 tag before upgrade. The
+  untagged v5 pseudo-version (`v5.0.0-20261218202127-2ab6dbb21f4e`, `go 1.27.0`) is excluded; v4.1.9's `go 1.24.0`
+  module floor does not relax Go 1.27.x-only.
+- Security history: v4.1.5–v4.1.7 security/hardening fixes (v4.1.6 RSA modulus cap/CEK rejection; v4.1.7 limits and
+  parse deprecations); v4.1.8 adds ML-DSA (Go 1.27+); v4.1.9 bug-fix release (`OpaqueSigner` key-type regression,
+  `ErrUnsupportedKeyType` for unsupported EC curve/oversized RSA modulus; release notes do not label it a security fix).
 - Requires companion `golang` skill by name for Go-level, protocol, fetch-trust, rotation, and audit policy; never copy
   v3 patterns or add a baseline.
 
@@ -25,7 +24,7 @@ description: Use when signing, verifying, encrypting, decrypting, or reviewing J
 | `github.com/go-jose/go-jose/v3` or old v4                    | `github.com/go-jose/go-jose/v4` v4.1.9+                                              |
 | `jose.ParseSigned`/`jose.ParseEncrypted` (deprecated v4.1.7) | `ParseSignedCompact`/`ParseSignedJSON`; `ParseEncryptedCompact`/`ParseEncryptedJSON` |
 | Root parse auto-detects compact vs JSON                      | Explicit parser for the expected serialization                                       |
-| `jwt`-only ML-DSA assumption                                 | `[]jose.SignatureAlgorithm` + `jwt.Signed(jose.Signer)` (v4.1.8+, Go 1.27+)          |
+| Expecting `jwt`-native ML-DSA helpers                        | `[]jose.SignatureAlgorithm` + `jwt.Signed(jose.Signer)` (v4.1.8+, Go 1.27+)          |
 
 ## Project check
 
@@ -38,7 +37,7 @@ description: Use when signing, verifying, encrypting, decrypting, or reviewing J
 
 | Request                                                                                                                                    | Read                      |
 | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------- |
-| JWS sign/verify, JWT claims, OWASP signing choice, ML-DSA, detached payload/headers, DPoP/logout/PAR primitives, tests/fuzz                | `jws-and-jwt.md`          |
+| JWS sign/verify, JWT claims, OWASP signing choice, ML-DSA, detached/`b64`/headers, DPoP/logout/PAR primitives, tests/fuzz                  | `jws-and-jwt.md`          |
 | JWE encrypt/decrypt, `alg`/`enc`, `zip`/nesting bounds, `jwt.ParseEncrypted` limits, JWK/JWKS parsing, key policy, rotation hooks, globals | `jwe-and-jwk.md`          |
 | Protocol flows, JWKS fetch trust/SSRF, OIDC/OAuth2, rotation/tenant runbooks, audit/metrics, Go rules                                      | `golang` skill references |
 
@@ -48,36 +47,32 @@ policy.
 ## Hard rules
 
 - **Explicit parsers, non-empty allowlists.** Use `jose.ParseSignedCompact`/`ParseSignedJSON` and
-  `jose.ParseEncryptedCompact`/`ParseEncryptedJSON`; never deprecated root `jose.ParseSigned`/`ParseEncrypted`.
-  `jwt.ParseSigned`/`ParseEncrypted`/`ParseSignedAndEncrypted` are non-deprecated and compact-only.
-- **Verify before trust.** Parsing checks structure and allowlists only: call `Verify`/`DetachedVerify`/`VerifyMulti` or
-  `Decrypt`/`DecryptMulti` and check errors before reading payloads; `jwt.ParseSigned` verifies at `Claims(key)`. Never
-  trust `UnsafePayloadWithoutVerification` or `UnsafeClaimsWithoutVerification`; fail closed with a generic 401.
-- **Headers.** Reject unexpected detached payloads/`b64=false` (RFC 7797 §3), unknown `crit` (RFC 7515 §4.1.11),
-  duplicate protected/unprotected headers (RFC 7515 §7.2.1; go-jose merges protected first), `jku`/`x5u` (RFC 7515
-  §4.1.2, §4.1.5; never fetch), and unverified `x5c` (RFC 7515 §4.1.6; verify with `Header.Certificates` against trusted
-  roots). Check `typ`/`cty` against token-type/nested confusion (RFC 8725 §2.8, §3.11–3.12).
-- **JWS signing and claims.** Allowlist per issuer/key; never `none`; never let headers choose `alg`. OWASP JWT: ES384
-  preferred for classical interoperability; PS256–PS512 fallback; ML-DSA-44/65/87 per RFC 9964 (check verifier support;
-  test larger tokens against transport/storage limits); HMAC-SHA-2 recommended only with a shared secret, never mixed
-  with asymmetric keys; ES256, RS256–RS512, and EdDSA/Ed25519 not recommended; EdDSA is RFC 8037. `jwt.Claims.Validate`
-  uses 1m leeway and skips zero `Expected` and absent `exp`/`nbf`/`iat`: require `iss`/`aud`/`exp` (plus `nbf`/`iat`
-  when profiled), exact `iss`, our audience, and `ValidateWithLeeway` 30–60s.
-- **JWE, keys, and bounds.** Use separate `alg`/`enc` allowlists (RFC 7516/7518), not JWS preferences: AEAD `enc`
-  `A256GCM`/`A128GCM`; `alg` `RSA-OAEP-256` (RSA 2048–4096), `A256KW`/`A128KW`, `ECDH-ES`/`+A128KW`/`+A256KW`
-  (P-256/P-384/P-521/X25519), or `dir`; deny `RSA1_5`/`RSA-OAEP` (SHA-1), PBES2, undocumented `ED25519`; bind keys with
-  `use`/`key_ops`/`alg`/`kid`. Reject `zip` unless required; if accepted, inspect protected `zip` and rely on `Decrypt`
-  bounds. Bound token/header/payload/recipient/CEK/nesting/JWKS. `jwt.ParseEncrypted`/`ParseSignedAndEncrypted` accept
-  only symmetric `alg`; RSA-OAEP-256/ECDH-ES JWE JWTs use jose parsers + `Decrypt()` + JSON claim checks.
-- **Globals and JWK/JWKS.** Set `jose.MaxRSAModulusBits` (4096), `MaxSignatures` (32), `MaxRecipients` (32) before
-  parsing; never raise without review. Never unmarshal an untrusted JWK directly (it accepts private material); parse
-  bounded `JSONWebKeySet`, then require `Valid()`/`IsPublic()`, `use`/`key_ops`/`alg`/`kid`, RSA 2048–4096, EC curve
-  allowlist, Ed25519/ML-DSA policy, unique `kid`; details in `jwe-and-jwk.md`.
-- **ML-DSA.** `jose.MLDSA44`/`MLDSA65`/`MLDSA87` (RFC 9964, FIPS 204, Go 1.27+) signs via `jose.NewSigner` +
-  `jwt.Signed(jose.Signer)`; `jwt` lacks ML-DSA docs/tests, so test behavior; never for JWE.
-- **Operations and Go floor.** Never log tokens, assertions, verifier values, keys, or auth headers; audit time, tenant,
-  `iss`/`aud`, `jti`/`kid`, result, without secrets; redact `Authorization`; use `<redacted>`. Follow `golang` for Go,
-  protocol flows, fetch trust/SSRF, rotation runbooks, and metrics; do not hand-roll JOSE or copy a baseline.
+  `jose.ParseEncryptedCompact`/`ParseEncryptedJSON`; never deprecated root parsers. `jwt.ParseSigned`/`ParseEncrypted`/
+  `ParseSignedAndEncrypted` are non-deprecated and compact-only.
+- **Verify/decrypt before trust.** Parsing checks structure and allowlists only; call `Verify`/`DetachedVerify`/
+  `VerifyMulti` or `Decrypt`/`DecryptMulti` before reading payloads (`jwt.ParseSigned` verifies at `Claims(key)`). Never
+  trust `Unsafe*`; fail closed (401).
+- **Headers fail closed.** Reject unexpected detached/`b64=false`, unknown or unprotected `crit`, duplicate
+  protected/unprotected headers (go-jose keeps protected first), `jku`/`x5u` (never fetch), and unverified `x5c`; verify
+  `x5c` with `Header.Certificates`, and check `typ`/`cty` confusion.
+- **Signing and claims.** Allowlist per issuer/key (never header-selected `alg`); never `none` or MAC/asymmetric mixing;
+  RSA ≥2048 policy. OWASP: ES384 preferred, PS256–PS512 fallback, ML-DSA per RFC 9964, HMAC-SHA-2 only with shared
+  secret (EdDSA RFC 8037; avoid ES256/RS256–RS512/EdDSA/Ed25519). `Validate` uses 1m leeway and skips zero
+  `Expected`/absent claims: require `iss`/`aud`/`exp` (+ profiled `nbf`/`iat`), exact `iss`, our audience, and
+  `ValidateWithLeeway` 30–60s.
+- **JWE, keys, and bounds.** Separate `alg`/`enc` allowlists (RFC 7516/7518); prefer AEAD `A256GCM`/`A128GCM` and
+  `RSA-OAEP-256` (RSA ≥2048 policy), `A256KW`/`A128KW`, `ECDH-ES`/`ECDH-ES+A128KW`/`ECDH-ES+A256KW`, or `dir`; deny
+  `RSA1_5`/`RSA-OAEP`, PBES2, undocumented `ED25519`; bind keys (`use`/`key_ops`/`alg`/`kid`). Reject `zip` unless
+  required; bound sizes. `jwt.ParseEncrypted`/`ParseSignedAndEncrypted` accept symmetric `alg` only; asymmetric JWE JWTs
+  use jose parsers + `Decrypt()` + JSON claims.
+- **Globals and JWK/JWKS.** Set `MaxRSAModulusBits` (4096; JWK/x5c parsing), `MaxSignatures` (32), `MaxRecipients` (32)
+  before parsing; never raise without review. Never unmarshal a single untrusted JWK; parse bounded `JSONWebKeySet` and
+  require `Valid()`/`IsPublic()`, policy fields, unique `kid`; details in `jwe-and-jwk.md`.
+- **ML-DSA.** `MLDSA44`/`MLDSA65`/`MLDSA87` (RFC 9964, Go 1.27+) sign via `jose.NewSigner` + `jwt.Signed`; `jwt`
+  docs/tests do not cover ML-DSA in v4.1.9; never for JWE.
+- **Operations and Go floor.** Never log tokens/keys/verifiers/CEKs or auth headers; audit time, tenant, `iss`/`aud`,
+  `jti`/`kid`, and result without secrets; redact `Authorization`; use `<redacted>`. Follow `golang` for protocol flows,
+  fetch trust/SSRF, rotation, and metrics; do not hand-roll JOSE or copy a baseline.
 
 ## Top go-jose mistakes to avoid
 
@@ -87,7 +82,7 @@ policy.
 | Trusting parse output without `Verify`/`Decrypt`; `UnsafeClaimsWithoutVerification` | Verify/decrypt first; `Claims(key, &claims)` + checks                                           |
 | `Validate` alone (1m leeway; skips absent claims/zero `Expected`)                   | Explicit `iss`/`aud`/`exp` and `ValidateWithLeeway` 30–60s                                      |
 | `jwt.ParseEncrypted` for RSA-OAEP-256/ECDH-ES JWE JWTs                              | jose parser + `Decrypt()` + JSON claims validation                                              |
-| Assuming `jwt` ML-DSA; late/raised `Max*`; direct untrusted JWK unmarshal           | `jose` signer + `jwt.Signed`; 4096/32/32 before parsing; bounded `JSONWebKeySet` + policy       |
+| Expecting `jwt`-native ML-DSA; late/raised `Max*`; direct untrusted JWK unmarshal   | `jose` signer + `jwt.Signed`; 4096/32/32 before parsing; bounded `JSONWebKeySet` + policy       |
 | Accepting `zip`/PBES2/`RSA1_5`/`RSA-OAEP`; fetching `jku`/`x5u`                     | Explicit allowlists; reject `zip`; never fetch                                                  |
 
 ## Workflow
@@ -115,7 +110,7 @@ a command passed without output; if a tool or fixture is missing, say so.
 - "`ParseSigned` handles both formats" / "parse now, verify later" / "allow every alg the issuer might use."
 - "Pick the verifier from `alg`" / "`UnsafeClaimsWithoutVerification` then verify."
 - "`Validate` checks everything" / "zero `Expected` fields are fine" / "enable `zip`."
-- "`jwt.ParseEncrypted` handles RSA-OAEP-256" / "`jwt` probably supports ML-DSA."
+- "`jwt.ParseEncrypted` handles RSA-OAEP-256" / "`jwt` has ML-DSA-specific helpers."
 - "Raise `MaxSignatures` or set globals late" / "unmarshal the JWK locally" / "fetch `jku`/`x5u`."
 - "One valid-token test is enough."
 

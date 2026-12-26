@@ -13,14 +13,19 @@ from .frontmatter import check_frontmatter, parse_frontmatter_fields
 from .links import check_links
 from .models import Finding, FrontmatterError, InputError
 from .structure import (
+    MIGRATION_CONFIGS,
     check_golang_structure,
     check_guide_file,
+    check_migration_skill,
+    check_migration_skills,
+    check_package_skills,
     check_skill_routes,
 )
 from .syntax import FIELD_RE
 
 __all__ = [
     "FIELD_RE",
+    "MIGRATION_CONFIGS",
     "Finding",
     "FrontmatterError",
     "InputError",
@@ -31,6 +36,9 @@ __all__ = [
     "check_golang_structure",
     "check_guide_file",
     "check_links",
+    "check_migration_skill",
+    "check_migration_skills",
+    "check_package_skills",
     "check_paths",
     "check_skill_routes",
     "main",

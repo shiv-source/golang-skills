@@ -2,10 +2,10 @@
 
 ## Read this when
 
-Writing or reviewing Echo tests: `httptest`/`ServeHTTP` route tests, `echotest` handler helpers, table tests,
-middleware/security/proxy/stream tests, lifecycle/shutdown, fakes/DI, or race checks.
+Echo tests: `httptest`/`ServeHTTP` route tests, `echotest` helpers, table tests, middleware/security/proxy/stream tests,
+lifecycle/shutdown, fakes/DI, or race checks.
 
-**Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0 on 2026-12-25; module declares `go 1.25.0`).
+**Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0, published 2026-12-12; module declares `go 1.25.0`).
 
 ## Hard rules
 
@@ -66,8 +66,9 @@ func TestCreateResource_Handler(t *testing.T) {
 }
 ```
 
-- `echotest.ContextConfig` builds request/recorder; set `Headers`, `JSONBody`, `FormValues`, `QueryValues`,
-  `PathValues`/`RouteInfo`, or `MultipartForm`. `ServeWithHandler(t, h)` runs one handler and returns the recorder.
+- `echotest.ContextConfig` builds request/recorder (`Request`/`Response` override defaults); set `Headers`, `JSONBody`,
+  `FormValues`, `QueryValues`, `PathValues`/`RouteInfo`, or `MultipartForm`. `ServeWithHandler(t, h)` runs one handler
+  and returns the recorder.
 - `echotest` skips routing/global/group middleware; pair with `ServeHTTP` when order or auth matters. Multipart tests
   should assert fields/files and call `RemoveAll` when parsing directly.
 
@@ -183,7 +184,7 @@ go test -race ./...
 ```
 
 - A recorder may retain a HEAD body; assert the handler writes no body for HEAD/204/304.
-- `echotest` bypassing middleware is a common false confidence: use `ServeHTTP` for auth/CORS/order.
+- `echotest` bypasses middleware: use `ServeHTTP` for auth/CORS/order.
 - `httptest.NewRequest`'s `RemoteAddr` is untrusted. Never call `t.Fatal` in a goroutine; send errors on channels. Run
   `-race` for concurrency.
 
@@ -233,7 +234,8 @@ func TestPrivate_RequiresAuth(t *testing.T) {
 ## Sources
 
 - [Echo v5 testing guide](https://echo.labstack.com/guide/testing/)
-- [Echo v5.5.0 source echotest](https://pkg.go.dev/github.com/labstack/echo/v5/echotest)
+- [Echo v5.5.0 source echotest](https://pkg.go.dev/github.com/labstack/echo/v5/echotest),
+  [context.go](https://github.com/labstack/echo/blob/v5.5.0/echotest/context.go)
 - [Echo v5 request scheme and trusted proxies](https://echo.labstack.com/guide/request-scheme/)
 - [Echo v5 graceful shutdown cookbook](https://echo.labstack.com/cookbook/graceful-shutdown/)
 - [Echo v5.5.0 source server.go](https://github.com/labstack/echo/blob/v5.5.0/server.go)

@@ -9,8 +9,9 @@ building release artifacts, or modernizing a tree.
 
 ## Hard rules
 
-- The `go` line is `1.27.x`; a `toolchain` line may be newer but grants no newer language features. Use the current 1.27
-  security patch for PQC/checksum/FIPS fixes; do not pin a patch in `go.mod`.
+- The `go` line is `1.27.x`; a `toolchain` line may be newer but grants no newer language features. Use Go 1.27.5+
+  (current 1.27 patch) for PQC/checksum/FIPS fixes; keep `go.mod` on a patch-free `go 1.27` line (`go mod init` writes
+  the running patch; run `go mod edit -go=1.27`).
 - Place packages by audience: `cmd/` for binaries, `internal/` for private code, `pkg/` only for genuinely reusable
   packages; no `pkg/util` or `internal/common`.
 - Use `//go:build` constraints, never the old `// +build` form.

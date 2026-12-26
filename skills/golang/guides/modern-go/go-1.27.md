@@ -4,21 +4,23 @@
 
 Reviewing Go 1.27 language, standard-library, runtime, or upgrade changes before modernizing code. For Go 1.21–1.26
 modernizations, read `versions-1.21-1.26.md`; for deprecated packages, read `deprecated-apis.md` through `modern-go.md`.
+For upgrades across Go minor versions, use `golang-migration`: one adjacent minor hop at a time, no direct jump.
 
-**Version:** Go 1.27.x only. This skill does not write code for older Go versions. Use the current 1.27 security patch
-(as of 2026-12-25) for the below baseline; keep `go.mod` on `1.27.x` without a patch pin.
+**Version:** Go 1.27.x only; no older-Go code. Use the current 1.27 security patch (Go 1.27.5 at review) for the below
+baseline; keep `go.mod` on a patch-free `go 1.27` line (`go mod init` writes the running patch; run
+`go mod edit -go=1.27`).
 
 ## Hard rules
 
 - Read the nearest `go.mod` first; a `go` line below `1.27` gets an upgrade recommendation, never a compatibility
-  branch.
+  branch; upgrade stepwise via `golang-migration`.
 - Write only Go 1.27 language and standard-library APIs; a newer toolchain does not authorize a newer feature. Fix
   `stdversion` or language-version failures in code, not by lowering the `go` line.
 - Verify upgrade risks before rewriting: removed GODEBUG values, JSON v2 strictness, and runtime/platform changes can
   fail builds or change behavior without a compiler error.
 - Details: `../data-json-io/data-json-io.md` (JSON), `../security/security.md` (security/PQC),
-  `../modules-and-tooling/modules-and-tooling.md` and `tooling.md` (tooling), `../performance/performance.md`
-  (performance), and `../http-services/http-services.md` / `../http-operations/http-operations.md` (HTTP).
+  `../modules-and-tooling/modules-and-tooling.md` (tooling), `../performance/performance.md` (performance), and
+  `../http-services/http-services.md` / `../http-operations/http-operations.md` (HTTP).
 
 ## Go 1.27 language
 
@@ -88,11 +90,9 @@ loopback; tracebacks include pprof labels (`GODEBUG=tracebacklabels=0`); `vet` w
 
 ## Current-patch PQC and security baseline
 
-The current 1.27 security patch (as of 2026-12-25) verifies Ed25519 + ML-DSA-44 checksum signatures, sends
-`X25519MLKEM768` and P-384 key shares, prefers P-384/P-521 over X25519/P-256, ships FIPS module v1.26.0
-(`GOFIPS140=v1.26.0`), and deprecates `tls.Config.Rand` (tests use `testing/cryptotest.SetGlobalRandom`). Earlier 1.27
-patches lack those security/TLS/FIPS updates; use the current patch while keeping `go.mod` on `1.27.x`. Do not set
-`CurvePreferences` by habit; it or `go.mod < 1.24` can disable PQ. See `../security/security.md`.
+The current 1.27 security patch (Go 1.27.5) adds ML-DSA-44 checksum verification, PQ TLS defaults, and FIPS module
+v1.26.0; earlier 1.27 patches lack them, so use the current patch while keeping a patch-free `go 1.27` line. Do not set
+`CurvePreferences` by habit; it or `go.mod < 1.24` can disable PQ. Details in `../security/crypto-tls-fips.md`.
 
 ## Write this, not that: Go 1.27
 
@@ -104,13 +104,14 @@ patches lack those security/TLS/FIPS updates; use the current patch while keepin
 | Sign-correction `QuoRem` dance for floor/ceil division | `big.Int.Divide` with an explicit rounding mode            |
 | `github.com/google/uuid` or `gofrs/uuid` in new code   | Standard `uuid` after checking v3/v5/scanner needs         |
 | New v1 JSON code without a migration plan              | Deliberate `encoding/json/v2` choice with wire tests       |
-| Manual HTTP/1 response-body drain                      | Close the body; Go 1.27 auto-drains up to 50 ms/256 KB     |
+| Manual HTTP/1 response-body drain                      | Close the body; Go 1.27 auto-drains up to 50 ms/256 KiB    |
 | `tls.Config.Rand` in production                        | Leave nil; tests use `cryptotest.SetGlobalRandom`          |
 
 ## Go 1.27 upgrade risks (verify, don't rewrite)
 
 - **Removed GODEBUG settings.** `tls10server`, `tlsrsakex`, `tls3des`, `tlsunsafeekm`, `x509keypairleaf`,
-  `gotypesalias`, and `asynctimerchan` are removed/fixed; pinning old values now fails the build.
+  `gotypesalias`, and `asynctimerchan` are removed or fixed; old values in `go.mod`/`//go:debug` now fail the `go`
+  command.
 - **JSON v2 strictness.** Duplicate names, invalid UTF-8, case matching, and nil `[]`/`{}` change behavior; test
   payloads before switching (`../data-json-io/data-json-io.md`).
 - **Size-specialized allocator.** Small objects allocate faster; `GOEXPERIMENT=nosizespecializedmalloc` is diagnostic

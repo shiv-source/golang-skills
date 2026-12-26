@@ -8,7 +8,7 @@ limits, dependencies, or supply-chain verification. Auth/session design is in
 
 **Version:** Go 1.27.x. `os.Root`/`crypto/mlkem` are Go 1.24+; `crypto/mldsa`/`http.Server.MaxHeaderValueCount` are Go
 1.27; `runtime/secret` is Linux amd64/arm64 experimental (Go 1.26+); `tls.Config.Rand` is deprecated in Go 1.27. ML-DSA
-checksum verification, TLS PQC defaults, and FIPS v1.26.0 require the current 1.27 security patch.
+checksum verification, TLS PQC defaults, and FIPS v1.26.0 require Go 1.27.5+ (current 1.27 patch).
 
 ## Hard rules
 
@@ -22,7 +22,7 @@ checksum verification, TLS PQC defaults, and FIPS v1.26.0 require the current 1.
   on and never weaken PQC defaults by habit.
 - Load secrets from env/secret manager; never log/return tokens, passwords, cookies, auth headers, or PII. Set timeouts,
   header/body limits, and security headers centrally.
-- Use the current 1.27 security patch, run `govulncheck`, keep dependencies patched, and record verification output.
+- Use Go 1.27.5+ (current 1.27 patch), run `govulncheck`, keep dependencies patched, and record verification output.
 
 ## Route this topic
 

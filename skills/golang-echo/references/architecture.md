@@ -5,8 +5,8 @@
 Structuring or reviewing an Echo v5 application: app/handler constructors, dependency injection, service/repository
 boundaries, project layout, config, slog, customization hooks, error design, observability, or code-quality review.
 
-**Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0 on 2026-12-25; module declares `go 1.25.0`). General Go
-policy is in the companion `golang` skill.
+**Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0, published 2026-12-12; module declares `go 1.25.0`).
+General Go policy is in the companion `golang` skill.
 
 ## Hard rules
 
@@ -18,8 +18,8 @@ policy is in the companion `golang` skill.
   domain/application errors.
 - Input DTOs, domain models, and output DTOs are separate. Never bind DB/domain entities; never expose sensitive fields
   in output DTOs.
-- Configure fields, routes, middleware, and validators before serving; never mutate an `Echo` instance or route tree
-  concurrently after start.
+- Configure fields, routes, middleware, and validators before serving; never mutate an `Echo` instance or non-concurrent
+  route tree after start (`NewConcurrentRouter` is the route add/remove exception in `routing.md`).
 - Use `slog` with request IDs and allowlisted attributes; never log secrets, cookies, auth headers, queries, or bodies.
 
 ## Request and dependency flow
@@ -130,7 +130,8 @@ func (h *ResourceHandler) Create(c *echo.Context) error {
   RequestID/RequestLogger (`middleware.md`, `operations.md`).
 - `echo.Config` (`Logger`, `HTTPErrorHandler`, `Router`, `OnAddRoute`, `Filesystem`, `Binder`, `Validator`, `Renderer`,
   `JSONSerializer`, `IPExtractor`, `SchemeExtractor`, `FormParseMaxMemory`, `EnablePathUnescapingStaticFiles`,
-  `NoGroupAutoRegister404Routes`) is startup configuration; set it before serving.
+  `NoGroupAutoRegister404Routes`) is startup configuration; set it before serving. `NewWithConfig` starts from `New()`
+  and overrides only fields you set.
 - Customization points are replaceable interfaces: a custom `Binder` for a vendor content type, a `Validator` adapter
   for `go-playground/validator`, a custom `Renderer` for templates, a `JSONSerializer` for strict JSON, and an
   `HTTPErrorHandler` for the API error contract. Keep them small and tested.
@@ -142,7 +143,7 @@ func (h *ResourceHandler) Create(c *echo.Context) error {
 ## Bad to good
 
 ```go
-// Partial: ResourceHandler has a store; mapResource maps domain to output.
+// Partial: ResourceHandler has a store.
 // Bad: persistence in the handler, raw model, and leaked errors.
 func (h *ResourceHandler) List(c *echo.Context) error {
 	items, err := h.store.List(c.Request().Context())
@@ -154,7 +155,7 @@ func (h *ResourceHandler) List(c *echo.Context) error {
 ```
 
 ```go
-// Partial: ResourceHandler has svc and respond; respondData writes the shared envelope.
+// Partial: ResourceHandler has svc; respondData and mapResource are app-owned.
 // Good: thin handler calls the service and maps the result through one boundary.
 func (h *ResourceHandler) List(c *echo.Context) error {
 	items, err := h.svc.List(c.Request().Context())

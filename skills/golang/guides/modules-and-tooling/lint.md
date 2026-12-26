@@ -5,9 +5,9 @@
 Configuring golangci-lint, choosing linters, adding exclusions/`//nolint`, migrating a v1 config, wiring lint into CI,
 or triaging findings.
 
-**Version:** Go 1.27.x; golangci-lint v2.13+ for Go 1.27 support and Go 1.27 modernizers (`modernize` was introduced in
-v2.6.0), config `version: "2"`. **Reviewed:** 2026-12-25 against golangci-lint v2.16.0 (latest release); verify the
-current stable v2 release. golangci-lint v2 cannot read v1 configs.
+**Version:** Go 1.27.x; golangci-lint v2.13+ for Go 1.27 support and Go 1.27 `modernize` analyzers (`modernize` was
+introduced in v2.6.0; v2.13.0 pinned `x/tools` v0.49.0), config `version: "2"`. **Reviewed:** 2026-12-26 against
+golangci-lint v2.16.0 (latest release); verify the current stable v2 release. golangci-lint v2 cannot read v1 configs.
 
 ## Hard rules
 

@@ -17,7 +17,12 @@ from .diagrams import check_ascii_diagrams
 from .frontmatter import check_frontmatter
 from .links import check_links
 from .models import Finding, InputError, _codes
-from .structure import check_golang_structure
+from .structure import (
+    MIGRATION_SKILL_NAMES,
+    check_golang_structure,
+    check_migration_skills,
+    check_package_skills,
+)
 
 DEFAULT_PATHS = ("skills", "docs")
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -47,14 +52,31 @@ def _markdown_files(paths: list[str]) -> list[Path]:
 
 def check_paths(paths: list[str], root: Path | None = None) -> list[Finding]:
     root = (root or REPO_ROOT).resolve()
+    files = _markdown_files(paths)
     findings: list[Finding] = []
-    for path in _markdown_files(paths):
+    package_names: set[str] = set()
+    migration_names: set[str] = set()
+    for path in files:
+        try:
+            rel = path.resolve().relative_to(root)
+        except ValueError:
+            rel = None
+        if rel is not None and len(rel.parts) >= 2 and rel.parts[0] == "skills":
+            if rel.parts[1] in MIGRATION_SKILL_NAMES:
+                migration_names.add(rel.parts[1])
+            elif rel.parts[1].startswith("golang-") and rel.parts[1] != "golang":
+                package_names.add(rel.parts[1])
+    for path in files:
         text = path.read_text(encoding="utf-8")
         findings.extend(check_frontmatter(path, text))
         findings.extend(check_ascii_diagrams(path, text))
         findings.extend(check_links(path, text))
         findings.extend(check_golang_structure(path, text, root))
         findings.extend(check_budget(path, text, root))
+    if package_names:
+        findings.extend(check_package_skills(root, package_names))
+    if migration_names:
+        findings.extend(check_migration_skills(root, migration_names))
     return sorted(findings, key=lambda f: (str(f.path), f.line, f.rule))
 
 

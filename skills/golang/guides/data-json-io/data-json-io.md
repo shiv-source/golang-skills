@@ -46,8 +46,9 @@ if len(data) > maxBytes {
 
 ## JSON
 
-`encoding/json` (v1) is supported indefinitely and is now implemented on top of v2. Choose v1 for existing behavior or
-compatibility; choose v2 for new code when its stricter semantics or new APIs help.
+`encoding/json` (v1) remains supported under the Go compatibility promise and need not be migrated; in Go 1.27 it is
+implemented on top of v2. Choose v1 for existing behavior or compatibility; choose v2 for new code when its stricter
+semantics or new APIs help.
 
 ```go
 type Sample struct {

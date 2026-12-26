@@ -2,10 +2,10 @@
 
 ## Read this when
 
-Writing responses or mapping failures: response helpers, HEAD/no-body, response hooks/commit state, streaming/JSONP,
-`HTTPError`/status resolution, central `HTTPErrorHandler`, RFC 9457 Problem Details, cancellation, or timeouts.
+Responses and errors: helpers, HEAD/no-body, hooks, streaming/JSONP, status resolution, central `HTTPErrorHandler`, RFC
+9457, cancellation, and timeouts.
 
-**Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0 on 2026-12-25; module declares `go 1.25.0`).
+**Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0, published 2026-12-12; module declares `go 1.25.0`).
 
 ## Hard rules
 
@@ -14,44 +14,46 @@ Writing responses or mapping failures: response helpers, HEAD/no-body, response 
 - Return errors to one `HTTPErrorHandler`; handlers/middleware do not write error bodies. Status comes from
   `echo.StatusCode(err)`/`HTTPStatusCoder`, never a `*echo.HTTPError` type assertion for 404/405.
 - HEAD, 204, and 304 have no body: use `c.NoContent`; custom error handlers must branch on HEAD. A recorder may retain a
-  HEAD body even though a real server drops it, so write none.
+  HEAD body, so write none.
 - Hide 5xx detail from clients; log the cause once with request ID/path.
-- A canceled request is 499, a deadline is 504, and deliberate unavailability is 503. `ContextTimeout` maps
-  `DeadlineExceeded` to 503 by default; override its `ErrorHandler` when 504 is the contract.
+- A canceled request is 499, a deadline 504, deliberate unavailability 503. `ContextTimeout` maps `DeadlineExceeded` to
+  503 by default; override its `ErrorHandler` when 504 is the contract.
 - Hooks never write directly; they run around commit/write and clear on `Reset`. Register them per request, never on a
   shared context.
 
 ## Response helpers
 
-- `c.JSON` encodes JSON; `JSONBlob` writes pre-encoded bytes; `JSONPretty`/ `XMLPretty` indent; `String`/`HTML`/`XML`
-  are text helpers; `Stream` copies a reader; `Blob` sends bytes/content type.
+- `c.JSON` encodes JSON; `JSONBlob`/`HTMLBlob`/`XMLBlob` write pre-encoded bytes; `JSONPretty`/`XMLPretty` indent;
+  `String`/`HTML` send plain-text/HTML; `XML` encodes XML; `Blob` sends bytes/content type; `Stream` copies a reader.
 - `File`/`FileFS` use `http.ServeContent`; `Attachment`/`Inline` set `Content-Disposition` and escape filenames.
-- `NoContent` writes status only; `Redirect` accepts only 300–308 (else `ErrInvalidRedirectCode`). Stream large
-  payloads; `JSON` buffers. Use `echo.UnwrapResponse` for `*Response` (Committed is not directly accessible).
+- `NoContent` writes status only; `Redirect` accepts 300–308 (else `ErrInvalidRedirectCode`); `JSON` buffers; stream
+  large payloads. Use `echo.UnwrapResponse` for `*Response` (`Committed` field).
 
 ## HEAD, no-body, and hooks
 
 - `AutoHandleHEAD` is off by default; HEAD on a GET-only route returns 405 unless explicitly registered or enabled (see
-  `routing.md`). With it enabled, GET handlers run fully and only the body is suppressed.
+  `routing.md`). With it enabled, GET handlers run fully; the body is suppressed, inferred `Content-Type` is preserved,
+  and `Content-Length` is set from the GET body when unset.
 - `Response.Before(fn)` runs once before the first final `WriteHeader`; 1xx informational codes (except 101) do not
   commit or run hooks. `After(fn)` runs after each `Write`; `NoContent` writes no bytes so `After` may never run.
-- Since v5.5.0, `Flush` from a `Before` callback no longer reruns `Before` callbacks; the flush runs once after the
-  header write. Since v5.4.7, `Flush` commits an uncommitted response, and `WriteHeader` passes informational 1xx
-  (except 101) through without committing. `Before` is for headers; central error handling owns status/accounting. Hooks
-  clear on `Reset`; never use package globals.
+- Since v5.5.0, `Flush` from a `Before` callback no longer reruns `Before`; it runs once after the header write. Since
+  v5.4.7, `Flush` commits an uncommitted response, and `WriteHeader` passes informational 1xx (except 101) through
+  without committing. `Before` is for headers; central error handling owns status/accounting. Hooks clear on `Reset`;
+  never use package globals.
 
 ## Streaming and JSONP
 
 - `Context.Stream(code, contentType, r)` copies with `io.Copy`; it does not flush per chunk. Since v5.5.0 it sends
-  status with the first write, so a read error before the first chunk reaches `HTTPErrorHandler`; if the reader flushes
-  `c.Response()` before its first chunk, the response becomes 200 instead of the passed status.
-- For long-lived chunked streams, write status/content type first, stop on `c.Request().Context().Done()`, flush with
-  `http.NewResponseController(c.Response())`, and treat a write error as terminal. Do not put global `ContextTimeout`
-  over long streams; use per-route timeout/skipper or deadlines, and leave server `WriteTimeout` sufficient
-  (`operations.md`).
+  status with the first write, so a read error before the first chunk reaches `HTTPErrorHandler` and restores or deletes
+  the previous `Content-Type`; if the reader flushes `c.Response()` before its first chunk, the response becomes 200
+  instead of the passed status.
+- For long-lived chunked streams, write status/content type first, stop on request cancellation, flush via
+  `http.NewResponseController(c.Response())`, and treat write errors as terminal. Avoid global `ContextTimeout`; use
+  per-route timeout/skipper or deadlines and adequate server `WriteTimeout` (`operations.md`).
 - JSONP: callbacks must be empty, a JS identifier, or dotted identifiers; invalid returns 400 wrapping
   `ErrInvalidJSONPCallback`. JSONP adds `nosniff` and wraps the writer for custom `JSONSerializer` (use
-  `echo.UnwrapResponse`); never use it for authenticated/private data—use JSON + CORS.
+  `echo.UnwrapResponse`). Since v5.5.0, status, headers, and callback prefix wait for the serializer's first write or
+  flush, so early errors reach `HTTPErrorHandler`. Never use JSONP for authenticated/private data—use JSON + CORS.
 
 ## Errors and the central handler
 
@@ -92,17 +94,18 @@ func newSimpleErrorHandler(logger *slog.Logger) echo.HTTPErrorHandler {
 
 - `newSimpleErrorHandler` writes a minimal `{"error": msg}` body. APIs using the standard JSON envelope use
   `newErrorHandler` from `response-envelope.md`.
-- `echo.NewHTTPError(code, safeMessage).Wrap(cause)` preserves causes for logs and `errors.Is`. `echo.StatusCode`
-  resolves wrapped `HTTPStatusCoder` errors; 0 means none.
-- 404/405 from the router are immutable sentinels implementing `HTTPStatusCoder`, not `*HTTPError`; a v4-style type
-  assertion makes them 500. The 405 path sets `Allow`.
+- `echo.NewHTTPError(code, safeMessage).Wrap(cause)` preserves causes for logs and `errors.Is`; `echo.StatusCode`
+  resolves wrapped `HTTPStatusCoder` errors (0 means none).
+- 404/405 are immutable sentinels implementing `HTTPStatusCoder`, not `*HTTPError`; asserting `*echo.HTTPError` makes
+  them 500. The 405 path sets `Allow`.
 - `DefaultHTTPErrorHandler(false)` omits wrapped/raw causes, clears representation headers, and handles HEAD, but still
-  returns explicit `HTTPError.Message` and does not log. Keep messages safe; replace 5xx text in custom handlers.
-- Unknown errors are 500; 502/503 are upstream/deliberate. Log 5xx once with request ID/path; return safe messages.
+  returns explicit `HTTPError.Message` (`BindingError` marshals as `{field,message}`). It does not log the error cause
+  (only a rare write failure). Keep messages safe; replace 5xx text in custom handlers. Other errors are 500; 502/503
+  are upstream/deliberate; log 5xx once.
 - RFC 9457: `ProblemDetailsHTTPErrorHandler(false)` sends `application/problem+json`; use
   `*echo.ProblemError`/`ProblemErrorer`. `false` hides wrapped/raw causes but uses `HTTPError.Message` as `Detail`; keep
-  messages safe. It does not log; wrap it; 404/405 use status text. Pick one envelope per API: JSON envelope or Problem
-  Details.
+  messages safe. It does not log the error cause; wrap it. 404/405 sentinels use status text for `Title` with empty
+  `Detail`. Pick one envelope per API.
 
 ## Cancellation and timeouts
 
@@ -118,10 +121,9 @@ e.Use(middleware.ContextTimeoutWithConfig(middleware.ContextTimeoutConfig{
 ```
 
 - Map `context.Canceled` to 499 and `context.DeadlineExceeded` to 504 (wrap the cause, e.g.
-  `NewHTTPError(504, "request timed out").Wrap(err)`). Map only the request's own cancellation; 503 means deliberate
+  `NewHTTPError(504, "request timed out").Wrap(err)`). Map only the request's own cancellation; 503 is deliberate
   unavailability.
-- `ContextTimeout` bounds auth/handler work; do not register it globally on long-lived streams. Pass
-  `c.Request().Context()` downstream.
+- Pass `c.Request().Context()` downstream; do not register `ContextTimeout` globally on long-lived streams.
 
 ## Bad to good
 

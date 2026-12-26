@@ -12,7 +12,7 @@ require blocks for `go 1.27+`.
 
 - `go` is the language version and minimum toolchain; use `1.27.x`. `toolchain` may be newer but grants no newer
   language features.
-- Use current 1.27 security patches for checksum/PQC/FIPS fixes without pinning a patch in `go.mod`.
+- Use Go 1.27.5+ for checksum/PQC/FIPS fixes without pinning a patch in `go.mod`.
 - Place packages by audience (`cmd/`, `internal/`, `pkg/` only when reusable); follow an existing deliberate layout.
 - Use `//go:build`, never `// +build`; keep `gofmt`/`go vet` clean.
 - Run `go fix` on a clean branch, preview with `-diff`, and keep only test-passing changes.
@@ -25,8 +25,9 @@ module example.com/app
 go 1.27
 ```
 
-- `go` is the language version and minimum toolchain. Set it to `1.27.x` deliberately; `go mod init` writes the running
-  toolchain's version.
+- `go` is the language version and minimum toolchain. Set it to `1.27.x` deliberately; in Go 1.27.x, `go mod init`
+  writes the running toolchain's exact version (for example `go 1.27.5`), so follow it with `go mod edit -go=1.27` to
+  get the patch-free `go 1.27` policy line.
 - `GOTOOLCHAIN=auto` downloads the needed toolchain; pin `GOTOOLCHAIN=local` in CI when downloads are forbidden.
 - In a workspace, each module keeps its own `go` line; `go.work` does not raise a module's floor.
 - `cmd/<name>/` is a thin `main` and wiring; `internal/<area>/` is private; `pkg/<area>/` is only for code reused
