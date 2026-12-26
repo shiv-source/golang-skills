@@ -2,8 +2,8 @@
 
 Generic formatting and lint rules live in Prettier and markdownlint. This
 module owns only rules those tools cannot express: Mermaid-over-ASCII diagrams,
-SKILL.md frontmatter shape, relative link/anchor resolution, and normalized
-character budgets for the skill files.
+SKILL.md frontmatter shape, relative link/anchor resolution, golang guide layout
+contracts, and normalized character budgets for the skill files.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from .diagrams import check_ascii_diagrams
 from .frontmatter import check_frontmatter
 from .links import check_links
 from .models import Finding, InputError, _codes
+from .structure import check_golang_structure
 
 DEFAULT_PATHS = ("skills", "docs")
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -52,6 +53,7 @@ def check_paths(paths: list[str], root: Path | None = None) -> list[Finding]:
         findings.extend(check_frontmatter(path, text))
         findings.extend(check_ascii_diagrams(path, text))
         findings.extend(check_links(path, text))
+        findings.extend(check_golang_structure(path, text, root))
         findings.extend(check_budget(path, text, root))
     return sorted(findings, key=lambda f: (str(f.path), f.line, f.rule))
 

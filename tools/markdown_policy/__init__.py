@@ -1,7 +1,7 @@
 """Repository-specific Markdown policy checks.
 
 Public package API re-exported from focused modules: models, syntax,
-frontmatter, diagrams, links, budgets, and the CLI.
+frontmatter, diagrams, links, budgets, structure, and the CLI.
 """
 
 from __future__ import annotations
@@ -12,6 +12,11 @@ from .diagrams import check_ascii_diagrams
 from .frontmatter import check_frontmatter, parse_frontmatter_fields
 from .links import check_links
 from .models import Finding, FrontmatterError, InputError
+from .structure import (
+    check_golang_structure,
+    check_guide_file,
+    check_skill_routes,
+)
 from .syntax import FIELD_RE
 
 __all__ = [
@@ -23,8 +28,11 @@ __all__ = [
     "check_ascii_diagrams",
     "check_budget",
     "check_frontmatter",
+    "check_golang_structure",
+    "check_guide_file",
     "check_links",
     "check_paths",
+    "check_skill_routes",
     "main",
     "normalized_length",
     "parse_frontmatter_fields",

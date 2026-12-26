@@ -30,7 +30,8 @@ Owns the product skill contract and Go content rules for `skills/**`. Core/packa
 
 - Topic entries live at `guides/<topic>/<topic>.md`. An entry without siblings is a full topic guide (3,500–9,000
   characters) with heading order `## Read this when` → `**Version:**` → `## Hard rules` → topic sections →
-  required/optional `## Bad to good` → `## Checklist` or `## Verify` → `## Related references` → `## Sources`.
+  required/optional `## Bad to good` → `## Checklist` (optionally followed by `## Verify`) or `## Verify` →
+  `## Related references` → `## Sources`.
 - An entry with sibling guides is a **hub** (1,500–3,500 characters) with heading order `## Read this when` →
   `**Version:**` → `## Hard rules` → `## Route this topic` → `## Related references` → `## Sources`; it has no
   `Bad to good` or `Checklist`, and its route table covers every sibling guide exactly once. Non-catalog **leaf guides**
@@ -43,8 +44,8 @@ Owns the product skill contract and Go content rules for `skills/**`. Core/packa
   relative paths and anchors resolve from the guide's own directory.
 - Character budgets are normalized Markdown content counts: table padding/separator expansion, prose wrapping
   whitespace, and blockquote markers are excluded; fenced code and frontmatter remain raw. `tools/markdown_policy`
-  enforces them: `SKILL.md` is 7,000–9,500 characters; every `golang-<package>` reference under `references/` stays
-  within 3,500–9,000 characters.
+  enforces budgets and the `golang` layout contract above (routes, headings, related refs, `Bad to good` allowlist);
+  update the checker and tests with this section.
 
 ## Bad to good and Common mistakes
 

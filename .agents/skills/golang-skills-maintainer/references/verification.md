@@ -31,9 +31,9 @@ Class-specific first-round checks:
 - **Pipeline docs/agent assets:** baseline + `check:md` + `check:agents` + read-only
   `npx skills list`/`npx skills check` for `.agents/`/`.claude/`/`docs/agent-teams.md` changes + static gate tests +
   smoke/waiver per below.
-- **Skill content:** baseline; `check:md`; `check:agents` only if pipeline/assets also touched;
-  route/heading/budget/`Bad to good` scans scoped to changed dirs/hubs; Go fixtures for changed examples; Echo/Cobra per
-  changed package.
+- **Skill content:** baseline; `check:md` (including the `golang` route/heading/related-reference/`Bad to good` policy
+  checks); `check:agents` only if pipeline/assets also touched; manual review of ownership, version claims, and changed
+  examples; Go fixtures for changed examples; Echo/Cobra per changed package.
 - **Validator/tooling:** baseline; `check:md` (always for `tools/markdown_policy/**`); `check:agents` (validator +
   tests); new-test coverage.
 
@@ -60,24 +60,20 @@ tests under `tools/check_agent_assets/tests/`, including prompt/command ceiling 
 tests. Exact enforced asset rules live in
 [.agents/README.md](../../../../.agents/README.md#agent-definition-conventions).
 
-## Manual skill and asset checks
+## Skill and asset checks
 
-- Skill structure: `SKILL.md` frontmatter triggers, hub/leaf guide contracts, heading order, character budgets,
-  `## Related references` (1–2 relative links), and routing coverage for all three skills.
-- `guides/` coverage: `SKILL.md` routes all 33 entries; each of the 21 hubs' `## Route this topic` tables covers every
-  sibling guide (82 leaves total) exactly once; every sibling is reachable; leaf links/anchors resolve from their own
-  directory.
-- `## Bad to good` exists only on required/allowed high-impact `golang` guides and all `golang-echo` refs; Cobra uses
-  `## Common mistakes`; it is absent from hubs, catalog guides, `modern-go` leaves, and all other guides.
-- Modernization/catalog coverage: `guides/modern-go/modern-go.md` routes all five sibling guides and
-  `guides/popular-libraries/popular-libraries.md` routes all six catalog siblings; each leaf is reachable and relative
-  references resolve.
-- Relative links and anchors resolve; each skill installs and links alone.
-- No v4 Echo APIs outside the marked table in `SKILL.md`; no SSE/WebSocket content in `golang-echo`.
-- Lint guidance stays on golangci-lint v2 config (`version: "2"`). Markdown formatting runs the tracked
-  Prettier/markdownlint/Python checks in `.github/workflows/markdown.yml`.
-- Framework contracts: every `golang-echo` and `golang-cobra` reference is routed from its `SKILL.md`, has 1–2
-  `## Related references` and `## Sources`; Echo keeps paired `## Bad to good`, Cobra uses `## Common mistakes`.
+- `npm run check:md` enforces the `golang` layout contract through `tools/markdown_policy`: `SKILL.md` routes all 33
+  entries; each of the 21 hubs routes every sibling (82 leaves total) exactly once; entry/leaf/catalog heading order,
+  `**Version:**` placement, 1–2 `Related references` with resolvable backticked paths, and the `Bad to good`
+  required/allowed set. Confirm the check passed and inspect any changed route tables.
+- `golang-echo` and `golang-cobra` skill structure stays manual: `SKILL.md` frontmatter triggers, flat reference
+  routing, heading order, budgets, `## Related references`, and `## Sources`; Echo keeps paired `## Bad to good`, Cobra
+  uses `## Common mistakes`; neither has v4 Echo APIs or SSE/WebSocket content in `golang-echo`.
+- Each skill installs and links alone; relative links and anchors resolve; no `TODO` or placeholder content.
+- Lint guidance stays on golangci-lint v2 config (`version: "2"`). Markdown formatting and the Python policy checks run
+  through `npm run check:md` and `.github/workflows/markdown.yml`.
+- Review changed Go guidance against Go 1.27.x documentation/release notes and the owning guide; run Go fixtures for
+  changed complete examples where practical.
 - Go examples compile under Go 1.27.x and are gofmt/lint-clean under the starter config. Run the core fixture
   (`test -z "$(gofmt -l .)"`, `go vet ./...`, `go test -count=1 -race ./...`, `go mod tidy -diff`,
   `golangci-lint run ./...`) and the Echo/Cobra fixtures (`go test -mod=readonly ./...`); fixture paths live in
