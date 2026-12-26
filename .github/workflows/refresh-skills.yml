@@ -78,7 +78,10 @@ jobs:
           GIT_TERMINAL_PROMPT: "0"
         run: |
           set -euo pipefail
-          old_commit="$(node scripts/refresh-skills.mjs commit)"
+          # Call the installed tsx binary directly (not npx) so workspace package.json cannot
+          # redirect tool resolution; the first call runs before npx skills update to capture
+          # the old commit.
+          old_commit="$(./node_modules/.bin/tsx tools/refresh-skills/cli.ts commit)"
           echo "old_commit=$old_commit" >> "$GITHUB_OUTPUT"
           npx --yes "skills@${SKILLS_CLI_VERSION}" update -p -y
           status_output="$(git status --porcelain --untracked-files=all)"
@@ -93,14 +96,14 @@ jobs:
         if: steps.update.outputs.changed == 'true'
         env:
           OLD_COMMIT: ${{ steps.update.outputs.old_commit }}
-        run: node scripts/refresh-skills.mjs finalize --old "$OLD_COMMIT"
+        run: ./node_modules/.bin/tsx tools/refresh-skills/cli.ts finalize --old "$OLD_COMMIT"
 
       - name: Stage changes and verify paths
         if: steps.update.outputs.changed == 'true'
         run: |
           set -euo pipefail
           git add -A
-          node scripts/refresh-skills.mjs verify
+          ./node_modules/.bin/tsx tools/refresh-skills/cli.ts verify
 
       - name: Validate update
         id: validate
@@ -130,12 +133,12 @@ jobs:
               status=1
             fi
           }
-          run_check "node --test scripts/refresh-skills.test.mjs" node --test scripts/refresh-skills.test.mjs
+          run_check "tsx --test tools/refresh-skills/tests" ./node_modules/.bin/tsx --test tools/refresh-skills/tests
           prettier_args=(
             --check
             "docs/agent-teams.md"
             ".agents/skills/README.md"
-            "scripts/**/*.mjs"
+            "tools/**/*.ts"
           )
           run_check "prettier --check" npx prettier "${prettier_args[@]}"
           run_check "markdownlint docs" npx markdownlint-cli2 "docs/agent-teams.md"
@@ -156,7 +159,7 @@ jobs:
           # staged tree published below still contains only allowed changes.
           set -euo pipefail
           git add -A
-          node scripts/refresh-skills.mjs verify
+          ./node_modules/.bin/tsx tools/refresh-skills/cli.ts verify
 
       - name: Prepare pull request metadata
         id: meta
@@ -170,9 +173,9 @@ jobs:
           ARTIFACTS_DIR: ${{ runner.temp }}/refresh-skills
         run: |
           set -euo pipefail
-          new_commit="$(node scripts/refresh-skills.mjs commit)"
-          lock_info="$(node scripts/refresh-skills.mjs info)"
-          pathspecs="$(node scripts/refresh-skills.mjs paths)"
+          new_commit="$(./node_modules/.bin/tsx tools/refresh-skills/cli.ts commit)"
+          lock_info="$(./node_modules/.bin/tsx tools/refresh-skills/cli.ts info)"
+          pathspecs="$(./node_modules/.bin/tsx tools/refresh-skills/cli.ts paths)"
           short_commit="${new_commit:0:7}"
           old_short="${OLD_COMMIT:0:7}"
           title="chore(deps): refresh vendored skills to ${short_commit}"

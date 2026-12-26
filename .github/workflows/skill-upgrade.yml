@@ -49,6 +49,9 @@ jobs:
         with:
           node-version-file: .nvmrc
 
+      - name: Install tooling
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
       - name: Check for an open upgrade pull request
         id: gate
         env:
@@ -78,7 +81,7 @@ jobs:
           UPGRADE_DIR="${RUNNER_TEMP}/skill-upgrade"
           set -euo pipefail
           mkdir -p "$UPGRADE_DIR"
-          node scripts/skill-upgrades.mjs detect --lock "$LOCK_PATH" --scope "$SCOPE" --out "$UPGRADE_DIR/pending.json"
+          ./node_modules/.bin/tsx tools/skill-upgrades/cli.ts detect --lock "$LOCK_PATH" --scope "$SCOPE" --out "$UPGRADE_DIR/pending.json"
 
       - name: Open notice issues
         if: steps.gate.outputs.skip != 'true' && steps.detect.outputs.has_notices == 'true' && inputs.dry_run != true
@@ -331,7 +334,11 @@ jobs:
           TRUSTED_DIR="$UPGRADE_DIR/trusted"
           set -euo pipefail
           mkdir -p "$TRUSTED_DIR"
-          git show "HEAD:scripts/skill-upgrades.mjs" > "$TRUSTED_DIR/skill-upgrades.mjs"
+          # Snapshot the whole tool directory from HEAD so split modules stay trusted.
+          git archive HEAD tools/skill-upgrades | tar -x -C "$TRUSTED_DIR"
+          # Run trusted snapshot commands with plain Node (never npx/workspace bins) so the applied
+          # patch cannot influence the guard. The package.json keeps the copied .ts files ESM.
+          printf '{"type":"module"}\n' > "$TRUSTED_DIR/package.json"
           git show "HEAD:${LOCK_PATH}" > "$TRUSTED_DIR/base-lock.json"
 
       - name: Apply patch and verify paths
@@ -345,7 +352,7 @@ jobs:
           git apply --index "$UPGRADE_DIR/changes.patch"
           git diff --cached --name-status HEAD > "$UPGRADE_DIR/patch-changes.txt"
           # Guard the model patch with trusted HEAD copies before running any repo tooling.
-          node "$TRUSTED_DIR/skill-upgrades.mjs" guard-patch \
+          node "$TRUSTED_DIR/tools/skill-upgrades/cli.ts" guard-patch \
             --lock "$TRUSTED_DIR/base-lock.json" \
             --lock-path "$LOCK_PATH" \
             --scope "$SCOPE" \
@@ -363,7 +370,7 @@ jobs:
           UPGRADE_DIR="${RUNNER_TEMP}/skill-upgrade"
           TRUSTED_DIR="$UPGRADE_DIR/trusted"
           set -euo pipefail
-          node "$TRUSTED_DIR/skill-upgrades.mjs" apply-pins \
+          node "$TRUSTED_DIR/tools/skill-upgrades/cli.ts" apply-pins \
             --lock "$LOCK_PATH" \
             --scope "$SCOPE" \
             --pending "$UPGRADE_DIR/pending.json" \
@@ -380,7 +387,7 @@ jobs:
           npx prettier --write --ignore-unknown "$LOCK_PATH" "${changed_skill_files[@]}"
           git add -A
           git diff --cached --name-status HEAD > "$UPGRADE_DIR/final-changes.txt"
-          node "$TRUSTED_DIR/skill-upgrades.mjs" guard \
+          node "$TRUSTED_DIR/tools/skill-upgrades/cli.ts" guard \
             --lock "$LOCK_PATH" \
             --base-lock "$TRUSTED_DIR/base-lock.json" \
             --scope "$SCOPE" \
@@ -459,7 +466,7 @@ jobs:
             [ -n "$skill" ] || continue
             pathspecs+=(":(exclude)skills/${skill}/**")
           done < <(jq -r '[.updates[].skills[]] | unique[]' "$PENDING_FILE")
-          pathspecs+=(":(exclude).github/**" ":(exclude)skill-upgrades/**" ":(exclude)scripts/**" ":(exclude)tools/**" ":(exclude)${LOCK_PATH}")
+          pathspecs+=(":(exclude).github/**" ":(exclude)skill-upgrades/**" ":(exclude)tools/**" ":(exclude)${LOCK_PATH}")
           while IFS= read -r from; do
             [ -n "$from" ] || continue
             git grep -l -F -e "$from" -- "${pathspecs[@]}" || true

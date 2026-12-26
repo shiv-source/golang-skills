@@ -1,0 +1,162 @@
+# Repository tools
+
+Repository automation lives under `tools/`: two TypeScript tools for vendored-skill refresh and skill upgrades, and two
+Python policy tools for Markdown and agent-asset validation. Repository policy remains in [AGENTS.md](../AGENTS.md);
+commands and change-class checks live in
+[verification.md](../.agents/skills/golang-skills-maintainer/references/verification.md).
+
+## Tool layout
+
+| Tool                        | Language   | Used by                             | Entry point                                         | Tests                             |
+| --------------------------- | ---------- | ----------------------------------- | --------------------------------------------------- | --------------------------------- |
+| `tools/refresh-skills/`     | TypeScript | `refresh-skills.yml`                | `tools/refresh-skills/cli.ts`                       | `tools/refresh-skills/tests/`     |
+| `tools/skill-upgrades/`     | TypeScript | `skill-upgrade.yml`; `check:agents` | `tools/skill-upgrades/cli.ts`                       | `tools/skill-upgrades/tests/`     |
+| `tools/markdown_policy/`    | Python     | `npm run check:md`                  | `python3 -m tools.markdown_policy check [paths...]` | `tools/markdown_policy/tests/`    |
+| `tools/check_agent_assets/` | Python     | `npm run check:agents`              | `python3 -m tools.check_agent_assets [root]`        | `tools/check_agent_assets/tests/` |
+
+Each TypeScript tool contains a `cli.ts` entry point, focused modules, a type-only `types.ts`, and tests under `tests/`.
+Python tools are stdlib-only packages under the `tools` package (`tools/__init__.py`).
+
+## Refresh skills (`tools/refresh-skills/`)
+
+Owns the deterministic half of the weekly vendored-skill refresh in `.github/workflows/refresh-skills.yml`: validate
+`skills-lock.json` and vendored skill hashes, enforce the allowed changed-path set, and record the new shared commit in
+the pinned-doc owners. The update flow and ownership rules live in
+[.agents/skills/README.md](../.agents/skills/README.md).
+
+### Refresh modules
+
+- `cli.ts` — command dispatch, argument parsing, and the `commit`, `info`, `paths`, `verify`, and `finalize` commands.
+- `types.ts` — type-only lock, skill-state, change-entry, and CLI I/O shapes.
+- `errors.ts` — `RefreshError` and error-message formatting.
+- `utils.ts` — filesystem, JSON, and UTF-8 comparison helpers.
+- `lock.ts` — lock envelope and entry validation; derives the shared commit, sorted skills, and sources.
+- `hash.ts` — vendored skill folder hashing (`computedHash`) and lock/hash verification.
+- `paths.ts` — `git status --porcelain=v1 -z` parsing and allowed changed-path checks.
+- `finalize.ts` — pinned-commit doc synchronization and top-level `verify`/`finalize` orchestration.
+
+### Refresh commands
+
+```bash
+npx tsx tools/refresh-skills/cli.ts commit
+npx tsx tools/refresh-skills/cli.ts info
+npx tsx tools/refresh-skills/cli.ts paths
+npx tsx tools/refresh-skills/cli.ts verify [root]
+npx tsx tools/refresh-skills/cli.ts finalize --old <sha> [root]
+npx tsx --test tools/refresh-skills/tests
+```
+
+Only the scheduled refresh workflow runs mutating `npx skills`; do not run that command locally. `finalize` rejects
+unexpected paths and rewrites `.agents/skills/README.md` and `docs/agent-teams.md` via temp files.
+
+## Skill upgrades (`tools/skill-upgrades/`)
+
+Owns the deterministic half of the monthly upgrades in `.github/workflows/skill-upgrade.yml`: validate
+`golang-lock.json`, detect same-line updates and notices, apply pins to the selected scope, and guard the model-produced
+patch and publish changes. The lock shape, pending artifact, runbook, and update flow live in
+[skill-upgrades/README.md](../skill-upgrades/README.md).
+
+### Upgrade modules
+
+- `cli.ts` — command dispatch and the `validate`, `detect`, `apply-pins`, `guard`, and `guard-patch` commands.
+- `types.ts` — type-only lock, pending context, notice, update, and change-entry shapes.
+- `constants.ts` — lock schema/version, allowed hosts, regexes, and repository root resolution.
+- `errors.ts` and `utils.ts` — `SkillUpgradeError`/HTTP status helpers and JSON/file helpers.
+- `version.ts` — version parsing, comparison, series matching, and ignore handling.
+- `validation.ts` and `schema.ts` — lock envelope, scope, source, timestamp, and pinned-skill validation.
+- `lock.ts` — canonical lock serialization and legacy config migration.
+- `candidates.ts` — fetch/retry helpers and Go, module proxy, and GitHub release candidate lookups.
+- `detect.ts` — update/notice detection, release URLs/dates, and `detect` output assembly.
+- `pending.ts` — `pending.json` validation and deterministic pin/timestamp updates.
+- `guard.ts` — candidate lock, changed-path, target-version, and symlink guards.
+
+### Upgrade commands
+
+```bash
+npx tsx tools/skill-upgrades/cli.ts validate --lock golang-lock.json
+npx tsx tools/skill-upgrades/cli.ts detect --lock golang-lock.json --scope golang --out /tmp/golang.json
+npx tsx --test tools/skill-upgrades/tests
+```
+
+`apply-pins`, `guard`, and `guard-patch` are invoked by the upgrade workflow. The publisher archives
+`tools/skill-upgrades/` from `HEAD` into a trusted directory and runs those commands from that snapshot with plain Node
+(not `npx`/workspace bins) before running any workspace tooling; the model patch may only modify existing files inside
+pending-owned skill directories. See [SECURITY.md](../SECURITY.md) for the trust model.
+
+## Markdown policy (`tools/markdown_policy/`)
+
+Python stdlib policy checker for `skills/**/*.md` and `docs/**/*.md` rules that Prettier and markdownlint cannot
+express. The Markdown standard and rollout live in [docs/design/markdown-formatting.md](design/markdown-formatting.md).
+
+### Markdown policy modules
+
+- `cli.py` and `__main__.py` — `python3 -m tools.markdown_policy check [paths...]` entry point; default paths are
+  `skills` and `docs`.
+- `syntax.py` — fence, frontmatter-bound, and non-code-line helpers.
+- `frontmatter.py` — supported YAML scalar/frontmatter parsing for `SKILL.md`.
+- `diagrams.py` — Mermaid-over-ASCII checks for `text` fences, honoring `<!-- markdown-policy: allow-text -->`.
+- `links.py` — relative link and duplicate-heading anchor checks.
+- `structure.py` — core, package, and migration skill structural contracts.
+- `budgets.py` — normalized character budgets.
+- `models.py` — findings and input/frontmatter errors.
+
+### Markdown policy commands
+
+```bash
+python3 -m tools.markdown_policy check skills docs
+python3 -m unittest discover -s tools/markdown_policy/tests -p "test_markdown_policy.py"
+```
+
+`npm run check:md` runs Prettier, markdownlint, this policy checker, and its unit tests. Exit codes are `0` for clean,
+`1` for findings, and `2` for invalid input.
+
+## Agent assets (`tools/check_agent_assets/`)
+
+Python stdlib validator for the `.agents/` pipeline, Claude Code wiring, vendored and project skill metadata, and
+repository size guardrails. Conventions live in [.agents/README.md](../.agents/README.md) and the local project skills
+[.agents/skills/golang-skills-maintainer/](../.agents/skills/golang-skills-maintainer/SKILL.md) and
+[.agents/skills/git-workflow/](../.agents/skills/git-workflow/SKILL.md).
+
+### Agent asset modules
+
+- `cli.py` and `__main__.py` — `python3 -m tools.check_agent_assets [root]` entry point; defaults to the repository
+  root.
+- `symlinks.py` — `.claude/{agents,commands,skills}` symlink wiring.
+- `settings.py` — `.claude/settings.json` env keys and values.
+- `skills.py`, `lock.py`, and `hashing.py` — vendored/project skill folders, `skills-lock.json` provenance,
+  pinned-commit agreement, and content hashes.
+- `sizes.py` and `constants.py` — project-skill allowlist/references and raw-character ceilings for `AGENTS.md`, project
+  `SKILL.md` files, and their references.
+- `agents.py`, `commands.py`, and `templates.py` — agent/command frontmatter, tool/handle coordination, command
+  contracts, and pipeline template sections.
+- `frontmatter.py` and `models.py` — agent YAML frontmatter/list parsing and findings.
+- `gitignore.py` — required ignored scratch directories.
+
+### Agent asset commands
+
+```bash
+python3 -m tools.check_agent_assets
+python3 -m tools.check_agent_assets <root>
+python3 -m unittest discover -s tools/check_agent_assets/tests -p "test_check_agent_assets.py"
+```
+
+`npm run check:agents` runs Prettier on authored `.agents` Markdown, `docs/agent-teams.md`, `tools/**/*.ts`, and
+`tsconfig.json`, then this validator and its tests, the TypeScript tool tests and `typecheck`, and
+`tools/skill-upgrades/cli.ts validate`.
+
+## TypeScript conventions
+
+- Run TypeScript directly with `tsx` (`npx tsx ...`) and tests with `tsx --test`; workflows use the installed
+  `./node_modules/.bin/tsx` after `npm ci`. Trusted snapshot guard commands run with plain `node` because workspace
+  package resolution must not execute after the untrusted patch is applied. `npm run test:tools` runs all tool tests and
+  `npm run typecheck` runs `tsc --noEmit`. There is no build step or compiled output.
+- `tsconfig.json` enables strict checking, `noUncheckedIndexedAccess`, `verbatimModuleSyntax`, and `erasableSyntaxOnly`,
+  and emits nothing.
+- Keep runtime modules on Node builtins and local relative `.ts` imports, using `import type` for type-only imports;
+  each tool owns its `types.ts` and avoids cross-tool runtime imports so it stays runnable when copied into a trusted
+  directory.
+- Add tests under the tool's `tests/` directory with `node:test`.
+- Module headers describe purpose and owning workflow; exported APIs use JSDoc; inline comments explain non-obvious
+  constraints and point to the owning workflow or policy document.
+- `package.json`, `package-lock.json`, `.nvmrc`, and `tsconfig.json` own versions and toolchain settings. Prettier,
+  `npm run check:agents`, and CI include `tools/**/*.ts`.

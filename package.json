@@ -1,17 +1,23 @@
 {
   "name": "golang-skills",
   "private": true,
+  "type": "module",
   "engines": {
     "node": ">=22.20"
   },
   "scripts": {
     "format:md": "prettier --write \"skills/**/*.md\" \"docs/**/*.md\" \"golang-lock.json\" \"schema/**/*.json\" \"skill-upgrades/**/*.md\" \".github/**/*.{yml,json,md}\"",
-    "format:agents": "prettier --write \".agents/README.md\" \".agents/agents/*.md\" \".agents/commands/*.md\" \".agents/templates/*.md\" \".agents/skills/README.md\" \".agents/skills/golang-skills-maintainer/SKILL.md\" \".agents/skills/golang-skills-maintainer/references/*.md\" \"docs/agent-teams.md\" \"scripts/**/*.mjs\"",
+    "format:agents": "prettier --write \".agents/README.md\" \".agents/agents/*.md\" \".agents/commands/*.md\" \".agents/templates/*.md\" \".agents/skills/README.md\" \".agents/skills/golang-skills-maintainer/SKILL.md\" \".agents/skills/golang-skills-maintainer/references/*.md\" \".agents/skills/git-workflow/SKILL.md\" \".agents/skills/git-workflow/references/*.md\" \"docs/agent-teams.md\" \"tools/**/*.ts\" \"tsconfig.json\"",
     "check:md": "prettier --check \"skills/**/*.md\" \"docs/**/*.md\" \"golang-lock.json\" \"schema/**/*.json\" \"skill-upgrades/**/*.md\" \".github/**/*.{yml,json,md}\" && markdownlint-cli2 \"skills/**/*.md\" \"docs/**/*.md\" && python3 -m tools.markdown_policy check skills docs && python3 -m unittest discover -s tools/markdown_policy/tests -p \"test_markdown_policy.py\"",
-    "check:agents": "prettier --check \".agents/README.md\" \".agents/agents/*.md\" \".agents/commands/*.md\" \".agents/templates/*.md\" \".agents/skills/README.md\" \".agents/skills/golang-skills-maintainer/SKILL.md\" \".agents/skills/golang-skills-maintainer/references/*.md\" \"docs/agent-teams.md\" \"scripts/**/*.mjs\" && python3 -m tools.check_agent_assets && python3 -m unittest discover -s tools/check_agent_assets/tests -p \"test_check_agent_assets.py\" && node --test scripts/refresh-skills.test.mjs && node --test scripts/skill-upgrades.test.mjs && node scripts/skill-upgrades.mjs validate --lock golang-lock.json"
+    "check:agents": "prettier --check \".agents/README.md\" \".agents/agents/*.md\" \".agents/commands/*.md\" \".agents/templates/*.md\" \".agents/skills/README.md\" \".agents/skills/golang-skills-maintainer/SKILL.md\" \".agents/skills/golang-skills-maintainer/references/*.md\" \".agents/skills/git-workflow/SKILL.md\" \".agents/skills/git-workflow/references/*.md\" \"docs/agent-teams.md\" \"tools/**/*.ts\" \"tsconfig.json\" && python3 -m tools.check_agent_assets && python3 -m unittest discover -s tools/check_agent_assets/tests -p \"test_check_agent_assets.py\" && npm run test:tools && npm run typecheck && tsx tools/skill-upgrades/cli.ts validate --lock golang-lock.json",
+    "test:tools": "tsx --test \"tools/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
+    "@types/node": "26.6.12",
     "markdownlint-cli2": "0.25.0",
-    "prettier": "3.10.3"
+    "prettier": "3.10.3",
+    "tsx": "4.23.16",
+    "typescript": "7.1.2"
   }
 }

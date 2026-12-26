@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "version": "1.0.0",
   "title": "Golang skill-upgrade lock schema",
-  "description": "Static JSON Schema for root golang-lock.json; lock data $schema references this document. The static shape is documentation and editor tooling only; scripts/skill-upgrades.mjs remains authoritative for dynamic and cross-field checks: calendar timestamp validity; scope lastUpdatedAt equals the maximum source lastUpdatedAt; pinned is inside its series; source skills are a subset of the scope skills and pinned appears in every listed skill directory; distinct branches across scopes; disjoint skills across scopes; ignore normalized duplicate versions; URL parsing, userinfo, host allowlist, and branch edge constraints; canonical ordering and omitted defaults; pending/guard policy.",
+  "description": "Static JSON Schema for root golang-lock.json; lock data $schema references this document. The static shape is documentation and editor tooling only; tools/skill-upgrades/cli.ts remains authoritative for dynamic and cross-field checks: calendar timestamp validity; scope lastUpdatedAt equals the maximum source lastUpdatedAt; pinned is inside its series; source skills are a subset of the scope skills and pinned appears in every listed skill directory; distinct branches across scopes; disjoint skills across scopes; ignore normalized duplicate versions; URL parsing, userinfo, host allowlist, and branch edge constraints; canonical ordering and omitted defaults; pending/guard policy.",
   "type": "object",
   "properties": {
     "$schema": {

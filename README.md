@@ -106,6 +106,7 @@ Use golang-echo-migration to plan the Echo v4 to v5.5.0 upgrade; confirm Go 1.27
 ## Documentation
 
 - [Documentation index](docs/index.md) — map of repository documents and design records
+- [Repository tools](docs/tools.md) — TypeScript automation, trusted-snapshot boundaries, and local Python checks
 - [Automated skill upgrades](skill-upgrades/README.md) — scheduled same-line lock, runbook, and local dry-run
   commands
 - [Skill architecture](docs/skill-architecture.md) — core, package, and migration-skill ownership, hop layouts, and routing

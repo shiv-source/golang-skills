@@ -47,7 +47,7 @@ workflow prompt supplies the scope and the generated pending file; everything el
 
 - Edit only the owned skill directories named in the prompt, and modify existing files only; do not add or delete files.
   Never edit `.github/**`, `.agents/**`, `golang-lock.json`, `schema/**`, `skills-lock.json`, `package.json`,
-  `scripts/**`, or another scope's skill files. The publisher advances the lock pins and timestamps itself.
+  `tools/**`, or another scope's skill files. The publisher advances the lock pins and timestamps itself.
 - Network access is read-only for upstream documentation and registry facts. Never include secrets, tokens, or private
   URLs in a skill or the report.
 - Prefer targeted reads and one focused pass per release; do not re-read the whole repository or repeat checks

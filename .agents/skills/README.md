@@ -1,7 +1,7 @@
 # Agent skills
 
-`.agents/skills/` contains two kinds of skills: four **vendored upstream skills** pinned in `skills-lock.json`, and one
-**project skill** authored in this repository. Claude Code discovers all of them through the `.claude/skills` symlink,
+`.agents/skills/` contains two kinds of skills: four **vendored upstream skills** pinned in `skills-lock.json`, and two
+**project skills** authored in this repository. Claude Code discovers all of them through the `.claude/skills` symlink,
 which resolves to `../.agents/skills`.
 
 ## Vendored skills
@@ -46,8 +46,8 @@ resolves to `../.agents/skills`.
 These skills come from upstream and are kept **unmodified** so `npx skills check` and hashes stay clean. When a skill's
 process differs from this repository, the repository wins:
 
-- `AGENTS.md`, `.agents/README.md`, and the assigned handoff override skill guidance on output paths, permissions,
-  verification, and Git rules.
+- `AGENTS.md`, `.agents/README.md`, the `git-workflow` project skill, and the assigned handoff override skill guidance
+  on output paths, permissions, verification, and Git workflow.
 - Where an upstream skill references `superpowers:<name>`, use the installed project skill `<name>` under
   `.agents/skills/` when present; ignore references to uninstalled execution skills (`subagent-driven-development`,
   `executing-plans`, `using-git-worktrees`) and use this repo's `build` → `verify` → `review` pipeline instead.
@@ -55,8 +55,8 @@ process differs from this repository, the repository wins:
   `docs/superpowers/`.
 - Where a skill tells you to ask your human partner, teammates send the question to `main` (the lead) with
   `SendMessage`; the lead owns user communication.
-- Do not create worktrees, commit, push, merge, or open pull requests from a vendored skill; follow `AGENTS.md` Git
-  rules and the lead's instructions.
+- Do not create worktrees, commit, push, merge, or open pull requests from a vendored skill; follow the `git-workflow`
+  project skill and the lead's instructions.
 
 ### Updating
 
@@ -66,13 +66,13 @@ Vendored files are not edited by hand. Keep the lock-listed entries on one share
 `workflow_dispatch`, checking out the default branch. It stops without touching `chore/refresh-skills` while a pull
 request from that branch is open, so manual edits on an open PR are preserved; it opens no PR when the update leaves the
 working tree clean. Otherwise it runs the pinned CLI (`SKILLS_CLI_VERSION`, currently 1.12.2) without credentials, reads
-the vendored skill names, sources, and shared commit from `skills-lock.json`, and runs `scripts/refresh-skills.mjs` to
+the vendored skill names, sources, and shared commit from `skills-lock.json`, and runs `tools/refresh-skills/cli.ts` to
 validate lock metadata and skill hashes, sync the pinned commit in this README and `docs/agent-teams.md`, and reject
 changed paths outside the lock's skill folders; project and custom skills are never modified. Changes are staged and
 re-verified before and after validation, so unexpected paths abort without a PR. Formatting is check-only (Prettier on
-`docs/agent-teams.md`, this README, and `scripts/**/*.mjs`), and vendored skill folders are excluded from Prettier by
-pattern in `.prettierignore`; the workflow never formats installed skills. Validation is Node-based:
-`node --test scripts/refresh-skills.test.mjs`, Prettier, markdownlint, `npx skills check`, `jq empty skills-lock.json`,
+`docs/agent-teams.md`, this README, and `tools/**/*.ts`), and vendored skill folders are excluded from Prettier by
+pattern in `.prettierignore`; the workflow never formats installed skills. Validation is TypeScript-based:
+`npx tsx --test tools/refresh-skills/tests`, Prettier, markdownlint, `npx skills check`, `jq empty skills-lock.json`,
 and `git diff --cached --check HEAD`; the workflow has no Python step. Guard or hash failures abort with a red run and
 no PR. If a post-update validation check fails, the workflow still pushes a draft PR containing the failing output;
 otherwise it creates a ready PR. Publish uses pinned `peter-evans/create-pull-request` with the default `github.token`
@@ -97,24 +97,33 @@ output).
 
 `npm run check:agents` validates the lock schema, shared commit, hashes, and both pinned SHA references.
 
-Authored Markdown in `.agents/` (including this README and the project skill below) is Prettier-checked by
+Authored Markdown in `.agents/` (including this README and the project skills below) is Prettier-checked by
 `npm run check:agents`; vendored skill folders keep their upstream formatting and are excluded by pattern in
-`.prettierignore` (the README and project skill remain checked).
+`.prettierignore` (the README and project skills remain checked).
 
-## Project skill
+## Project skills
 
-`golang-skills-maintainer` (`.agents/skills/golang-skills-maintainer/`) is authored in this repository and maintained
-here. It holds maintainer procedure for product skills, repository policy, verification, and repository operations:
+Two project skills are authored in this repository and maintained here:
 
-- [SKILL.md](golang-skills-maintainer/SKILL.md) — router and hard-rule guard.
-- [skill-authoring.md](golang-skills-maintainer/references/skill-authoring.md) — product skill contract and Go content
-  rules.
-- [verification.md](golang-skills-maintainer/references/verification.md) — verification matrix, commands, fixtures, and
-  smoke/waiver rules.
-- [repo-operations.md](golang-skills-maintainer/references/repo-operations.md) — docs, Repo Map, CI/tooling, agent
-  assets, and release checks.
+- `golang-skills-maintainer` (`.agents/skills/golang-skills-maintainer/`) holds maintainer procedure for product skills,
+  repository policy, verification, and repository operations:
+  - [SKILL.md](golang-skills-maintainer/SKILL.md) — router and hard-rule guard.
+  - [skill-authoring.md](golang-skills-maintainer/references/skill-authoring.md) — product skill contract and Go content
+    rules.
+  - [verification.md](golang-skills-maintainer/references/verification.md) — verification matrix, commands, fixtures,
+    and smoke/waiver rules.
+  - [repo-operations.md](golang-skills-maintainer/references/repo-operations.md) — docs, Repo Map, CI/tooling, agent
+    assets, and release checks.
+- `git-workflow` (`.agents/skills/git-workflow/`) holds repository Git procedure:
+  - [SKILL.md](git-workflow/SKILL.md) — router and hard-rule guard.
+  - [branching-and-commits.md](git-workflow/references/branching-and-commits.md) — branches, staging, commit messages,
+    and pre-commit verification.
+  - [pull-requests-and-review.md](git-workflow/references/pull-requests-and-review.md) — PRs, review, automated skill
+    PRs, and merging.
+  - [safety-and-recovery.md](git-workflow/references/safety-and-recovery.md) — recovery, conflicts, rejected pushes, and
+    secret/scratch leaks.
 
-This project skill is **not vendored**: it is not in `skills-lock.json`, is never updated or checked by `npx skills`
-update/install flows, and is not assigned through agent `skills:` frontmatter (role prompts point directly at the
-relevant reference). `tools/check_agent_assets` allowlists it through `PROJECT_SKILLS`, validates its frontmatter and
-required references, and enforces its raw-character ceilings.
+These project skills are **not vendored**: they are not in `skills-lock.json`, are never updated or checked by
+`npx skills` update/install flows, and are not assigned through agent `skills:` frontmatter (role prompts point directly
+at the relevant reference). `tools/check_agent_assets` allowlists them through `PROJECT_SKILLS`, validates their
+frontmatter and required references, and enforces their raw-character ceilings.

@@ -1,7 +1,7 @@
 # AGENTS.md
 
-`AGENTS.md` owns policy and invariants; [project skill](.agents/skills/golang-skills-maintainer/SKILL.md)
-owns procedure; [docs/skill-architecture.md](docs/skill-architecture.md) owns family boundaries;
+`AGENTS.md` owns repository policy and invariants; [project skills](.agents/skills/)
+own procedure (Git workflow lives in `git-workflow`); [docs/skill-architecture.md](docs/skill-architecture.md) owns family boundaries;
 [.agents/README.md](.agents/README.md) owns pipeline gates. A product skill's `SKILL.md` owns its domain on conflict.
 
 ## Project Overview
@@ -36,20 +36,20 @@ docs/index.md                             # doc map
 .agents/README.md                         # pipeline contract; {agents,commands,templates}/*
 .agents/skills/README.md                  # vendor provenance/updates
 .agents/skills/<name>/**                  # four vendored skills
-.agents/skills/golang-skills-maintainer/  # project skill: SKILL.md + 3 refs
+.agents/skills/{golang-skills-maintainer,git-workflow}/  # project skills (SKILL.md + refs)
 .claude/{agents,commands,skills}          # symlinks to ../.agents/...; settings.json
 skills-lock.json                          # vendored commit, hashes
 golang-lock.json                          # upgrade lock
 schema/                                   # JSON Schema for golang-lock.json
-package.json, package-lock.json, .npmrc, .nvmrc, .prettierrc.json, .prettierignore, .markdownlint-cli2.jsonc
-tools/__init__.py, tools/{markdown_policy,check_agent_assets}/  # Python tooling/tests
-scripts/  # refresh/upgrade helpers/tests
+package.json, package-lock.json, tsconfig.json, .npmrc, .nvmrc, .prettierrc.json, .prettierignore, .markdownlint-cli2.jsonc
+tools/__init__.py, tools/{markdown_policy,check_agent_assets}/  # Python
+tools/{refresh-skills,skill-upgrades}/  # TS
 .github/   # templates, label/assign/refresh/upgrade workflows, CI
 skill-upgrades/  # runbook, docs
 .agents-runs/, .plans/, .superpowers/, .playwright-mcp/  # ignored local scratch
 ```
 
-Keep this map synced for added, moved, or retired top-level dirs, pipeline assets, or tracked docs. Leaf
+Keep this map synced for added, moved, or retired top-level dirs, pipeline assets, or docs. Leaf
 detail: `SKILL.md` routes, [docs/index.md](docs/index.md).
 
 ## Hard rules
@@ -68,7 +68,7 @@ detail: `SKILL.md` routes, [docs/index.md](docs/index.md).
   migration skills are standalone versioned workflows. Boundaries:
   [architecture](docs/skill-architecture.md); contracts:
   [skill-authoring.md](.agents/skills/golang-skills-maintainer/references/skill-authoring.md).
-- **Scratch and assets:** local scratch is git-ignored; never commit (see Git) or link from tracked docs. Never
+- **Scratch and assets:** local scratch is git-ignored; never commit (see the [git-workflow skill](.agents/skills/git-workflow/SKILL.md)) or link from tracked docs. Never
   search/change `.agents-runs/` repo-wide; open only a named `.agents-runs/<run>/`. Vendored
   `.agents/skills/<name>/**`: never modify or review; review authored files/metadata.
 - **Agent teams:** only `team-lead` talks to the user and invokes `AskUserQuestion`; teammates route questions to
@@ -86,10 +86,11 @@ detail: `SKILL.md` routes, [docs/index.md](docs/index.md).
 | Skill-family ownership/boundaries | [docs/skill-architecture.md](docs/skill-architecture.md) |
 | Pipeline gates, roles, handoffs, frozen evidence | [.agents/README.md](.agents/README.md), [docs/agent-teams.md](docs/agent-teams.md) |
 | Skill provenance, overrides, update flow | [.agents/skills/README.md](.agents/skills/README.md) |
+| Git workflow, branches, commits, PRs, recovery | [git-workflow project skill](.agents/skills/git-workflow/SKILL.md) |
 | Docs index, contributor workflow, formatting standard | [docs/index.md](docs/index.md), [CONTRIBUTING.md](CONTRIBUTING.md), [docs/design/markdown-formatting.md](docs/design/markdown-formatting.md) |
 
-Project-skill refs: `.agents/skills/golang-skills-maintainer/references/`. Update owner and `docs/index.md` when docs
-are added/moved/retired.
+Project-skill refs: `.agents/skills/{golang-skills-maintainer,git-workflow}/references/`. Update owners and `docs/index.md` for doc
+changes.
 
 ## Verification
 
@@ -106,22 +107,13 @@ git diff --check main
 or branch base) and check untracked files (`git ls-files --others --exclude-standard`) for trailing whitespace;
 `main...HEAD` is committed history only.
 
-When `.agents/**`, `.claude/**`, `docs/agent-teams.md`, `tools/**`, or `scripts/**` change, run
+When `.agents/**`, `.claude/**`, `docs/agent-teams.md`, `tools/**`, `package*.json`, or `tsconfig.json` change, run
 `npm run check:agents`, `jq empty .claude/settings.json`, and `jq empty skills-lock.json`; record manifest
 (`git status --porcelain=v1`, `git diff --name-status <base>`, cached diff, `git ls-files --others --exclude-standard`).
 
-Verification claims name the command and observed result; if none, say manual. Never run mutating `npx skills`
+Verification claims name command and observed result; if none, say manual. Never run mutating `npx skills`
 locally; only the scheduled refresh workflow may. Full matrix, manual checks, fixtures, smoke/waiver:
 [references/verification.md](.agents/skills/golang-skills-maintainer/references/verification.md).
-
-## Git
-
-- Branch from `main`; do not use a worktree unless asked.
-- Use conventional commit subjects: `feat(golang): ...`, `fix(golang): ...`, `docs: ...`, `refactor(golang): ...`.
-- Keep commits focused. Do not commit `.agents-runs/`, `.plans/`, `.playwright-mcp/`, or `.superpowers/`.
-- Run `git add`/`git commit` only when the user explicitly asks.
-- Never push, merge to `main`, or open a pull request unless explicitly asked.
-- Never rewrite published history.
 
 ## Definition of Done
 

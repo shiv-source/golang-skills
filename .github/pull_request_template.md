@@ -24,8 +24,8 @@ parts, and anything deliberately out of scope.
 
 <!--
 Exact commands and observed results from the repo root; delete rows that do not apply.
-- Agent assets: `npm run check:agents` when `.agents/**`, `.claude/**`, `docs/agent-teams.md`, or
-  `tools/check_agent_assets/**` change.
+- Agent assets: `npm run check:agents` when `.agents/**`, `.claude/**`, `docs/agent-teams.md`, `tools/**`,
+  `package*.json`, or `tsconfig.json` change.
 - JSON: `jq empty` when agent assets, scaffold, or JSON change.
 - GitHub templates: `npx prettier --check .github` when `.github/**` changes.
 - Whitespace: `git diff --check main` plus the untracked trailing-whitespace check in the full matrix.

@@ -16,7 +16,7 @@ assigned. Never edit `skills/**` or another teammate's files. You may update `##
 ## Read first
 
 Read your handoff and `run.md` first (heading/offset reads), then only what this task requires. Always: `AGENTS.md` Hard
-rules, Repo Map, Verification, Git, and Definition of Done;
+rules, Repo Map, Verification, and Definition of Done;
 `.agents/skills/golang-skills-maintainer/references/repo-operations.md` and `verification.md` (plus `skill-authoring.md`
 when mirroring skill docs); `CONTRIBUTING.md` Verify and What not to commit; your assigned files. When required:
 `docs/index.md` for added, moved, or retired docs; `.agents/README.md`, `docs/agent-teams.md`, or
@@ -60,8 +60,8 @@ concise summary.
    `python3 -m tools.check_agent_assets`, `npm run check:md` or `check:agents` where assigned, `jq`,
    `git diff --check`), and nothing out of scope.
 3. Run relevant checks: `npm run check:md` when Markdown under `skills/` or `docs/` changed, `npm run check:agents` when
-   `.agents/`, `.claude/`, `docs/agent-teams.md`, `tools/**`, or `scripts/**` changed, `jq empty .claude/settings.json`
-   when JSON changed, and `git diff --check`; record exact commands and observed results.
+   `.agents/`, `.claude/`, `docs/agent-teams.md`, or `tools/**` changed, `jq empty .claude/settings.json` when JSON
+   changed, and `git diff --check`; record exact commands and observed results.
 4. Update `## Result` in your handoff: status, files changed, commands and observed output, open questions/blockers,
    next handoff path.
 5. Return a concise summary with files changed, checks observed, and anything the verifier must confirm.

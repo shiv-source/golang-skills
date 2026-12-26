@@ -5,17 +5,18 @@ migration, and distinguishes published product skills from agent-repository skil
 
 ## Skill families
 
-| Family                                                                                                               | Location                                   | Status                                                                                                                                                                                  |
-| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Product skills (`golang`, `golang-echo`, `golang-cobra`, `golang-jose`, `golang-migration`, `golang-echo-migration`) | `skills/`                                  | Published to Go skill consumers; `golang` owns core guidance, package skills own third-party guidance, and the migration skills own the versioned Go and Echo upgrade workflows         |
-| Vendored agent skills (four upstream skills)                                                                         | `.agents/skills/<name>/**`                 | Upstream-maintained, pinned in `skills-lock.json`, and kept unmodified; provenance, license, overrides, and update flow live in [.agents/skills/README.md](../.agents/skills/README.md) |
-| Project skill (`golang-skills-maintainer`)                                                                           | `.agents/skills/golang-skills-maintainer/` | Authored in this repository for maintainer procedure; not vendored, not in `skills-lock.json`, and not shipped to Go skill consumers                                                    |
+| Family                                                                                                               | Location                   | Status                                                                                                                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Product skills (`golang`, `golang-echo`, `golang-cobra`, `golang-jose`, `golang-migration`, `golang-echo-migration`) | `skills/`                  | Published to Go skill consumers; `golang` owns core guidance, package skills own third-party guidance, and the migration skills own the versioned Go and Echo upgrade workflows         |
+| Vendored agent skills (four upstream skills)                                                                         | `.agents/skills/<name>/**` | Upstream-maintained, pinned in `skills-lock.json`, and kept unmodified; provenance, license, overrides, and update flow live in [.agents/skills/README.md](../.agents/skills/README.md) |
+| Project skills (`golang-skills-maintainer`, `git-workflow`)                                                          | `.agents/skills/<name>/`   | Authored in this repository for maintainer and Git workflow procedure; not vendored, not in `skills-lock.json`, and not shipped to Go skill consumers                                   |
 
-The project skill is discovered through the `.claude/skills` symlink and is not assigned through agent `skills:`
-frontmatter. Its references own the product skill authoring contract
+Project skills are discovered through the `.claude/skills` symlink and are not assigned through agent `skills:`
+frontmatter. `golang-skills-maintainer` owns the product skill authoring contract
 ([skill-authoring.md](../.agents/skills/golang-skills-maintainer/references/skill-authoring.md)), verification
 ([verification.md](../.agents/skills/golang-skills-maintainer/references/verification.md)), and repository operations
-([repo-operations.md](../.agents/skills/golang-skills-maintainer/references/repo-operations.md)).
+([repo-operations.md](../.agents/skills/golang-skills-maintainer/references/repo-operations.md)); `git-workflow` owns
+repository Git procedure.
 
 ## Core, package, and workflow skills
 
@@ -209,7 +210,8 @@ Run the boundary checks above before creating a new skill or leaf; do not add pa
 `golang-migration` and `golang-echo-migration` are workflow skills rather than package skills; adding a hop follows
 [repo-operations.md](../.agents/skills/golang-skills-maintainer/references/repo-operations.md).
 
-Always-on policy and Git rules live in [AGENTS.md](../AGENTS.md); the product skill and migration per-document
+Always-on policy lives in [AGENTS.md](../AGENTS.md); Git workflow policy and procedure live in the
+[git-workflow project skill](../.agents/skills/git-workflow/SKILL.md); the product skill and migration per-document
 contracts, heading order, budgets, and examples live in
 [skill-authoring.md](../.agents/skills/golang-skills-maintainer/references/skill-authoring.md); verification lives in
 [verification.md](../.agents/skills/golang-skills-maintainer/references/verification.md); documentation, Repo Map, CI,
