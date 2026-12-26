@@ -37,7 +37,7 @@ Thanks for helping improve Go Agent Skills. This repository holds version-gated 
 
 ## Labels and assignment
 
-Same-repository pull requests are automatically labeled from changed paths and assigned to their author. Fork and Dependabot pull requests are skipped and handled manually by maintainers. Issue forms apply a type label (`bug`, `enhancement`, `question`, or `security`), and the issue label workflow adds the matching area label for mapped area, family, or skill selections. Mapping rules, label names, and verification steps live in [repo-operations.md](.agents/skills/golang-skills-maintainer/references/repo-operations.md#markdown-and-ci-tooling).
+Same-repository pull requests are automatically labeled from changed paths and assigned to their author. Fork and Dependabot pull requests are skipped and handled manually by maintainers. Issue forms apply a type label (`bug`, `enhancement`, `question`, or `security`), and the issue label workflow adds the matching area label for mapped area, family, or skill selections. All repository workflows except read-only Markdown checks and pull-request path labeling are guarded to run only in `shiv-source/golang-skills`, so fork copies skip the rest. Mapping rules, label names, and verification steps live in [repo-operations.md](.agents/skills/golang-skills-maintainer/references/repo-operations.md#markdown-and-ci-tooling).
 
 ## Skill and docs conventions
 
@@ -54,6 +54,7 @@ Run the checks from the repository root and report exact commands with observed 
 npm ci --ignore-scripts --no-audit --no-fund
 npm run check:md
 npm run check:agents   # when changing .agents/**, .claude/**, docs/agent-teams.md, tools/**, package*.json, or tsconfig.json
+bash -n scripts/release.sh && shellcheck scripts/release.sh && npm run test:release   # when release script/Makefile/workflow changes
 npx tsx tools/skill-upgrades/cli.ts validate --lock golang-lock.json   # when the lock changes
 jq empty .claude/settings.json skills-lock.json golang-lock.json schema/golang-lock.schema.json   # when agent assets, scaffold, or JSON change
 npx prettier --check .github   # when .github/** changes

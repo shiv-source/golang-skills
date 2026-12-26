@@ -1,0 +1,53 @@
+name: Release
+
+on:
+  push:
+    tags:
+      # Numeric SemVer prefix avoids unrelated tags; trailing * admits prerelease/build suffixes,
+      # while the validation step below enforces strict SemVer grammar.
+      - "v[0-9]+.[0-9]+.[0-9]+*"
+
+permissions:
+  # Release creation needs write access to repository contents and tags.
+  contents: write
+
+concurrency:
+  # Serialize per tag and never cancel an in-flight release publication.
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    # Upstream-only guard: fork copies skip this workflow so they cannot publish releases.
+    if: github.repository == 'shiv-source/golang-skills'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Validate release tag
+        id: tag
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          # Strict SemVer with leading v: no leading zeros in numeric identifiers,
+          # optional -PRERELEASE identifiers and +BUILD metadata.
+          if [[ ! "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-((0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(\.(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*))?(\+([0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*))?$ ]]; then
+            echo "::error::Tag '$TAG' is not a SemVer tag (vMAJOR.MINOR.PATCH[-PRERELEASE][+BUILD])"
+            exit 1
+          fi
+          # Strip build metadata before checking for '-'; a build suffix may itself contain hyphens.
+          without_build="${TAG%%+*}"
+          if [[ "$without_build" == *-* ]]; then
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create GitHub Release
+        # Pin third-party actions to a full commit SHA (v3.1.1) per repository supply-chain policy.
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ github.ref_name }}
+          prerelease: ${{ steps.tag.outputs.prerelease == 'true' }}
+          # Let GitHub build release notes from commits since the previous release.
+          generate_release_notes: true

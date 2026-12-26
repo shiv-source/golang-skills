@@ -14,16 +14,15 @@ core/package boundaries: [docs/skill-architecture.md](../../../../docs/skill-arc
   [docs/tools.md](../../../../docs/tools.md); Markdown standard:
   [docs/design/markdown-formatting.md](../../../../docs/design/markdown-formatting.md). Keep current; update
   `docs/index.md` for added/moved/retired `docs/` files.
-- **Local plans.** `.plans/YYYY-MM-DD-NNN-<slug>.md`, git-ignored and never linked from tracked docs.
-- **Agent pipeline runs.** `.agents-runs/YYYY-MM-DD-NNN-<slug>/`, git-ignored and never committed or linked from tracked
-  docs.
+- **Local plans.** `.plans/YYYY-MM-DD-NNN-<slug>.md`, git-ignored, never linked from docs.
+- **Agent pipeline runs.** `.agents-runs/YYYY-MM-DD-NNN-<slug>/`, git-ignored; never committed or linked from docs.
 
 ## Repo Map
 
 `AGENTS.md` owns the compact `## Repo Map` and its same-change rule for added, moved, or retired top-level assets. Keep
 it to top-level dirs/key files; guide/hop detail lives in `SKILL.md` routes and
-[docs/index.md](../../../../docs/index.md), not the map; scratch stays listed only as scratch. Project skills under
-`.agents/skills/` (`golang-skills-maintainer`, `git-workflow`) are top-level assets; vendored folders stay grouped as
+[docs/index.md](../../../../docs/index.md), not the map; scratch stays listed only as scratch. Project skills
+(`golang-skills-maintainer`, `git-workflow`) are top-level assets; vendored folders stay grouped as
 `.agents/skills/<name>/**`. Product migration `SKILL.md` files are top-level assets; hop directories/leaves stay in
 route tables, not the map.
 
@@ -44,7 +43,8 @@ route tables, not the map.
   `.prettierignore`, `.markdownlint-cli2.jsonc`, `package.json`, and `tools/markdown_policy/`.
 - `.github/workflows/markdown.yml` runs Markdown checks on push/PR; `npm run check:md` runs Prettier, markdownlint,
   policy checks/tests; commands/change classes: [verification.md](verification.md). Authored `.agents/` Markdown is
-  Prettier-checked; vendored folders excluded.
+  Prettier-checked; vendored folders excluded. Other workflows guard `github.repository == 'shiv-source/golang-skills'`
+  so forks skip them; `label-pr.yml` and `markdown.yml` stay enabled.
 - **Vendored skill refresh.** `.github/workflows/refresh-skills.yml` (Sundays 02:00 UTC, `workflow_dispatch`) skips
   while a `chore/refresh-skills` PR is open; else updates via pinned `npx skills`, validates with
   `tools/refresh-skills/cli.ts`, and opens a ready/draft PR with `github.token`; guard failures abort. Full CI is manual
@@ -65,35 +65,34 @@ route tables, not the map.
 
 - Canonical agent assets live under `.agents/`: roles in `.agents/agents/`, commands in `.agents/commands/`, templates
   in `.agents/templates/`, skills in `.agents/skills/`, and the stage/handoff contract in `.agents/README.md`.
-  `.claude/agents`, `.claude/commands`, and `.claude/skills` are symlinks to the canonical directories;
-  `.claude/settings.json` enables agent teams and task tools. Layout and conventions are owned by
+  `.claude/agents`, `.claude/commands`, and `.claude/skills` are symlinks to them; `.claude/settings.json` enables agent
+  teams and task tools. Layout and conventions are owned by
   [.agents/README.md](../../../../.agents/README.md#agent-definition-conventions).
 - **Project skills vs vendored skills.** Project skills `.agents/skills/golang-skills-maintainer/`
-  (authoring/verification/repo ops) and `.agents/skills/git-workflow/` (Git workflow) each route `SKILL.md` to
-  `references/`, via `.claude/skills`; not vendored, absent from `skills-lock.json`, never updated by `npx skills`, not
-  assigned via `skills:`; role prompts link them. Four vendored obra/superpowers skills stay pinned in
-  `skills-lock.json`, unmodified, assigned via `skills:`.
-  [.agents/skills/README.md](../../../../.agents/skills/README.md) owns provenance, MIT attribution, overrides, and
-  update flow; validate with `npm run check:agents` and read-only `npx skills list`/`check`.
-  [docs/skill-architecture.md](../../../../docs/skill-architecture.md) owns core/package boundaries.
-- **Vendored skills policy.** Do not modify or review third-party vendored skills under `.agents/skills/<name>/**`
-  (content, scripts, upstream fidelity, overrides, or security) in pull requests or audits; they are
-  upstream-maintained. Review PR-authored files and integration metadata (lock entries, symlinks, and `skills:` wiring)
-  instead.
-- **Agent run process.** Use the pipeline for team runs and design-only `/team-discuss` runs; qualifying
-  Small/sequential `/team` work skips the run, but the lead confirms intended tracked edits with the user first.
-  Presets, gates, handoffs, smoke, and ownership live in `.agents/README.md` and `docs/agent-teams.md`; link from roles,
-  commands, and templates instead of copying rules. When changing `.agents/**`, `.claude/**`, `docs/agent-teams.md`, or
-  `tools/**`, keep roles, commands, templates, settings, symlinks, docs, and validator tests aligned; run
-  `npm run check:agents` and record results. List roles with `ls .claude/agents/` or ask Claude; `/agents` was removed.
-- **Tool support.** Only Claude Code is wired now. Adding another tool's agent directory is future work and requires its
-  own format and symlink compatibility check; see [docs/agent-teams.md](../../../../docs/agent-teams.md).
+  (authoring/verification/repo ops) and `.agents/skills/git-workflow/` (Git workflow) route `SKILL.md` to `references/`
+  via `.claude/skills`; not vendored, absent from `skills-lock.json`, never updated by `npx skills`, not assigned via
+  `skills:`; role prompts link them. Four vendored obra/superpowers skills stay pinned in `skills-lock.json`,
+  unmodified, assigned via `skills:`. [.agents/skills/README.md](../../../../.agents/skills/README.md) owns provenance,
+  MIT attribution, overrides, update flow; validate with `npm run check:agents` and read-only `npx skills list`/`check`.
+  [docs/skill-architecture.md](../../../../docs/skill-architecture.md) owns boundaries.
+- **Vendored skills policy.** Do not modify or review third-party skills under `.agents/skills/<name>/**` (content,
+  scripts, upstream fidelity, overrides, security) in PRs/audits; they are upstream-maintained. Review PR-authored files
+  and integration metadata (lock entries, symlinks, `skills:` wiring).
+- **Agent run process.** Use the pipeline for team runs and design-only `/team-discuss` runs; Small/sequential `/team`
+  work skips it, but the lead confirms intended tracked edits first. Presets, gates, handoffs, smoke, and ownership live
+  in `.agents/README.md` and `docs/agent-teams.md`; link from roles, commands, and templates instead of copying rules.
+  Changing `.agents/**`, `.claude/**`, `docs/agent-teams.md`, or `tools/**`: keep roles, commands, templates, settings,
+  symlinks, docs, and validator tests aligned; run `npm run check:agents`. List roles with `ls .claude/agents/` or ask
+  Claude; `/agents` was removed.
+- **Tool support.** Only Claude Code is wired; another tool's agent directory needs its own format and symlink check
+  ([docs/agent-teams.md](../../../../docs/agent-teams.md)).
 
 ## Release checks
 
-- `AGENTS.md` `## Repo Map` and `## Definition of Done` are current; documentation owners reflect the change.
+- `AGENTS.md` `## Repo Map` and `## Definition of Done` are current; doc owners reflect changes.
 - Exact commands/results are recorded and change-class checks complete per [verification.md](verification.md).
 - Pipeline/gate changes have an interactive smoke pass or explicit user acceptance of unverified smoke recorded in
   `run.md`/`release.md`; otherwise release is blocked. Headless smoke stays `manual/unverified (pending)`.
-- The working tree is clean apart from ignored local scratch; nothing under `.agents-runs/`, `.plans/`, `.superpowers/`,
-  or `.playwright-mcp/` is committed.
+- Working tree is clean apart from ignored local scratch; nothing under `.agents-runs/`, `.plans/`, `.superpowers/`, or
+  `.playwright-mcp/` is committed.
+- Release tags: use `scripts/release.sh`; flow in [docs/tools.md](../../../../docs/tools.md#release-tagging).

@@ -120,6 +120,7 @@ Two project skills are authored in this repository and maintained here:
     and pre-commit verification.
   - [pull-requests-and-review.md](git-workflow/references/pull-requests-and-review.md) — PRs, review, automated skill
     PRs, and merging.
+  - [releasing.md](git-workflow/references/releasing.md) — tag-driven release procedure for golang-skills versions.
   - [safety-and-recovery.md](git-workflow/references/safety-and-recovery.md) — recovery, conflicts, rejected pushes, and
     secret/scratch leaks.
 

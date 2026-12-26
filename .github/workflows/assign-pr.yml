@@ -13,9 +13,11 @@ concurrency:
 
 jobs:
   assign:
+    # Upstream-only and same-repo PRs only; fork PRs and Dependabot are handled manually.
     if: >
-      github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' &&
-      github.event.pull_request.user.login != 'dependabot[bot]'
+      github.repository == 'shiv-source/golang-skills' && github.event.pull_request.head.repo.full_name ==
+      github.repository && github.actor != 'dependabot[bot]' && github.event.pull_request.user.login !=
+      'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

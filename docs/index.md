@@ -8,7 +8,7 @@ contributor contracts.
 | Document                                                      | Purpose                                                                                            |
 | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | [Skill architecture](skill-architecture.md)                   | Core, package, and migration-skill ownership, boundaries, hop layouts, routing, and adding a skill |
-| [Repository tools](tools.md)                                  | TypeScript refresh/upgrade CLIs, Python policy tools, tsx execution, layout, and conventions       |
+| [Repository tools](tools.md)                                  | TypeScript/Python tools, release helper, Makefile commands, layout, and conventions                |
 | [Markdown formatting standard](design/markdown-formatting.md) | Hybrid Prettier, markdownlint, and Python policy checks, formatting scope, budgets, verification   |
 | [Agent teams](agent-teams.md)                                 | Claude Code team roster, team presets, `.agents/` handoff pipeline, verification, and guardrails   |
 

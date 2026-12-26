@@ -119,10 +119,10 @@ never be committed.
   vendored skills: `SKILL.md` frontmatter (`name` matches the directory, `description` starts with `Use when` and stays
   under 1,024 characters), required references from `PROJECT_SKILL_REFERENCES` per skill (`skill-reference` when
   missing: maintainer's `skill-authoring.md`, `verification.md`, `repo-operations.md`; Git workflow's
-  `branching-and-commits.md`, `pull-requests-and-review.md`, `safety-and-recovery.md`), and raw-character ceilings
-  (`agents-md-size` on `AGENTS.md`, `project-skill-size` on project `SKILL.md`, and `project-reference-size` on each
-  project reference). Local skills are never vendored, never enter `skills-lock.json`, and are never assigned through
-  `skills:`; unlisted extra directories under `.agents/skills/` still fail `skill-extra`.
+  `branching-and-commits.md`, `pull-requests-and-review.md`, `releasing.md`, `safety-and-recovery.md`), and
+  raw-character ceilings (`agents-md-size` on `AGENTS.md`, `project-skill-size` on project `SKILL.md`, and
+  `project-reference-size` on each project reference). Local skills are never vendored, never enter `skills-lock.json`,
+  and are never assigned through `skills:`; unlisted extra directories under `.agents/skills/` still fail `skill-extra`.
 
 Manual conventions (not checked by the script):
 
@@ -162,7 +162,7 @@ Two local project skills are authored here:
   `references/verification.md` (change-class verification matrix, commands, fixtures, smoke/waiver rules), and
   `references/repo-operations.md` (docs, Repo Map, Markdown/CI tooling, agent assets, release checks).
 - `.agents/skills/git-workflow/` holds repository Git procedure: `SKILL.md` routes branch/commit, pull request/review
-  and automated-PR, and safety/recovery procedures to its references.
+  and automated-PR, release tagging, and safety/recovery procedures to its references.
 
 Both are discovered through the `.claude/skills` symlink but are distinct from the lock-listed vendored folders: they
 are authored here, not pinned, not in `skills-lock.json`, never updated by `npx skills`, and not assigned through agent
