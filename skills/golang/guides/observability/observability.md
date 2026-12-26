@@ -4,7 +4,7 @@
 
 Production logs, metrics, traces, health checks, alerting, or request correlation; log levels, keys, and what must never
 be logged. Diagnosis: [`../troubleshooting/troubleshooting.md`](../troubleshooting/troubleshooting.md); measurement:
-[`../benchmarking/benchmarking.md`](../benchmarking/benchmarking.md).
+[`../performance/benchmarking.md`](../performance/benchmarking.md).
 
 **Version:** Go 1.27.x. `log/slog` is Go 1.21+; `crypto/rand.Text` is Go 1.24+. OpenTelemetry Go v1.48.0 and `otelhttp`
 v0.73.0 (December 2026), Prometheus `client_golang` v1.25.0 (October 2026) support Go 1.27.

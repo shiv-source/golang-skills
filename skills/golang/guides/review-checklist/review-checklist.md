@@ -45,7 +45,7 @@ Before handing off code or a review.
     race/shuffle; `NewTestServer`. Ref: `../testing/testing.md`.
 13. **Benchmarks/performance.** `B.Loop`, setup outside, `ReportAllocs`/`SetBytes`, `-count=10` + `benchstat`, profile
     matches question, environment recorded; optimization measured; PGO/GC re-measured. Ref:
-    `../benchmarking/benchmarking.md`, `../performance/performance.md`.
+    `../performance/benchmarking.md`, `../performance/optimization.md`.
 14. **Troubleshooting.** Repro/metric first; profiles/traces match symptom; `goroutineleak` limits;
     FlightRecorder/GODEBUG/Delve evidence; no guessed fix. Ref: `../troubleshooting/troubleshooting.md`.
 15. **Security.** Trust boundary; bounded input; parameterized SQL; `os.Root`; `rand`/`subtle`; TLS verification, PQC

@@ -110,7 +110,7 @@ disable PQ. See `../security/security.md`.
 - **JSON v2 strictness.** Duplicate names, invalid UTF-8, case matching, and nil `[]`/`{}` change behavior; test
   payloads before switching (`../data-json-io/data-json-io.md`).
 - **Size-specialized allocator.** Small objects allocate faster; `GOEXPERIMENT=nosizespecializedmalloc` is diagnostic
-  only (`../performance/performance.md`).
+  only (`../performance/optimization.md`).
 - **Platform floor.** Darwin requires macOS 13+; `linux/ppc64` uses ELFv2 ABI.
 - **Tracebacks.** `go 1.27+` modules include pprof goroutine labels; `GODEBUG=tracebacklabels=0` disables them if they
   leak data.

@@ -47,8 +47,7 @@ guides in that directory.
 | Goroutines, channels, locks, background jobs              | `concurrency.md`                                                                 |
 | Durable jobs, queues, outbox, messaging                   | `background-jobs.md`                                                             |
 | Tests; fuzzing, synctest, HTTP tests                      | `testing.md`                                                                     |
-| Benchmark, profile, or verify performance                 | `benchmarking.md`                                                                |
-| Optimize allocations, retention, batching, PGO, GC        | `performance.md`                                                                 |
+| Benchmark, profile, optimize, or tune performance         | `performance.md`                                                                 |
 | Caching, TTLs, invalidation, stampedes                    | `caching.md`                                                                     |
 | Hang, leak, deadlock, crash, slow path                    | `troubleshooting.md`                                                             |
 | Security: boundaries, crypto, TLS/PQC, secrets            | `security.md`                                                                    |
@@ -89,8 +88,7 @@ For Echo/Cobra use `golang-echo`/`golang-cobra`; core is Go/stdlib/agnostic, `go
 - `context.Context` is the first parameter, named `ctx`, and is not stored in a struct (except required interface
   compatibility). See `context.md`.
 - Every goroutine has cancellation and a wait path. Close channels from the sender; do not hold a lock across I/O;
-  `WaitGroup.Go` functions must not panic. See `concurrency.md`. Measure optimization claims with `benchmarking.md` and
-  `performance.md`.
+  `WaitGroup.Go` functions must not panic. See `concurrency.md`. Measure optimization claims with `performance.md`.
 - Servers set read, write, idle, and header timeouts/caps and bound bodies; clients set timeouts and bound responses.
   See `http-services.md` and `http-operations.md`.
 - Close HTTP response bodies. Go 1.27 automatically drains unread HTTP/1 bodies (50 ms/256 KB); do not add manual drain

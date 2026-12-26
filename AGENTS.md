@@ -15,7 +15,7 @@ cross-cutting best practices; third-party package guidance lives in `skills/gola
 
 | Skill | Owns | Shape |
 | --- | --- | --- |
-| `golang` | Go 1.27 code, review, stdlib HTTP, configuration, packages, modernization, linting | 34 topic entries under `guides/<topic>/<topic>.md`; 20 hubs route 80 sibling guides (including `modern-go.md`, `popular-libraries.md`) |
+| `golang` | Go 1.27 code, review, stdlib HTTP, configuration, packages, modernization, linting | 33 topic entries under `guides/<topic>/<topic>.md`; 21 hubs route 82 sibling guides (including `modern-go.md`, `popular-libraries.md`) |
 | `golang-echo` | Echo v5 services, routing, requests, responses/pagination, templates, cookies, middleware, redirects/Auto TLS/Gzip, operations, tests | Thirteen flat references; requires `golang` skill |
 | `golang-cobra` | Cobra CLIs, flags/Viper, completion/docs, CLI UX, tests | Five flat references; requires `golang` skill |
 
@@ -26,7 +26,7 @@ cross-cutting best practices; third-party package guidance lives in `skills/gola
 ## Repo Map
 
 ```text
-skills/golang/SKILL.md                    # Go 1.27 router; guides/: 34 entries (20 hubs, 80 leaves)
+skills/golang/SKILL.md                    # Go 1.27 router; guides/: 33 entries (21 hubs, 82 leaves)
 skills/golang-echo/SKILL.md               # Echo v5.5 router; 13 flat references
 skills/golang-cobra/SKILL.md              # Cobra v1.10 router; 5 flat references
 README.md, CONTRIBUTING.md, AGENTS.md, SECURITY.md, LICENSE  # overview, workflow, contract, trust, MIT

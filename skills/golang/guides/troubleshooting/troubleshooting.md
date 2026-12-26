@@ -2,8 +2,9 @@
 
 ## Read this when
 
-A process is slow, stuck, hung, leaking, or crashing and you need runtime evidence. Measurement and PGO are in
-`../benchmarking/benchmarking.md`; leak prevention is in `../concurrency/concurrency.md`.
+A process is slow, stuck, hung, leaking, or crashing and you need runtime evidence. Measurement and profiling are in
+`../performance/benchmarking.md`; optimization and PGO are in `../performance/optimization.md`; leak prevention is in
+`../concurrency/concurrency.md`.
 
 **Version:** Go 1.27.x. `goroutineleak` is GA in 1.27; for modules whose `go` directive is 1.27+, tracebacks include
 pprof labels by default (`GODEBUG=tracebacklabels=0` hides them; added in Go 1.26; older `go` lines default off);
@@ -32,7 +33,7 @@ Load the hub plus one leaf; add a second leaf only for a cross-layer review.
 ## Related references
 
 - Read `../concurrency/concurrency.md` for goroutine ownership, leaks, and race detection.
-- Read `../benchmarking/benchmarking.md` for measurement, profiles, PGO, and trace overhead.
+- Read `../performance/performance.md` for measurement, profiles, PGO, and trace overhead.
 
 ## Sources
 

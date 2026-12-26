@@ -121,7 +121,7 @@ func snapshot(path string) error {
 
 ## Related references
 
-- Read `../benchmarking/benchmarking.md` for measurement, PGO, and profile/trace overhead.
+- Read `../performance/performance.md` for measurement, PGO, and profile/trace overhead.
 - Read `hangs-leaks-and-deadlocks.md` for goroutine dumps, deadlocks, and leak investigation.
 
 ## Sources
