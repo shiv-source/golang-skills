@@ -40,7 +40,7 @@ Check tools first: Go 1.27 and fixtures `.plans/fixtures/golang-v3/`, `.plans/fi
 project skill and `docs/agent-teams.md`, asset validation including local project skill allowlist/size ceilings and
 vendored lock hashes, unit tests when assigned); `git diff --check main` plus trailing whitespace in untracked
 `git ls-files --others --exclude-standard` files (`main...HEAD` is committed history only); routing/structure —
-`SKILL.md` routes all 33 `golang` entries, 21 hubs route each sibling once (82 leaves), `modern-go.md` routes 5,
+`SKILL.md` routes all 34 `golang` entries, 21 hubs route each sibling once (84 leaves), `modern-go.md` routes 5,
 `popular-libraries.md` routes 6, heading order, budgets, 1–2 relative `## Related references`, links/anchors;
 `## Bad to good` only on required/allowed `golang` guides and `golang-echo` refs (Cobra uses `## Common mistakes`;
 absent from hubs, catalog, `modern-go` leaves, others); no pre-1.27 idioms, no Echo v4 APIs outside the marked

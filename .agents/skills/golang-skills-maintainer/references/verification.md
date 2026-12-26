@@ -62,8 +62,8 @@ tests. Exact enforced asset rules live in
 
 ## Skill and asset checks
 
-- `npm run check:md` enforces the `golang` layout contract through `tools/markdown_policy`: `SKILL.md` routes all 33
-  entries; each of the 21 hubs routes every sibling (82 leaves total) exactly once; entry/leaf/catalog heading order,
+- `npm run check:md` enforces the `golang` layout contract through `tools/markdown_policy`: `SKILL.md` routes all 34
+  entries; each of the 21 hubs routes every sibling (84 leaves total) exactly once; entry/leaf/catalog heading order,
   `**Version:**` placement, 1–2 `Related references` with resolvable backticked paths, and the `Bad to good`
   required/allowed set. Confirm the check passed and inspect any changed route tables.
 - `golang-echo` and `golang-cobra` skill structure stays manual: `SKILL.md` frontmatter triggers, flat reference
