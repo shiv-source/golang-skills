@@ -3,7 +3,49 @@ name: Markdown formatting
 on:
   push:
     branches: [main]
+    paths:
+      - "skills/**"
+      - "docs/**"
+      - ".agents/**"
+      - ".claude/**"
+      - "scripts/**"
+      - "tools/**"
+      - "AGENTS.md"
+      - "README.md"
+      - "CONTRIBUTING.md"
+      - "SECURITY.md"
+      - "skills-lock.json"
+      - "package.json"
+      - "package-lock.json"
+      - ".nvmrc"
+      - ".npmrc"
+      - ".prettierrc.json"
+      - ".prettierignore"
+      - ".markdownlint-cli2.jsonc"
+      - ".gitignore"
+      - ".github/workflows/markdown.yml"
   pull_request:
+    paths:
+      - "skills/**"
+      - "docs/**"
+      - ".agents/**"
+      - ".claude/**"
+      - "scripts/**"
+      - "tools/**"
+      - "AGENTS.md"
+      - "README.md"
+      - "CONTRIBUTING.md"
+      - "SECURITY.md"
+      - "skills-lock.json"
+      - "package.json"
+      - "package-lock.json"
+      - ".nvmrc"
+      - ".npmrc"
+      - ".prettierrc.json"
+      - ".prettierignore"
+      - ".markdownlint-cli2.jsonc"
+      - ".gitignore"
+      - ".github/workflows/markdown.yml"
   workflow_dispatch:
 
 permissions:
