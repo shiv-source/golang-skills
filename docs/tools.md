@@ -25,13 +25,13 @@ flowchart LR
 
 ## Tool layout
 
-| Tool                        | Language   | Used by                             | Entry point                                         | Tests                             |
-| --------------------------- | ---------- | ----------------------------------- | --------------------------------------------------- | --------------------------------- |
-| `tools/refresh-skills/`     | TypeScript | `refresh-skills.yml`                | `tools/refresh-skills/cli.ts`                       | `tools/refresh-skills/tests/`     |
-| `tools/skill-upgrades/`     | TypeScript | `skill-upgrade.yml`; `check:agents` | `tools/skill-upgrades/cli.ts`                       | `tools/skill-upgrades/tests/`     |
-| `tools/markdown_policy/`    | Python     | `npm run check:md`                  | `python3 -m tools.markdown_policy check [paths...]` | `tools/markdown_policy/tests/`    |
-| `tools/check_agent_assets/` | Python     | `npm run check:agents`              | `python3 -m tools.check_agent_assets [root]`        | `tools/check_agent_assets/tests/` |
-| `scripts/release.sh`        | Bash       | `release.yml` (tag push)            | `scripts/release.sh`                                | `scripts/tests/release_test.sh`   |
+| Tool                        | Language   | Used by                                | Entry point                                         | Tests                             |
+| --------------------------- | ---------- | -------------------------------------- | --------------------------------------------------- | --------------------------------- |
+| `tools/refresh-skills/`     | TypeScript | `refresh-skills.yml`                   | `tools/refresh-skills/cli.ts`                       | `tools/refresh-skills/tests/`     |
+| `tools/skill-upgrades/`     | TypeScript | `skill-upgrade.yml`; `check:agents`    | `tools/skill-upgrades/cli.ts`                       | `tools/skill-upgrades/tests/`     |
+| `tools/markdown_policy/`    | Python     | `npm run check:md`                     | `python3 -m tools.markdown_policy check [paths...]` | `tools/markdown_policy/tests/`    |
+| `tools/check_agent_assets/` | Python     | `npm run check:agents`                 | `python3 -m tools.check_agent_assets [root]`        | `tools/check_agent_assets/tests/` |
+| `scripts/release.sh`        | Bash       | Local; tag push triggers `release.yml` | `scripts/release.sh`                                | `scripts/tests/release_test.sh`   |
 
 Each TypeScript tool contains a `cli.ts` entry point, focused modules, a type-only `types.ts`, and tests under `tests/`.
 Python tools are stdlib-only packages under the `tools` package (`tools/__init__.py`).

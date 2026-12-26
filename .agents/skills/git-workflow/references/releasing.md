@@ -13,8 +13,10 @@ live in [SECURITY.md](../../../../SECURITY.md). Git policy lives in [SKILL.md](.
   Release only after a `vX.Y.Z` tag is pushed; there is no release-please or tag creation from a branch push.
 - Only `main` is releasable. Run the helper from a clean, up-to-date `main` checkout with an authenticated `gh` CLI.
 - Never reuse, move, or delete a published tag; create a new version instead.
-- Use the helper, not manual tag commands: `make release-major`, `make release-minor`, or `make release-patch` (or
-  `make release BUMP=<major|minor|patch>`). Preview with `make release-dry-run BUMP=<component>` first.
+- Use the helper for stable releases, not manual tag commands: `make release-major`, `make release-minor`, or
+  `make release-patch` (or `make release BUMP=<major|minor|patch>`). Preview with
+  `make release-dry-run BUMP=<component>` first. Publish documented prerelease tags manually from `main` as described in
+  [docs/release.md](../../../../docs/release.md#prereleases).
 - The first release is `v0.1.0` via `make release-minor` from `v0.0.0`; do not create it until the release is explicitly
   approved.
 

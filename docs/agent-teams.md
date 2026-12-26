@@ -38,10 +38,19 @@ Code sessions; headless `-p` and Agent SDK sessions do not spawn teammates.
 - Claude Code (v2.1.358 behavior) has one implicit team per session: the main session is the lead. Teammates are spawned
   with the `Agent` tool using a `subagent_type` and a unique `name`; only the lead spawns teammates, and nested teams
   are not supported.
+- A teammate's permission mode cannot be set at spawn: it inherits the lead's mode, including `bypassPermissions`. While
+  viewing a running in-process teammate, cycle its mode with Shift+Tab.
 - Teammates coordinate through the shared task tools (`TaskCreate`, `TaskGet`, `TaskList`, `TaskUpdate`) and
   `SendMessage`. They do not inherit the lead's history or `skills`, and they do not run in worktrees.
 - `.claude/agents`, `.claude/commands`, and `.claude/skills` are symlinks to the canonical assets under `.agents/`.
   Restart the session after changing settings or wiring; `/reload-skills` refreshes the skill watcher.
+- `teammateMode` is intentionally unset: the default is `in-process`. Set `teammateMode` in settings or pass
+  `--teammate-mode` to use `auto`/`tmux`/`iterm2` split panes (requires tmux or iTerm2).
+- All roles use `model: inherit`, so teammates inherit the lead's model and ignore `CLAUDE_CODE_SUBAGENT_MODEL`. To
+  override, name a model in the spawn prompt or set `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` (v2.1.257+).
+- The `/agents` wizard has been removed in current Claude Code. List roles with `ls .claude/agents/` or by asking Claude
+  to list subagents; `/list-agents` shows running peer sessions, not the role catalog. For a single role, start a
+  session with `claude --agent <name>`.
 - `.claude/settings.json` enables teams and task tools:
 
   ```json
@@ -126,7 +135,7 @@ Key points:
   invalidation rejects stopped runs, missing fields, mismatched approval fields, and new scope; re-enter the gate or
   create a fresh run and never auto-discover runs.
 
-The design-approval states recorded in `run.md`; exact transition rules live in
+The design-approval states are recorded in `run.md`; exact transition rules live in
 [.agents/README.md](../.agents/README.md#user-design-gate):
 
 ```mermaid
@@ -162,12 +171,12 @@ commit, path, and content hash; `npm run check:agents` validates the lock and th
 `.github/workflows/refresh-skills.yml` job refreshes them weekly through that update flow. Keep vendored files
 unmodified.
 
-| Skill                            | Assigned agents                | Use                                                        |
-| -------------------------------- | ------------------------------ | ---------------------------------------------------------- |
-| `brainstorming`                  | `team-lead`, `skill-architect` | Clarify vague or multi-option ideas before the design gate |
-| `writing-plans`                  | `team-lead`, `skill-architect` | Turn designs into task boards                              |
-| `verification-before-completion` | all roles                      | Ground completion claims in observed results               |
-| `receiving-code-review`          | authors and `repo-steward`     | Process rework findings rigorously                         |
+| Skill                            | Assigned agents                                                                                                                | Use                                                                    |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| `brainstorming`                  | `team-lead`, `skill-architect`                                                                                                 | Clarify vague or multi-option ideas before the design gate             |
+| `writing-plans`                  | `team-lead`, `skill-architect`                                                                                                 | Turn designs into task boards                                          |
+| `verification-before-completion` | `team-lead`, `skill-architect`, `golang-author`, `package-author`, `source-researcher`, `repo-steward`, `verifier`, `reviewer` | Ground completion and evidence claims in observed commands and results |
+| `receiving-code-review`          | `golang-author`, `package-author`, `repo-steward`                                                                              | Process verifier/reviewer rework findings rigorously                   |
 
 Repository overrides apply when a vendored skill differs from this repository: `AGENTS.md`, `.agents/README.md`, and the
 handoff win; write run artifacts under `.agents-runs/<run>/`, never `docs/superpowers/`; do not create worktrees,
@@ -209,7 +218,10 @@ verification, and repository operations) and `.agents/skills/git-workflow/` (Git
 | Prompt, command, or project file exceeds its ceiling | Run `npm run check:agents`; adjust the content or deliberately update the constants and tests in `tools/check_agent_assets`                                                                                                                                                                                                                              |
 | Smoke checks pending                                 | Headless sessions record `manual/unverified (pending)`, never a pass; pass interactive smoke or record explicit user acceptance                                                                                                                                                                                                                          |
 | Split verifier or reviewer outside an approved tier  | Use the solo verifier/reviewer unless an approved Heavy run splits the work and synthesizes one canonical verdict                                                                                                                                                                                                                                        |
-| Teammates are not spawning                           | Confirm an interactive session and that the `Agent` call passes `subagent_type` and `name`                                                                                                                                                                                                                                                               |
+| Teammates are not spawning                           | Confirm an interactive session, not `-p`/SDK; ensure the `Agent` call has a `subagent_type` and `name` and does not pass `isolation`                                                                                                                                                                                                                     |
+| Teammate stopped after resume                        | In-process teammates can stop on resume; respawn it with its handoff context                                                                                                                                                                                                                                                                             |
+| Split panes unavailable                              | Use the default `in-process` mode, or install tmux/iTerm2 (`it2`) for `auto`/`tmux`/`iterm2`                                                                                                                                                                                                                                                             |
+| Custom gateway model caveat                          | All roles use `model: inherit`, so teammates inherit the lead's model and ignore `CLAUDE_CODE_SUBAGENT_MODEL`; name a model in the spawn prompt or set `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` (v2.1.257+) to override                                                                                                                                      |
 | Task tools are missing                               | Confirm `.claude/settings.json` sets `CLAUDE_CODE_ENABLE_TODO_TOOLS=1`; restart the session                                                                                                                                                                                                                                                              |
 | `/team`, `/team-discuss`, or project agents missing  | Run `npm run check:agents` to verify symlinks and command definitions, then restart the session                                                                                                                                                                                                                                                          |
 | Build starts before user approval                    | Stop build authors and edits; reset missing or mismatched approval fields and rerun the design gate. Writers and `repo-steward` never commit, push, merge, rewrite history, or run destructive Git; `verifier` is read-only. Only `team-lead` stages/commits when the user explicitly asks, and pushes, merges, or opens a PR only when explicitly asked |

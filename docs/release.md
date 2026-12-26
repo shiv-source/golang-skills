@@ -20,8 +20,8 @@ flowchart LR
 
 ## Before you start
 
-Releases can be cut only from the upstream repository `shiv-source/golang-skills` (fork copies skip the workflow) and
-only from a clean, up-to-date `main` checkout. You need:
+Releases are published only from the upstream repository `shiv-source/golang-skills` (fork copies skip the workflow).
+The helper itself does not verify the repository, so run it from a clean, up-to-date upstream `main` checkout. You need:
 
 - push access to `main` and an authenticated GitHub CLI (`gh auth status`);
 - Node.js as pinned in `.nvmrc`, with dependencies installed (`npm ci --ignore-scripts --no-audit --no-fund`);
@@ -61,12 +61,27 @@ Equivalent: `scripts/release.sh <major|minor|patch>`, or `make release BUMP=<com
 annotated tag on the current `main` commit and pushes only that tag. It refuses to reuse an existing local or remote
 tag.
 
+### Prereleases
+
+The Release workflow supports documented prerelease tags such as `v0.2.0-rc.1`, but the helper bumps only stable
+versions. To publish a prerelease, create and push an annotated tag yourself from the intended `main` commit, using the
+documented prerelease version:
+
+```bash
+git tag -a v0.2.0-rc.1 -m "v0.2.0-rc.1"
+git push origin v0.2.0-rc.1
+```
+
+The workflow publishes it as a prerelease. The helper ignores prerelease tags when computing the next stable version,
+and you must never overwrite an existing tag.
+
 ## 4. Watch the Release workflow
 
 Pushing the tag runs [`.github/workflows/release.yml`](../.github/workflows/release.yml):
 
 1. It validates the tag as strict SemVer (`vMAJOR.MINOR.PATCH`, with optional `-PRERELEASE` and `+BUILD` suffixes).
-2. It marks tags with a `-` suffix (for example `v0.2.0-rc.1`) as prereleases.
+2. After stripping optional `+BUILD` metadata, it marks tags with a `-PRERELEASE` component (for example `v0.2.0-rc.1`)
+   as prereleases.
 3. It creates the GitHub Release named after the tag with generated release notes.
 
 Check the run with `gh run list --workflow release.yml` or in the repository's Actions tab.
@@ -74,7 +89,9 @@ Check the run with `gh run list --workflow release.yml` or in the repository's A
 ## Failure and recovery
 
 - If the helper stops before pushing, fix the reported problem and rerun; no tag was created.
-- If the tag push or workflow fails, rerun the workflow or fix the workflow and push a corrected new tag from `main`.
+- If the tag push or workflow fails for a transient reason, rerun the workflow.
+- If a tag is rejected as invalid or is wrong, fix the cause and push a corrected new SemVer tag from `main` instead of
+  moving or deleting the old tag.
 - Never move, reuse, or delete a published tag. If a tag is wrong, bump to the next version.
 
 ## Forks

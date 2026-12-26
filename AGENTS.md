@@ -84,15 +84,15 @@ detail: `SKILL.md` routes, [docs/index.md](docs/index.md).
 | --- | --- |
 | Contracts/Go content | [project skill](.agents/skills/golang-skills-maintainer/SKILL.md) → `references/skill-authoring.md` |
 | Verification matrix, commands, fixtures, smoke | project skill → `references/verification.md` |
-| Docs/plans, Repo Map, Markdown/CI, agent assets, release | project skill → `references/repo-operations.md` |
+| Docs/plans, Repo Map, Markdown/CI, agents, release checks | project skill → `references/repo-operations.md` |
+| Release guide | [docs/release.md](docs/release.md) |
 | Skill-family ownership/boundaries | [docs/skill-architecture.md](docs/skill-architecture.md) |
 | Pipeline gates, roles, handoffs, frozen evidence | [.agents/README.md](.agents/README.md), [docs/agent-teams.md](docs/agent-teams.md) |
 | Skill provenance, overrides, update flow | [.agents/skills/README.md](.agents/skills/README.md) |
 | Git workflow, branches, commits, PRs, recovery | [git-workflow project skill](.agents/skills/git-workflow/SKILL.md) |
 | Docs index, contributor workflow, formatting standard | [docs/index.md](docs/index.md), [CONTRIBUTING.md](CONTRIBUTING.md), [docs/design/markdown-formatting.md](docs/design/markdown-formatting.md) |
 
-Project-skill refs: `.agents/skills/{golang-skills-maintainer,git-workflow}/references/`. Update owners and `docs/index.md` for doc
-changes.
+Project refs: `.agents/skills/{golang-skills-maintainer,git-workflow}/references/`. Update owners and `docs/index.md` for doc changes.
 
 ## Verification
 

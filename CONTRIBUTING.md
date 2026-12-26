@@ -4,6 +4,29 @@ Thanks for helping improve Go Agent Skills. This repository holds version-gated 
 v1.10, go-jose v4.1.9+, and stepwise Go and Echo migration workflows. Contributions can change skill instructions,
 references, examples, or repository docs.
 
+## Before you start
+
+- Read [README.md](README.md) for the product overview and [AGENTS.md](AGENTS.md) for always-on repository policy, hard
+  rules, and the Definition of Done.
+- Maintainer procedure lives in the local project skill
+  [`golang-skills-maintainer`](.agents/skills/golang-skills-maintainer/SKILL.md): skill authoring and Go content rules
+  in [skill-authoring.md](.agents/skills/golang-skills-maintainer/references/skill-authoring.md), verification in
+  [verification.md](.agents/skills/golang-skills-maintainer/references/verification.md), and docs/Repo Map/CI/agent
+  assets/release in [repo-operations.md](.agents/skills/golang-skills-maintainer/references/repo-operations.md).
+  Day-to-day branch, commit, pull-request, review, and recovery procedure lives in the local project skill
+  [`git-workflow`](.agents/skills/git-workflow/SKILL.md).
+- Read [docs/skill-architecture.md](docs/skill-architecture.md) before adding or changing a package or migration
+  skill. Core `golang` stays package-agnostic; third-party guidance lives under `skills/golang-<package>/`; the
+  standalone `golang-migration` and `golang-echo-migration` skills own versioned adjacent-hop workflows.
+- **Agent skills under `.agents/skills/`:** vendored upstream skills listed in `skills-lock.json` live under
+  `.agents/skills/<name>/**`; they are pinned in `skills-lock.json`, kept unmodified, and documented in
+  [.agents/skills/README.md](.agents/skills/README.md) for provenance, overrides, and the update flow. The local
+  project skills `golang-skills-maintainer` and `git-workflow` are authored in this repository, not vendored, and not
+  in `skills-lock.json`. Do not edit vendored files by hand.
+- Open an issue using a template (bug or incorrect guidance, feature or new skill, or usage question) to discuss larger
+  changes before writing code or docs. Report vulnerabilities through the security form described in
+  [SECURITY.md](SECURITY.md).
+
 ## Quick start
 
 The contribution loop:
@@ -40,29 +63,6 @@ flowchart LR
 5. **Commit and open a pull request** with a conventional subject, a body explaining why and what changed, and the
    exact verification commands and results. Use the
    [pull request template](.github/pull_request_template.md).
-
-## Before you start
-
-- Read [README.md](README.md) for the product overview and [AGENTS.md](AGENTS.md) for always-on repository policy, hard
-  rules, and the Definition of Done.
-- Maintainer procedure lives in the local project skill
-  [`golang-skills-maintainer`](.agents/skills/golang-skills-maintainer/SKILL.md): skill authoring and Go content rules
-  in [skill-authoring.md](.agents/skills/golang-skills-maintainer/references/skill-authoring.md), verification in
-  [verification.md](.agents/skills/golang-skills-maintainer/references/verification.md), and docs/Repo Map/CI/agent
-  assets/release in [repo-operations.md](.agents/skills/golang-skills-maintainer/references/repo-operations.md).
-  Day-to-day branch, commit, pull-request, review, and recovery procedure lives in the local project skill
-  [`git-workflow`](.agents/skills/git-workflow/SKILL.md).
-- Read [docs/skill-architecture.md](docs/skill-architecture.md) before adding or changing a package or migration
-  skill. Core `golang` stays package-agnostic; third-party guidance lives under `skills/golang-<package>/`; the
-  standalone `golang-migration` and `golang-echo-migration` skills own versioned adjacent-hop workflows.
-- **Agent skills under `.agents/skills/`:** vendored upstream skills listed in `skills-lock.json` live under
-  `.agents/skills/<name>/**`; they are pinned in `skills-lock.json`, kept unmodified, and documented in
-  [.agents/skills/README.md](.agents/skills/README.md) for provenance, overrides, and the update flow. The local
-  project skills `golang-skills-maintainer` and `git-workflow` are authored in this repository, not vendored, and not
-  in `skills-lock.json`. Do not edit vendored files by hand.
-- Open an issue using a template (bug or incorrect guidance, feature or new skill, or usage question) to discuss larger
-  changes before writing code or docs. Report vulnerabilities through the security form described in
-  [SECURITY.md](SECURITY.md).
 
 ## Skill and docs conventions
 
