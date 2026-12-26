@@ -1,12 +1,12 @@
 # Contributing
 
-Thanks for helping improve Go Agent Skills. This repository holds version-gated skills for Go 1.27, Echo v5.5, Cobra v1.10, and go-jose v4.1.9+. Contributions can change skill instructions, references, examples, or repository docs.
+Thanks for helping improve Go Agent Skills. This repository holds version-gated skills for Go 1.27, Echo v5.5, Cobra v1.10, go-jose v4.1.9+, and stepwise Go/Echo migration workflows. Contributions can change skill instructions, references, examples, or repository docs.
 
 ## Before you start
 
 - Read [README.md](README.md) for the product overview and [AGENTS.md](AGENTS.md) for always-on repository policy, hard rules, Git rules, and the Definition of Done.
 - Maintainer procedure lives in the local project skill [`golang-skills-maintainer`](.agents/skills/golang-skills-maintainer/SKILL.md): product skill authoring and Go content rules in [skill-authoring.md](.agents/skills/golang-skills-maintainer/references/skill-authoring.md), verification in [verification.md](.agents/skills/golang-skills-maintainer/references/verification.md), and docs/Repo Map/CI/agent assets/release in [repo-operations.md](.agents/skills/golang-skills-maintainer/references/repo-operations.md).
-- Read [docs/skill-architecture.md](docs/skill-architecture.md) before adding or changing a package skill; the core `golang` skill stays package-agnostic, and third-party package guidance lives under `skills/golang-<package>/`.
+- Read [docs/skill-architecture.md](docs/skill-architecture.md) before adding or changing a package or migration skill; the core `golang` skill stays package-agnostic, third-party package guidance lives under `skills/golang-<package>/`, and the standalone `golang-migration` and `golang-echo-migration` skills own versioned adjacent-hop workflows.
 - **Agent skills under `.agents/skills/`:** four vendored upstream skills live under `.agents/skills/<name>/**`; they are pinned in `skills-lock.json`, kept unmodified, and documented in [.agents/skills/README.md](.agents/skills/README.md) for provenance, overrides, and the update flow. The local project skill `golang-skills-maintainer` is authored in this repository, not vendored, and not in `skills-lock.json`. Do not edit vendored files by hand.
 - Open an issue to discuss larger changes before writing code or docs.
 
@@ -39,7 +39,8 @@ Same-repository pull requests are automatically labeled from changed paths and a
 
 ## Skill and docs conventions
 
-- **Product skill contract:** [skill-authoring.md](.agents/skills/golang-skills-maintainer/references/skill-authoring.md) owns Go 1.27.x-only rules, Echo v5.5.x, Cobra v1.10.x, and go-jose v4.1.9+ floors, core/package boundaries (with [docs/skill-architecture.md](docs/skill-architecture.md)), routed `guides/` shape and budgets, `Bad to good`/`Common mistakes`, examples, lint v2, and the seven skill quality gates.
+- **Product skill contract:** [skill-authoring.md](.agents/skills/golang-skills-maintainer/references/skill-authoring.md) owns Go 1.27.x-only rules, Echo v5.5.x, Cobra v1.10.x, and go-jose v4.1.9+ floors, core/package/migration boundaries (with [docs/skill-architecture.md](docs/skill-architecture.md)), routed `guides/` shape and versioned migration hop contracts, budgets, `Bad to good`/`Common mistakes`, `Before and after`, examples, lint v2, and the seven skill quality gates.
+- **Migration workflows:** `golang-migration` (Go `1.25.x → 1.26.x`, then `1.26.x → 1.27.x`) and `golang-echo-migration` (Echo `v4 → v5.5.0`, requiring Go 1.27.x first) are standalone; ownership and hop layouts live in [docs/skill-architecture.md](docs/skill-architecture.md), contracts in [skill-authoring.md](.agents/skills/golang-skills-maintainer/references/skill-authoring.md), and hop addition in [repo-operations.md](.agents/skills/golang-skills-maintainer/references/repo-operations.md#adding-a-migration-hop).
 - **One source of truth:** put a rule in its owner and link from elsewhere instead of copying it. `AGENTS.md` `## Hard rules` owns change discipline, secrets, and vendored-asset rules.
 - **Repository changes:** [repo-operations.md](.agents/skills/golang-skills-maintainer/references/repo-operations.md) owns docs and plans, Repo Map sync, Markdown/CI tooling, agent assets, the project skill, and release checks. Pipeline gates and roles live in [.agents/README.md](.agents/README.md) and [docs/agent-teams.md](docs/agent-teams.md).
 
@@ -55,7 +56,7 @@ jq empty .claude/settings.json skills-lock.json   # when agent assets, scaffold,
 git diff --check main
 ```
 
-The full change-class verification matrix, manual skill checks, Go fixture runs (`gofmt`, `go vet`, `go test`, `golangci-lint`), interactive smoke requirements, and waiver rules live in [verification.md](.agents/skills/golang-skills-maintainer/references/verification.md). If a check was manual, say so.
+The full change-class verification matrix, manual skill checks, Go fixture runs (`gofmt`, `go vet`, `go test`, `golangci-lint`), interactive smoke requirements, and waiver rules live in [verification.md](.agents/skills/golang-skills-maintainer/references/verification.md). Go migration `After` examples compile under `go1.26.12`/`go1.27.5`; Echo migration `After` examples compile under Go 1.27.5 + Echo v5.5.0. If a check was manual, say so.
 
 ## What not to commit
 

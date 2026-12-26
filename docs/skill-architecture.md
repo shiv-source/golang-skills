@@ -170,9 +170,14 @@ skills/golang-echo-migration/
         requests-and-binding.md
         responses-errors-and-templates.md
         middleware-security-and-trust.md
+        middleware-runtime-limits.md
         server-operations-and-testing.md
         deprecations-and-removals.md
 ```
+
+Current layout: `golang-migration` has 20 files across 2 hops (`go-1.25-to-1.26`, `go-1.26-to-1.27`);
+`golang-echo-migration` has 12 files across 1 hop (`echo-v4-to-v5`) plus the routed split leaf
+`middleware-runtime-limits.md`.
 
 Go hop directories are named `go-<from>-to-<to>` with adjacent one-minor pairs (`go-1.25-to-1.26`, `go-1.26-to-1.27`;
 future `go-1.27-to-1.28`); Echo hop directories are named `echo-v<from>-to-v<to>` with adjacent major pairs
@@ -185,7 +190,8 @@ version check after a hop completes. Each hop `index.md` is the hub: it routes e
 own directory exactly once by precondition, required order, and repository inventory; oversized leaves split by theme
 and stay routed from the hop index. Go hops keep the six coverage dimensions (language/compiler, runtime/platform,
 standard library, toolchain/modules/build, security/compatibility/GODEBUG, deprecations/removals), and the Echo hop
-keeps the six Echo leaves above. Shared per-document headings, artifacts, budgets, and example rules live in
+keeps the six Echo leaves above plus any routed split leaf (currently `middleware-runtime-limits.md`). Shared
+per-document headings, artifacts, budgets, and example rules live in
 [skill-authoring.md](../.agents/skills/golang-skills-maintainer/references/skill-authoring.md); adding a hop follows
 [repo-operations.md](../.agents/skills/golang-skills-maintainer/references/repo-operations.md).
 

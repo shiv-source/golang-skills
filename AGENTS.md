@@ -6,18 +6,18 @@ owns maintainer procedure; [docs/skill-architecture.md](docs/skill-architecture.
 
 ## Project Overview
 
-Reusable Go 1.27.x agent skills in their own repository so Go, framework, and package guidance evolves independently.
-Core `golang` owns Go language, stdlib, and cross-cutting practices; third-party guidance lives in
-`skills/golang-<package>/`.
+Reusable Go 1.27.x agent skills in their own repository: core `golang` owns language/stdlib/cross-cutting practice,
+package skills in `skills/golang-<package>/` own third-party guidance, and standalone `golang-migration`/
+`golang-echo-migration` own versioned Go/Echo upgrades.
 
 | Skill | Owns | Shape |
 | --- | --- | --- |
-| `golang` | Go 1.27 code, review, stdlib HTTP, config, packages, modernization, linting | 34 `guides/` entries; 21 hubs route 86 guides (`modern-go.md`, `popular-libraries.md`) |
+| `golang` | Go 1.27 code, review, stdlib HTTP, config, packages, modernization, linting | 34 `guides/` entries; 21 hubs route 86 leaves (`modern-go.md`, `popular-libraries.md`) |
 | `golang-echo` | Echo v5 services, routing, requests, responses/pagination, templates, cookies, middleware, redirects/TLS/Gzip, operations, tests | 13 flat references; requires `golang` |
 | `golang-cobra` | Cobra CLIs, flags/Viper, completion/docs, CLI UX, tests | 7 flat references; requires `golang` |
 | `golang-jose` | go-jose v4.1.9+ JOSE (JWS/JWE/JWK), JWT, key handling, hardening, tests | 2 flat references; requires `golang` |
-| `golang-migration` | Stepwise Go minor upgrades (standalone workflow; no `golang`) | `workflow.md` + `hops/go-<from>-to-<to>/` (index, coverage, checklist, six leaves) |
-| `golang-echo-migration` | Echo v4 → v5.5.0 upgrades (standalone workflow; no `golang-echo`/`golang`) | `workflow.md` + `hops/echo-v4-to-v5/` (index, coverage, checklist, six leaves) |
+| `golang-migration` | Stepwise Go minor upgrades (standalone workflow; no `golang`) | `SKILL.md` + `workflow.md` + 2 hops (`go-1.25-to-1.26`, `go-1.26-to-1.27`; 20 files) |
+| `golang-echo-migration` | Echo v4 → v5.5.0 upgrades (standalone workflow; no `golang-echo`/`golang`) | `SKILL.md` + `workflow.md` + 1 hop `echo-v4-to-v5` (12 files incl. routed split leaf) |
 
 - **Owner:** `shiv-source`. **License:** MIT (`LICENSE`).
 - **Security:** read [SECURITY.md](SECURITY.md) before changing the trust model.
@@ -30,8 +30,8 @@ skills/golang/SKILL.md                    # Go 1.27 router; 34 guide entries (21
 skills/golang-echo/SKILL.md               # Echo v5.5 router; 13 flat references
 skills/golang-cobra/SKILL.md              # Cobra v1.10 router; 7 flat references
 skills/golang-jose/SKILL.md               # go-jose v4.1.9 router; 2 flat references
-skills/golang-migration/SKILL.md          # Go migration router; workflow.md + hop dirs
-skills/golang-echo-migration/SKILL.md     # Echo v4→v5 migration router; workflow.md + hop dirs
+skills/golang-migration/SKILL.md          # Go migration router; 2 hops, 20 files
+skills/golang-echo-migration/SKILL.md     # Echo v4→v5.5 router; 1 hop + split leaf, 12 files
 README.md, CONTRIBUTING.md, AGENTS.md, SECURITY.md, LICENSE  # overview/workflow/contract/trust/MIT
 docs/index.md                             # doc map; agent-teams, skill-architecture, design
 .agents/README.md                         # pipeline contract; {agents,commands,templates}/*
