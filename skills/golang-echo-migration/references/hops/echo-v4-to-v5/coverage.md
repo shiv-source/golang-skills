@@ -73,7 +73,7 @@ re-verify latest v5.5; no pre-releases. Standalone.
 | 49  | RealIP/Scheme trust; Legacy extractors                 | required    | MW   | T                       |
 | 50  | redirect host/OPTIONS/ws/www hardening                 | recommended | MW   | T                       |
 | 51  | KeyAuth/BasicAuth validators; defaults                 | required    | MW   | C+T                     |
-| 52  | ToMiddleware; Default*Config removed                   | required    | MW   | C+G                     |
+| 52  | ToMiddleware; 12 removed defaults                      | required    | MW   | C+G                     |
 | 53  | Start* methods→StartConfig                             | required    | SRV  | C+G+T                   |
 | 54  | GracefulTimeout/OnShutdownError; wait v5.0.4           | required    | SRV  | T                       |
 | 55  | ReadTimeout; WriteTimeout unset; BeforeServe           | recommended | SRV  | T                       |
@@ -83,7 +83,7 @@ re-verify latest v5.5; no pre-releases. Standalone.
 | 59  | Echo fields→Config/StartConfig; Filesystem cwd         | required    | SRV  | G+C                     |
 | 60  | NewContext/echotest; pool; ListenerAddrFunc            | recommended | SRV  | C+T                     |
 | 61  | echo.Map→map[string]any                                | required    | DEP  | G+C                     |
-| 62  | removed Echo methods/fields/Route surface              | required    | DEP  | G+C                     |
+| 62  | removed Echo surface; CONNECT const/GetPath fn         | required    | DEP  | G+C                     |
 | 63  | removed middleware configs/types/vars                  | required    | DEP  | G+C                     |
 | 64  | middleware.JWT absent v4.16.6 (gone v4.13)             | required    | DEP  | G; echo-jwt/v5          |
 | 65  | HTTPError methods/variadic constructor removed         | required    | DEP  | G+C                     |

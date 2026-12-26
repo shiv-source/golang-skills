@@ -93,7 +93,7 @@ func serve(ctx context.Context, e *echo.Echo) error {
 ```
 
 ```go
-// After (Go 1.27.x + Echo v5.5.0): StartConfig with TLS 1.2 floor and graceful drain.
+// After (Go 1.27.x + Echo v5.5.0): StartConfig with TLS 1.3 minimum (explicit floor) and graceful drain.
 func serve(ctx context.Context, e *echo.Echo) error {
 	cfg := echo.StartConfig{
 		Address:         ":8443",

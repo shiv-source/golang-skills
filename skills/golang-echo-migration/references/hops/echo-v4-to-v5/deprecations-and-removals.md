@@ -22,9 +22,11 @@ pre-releases. Standalone.
 ## Removed Echo surface and types
 
 - **`echo.Map`.** `type Map map[string]interface{}` is removed; use `map[string]any`. Grep `echo.Map` and compile.
+- **Removed constants and package helpers.** `echo.CONNECT` constant (use `http.MethodConnect`) and package function
+  `echo.GetPath(r)` (use `r.URL.Path` or `r.URL.RawPath`) are removed; `(*Echo).CONNECT` and `(*Group).CONNECT` remain.
 - **Router/routes/context surface.** v4 `e.Routes() []*Route`, concrete `e.Router() *Router`, `e.Routers`, `e.Reverse`,
-  `e.URI`, `e.URL`, `e.Host`, `e.GetPath`, and `e.CONNECT` are removed; use v5 `Router`/`Routes`/ `RouteInfo`,
-  `RouteInfo.Reverse`, `Routes.Reverse`, and `e.QUERY`/`Match`/method helpers per the routing leaf.
+  `e.URI`, `e.URL`, and `e.Host` are removed; use v5 `Router`/`Routes`/`RouteInfo`, `RouteInfo.Reverse`,
+  `Routes.Reverse`, and `e.QUERY`/`Match`/method helpers per the routing leaf.
 - **Startup, shutdown, and Echo fields.** `e.StartTLS`, `e.StartAutoTLS`, `e.StartH2CServer`, `e.StartServer`,
   `e.Shutdown`, `e.Close`, `e.ListenerAddr`, and `e.TLSListenerAddr` are removed; migrate to `StartConfig`. Removed
   `Echo` fields are `Debug`, `HideBanner`, `HidePort`, `StdLogger`, `Server`, `TLSServer`, `Listener`, `TLSListener`,
@@ -39,10 +41,15 @@ pre-releases. Standalone.
 ## Removed or renamed middleware and config
 
 - **Middleware identifiers.** Remove v4 `Logger`, `LoggerWithConfig`, `LoggerConfig`, `Timeout`, `TimeoutWithConfig`,
-  `TimeoutConfig`, `LogErrorFunc`, `TargetProvider`, `ErrKeyAuthMissing`, `CSRFErrorHandler`, and `Default*Config`
-  variables. `TrailingSlashConfig` is split into `AddTrailingSlashConfig` and `RemoveTrailingSlashConfig`;
-  `BodyDumpHandler` arity changes to include the handler error; `MiddlewareConfigurator` is added. Grep every removed
-  identifier, compile configs, and use v5 `RequestLogger`/`ContextTimeout` per the middleware leaf.
+  `TimeoutConfig`, `LogErrorFunc`, `TargetProvider`, `ErrKeyAuthMissing`, `CSRFErrorHandler`, and the twelve removed
+  defaults (`DefaultBasicAuthConfig`, `DefaultBodyDumpConfig`, `DefaultBodyLimitConfig`, `DefaultCORSConfig`,
+  `DefaultDecompressConfig`, `DefaultGzipConfig`, `DefaultLoggerConfig`, `DefaultRedirectConfig`,
+  `DefaultRequestIDConfig`, `DefaultRewriteConfig`, `DefaultTimeoutConfig`, `DefaultTrailingSlashConfig`); retained
+  defaults (`DefaultRecoverConfig`, `DefaultSecureConfig`, `DefaultCSRFConfig`, `DefaultKeyAuthConfig`,
+  `DefaultMethodOverrideConfig`, `DefaultProxyConfig`, `DefaultRateLimiterConfig`, `DefaultStaticConfig`) stay valid.
+  `TrailingSlashConfig` is split into `AddTrailingSlashConfig` and `RemoveTrailingSlashConfig`; `BodyDumpHandler` arity
+  changes to include the handler error; `MiddlewareConfigurator` is added. Grep every removed identifier, compile
+  configs, and use v5 `RequestLogger`/`ContextTimeout` per the middleware leaf.
 - **Core JWT source.** `middleware.JWT`, `JWTWithConfig`, and `JWTConfig` are absent from Echo v4.16.6 (deprecated
   v4.10.0; removed from core v4.13.0; CVE-2024-51744). Pre-v4.13 v4 snippets are source-only. Replace core JWT with
   `github.com/labstack/echo-jwt/v5` **v5.0.2** (`golang-jwt/jwt/v5` v5.3.1, `echo/v5` v5.2.1) and test valid, missing,
@@ -85,10 +92,11 @@ func payload() map[string]any {
 
 ## Checklist
 
-- [ ] `echo.Map` is replaced with `map[string]any`; removed Router/routes/context and startup/shutdown symbols are gone
-      from active code outside `Before`/removal data.
+- [ ] `echo.Map` is replaced with `map[string]any`; package `echo.CONNECT` constant and `echo.GetPath(r)` function are
+      migrated while `(*Echo).CONNECT`/`(*Group).CONNECT` remain; removed Router/routes/context and startup/shutdown
+      symbols are gone from active code outside `Before`/removal data.
 - [ ] Removed `Echo` fields and v4 middleware identifiers (`Logger*`, `Timeout*`, `TrailingSlashConfig`,
-      `CSRFErrorHandler`, `Default*Config`, `BodyDumpHandler` arity) are migrated and compile.
+      `CSRFErrorHandler`, the twelve removed Default configs, `BodyDumpHandler` arity) are migrated and compile.
 - [ ] Core JWT is absent; `echo-jwt/v5` v5.0.2 is used where needed with token tests; pre-v4.13 v4 code is source-only.
 - [ ] Static config uses `EnablePathUnescaping` (off by default); legacy extractors are not adopted; proxy/security
       tests pass.

@@ -21,8 +21,12 @@ Standalone.
 ## Middleware API, logging, timeouts
 
 - **Configs.** v5 uses `MiddlewareConfigurator.ToMiddleware() (MiddlewareFunc, error)`; `*WithConfig` panics on invalid
-  config; `Default*Config` vars are removed; `Skipper` is `func(*echo.Context) bool` with `DefaultSkipper`. Grep removed
-  config vars; compile constructors.
+  config; 12 removed defaults (`DefaultBasicAuthConfig`, `DefaultBodyDumpConfig`, `DefaultBodyLimitConfig`,
+  `DefaultCORSConfig`, `DefaultDecompressConfig`, `DefaultGzipConfig`, `DefaultLoggerConfig`, `DefaultRedirectConfig`,
+  `DefaultRequestIDConfig`, `DefaultRewriteConfig`, `DefaultTimeoutConfig`, `DefaultTrailingSlashConfig`) are gone;
+  `DefaultRecoverConfig`, `DefaultSecureConfig`, `DefaultCSRFConfig`, `DefaultKeyAuthConfig`,
+  `DefaultMethodOverrideConfig`, `DefaultProxyConfig`, `DefaultRateLimiterConfig`, and `DefaultStaticConfig` remain.
+  `Skipper` is `func(*echo.Context) bool` with `DefaultSkipper`. Grep removed config vars; compile constructors.
 - **Logger → RequestLogger.** v4 `Logger`/`LoggerWithConfig`/`LoggerConfig` are removed. v5
   `RequestLogger`/`RequestLoggerWithConfig` require `LogValuesFunc` (`ToMiddleware` error; constructor panics);
   `HandleError` commits via the global handler; `RequestLoggerValues.Error` is populated. `RequestLogger()` default logs
@@ -106,7 +110,8 @@ func configure(e *echo.Echo, logger *slog.Logger) {
 
 ## Checklist
 
-- [ ] Middleware constructors/configs compile; old `Logger`/`Timeout` configs, `Default*Config`, and removed vars gone.
+- [ ] Middleware constructors/configs compile; old `Logger`/`Timeout` configs, 12 removed defaults, and removed vars
+      gone.
 - [ ] `RequestLogger` uses `LogValuesFunc`/allowlisted fields; `ContextTimeout` maps deadlines per contract; RequestID
       tests pass.
 - [ ] No core `middleware.JWT`; `echo-jwt/v5` v5.0.2 wired if needed with `ContextGet`/401 tests; CORS/CSRF/Secure/
