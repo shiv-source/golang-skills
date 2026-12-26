@@ -5,7 +5,7 @@
 Defining or reviewing JSON success/error shapes, request metadata, page/offset pagination, or the single writer for
 `data`, `meta`, and `error`.
 
-**Version:** Go 1.27.x, Echo v5.5.x (v5.5.0 verified 2026-12-25).
+**Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0, published 2026-12-12; module declares `go 1.25.0`).
 
 ## Hard rules
 

@@ -5,7 +5,7 @@
 Starting or stopping an Echo service: `StartConfig`, server timeouts, signals and graceful shutdown, TLS, trusted client
 IP/scheme extractors, proxy/CDN deployment, or operational verification.
 
-**Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0 on 2026-12-25; module declares `go 1.25.0`).
+**Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0, published 2026-12-12; module declares `go 1.25.0`).
 
 ## Hard rules
 
@@ -84,8 +84,9 @@ err := cfg.StartTLS(ctx, e, "cert.pem", "key.pem")
 ```
 
 - `StartTLS(ctx, h, certFile, keyFile)` takes `fs.FS`-relative paths or `[]byte`; `CertFilesystem` defaults to
-  `os.DirFS(".")` and rejects leading `/`. Use a relative path, `[]byte` (`os.ReadFile`/`embed`), or `os.DirFS("/")`
-  without the slash. Nil `TLSConfig` uses TLS 1.2 + h2; supplied configs keep `MinVersion` and are cloned in v5.5.0.
+  `os.DirFS(".")`, and `fs.FS` paths must be relative (a leading `/` is invalid). Use a relative path, `[]byte`
+  (`os.ReadFile`/`embed`), or `os.DirFS("/")` with a relative name. Nil `TLSConfig` uses TLS 1.2 + h2; supplied configs
+  keep `MinVersion` and are cloned in v5.5.0.
 - v5.5.0 clones non-nil `TLSConfig` and sets a fresh `Certificates` slice instead of mutating caller config. Setups
   sharing one config with `tls.NewListener`/`GetConfigForClient` no longer get Echo's certificate implicitly; set
   `Certificates` yourself.
@@ -112,8 +113,8 @@ e.SchemeExtractor = echo.ExtractSchemeFromHeaders(echo.TrustIPRange(proxyNet))
 - Public proxies/CDNs (Cloudflare, CloudFront, Azure Front Door, GCP LB/GKE Ingress, `100.64.0.0/10`) are outside
   default trust: pass parsed CIDRs to `TrustIPRange` for both extractors or forwarded scheme/IP is ignored and
   HSTS/redirects/limits break. Trust only your deployment ranges.
-- The outermost proxy must overwrite client `X-Forwarded-For`/ `X-Forwarded-Proto` (nginx:
-  `proxy_set_header X-Forwarded-Proto $scheme;`). Never use `LegacyIPExtractor`/`LegacySchemeExtractor` in production.
+- The outermost proxy must set or overwrite `X-Forwarded-Proto` (nginx: `proxy_set_header X-Forwarded-Proto $scheme;`)
+  and control/sanitize client `X-Forwarded-For`. Never use `LegacyIPExtractor`/`LegacySchemeExtractor` in production.
 - Address and scheme are independent; rate limits, logs, auth, HSTS, redirects, cookies must use the same trust
   configuration.
 - `httptest.NewRequest` sets untrusted `RemoteAddr` `192.0.2.1:1234`; set `req.RemoteAddr = "10.0.0.1:1234"` for a

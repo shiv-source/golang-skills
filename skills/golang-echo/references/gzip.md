@@ -5,7 +5,7 @@
 Configuring response compression (`middleware.Gzip`) or request body decompression (`middleware.Decompress`) with Echo
 v5.
 
-**Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0 on 2026-12-25; module declares `go 1.25.0`).
+**Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0, published 2026-12-12; module declares `go 1.25.0`).
 
 ## Hard rules
 
@@ -15,8 +15,8 @@ v5.
   metrics/health, pre-compressed assets, and long-lived streams where buffering/CPU is undesirable.
 - Do not double-compress: Echo passes responses with any coding other than `identity` through untouched (`identity` is
   compressed). Set `Content-Encoding` manually only when the body is encoded in that format.
-- `Decompress` is for request bodies; it bounds decompressed size (100 MB default) to mitigate zip bombs. Set a tighter
-  `MaxDecompressedSize` and keep `BodyLimit` in front of binding.
+- `Decompress` is for request bodies; it bounds decompressed size (100 MB / 104,857,600 bytes default) to mitigate zip
+  bombs. Set a tighter `MaxDecompressedSize` and keep `BodyLimit` in front of binding.
 - Server timeouts and `ContextTimeout` interact with compression and long-lived responses; test production behavior
   rather than assuming defaults.
 
@@ -38,8 +38,9 @@ e.Use(middleware.GzipWithConfig(middleware.GzipConfig{
 - `GzipConfig` defaults: `Skipper: DefaultSkipper`, `Level: -1`, `MinLength: 0`.
 - In v5.5.0 source, valid `Level` is `-2..9`; `Level: 0` is normalized to `-1`, and negative `MinLength` normalizes to
   `0`. Invalid config fails `ToMiddleware`; `GzipWithConfig` panics through the constructor wrapper.
-- `Gzip` adds `Vary: Accept-Encoding` on every non-skipped response and honors `Accept-Encoding` quality values
-  (`gzip;q=0` disables gzip; `x-gzip` is accepted). Responses with a non-identity `Content-Encoding` pass through.
+- `Gzip` adds `Vary: Accept-Encoding` on every non-skipped response before the client check and honors `Accept-Encoding`
+  quality values (`gzip;q=0` disables gzip; `x-gzip` is accepted; v5.4.7). Responses with a non-identity
+  `Content-Encoding` pass through.
 - `MinLength` buffers short bodies until the threshold is crossed and sends them uncompressed; compressing small
   responses can increase bytes and wastes CPU on both sides. Choose a threshold based on payload sizes rather than
   copying a number blindly.
@@ -58,17 +59,17 @@ e.Use(middleware.DecompressWithConfig(middleware.DecompressConfig{
 }))
 ```
 
-- `Decompress` reads `Content-Encoding: gzip` (and `x-gzip`) request bodies and replaces the body with a decompressed
-  reader; non-gzip requests pass through.
-- Default `MaxDecompressedSize` is 100 MB; exceeding it returns 413. Set a tighter cap for your API and keep `BodyLimit`
-  before `Decompress` and binding: `BodyLimit` bounds raw compressed bytes, while `MaxDecompressedSize` bounds the
-  expanded body.
-- Malformed compressed bodies return raw `gzip`/`flate`/`io` errors (`gzip.ErrHeader`, `gzip.ErrChecksum`,
-  `io.ErrUnexpectedEOF`) from the middleware or body reads; `echo.StatusCode` sees 0 and the default handler
-  returns 500. Map those errors to 400 in the central `HTTPErrorHandler` (or wrap at the boundary); keep genuine server
-  errors 500.
+- `Decompress` reads `Content-Encoding: gzip` (and `x-gzip` since v5.5.0) request bodies and replaces the body with a
+  decompressed reader; non-gzip requests pass through. An empty body is ignored (`io.EOF` from `Reset`).
+- Default `MaxDecompressedSize` is 100 MB (104,857,600 bytes; `-1` disables); exceeding it returns 413. Set a tighter
+  cap for your API and keep `BodyLimit` before `Decompress` and binding: `BodyLimit` bounds raw compressed bytes, while
+  `MaxDecompressedSize` bounds the expanded body.
+- Malformed compressed bodies surface as raw `gzip`/`flate`/`io` errors: an invalid header fails in `Decompress` before
+  the handler (default 500); a corrupt stream fails on body reads (JSON binding wraps read errors as 400, while raw
+  handler errors default to 500). Map these errors to 400 in the central `HTTPErrorHandler` when handlers read bodies
+  directly; keep genuine server errors 500.
 - `DecompressConfig` also has `Skipper` and `GzipDecompressPool`; leave `GzipDecompressPool` at the default. The
-  `Decompressor` interface has an unexported method, so external packages cannot meaningfully replace it.
+  `Decompressor` interface has an unexported method, so only `DefaultGzipDecompressPool` is usable outside the package.
 - If clients send compressed request bodies only on specific endpoints, apply Decompress at group/route scope rather
   than globally. Test gzip/x-gzip, malformed bytes, empty body, and over-limit decompressed payloads.
 
@@ -97,7 +98,8 @@ e.GET("/items", listItems)
 // Partial: e is *echo.Echo; centralErrorHandler owns committed/logging/envelope.
 // Good: BodyLimit before bounded per-route decompression; central handler maps gzip.
 e.HTTPErrorHandler = func(c *echo.Context, err error) {
-	if errors.Is(err, gzip.ErrHeader) || errors.Is(err, gzip.ErrChecksum) ||
+	_, corrupt := errors.AsType[flate.CorruptInputError](err)
+	if corrupt || errors.Is(err, gzip.ErrHeader) || errors.Is(err, gzip.ErrChecksum) ||
 		errors.Is(err, io.ErrUnexpectedEOF) {
 		err = echo.NewHTTPError(http.StatusBadRequest, "invalid gzip body").Wrap(err)
 	}

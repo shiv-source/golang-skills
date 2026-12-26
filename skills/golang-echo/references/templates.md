@@ -4,7 +4,7 @@
 
 Rendering HTML templates with Echo's `Renderer`, `echo.TemplateRenderer`, or `Context.Render`.
 
-**Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0 on 2026-12-25; module declares `go 1.25.0`).
+**Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0, published 2026-12-12; module declares `go 1.25.0`).
 
 ## Hard rules
 
@@ -82,9 +82,8 @@ func renderPage(c *echo.Context) error {
 - `c.Render(code, name, data)` calls the registered renderer, buffers output, and writes it as `text/html` with `code`.
   A render failure returns the error before committing the response.
 - For links, use `c.RouteInfo().Reverse(values...)` for the matched route (positional path values only; e.g.
-  `Reverse("42")`) or `Routes.Reverse(name, values...)` (which returns `(string, error)`) for named routes. Do not
-  hardcode paths or rely on the old router-wide reverse helper that is not part of the v5 API; some docs text still
-  names it.
+  `Reverse("42")`) or `Routes.Reverse(name, values...)` for named routes (returns `(string, error)`). Do not hardcode
+  paths; the v5 API has no router-wide reverse helper.
 - Escaping: `html/template` escapes `<`, `>`, quotes, attributes, URLs, and JS contexts. Do not mark untrusted data as
   `template.HTML`; sanitize rich HTML separately if the product genuinely allows it.
 - Template names should be constants or an allowlist. Never concatenate a request value into a filename or template
@@ -103,9 +102,13 @@ func renderPage(c *echo.Context) error {
 ## Bad to good
 
 ```go
-// Bad: reparse per request, trust a user-provided template name/markup.
-func renderPage(c *echo.Context) error {
-	tmpl := template.Must(template.ParseFiles(c.QueryParam("template") + ".html"))
+// Bad: reparse per request, mutate the shared renderer, trust user template name/markup.
+func (h *PageHandler) Render(c *echo.Context) error {
+	tmpl, err := template.ParseFiles(c.QueryParam("template") + ".html")
+	if err != nil {
+		return err
+	}
+	c.Echo().Renderer = &echo.TemplateRenderer{Template: tmpl}
 	return c.Render(http.StatusOK, c.QueryParam("template"), map[string]any{
 		"Body": template.HTML(c.QueryParam("body")),
 	})
@@ -125,7 +128,7 @@ func (h *PageHandler) Render(c *echo.Context) error {
 | `text/template` for HTML or `template.ParseFiles` inside a handler | `html/template` precompiled at startup; shared `Renderer`                                                    |
 | Ignoring `c.Render` errors or writing raw partial HTML             | Return `err` to the central `HTTPErrorHandler`; let Echo buffer                                              |
 | `template.HTML(userInput)`                                         | Keep contextual escaping; sanitize rich HTML separately                                                      |
-| Hardcoded links / old router-wide reverse helper                   | `RouteInfo.Reverse` returns `string`; `Routes.Reverse` returns `(string, error)` and needs its error checked |
+| Hardcoded links                                                    | `RouteInfo.Reverse` returns `string`; `Routes.Reverse` returns `(string, error)` and needs its error checked |
 | Request-provided template filename used directly                   | Allowlist names or fixed map                                                                                 |
 | Mutating shared renderer/template maps per request                 | Build request-local data/maps; keep renderer concurrency-safe                                                |
 | Writing to `c.Response()` inside a renderer                        | Write only to the provided `io.Writer`                                                                       |
@@ -147,5 +150,6 @@ func (h *PageHandler) Render(c *echo.Context) error {
 
 - [Echo v5 templates guide](https://echo.labstack.com/guide/templates/)
 - [Echo v5.5.0 source renderer.go](https://github.com/labstack/echo/blob/v5.5.0/renderer.go)
+- [Echo v5.5.0 source route.go](https://github.com/labstack/echo/blob/v5.5.0/route.go)
 - [Echo v5.5.0 source context.go](https://github.com/labstack/echo/blob/v5.5.0/context.go)
 - [Go html/template package](https://pkg.go.dev/html/template)
