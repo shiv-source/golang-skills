@@ -74,8 +74,8 @@ govulncheck ./...
 
 ## Verification matrix
 
-- Test expired tokens, wrong audience/issuer/algorithm, missing claims, tampered signatures, revoked sessions, CSRF
-  failure, cross-tenant access, and cookie flags.
+- Test revoked sessions, CSRF failure, cross-tenant access, and cookie flags; token/JOSE protocol tests (expiry, claims,
+  algorithm, tampering) are in `jwt-jose.md`.
 - Test role/permission changes take effect for new and existing sessions; test object ownership checks on read, list,
   update, and delete.
 - Test API key expiry, scope denial, hashing lookup, and revocation; test key rotation leaves old tokens valid only
