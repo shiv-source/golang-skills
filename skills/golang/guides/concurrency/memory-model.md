@@ -28,9 +28,9 @@ initialization, goroutine creation or exit, channel/lock/atomic/`sync.Once` orde
 
 - `sequenced before` is the order within one goroutine defined by the language specification's control flow and
   expression evaluation order.
-- `synchronized before` relates synchronizing memory operations: a synchronizing read-like operation observes a
-  synchronizing write-like operation when it reads the value written by that operation. Synchronizing operations must
-  admit an implicit total order consistent with sequencing and the values read and written.
+- `synchronized before` relates synchronizing memory operations: if a synchronizing read-like operation `r` observes the
+  value written by a synchronizing write-like operation `w`, then `w` is synchronized before `r`. Synchronizing
+  operations must admit an implicit total order consistent with sequencing and the values read and written.
 - Read-like operations include ordinary reads, atomic reads, mutex locks, and channel receives. Write-like operations
   include ordinary writes, atomic writes, mutex unlocks, channel sends, and channel closes. An atomic compare-and-swap
   is both read-like and write-like.

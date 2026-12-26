@@ -2,7 +2,7 @@
 
 ## Read this when
 
-Creating a module, choosing a layout, changing dependencies, generating or analyzing Go source, configuring lint,
+Creating a module, choosing a layout, changing dependencies, generating code or analyzing Go source, configuring lint,
 building release artifacts, or modernizing a tree.
 
 **Version:** Go 1.27.x only. `go get -tool`/`go tool`, `go mod tidy -diff`, and the rewritten `go fix` are available.
