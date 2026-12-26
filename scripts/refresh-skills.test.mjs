@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import test from "node:test";
@@ -14,12 +14,14 @@ import {
   checkChangedPaths,
   computedSkillHash,
   finalize,
+  gitChangedPaths,
   isAllowedChange,
   lockState,
   main,
   parsePorcelainZ,
   sharedCommit,
   syncPinnedCommit,
+  verify,
   verifyLock,
 } from "./refresh-skills.mjs";
 
@@ -74,6 +76,34 @@ function setup(t, names = FIXTURE_SKILLS) {
   }
   write(root, ".agents/skills/LICENSE", "MIT\n");
   return root;
+}
+
+function makeGitTemp(t) {
+  const root = mkdtempSync(join(tmpdir(), "refresh-git-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  execFileSync("git", ["init", "-q"], { cwd: root });
+  return root;
+}
+
+function initGitRepo(root) {
+  execFileSync("git", ["init", "-q"], { cwd: root });
+  execFileSync("git", ["add", "-A"], { cwd: root });
+  execFileSync(
+    "git",
+    [
+      "-c",
+      "user.name=Test",
+      "-c",
+      "user.email=test@example.com",
+      "-c",
+      "commit.gpgsign=false",
+      "commit",
+      "-q",
+      "-m",
+      "fixture",
+    ],
+    { cwd: root },
+  );
 }
 
 function assertRefreshError(fn, expected) {
@@ -203,10 +233,28 @@ test("lockState rejects non-object entries and invalid or mixed commits", () => 
 });
 
 test("lockState rejects unsafe skill names", () => {
-  for (const name of ["", ".", "..", "a/b", "a\\b"]) {
+  for (const name of ["", ".", "..", "a/b", "a\\b", "bad\nname", " leading", "-leading"]) {
     const unsafe = { version: 2, skills: { [name]: { commit: NEW_COMMIT } } };
     assertRefreshError(() => lockState(unsafe), "unsafe skill name");
   }
+});
+
+test("lockState rejects extra top-level keys and unsafe metadata", () => {
+  const extra = makeLock(NEW_COMMIT);
+  extra.extra = true;
+  assertRefreshError(() => lockState(extra), "unexpected top-level keys: extra");
+
+  const unsafeSource = makeLock(NEW_COMMIT);
+  unsafeSource.skills.brainstorming.source = "bad source";
+  assertRefreshError(() => lockState(unsafeSource), "safe owner/repo string");
+
+  const unsafeType = makeLock(NEW_COMMIT);
+  unsafeType.skills.brainstorming.sourceType = "git lab";
+  assertRefreshError(() => lockState(unsafeType), "sourceType must be a safe string");
+
+  const wrongRef = makeLock(NEW_COMMIT);
+  wrongRef.skills.brainstorming.ref = OTHER_COMMIT;
+  assertRefreshError(() => lockState(wrongRef), "ref must equal commit");
 });
 
 test("computedSkillHash matches a known manifest", (t) => {
@@ -242,6 +290,30 @@ test("computedSkillHash preserves CRLF in binary files containing NUL", (t) => {
   assert.notEqual(computedSkillHash(join(root, "a")), computedSkillHash(join(root, "b")));
 });
 
+test("computedSkillHash ignores symlinks consistently", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "refresh-hash-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  write(root, "demo/SKILL.md", "hello\n");
+  write(root, "outside.txt", "outside\n");
+  mkdirSync(join(root, "outside-dir"));
+  write(root, "outside-dir/file.txt", "outside\n");
+  symlinkSync(join(root, "outside.txt"), join(root, "demo/link.txt"));
+  symlinkSync(join(root, "outside-dir"), join(root, "demo/link-dir"));
+  assert.equal(
+    computedSkillHash(join(root, "demo")),
+    "e89a4e45e0c8e8d871d53ddcd2f899f4dcb559b83cfc1779a6f0557a88286f19",
+  );
+});
+
+test("computedSkillHash normalizes CRLF across chunk boundaries", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "refresh-hash-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const prefix = "a".repeat(64 * 1024 - 1);
+  write(root, "crlf/SKILL.md", `${prefix}\r\n${"b".repeat(10)}\r\n`);
+  write(root, "lf/SKILL.md", `${prefix}\n${"b".repeat(10)}\n`);
+  assert.equal(computedSkillHash(join(root, "crlf")), computedSkillHash(join(root, "lf")));
+});
+
 test("computedSkillHash matches the repository lock", () => {
   const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const lock = JSON.parse(readFileSync(join(repoRoot, "skills-lock.json"), "utf8"));
@@ -266,6 +338,7 @@ test("verifyLock accepts sources and source types read from the lock", (t) => {
   for (const entry of Object.values(lock.skills)) {
     entry.source = "other/skills";
     entry.sourceType = "gitlab";
+    entry.skillPath = "vendor/custom/SKILL.md";
   }
   assert.deepEqual(verifyLock(root, lock), {
     commit: OLD_COMMIT,
@@ -432,6 +505,53 @@ test("finalize rejects an unchanged commit", (t) => {
   assertRefreshError(() => finalize(root, OLD_COMMIT), "still pins");
 });
 
+test("gitChangedPaths lists untracked files in a new skill directory", (t) => {
+  const root = makeGitTemp(t);
+  write(root, ".agents/skills/news/SKILL.md", "new skill\n");
+  const paths = gitChangedPaths(root);
+  assert.deepEqual(paths, [".agents/skills/news/SKILL.md"]);
+  assert.equal(isAllowedChange(paths[0], ["news"]), true);
+});
+
+test("gitChangedPaths fails clearly outside a git repository", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "refresh-nogit-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  assertRefreshError(() => gitChangedPaths(root), "git status failed");
+});
+
+test("verify checks lock, hashes, pinned docs, and staged paths", (t) => {
+  const root = setup(t);
+  initGitRepo(root);
+  writeValidLock(root, NEW_COMMIT);
+  finalize(root, OLD_COMMIT);
+  execFileSync("git", ["add", "-A"], { cwd: root });
+  assert.equal(verify(root).commit, NEW_COMMIT);
+
+  write(root, ".claude/skills", "unexpected\n");
+  execFileSync("git", ["add", "-A"], { cwd: root });
+  assertRefreshError(() => verify(root), ".claude/skills");
+});
+
+test("cli paths prints lock-derived pathspecs", (t) => {
+  const root = setup(t, ["zeta", "alpha"]);
+  const stdout = [];
+  const stderr = [];
+  const io = {
+    log: (message) => stdout.push(message),
+    error: (message) => stderr.push(message),
+  };
+  assert.equal(main(["paths", root], io), 0);
+  assert.deepEqual(stdout[0].split("\n"), [
+    "skills-lock.json",
+    ".agents/skills/LICENSE",
+    ".agents/skills/README.md",
+    "docs/agent-teams.md",
+    ".agents/skills/alpha/",
+    ".agents/skills/zeta/",
+  ]);
+  assert.deepEqual(stderr, []);
+});
+
 test("cli reports validation and usage errors", (t) => {
   const root = setup(t);
   const stdout = [];
@@ -468,24 +588,7 @@ test("cli commit and info read the lock dynamically", (t) => {
 
 test("cli finalize syncs docs in a git working tree", (t) => {
   const root = setup(t);
-  execFileSync("git", ["init", "-q"], { cwd: root });
-  execFileSync("git", ["add", "-A"], { cwd: root });
-  execFileSync(
-    "git",
-    [
-      "-c",
-      "user.name=Test",
-      "-c",
-      "user.email=test@example.com",
-      "-c",
-      "commit.gpgsign=false",
-      "commit",
-      "-q",
-      "-m",
-      "fixture",
-    ],
-    { cwd: root },
-  );
+  initGitRepo(root);
   writeValidLock(root, NEW_COMMIT);
   const stdout = [];
   const stderr = [];
