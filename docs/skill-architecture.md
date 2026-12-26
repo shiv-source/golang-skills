@@ -1,15 +1,15 @@
 # Skill architecture
 
-This repository separates current-target Go guidance, third-party package guidance, and stepwise version migration, and
-distinguishes published product skills from agent-repository skills.
+This repository separates current-target Go guidance, third-party package guidance, and stepwise Go and Echo version
+migration, and distinguishes published product skills from agent-repository skills.
 
 ## Skill families
 
-| Family                                                                                      | Location                                   | Status                                                                                                                                                                                  |
-| ------------------------------------------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Product skills (`golang`, `golang-echo`, `golang-cobra`, `golang-jose`, `golang-migration`) | `skills/`                                  | Published to Go skill consumers; `golang` owns core guidance, package skills own third-party guidance, and `golang-migration` owns the versioned upgrade workflow                       |
-| Vendored agent skills (four upstream skills)                                                | `.agents/skills/<name>/**`                 | Upstream-maintained, pinned in `skills-lock.json`, and kept unmodified; provenance, license, overrides, and update flow live in [.agents/skills/README.md](../.agents/skills/README.md) |
-| Project skill (`golang-skills-maintainer`)                                                  | `.agents/skills/golang-skills-maintainer/` | Authored in this repository for maintainer procedure; not vendored, not in `skills-lock.json`, and not shipped to Go skill consumers                                                    |
+| Family                                                                                                               | Location                                   | Status                                                                                                                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Product skills (`golang`, `golang-echo`, `golang-cobra`, `golang-jose`, `golang-migration`, `golang-echo-migration`) | `skills/`                                  | Published to Go skill consumers; `golang` owns core guidance, package skills own third-party guidance, and the migration skills own the versioned Go and Echo upgrade workflows         |
+| Vendored agent skills (four upstream skills)                                                                         | `.agents/skills/<name>/**`                 | Upstream-maintained, pinned in `skills-lock.json`, and kept unmodified; provenance, license, overrides, and update flow live in [.agents/skills/README.md](../.agents/skills/README.md) |
+| Project skill (`golang-skills-maintainer`)                                                                           | `.agents/skills/golang-skills-maintainer/` | Authored in this repository for maintainer procedure; not vendored, not in `skills-lock.json`, and not shipped to Go skill consumers                                                    |
 
 The project skill is discovered through the `.claude/skills` symlink and is not assigned through agent `skills:`
 frontmatter. Its references own the product skill authoring contract
@@ -47,10 +47,21 @@ Package skills own third-party APIs and floors; migration checks dependency read
 package guidance; core `golang` owns current-target guidance and points to `golang-migration` for upgrades without
 copying migration steps.
 
-**Scoped migration exception to the Go 1.27-only policy.** `golang-migration` may write the declared destination version
-while performing a hop and may show an older version only as source material, a removal/deprecation entry, or a paired
-replacement; it never recommends an older version. Core `golang` remains the owner of guidance for the currently
-supported target version (1.27 today).
+`skills/golang-echo-migration` is a standalone versioned workflow skill for Echo v4 → v5.5 upgrades. It owns Echo v4→v5
+transition inventories, breaking/removed/deprecated API and behavior changes, v5.0–v5.5 hardening/API actions, per-hop
+ordering, verification, and completion evidence. It links to `golang-echo` for current v5.5.0 API depth and `golang` for
+Go-level rules, is not a package skill, does not require `golang-echo` or `golang`, and does not copy their guidance.
+Its target stack is Go 1.27.x + Echo v5.5.0; the project must already be on Go 1.27.x (lower Go versions use
+`golang-migration` stepwise first), and Go and Echo migrations are never combined. Both migration skills share one
+versioned workflow family contract; per-skill configuration supplies hop regex/adjacency, required leaves, and target
+stack in `tools/markdown_policy`. `golang-echo-migration` is exempt from package-skill checks and package budgets.
+`golang-echo` points to `golang-echo-migration` for v4 upgrades without copying migration steps.
+
+**Scoped migration exceptions.** `golang-migration` may write the declared destination version while performing a hop
+and may show an older Go version only as source material, a removal/deprecation entry, or a paired replacement; it never
+recommends an older version. `golang-echo-migration` may show Echo v4 only as source/removal/paired-before data, never
+as a recommendation, and targets Go 1.27.x + Echo v5.5.0. Core `golang` remains the owner of current-target Go guidance
+(1.27 today), and `golang-echo` owns current Echo v5.5.x API guidance; Go and Echo migration are never combined.
 
 SSE and WebSocket integration stay out of `golang-echo`; generic realtime HTTP belongs to
 `skills/golang/guides/streaming-and-realtime/streaming-and-realtime.md`.
@@ -70,10 +81,16 @@ Put it in `skills/golang-<package>/` when it:
 Put it in `skills/golang-migration/` when it:
 
 - describes a change, removal, or compatibility/toolchain action between adjacent Go minors; or
-- sequences, verifies, or records completion evidence for one hop.
+- sequences, verifies, or records completion evidence for one Go hop.
+
+Put it in `skills/golang-echo-migration/` when it:
+
+- describes an Echo v4→v5 or later adjacent-major change, removal, or v5.0–v5.5 hardening/API action; or
+- sequences, verifies, or records completion evidence for one Echo hop.
 
 Current-target Go guidance stays in `golang`; package APIs, floors, and middleware stay in `skills/golang-<package>/`;
-transition facts and hop sequencing stay in `golang-migration`.
+Go transition facts and hop sequencing stay in `golang-migration`; Echo transition facts and hop sequencing stay in
+`golang-echo-migration`.
 
 Core may name a package and route selection policy through `guides/ecosystem-packages/` and `guides/popular-libraries/`;
 it must not grow a second copy of package-specific guidance.
@@ -94,11 +111,13 @@ Before merging any guide or rule, apply these checks:
 5. **Scope check.** Generator mechanics (`go generate`, tool pinning) are core; a specific generator's
    flags/templates/API belong in its package skill. Docker/CI mechanics are core delivery practice; a package's
    deployment recipes belong with that package.
-6. **Transition check.** If the rule describes a change between adjacent Go minor versions, a removed or deprecated API,
-   or hop sequencing/verification, it belongs in `skills/golang-migration/`; current-target idiom stays in `golang`.
+6. **Transition check.** Go adjacent-minor changes, removals, or Go hop sequencing/verification belong in
+   `skills/golang-migration/`; Echo adjacent-major changes, removals, or Echo hop sequencing/verification belong in
+   `skills/golang-echo-migration/`; current-target idiom stays in `golang`/`golang-echo`.
 
 A core guide should still be useful without any package skill installed. A package skill should remain readable only
-with the `golang` companion installed. `golang-migration` must remain readable without `golang` installed.
+with the `golang` companion installed. `golang-migration` must remain readable without `golang` installed;
+`golang-echo-migration` must remain readable without `golang-echo` or `golang` installed.
 
 ## Layout and routing
 
@@ -120,7 +139,7 @@ skills/golang-<package>/
 Every reference is named in that package skill's `SKILL.md` route table. Package skills do not carry a copy of the Go
 baseline; they require the `golang` skill and reference its rules by skill name, never by a sibling path.
 
-`golang-migration` is versioned by hop:
+Both migration skills share the versioned workflow layout:
 
 ```text
 skills/golang-migration/
@@ -138,18 +157,37 @@ skills/golang-migration/
         toolchain-and-modules.md
         security-and-compatibility.md
         deprecations-and-removals.md
+skills/golang-echo-migration/
+  SKILL.md
+  references/
+    workflow.md
+    hops/
+      echo-v<from>-to-v<to>/
+        index.md
+        coverage.md
+        checklist.md
+        module-routing-and-context.md
+        requests-and-binding.md
+        responses-errors-and-templates.md
+        middleware-security-and-trust.md
+        server-operations-and-testing.md
+        deprecations-and-removals.md
 ```
 
-Hop directories are named `go-<from>-to-<to>` with adjacent one-minor pairs (`go-1.25-to-1.26`, `go-1.26-to-1.27`;
-future `go-1.27-to-1.28` adds the next). Each hop name is unique; there is no non-adjacent or duplicate pair and no
-direct cross-minor directory or route. `SKILL.md` reads `go.mod`, routes only `workflow.md` (the shared
-version-independent procedure) and the single next adjacent hop `index.md` exactly once per hop, refuses combined
-cross-minor plans, and re-enters for the next version check after a hop completes. The hop `index.md` is the hub: it
-routes every required artifact and leaf in its own directory exactly once by precondition, required order, and
-repository inventory; oversized leaves split by the same theme and stay routed from the hop index. The six required
-coverage dimensions are language/compiler, runtime/platform, standard library, toolchain/modules/build,
-security/compatibility/GODEBUG, and deprecations/removals. Per-document headings, artifacts, budgets, and example rules
-live in [skill-authoring.md](../.agents/skills/golang-skills-maintainer/references/skill-authoring.md).
+Go hop directories are named `go-<from>-to-<to>` with adjacent one-minor pairs (`go-1.25-to-1.26`, `go-1.26-to-1.27`;
+future `go-1.27-to-1.28`); Echo hop directories are named `echo-v<from>-to-v<to>` with adjacent major pairs
+(`echo-v4-to-v5` first; future `echo-v5-to-v6`; no direct `echo-v4-to-v6`). Each hop name is unique; there is no
+non-adjacent or duplicate pair and no direct cross-adjacent directory or route. `golang-migration` reads `go.mod`;
+`golang-echo-migration` reads the project Echo version and checks the Go 1.27.x precondition (below it, delegating
+stepwise to `golang-migration`). Each `SKILL.md` routes only `workflow.md` (the shared version-independent procedure)
+and the single next adjacent hop `index.md` exactly once per hop, refuses combined hops, and re-enters for the next
+version check after a hop completes. Each hop `index.md` is the hub: it routes every required artifact and leaf in its
+own directory exactly once by precondition, required order, and repository inventory; oversized leaves split by theme
+and stay routed from the hop index. Go hops keep the six coverage dimensions (language/compiler, runtime/platform,
+standard library, toolchain/modules/build, security/compatibility/GODEBUG, deprecations/removals), and the Echo hop
+keeps the six Echo leaves above. Shared per-document headings, artifacts, budgets, and example rules live in
+[skill-authoring.md](../.agents/skills/golang-skills-maintainer/references/skill-authoring.md); adding a hop follows
+[repo-operations.md](../.agents/skills/golang-skills-maintainer/references/repo-operations.md).
 
 ## Adding a package skill
 
@@ -162,7 +200,7 @@ Run the boundary checks above before creating a new skill or leaf; do not add pa
 4. Keep Go-level rules in `golang`; link to them instead of copying them.
 5. Add the skill to `README.md`, `AGENTS.md`, and this document.
 
-`golang-migration` is a workflow skill rather than a package skill; adding a hop follows
+`golang-migration` and `golang-echo-migration` are workflow skills rather than package skills; adding a hop follows
 [repo-operations.md](../.agents/skills/golang-skills-maintainer/references/repo-operations.md).
 
 Always-on policy and Git rules live in [AGENTS.md](../AGENTS.md); the product skill and migration per-document

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from pathlib import Path
 
 from .links import _headings as _link_headings
@@ -47,20 +48,69 @@ PACKAGE_TOP_HEADING_RE = re.compile(r"^## Top .+ mistakes to avoid$")
 PACKAGE_EXAMPLE_HEADINGS = {"golang-cobra": COMMON_MISTAKES}
 DEFAULT_PACKAGE_EXAMPLE = BAD_TO_GOOD
 
-MIGRATION_ROOT = ("skills", "golang-migration")
-MIGRATION_REFERENCES = ("skills", "golang-migration", "references")
-MIGRATION_HOPS = ("skills", "golang-migration", "references", "hops")
-MIGRATION_REQUIRED_HOP_FILES = (
-    "index.md",
-    "coverage.md",
-    "checklist.md",
-    "language-and-compiler.md",
-    "runtime-and-platform.md",
-    "standard-library.md",
-    "toolchain-and-modules.md",
-    "security-and-compatibility.md",
-    "deprecations-and-removals.md",
-)
+@dataclass(frozen=True)
+class MigrationSkillConfig:
+    name: str
+    hop_regex: re.Pattern[str]
+    hop_route_regex: re.Pattern[str]
+    hop_template: str
+    hop_kind: str
+    adjacent_step: int
+    required_leaves: tuple[str, ...]
+    target_stack: str
+
+    def canonical_hop(self, source: int, destination: int) -> str:
+        return self.hop_template.format(source=source, destination=destination)
+
+    def required_hop_files(self) -> tuple[str, ...]:
+        return ("index.md", "coverage.md", "checklist.md", *self.required_leaves)
+
+
+MIGRATION_CONFIGS: dict[str, MigrationSkillConfig] = {
+    "golang-migration": MigrationSkillConfig(
+        name="golang-migration",
+        hop_regex=re.compile(
+            r"^go-1\.(?P<source>\d+)-to-1\.(?P<destination>\d+)$"
+        ),
+        hop_route_regex=re.compile(
+            r"^hops/(?P<hop>go-1\.(?P<source>\d+)-to-1\.(?P<destination>\d+))/index\.md$"
+        ),
+        hop_template="go-1.{source}-to-1.{destination}",
+        hop_kind="Go minor",
+        adjacent_step=1,
+        required_leaves=(
+            "language-and-compiler.md",
+            "runtime-and-platform.md",
+            "standard-library.md",
+            "toolchain-and-modules.md",
+            "security-and-compatibility.md",
+            "deprecations-and-removals.md",
+        ),
+        target_stack="Go 1.27.x (hop destinations go1.26.12, go1.27.5)",
+    ),
+    "golang-echo-migration": MigrationSkillConfig(
+        name="golang-echo-migration",
+        hop_regex=re.compile(
+            r"^echo-v(?P<source>\d+)-to-v(?P<destination>\d+)$"
+        ),
+        hop_route_regex=re.compile(
+            r"^hops/(?P<hop>echo-v(?P<source>\d+)-to-v(?P<destination>\d+))/index\.md$"
+        ),
+        hop_template="echo-v{source}-to-v{destination}",
+        hop_kind="Echo major",
+        adjacent_step=1,
+        required_leaves=(
+            "module-routing-and-context.md",
+            "requests-and-binding.md",
+            "responses-errors-and-templates.md",
+            "middleware-security-and-trust.md",
+            "server-operations-and-testing.md",
+            "deprecations-and-removals.md",
+        ),
+        target_stack="Go 1.27.x + Echo v5.5.0",
+    ),
+}
+MIGRATION_SKILL_NAMES = frozenset(MIGRATION_CONFIGS)
 MIGRATION_SKILL_HEADINGS = (
     VERSION_POLICY,
     PROJECT_CHECK,
@@ -76,10 +126,6 @@ MIGRATION_HOP_INDEX_HEADINGS = (
     ROUTE_THIS_HOP,
     RELATED,
     SOURCES,
-)
-HOP_NAME_RE = re.compile(r"^go-1\.(\d+)-to-1\.(\d+)$")
-HOP_ROUTE_RE = re.compile(
-    r"^hops/(go-1\.(\d+)-to-1\.(\d+))/index\.md$"
 )
 
 # Owners from references/skill-authoring.md. Keep this list synchronized with
@@ -830,7 +876,7 @@ def check_package_skills(
         if not skill_dir.is_dir():
             continue
         name = skill_dir.name
-        if not name.startswith("golang-") or name == "golang-migration":
+        if not name.startswith("golang-") or name in MIGRATION_SKILL_NAMES:
             continue
         if names is not None and name not in names:
             continue
@@ -895,10 +941,10 @@ def check_package_skills(
 
 
 def _hop_name_findings(
-    hop_dir: Path,
+    hop_dir: Path, config: MigrationSkillConfig
 ) -> tuple[list[Finding], tuple[int, int] | None]:
     name = hop_dir.name
-    match = HOP_NAME_RE.match(name)
+    match = config.hop_regex.match(name)
     if match is None:
         return (
             [
@@ -911,8 +957,9 @@ def _hop_name_findings(
             ],
             None,
         )
-    source, destination = int(match.group(1)), int(match.group(2))
-    canonical = f"go-1.{source}-to-1.{destination}"
+    source = int(match.group("source"))
+    destination = int(match.group("destination"))
+    canonical = config.canonical_hop(source, destination)
     findings: list[Finding] = []
     if name != canonical:
         findings.append(
@@ -923,13 +970,13 @@ def _hop_name_findings(
                 f"non-canonical hop directory name: {name}",
             )
         )
-    if destination != source + 1:
+    if destination != source + config.adjacent_step:
         findings.append(
             Finding(
                 hop_dir,
                 1,
                 "migration-hop-name",
-                f"hop must upgrade one adjacent minor: {name}",
+                f"hop must upgrade one adjacent {config.hop_kind}: {name}",
             )
         )
     return findings, (source, destination)
@@ -1062,6 +1109,7 @@ def _migration_skill_route_findings(
     lines: list[tuple[int, str]],
     headings: list[tuple[int, str]],
     valid_hops: set[str],
+    config: MigrationSkillConfig,
 ) -> list[Finding]:
     start = _section_start(headings, ROUTE_TASK)
     if start is None:
@@ -1076,11 +1124,12 @@ def _migration_skill_route_findings(
         if cleaned == "workflow.md":
             occurrences.setdefault(cleaned, []).append(number)
             continue
-        match = HOP_ROUTE_RE.match(cleaned)
+        match = config.hop_route_regex.match(cleaned)
         if match is not None:
-            name = match.group(1)
-            source, destination = int(match.group(2)), int(match.group(3))
-            canonical = f"go-1.{source}-to-1.{destination}"
+            name = match.group("hop")
+            source = int(match.group("source"))
+            destination = int(match.group("destination"))
+            canonical = config.canonical_hop(source, destination)
             if name != canonical:
                 findings.append(
                     Finding(
@@ -1091,7 +1140,7 @@ def _migration_skill_route_findings(
                     )
                 )
                 continue
-            if destination != source + 1:
+            if destination != source + config.adjacent_step:
                 findings.append(
                     Finding(
                         path,
@@ -1220,9 +1269,11 @@ def _migration_cross_hop_findings(
     text: str,
     root: Path,
     current_hop: str | None,
+    config: MigrationSkillConfig,
 ) -> list[Finding]:
     if current_hop is None:
         return []
+    hops_prefix = ("skills", config.name, "references", "hops")
     findings: list[Finding] = []
     for number, line in _non_code(text):
         targets: set[str] = set()
@@ -1243,7 +1294,7 @@ def _migration_cross_hop_findings(
             parts = rel.parts
             if (
                 len(parts) >= 5
-                and parts[:4] == MIGRATION_HOPS
+                and parts[:4] == hops_prefix
                 and parts[4] != current_hop
             ):
                 findings.append(
@@ -1290,9 +1341,11 @@ def _check_migration_doc(
     return findings
 
 
-def check_migration_skill(root: Path) -> list[Finding]:
-    """Check the versioned golang-migration workflow skill."""
-    base = root.joinpath(*MIGRATION_ROOT)
+def _check_migration_skill_config(
+    root: Path, config: MigrationSkillConfig
+) -> list[Finding]:
+    """Check one configured versioned migration workflow skill."""
+    base = root / "skills" / config.name
     if not base.is_dir():
         return []
     findings: list[Finding] = []
@@ -1338,7 +1391,7 @@ def check_migration_skill(root: Path) -> list[Finding]:
     seen_pairs: dict[tuple[int, int], str] = {}
     valid_hops: set[str] = set()
     for hop_dir in hop_dirs:
-        name_findings, pair = _hop_name_findings(hop_dir)
+        name_findings, pair = _hop_name_findings(hop_dir, config)
         findings.extend(name_findings)
         if pair is not None:
             if pair in seen_pairs:
@@ -1354,7 +1407,7 @@ def check_migration_skill(root: Path) -> list[Finding]:
                 seen_pairs[pair] = hop_dir.name
         if not name_findings:
             valid_hops.add(hop_dir.name)
-        for required in MIGRATION_REQUIRED_HOP_FILES:
+        for required in config.required_hop_files():
             required_path = hop_dir / required
             if not required_path.is_file():
                 findings.append(
@@ -1396,7 +1449,7 @@ def check_migration_skill(root: Path) -> list[Finding]:
             )
             findings.extend(
                 _migration_cross_hop_findings(
-                    index_path, index_text, root, hop_dir.name
+                    index_path, index_text, root, hop_dir.name, config
                 )
             )
         for doc in sorted(hop_dir.glob("*.md"), key=lambda item: item.name):
@@ -1412,7 +1465,9 @@ def check_migration_skill(root: Path) -> list[Finding]:
                 )
             )
             findings.extend(
-                _migration_cross_hop_findings(doc, doc_text, root, hop_dir.name)
+                _migration_cross_hop_findings(
+                    doc, doc_text, root, hop_dir.name, config
+                )
             )
     skill_file = base / "SKILL.md"
     if not skill_file.is_file():
@@ -1428,7 +1483,7 @@ def check_migration_skill(root: Path) -> list[Finding]:
         )
         findings.extend(
             _migration_skill_route_findings(
-                skill_file, skill_lines, skill_headings, valid_hops
+                skill_file, skill_lines, skill_headings, valid_hops, config
             )
         )
         findings.extend(
@@ -1450,3 +1505,22 @@ def check_migration_skill(root: Path) -> list[Finding]:
             )
         )
     return findings
+
+
+def check_migration_skills(
+    root: Path, names: set[str] | None = None
+) -> list[Finding]:
+    """Check configured versioned migration skills that exist under root."""
+    findings: list[Finding] = []
+    for name in sorted(MIGRATION_CONFIGS):
+        if names is not None and name not in names:
+            continue
+        findings.extend(
+            _check_migration_skill_config(root, MIGRATION_CONFIGS[name])
+        )
+    return findings
+
+
+def check_migration_skill(root: Path) -> list[Finding]:
+    """Backward-compatible check for all configured migration skills."""
+    return check_migration_skills(root)

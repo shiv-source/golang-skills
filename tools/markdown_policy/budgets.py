@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 from .models import Finding
+from .structure import MIGRATION_SKILL_NAMES
 from .syntax import _fence_close, _fence_open
 
 BLOCKQUOTE_RE = re.compile(r"^\s*(?:>\s?)+")
@@ -79,16 +80,19 @@ def normalized_length(text: str) -> int:
 
 def _migration_budget(rel: Path) -> tuple[int, int] | None:
     parts = rel.parts
-    if parts == ("skills", "golang-migration", "SKILL.md"):
+    if len(parts) < 3 or parts[0] != "skills" or parts[1] not in MIGRATION_SKILL_NAMES:
+        return None
+    rest = parts[2:]
+    if rest == ("SKILL.md",):
         return 3500, 7000
-    if parts == ("skills", "golang-migration", "references", "workflow.md"):
+    if rest == ("references", "workflow.md"):
         return 1500, 7000
     if (
-        len(parts) == 6
-        and parts[:4] == ("skills", "golang-migration", "references", "hops")
+        len(rest) == 4
+        and rest[:2] == ("references", "hops")
         and rel.suffix == ".md"
     ):
-        name = parts[5]
+        name = rest[3]
         if name == "index.md":
             return 1500, 4000
         if name in ("coverage.md", "checklist.md"):
@@ -102,10 +106,9 @@ def budget_for(path: Path, root: Path) -> tuple[int, int] | None:
         rel = path.resolve().relative_to(root.resolve())
     except ValueError:
         return None
-    migration = _migration_budget(rel)
-    if migration is not None:
-        return migration
     parts = rel.parts
+    if len(parts) >= 2 and parts[0] == "skills" and parts[1] in MIGRATION_SKILL_NAMES:
+        return _migration_budget(rel)
     if parts and parts[0] == "skills" and rel.name == "SKILL.md":
         return 7000, 9500
     if (

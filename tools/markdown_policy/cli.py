@@ -18,8 +18,9 @@ from .frontmatter import check_frontmatter
 from .links import check_links
 from .models import Finding, InputError, _codes
 from .structure import (
+    MIGRATION_SKILL_NAMES,
     check_golang_structure,
-    check_migration_skill,
+    check_migration_skills,
     check_package_skills,
 )
 
@@ -54,15 +55,15 @@ def check_paths(paths: list[str], root: Path | None = None) -> list[Finding]:
     files = _markdown_files(paths)
     findings: list[Finding] = []
     package_names: set[str] = set()
-    migration = False
+    migration_names: set[str] = set()
     for path in files:
         try:
             rel = path.resolve().relative_to(root)
         except ValueError:
             rel = None
         if rel is not None and len(rel.parts) >= 2 and rel.parts[0] == "skills":
-            if rel.parts[1] == "golang-migration":
-                migration = True
+            if rel.parts[1] in MIGRATION_SKILL_NAMES:
+                migration_names.add(rel.parts[1])
             elif rel.parts[1].startswith("golang-") and rel.parts[1] != "golang":
                 package_names.add(rel.parts[1])
     for path in files:
@@ -74,8 +75,8 @@ def check_paths(paths: list[str], root: Path | None = None) -> list[Finding]:
         findings.extend(check_budget(path, text, root))
     if package_names:
         findings.extend(check_package_skills(root, package_names))
-    if migration:
-        findings.extend(check_migration_skill(root))
+    if migration_names:
+        findings.extend(check_migration_skills(root, migration_names))
     return sorted(findings, key=lambda f: (str(f.path), f.line, f.rule))
 
 

@@ -527,6 +527,14 @@ class PolicyTest(unittest.TestCase):
         "checklist.md",
         *_MIGRATION_LEAVES,
     )
+    _ECHO_MIGRATION_LEAVES = (
+        "module-routing-and-context.md",
+        "requests-and-binding.md",
+        "responses-errors-and-templates.md",
+        "middleware-security-and-trust.md",
+        "server-operations-and-testing.md",
+        "deprecations-and-removals.md",
+    )
 
     def _package_skill_text(
         self,
@@ -783,9 +791,18 @@ class PolicyTest(unittest.TestCase):
         return "\n".join(parts)
 
     def _migration_hop_index_text(
-        self, hop: str, *, routed: list[str] | None = None
+        self,
+        hop: str,
+        *,
+        routed: list[str] | None = None,
+        default_files: tuple[str, ...] | None = None,
     ) -> str:
-        targets = list(routed) if routed is not None else list(self._MIGRATION_HOP_FILES)
+        if routed is not None:
+            targets = list(routed)
+        elif default_files is not None:
+            targets = list(default_files)
+        else:
+            targets = list(self._MIGRATION_HOP_FILES)
         rows = "\n".join(
             f"| Task {index} | `{target}` |"
             for index, target in enumerate(targets)
@@ -812,6 +829,7 @@ class PolicyTest(unittest.TestCase):
         *,
         routes: list[str] | None = None,
         headings: list[str] | None = None,
+        skill_name: str = "golang-migration",
     ) -> str:
         route_targets = (
             routes
@@ -833,7 +851,7 @@ class PolicyTest(unittest.TestCase):
         ]
         parts = [
             "---",
-            "name: golang-migration",
+            f"name: {skill_name}",
             "description: Use when testing migration.",
             "---",
             "",
@@ -851,10 +869,19 @@ class PolicyTest(unittest.TestCase):
         return "\n".join(parts)
 
     def _write_migration_tree(
-        self, hops: tuple[str, ...] = ("go-1.25-to-1.26",)
+        self,
+        hops: tuple[str, ...] = ("go-1.25-to-1.26",),
+        *,
+        skill_name: str = "golang-migration",
+        leaves: tuple[str, ...] | None = None,
     ) -> None:
-        base = "skills/golang-migration"
-        self.write(f"{base}/SKILL.md", self._migration_skill_text(hops))
+        leaves = leaves or self._MIGRATION_LEAVES
+        hop_files = ("coverage.md", "checklist.md", *leaves)
+        base = f"skills/{skill_name}"
+        self.write(
+            f"{base}/SKILL.md",
+            self._migration_skill_text(hops, skill_name=skill_name),
+        )
         self.write(
             f"{base}/references/workflow.md",
             self._migration_support_text("Workflow", related="`../SKILL.md`"),
@@ -862,7 +889,8 @@ class PolicyTest(unittest.TestCase):
         for hop in hops:
             hop_base = f"{base}/references/hops/{hop}"
             self.write(
-                f"{hop_base}/index.md", self._migration_hop_index_text(hop)
+                f"{hop_base}/index.md",
+                self._migration_hop_index_text(hop, default_files=hop_files),
             )
             self.write(
                 f"{hop_base}/coverage.md",
@@ -873,14 +901,23 @@ class PolicyTest(unittest.TestCase):
                 self._migration_support_text("Checklist", related="`index.md`"),
             )
             self.write(
-                f"{hop_base}/language-and-compiler.md",
-                self._migration_leaf_text("Language", before_fences=2),
+                f"{hop_base}/{leaves[0]}",
+                self._migration_leaf_text(leaves[0], before_fences=2),
             )
-            for leaf in self._MIGRATION_LEAVES[1:]:
+            for leaf in leaves[1:]:
                 self.write(
                     f"{hop_base}/{leaf}",
                     self._migration_leaf_text(leaf, before_fences=None),
                 )
+
+    def _write_echo_migration_tree(
+        self, hops: tuple[str, ...] = ("echo-v4-to-v5",)
+    ) -> None:
+        self._write_migration_tree(
+            hops,
+            skill_name="golang-echo-migration",
+            leaves=self._ECHO_MIGRATION_LEAVES,
+        )
 
     @staticmethod
     def _rules(findings) -> list[str]:
@@ -1340,6 +1377,24 @@ class PolicyTest(unittest.TestCase):
                 1500,
                 9000,
             ),
+            "skills/golang-echo-migration/SKILL.md": (3500, 7000),
+            "skills/golang-echo-migration/references/workflow.md": (1500, 7000),
+            "skills/golang-echo-migration/references/hops/echo-v4-to-v5/index.md": (
+                1500,
+                4000,
+            ),
+            "skills/golang-echo-migration/references/hops/echo-v4-to-v5/coverage.md": (
+                1500,
+                7000,
+            ),
+            "skills/golang-echo-migration/references/hops/echo-v4-to-v5/checklist.md": (
+                1500,
+                7000,
+            ),
+            "skills/golang-echo-migration/references/hops/echo-v4-to-v5/requests-and-binding.md": (
+                1500,
+                9000,
+            ),
         }
         for relative, expected in cases.items():
             path = self.write(relative, "placeholder\n")
@@ -1358,6 +1413,18 @@ class PolicyTest(unittest.TestCase):
                 1500,
                 9000,
             ),
+            ("skills/golang-echo-migration/SKILL.md", 3500, 7000),
+            ("skills/golang-echo-migration/references/workflow.md", 1500, 7000),
+            (
+                "skills/golang-echo-migration/references/hops/echo-v4-to-v5/index.md",
+                1500,
+                4000,
+            ),
+            (
+                "skills/golang-echo-migration/references/hops/echo-v4-to-v5/requests-and-binding.md",
+                1500,
+                9000,
+            ),
         ]
         for relative, low, high in boundaries:
             for length, expected in (
@@ -1373,6 +1440,247 @@ class PolicyTest(unittest.TestCase):
                 self.assertEqual(
                     self._rules(findings), expected, (relative, length)
                 )
+
+    def test_migration_configuration_covers_both_skills(self) -> None:
+        configs = policy.MIGRATION_CONFIGS
+        self.assertEqual(
+            set(configs), {"golang-migration", "golang-echo-migration"}
+        )
+        echo = configs["golang-echo-migration"]
+        self.assertEqual(echo.target_stack, "Go 1.27.x + Echo v5.5.0")
+        self.assertEqual(
+            set(echo.required_leaves), set(self._ECHO_MIGRATION_LEAVES)
+        )
+        self.assertEqual(echo.canonical_hop(4, 5), "echo-v4-to-v5")
+        self.assertIsNotNone(echo.hop_regex.match("echo-v4-to-v5"))
+        self.assertIsNone(echo.hop_regex.match("go-1.25-to-1.26"))
+        go_config = configs["golang-migration"]
+        self.assertIn("go1.26.12", go_config.target_stack)
+        self.assertIn("go1.27.5", go_config.target_stack)
+        self.assertEqual(
+            set(go_config.required_leaves), set(self._MIGRATION_LEAVES)
+        )
+
+    def test_echo_migration_valid_tree_passes(self) -> None:
+        self._write_echo_migration_tree()
+        self.assertEqual(policy.check_migration_skill(self.root), [])
+        self.assertEqual(policy.check_package_skills(self.root), [])
+        skill = self.root / "skills/golang-echo-migration/SKILL.md"
+        self.assertEqual(policy.budget_for(skill, self.root), (3500, 7000))
+        workflow = (
+            self.root
+            / "skills/golang-echo-migration/references/workflow.md"
+        )
+        self.assertEqual(policy.budget_for(workflow, self.root), (1500, 7000))
+        self._write_migration_tree()
+        self.assertEqual(policy.check_migration_skill(self.root), [])
+
+    def test_echo_migration_rejects_non_adjacent_hop(self) -> None:
+        self._write_echo_migration_tree(("echo-v4-to-v6",))
+        findings = policy.check_migration_skill(self.root)
+        self.assertTrue(
+            any(
+                finding.rule == "migration-hop-name"
+                and "adjacent Echo major" in finding.message
+                for finding in findings
+            ),
+            findings,
+        )
+
+    def test_echo_migration_rejects_duplicate_and_invalid_hop_names(self) -> None:
+        self._write_echo_migration_tree(("echo-v4-to-v5", "echo-v04-to-v05"))
+        findings = policy.check_migration_skill(self.root)
+        rules = self._rules(findings)
+        self.assertIn("migration-hop-name", rules)
+        self.assertIn("migration-hop-duplicate", rules)
+
+    def test_echo_migration_requires_echo_leaves(self) -> None:
+        self._write_echo_migration_tree()
+        leaf = (
+            self.root
+            / "skills/golang-echo-migration/references/hops/echo-v4-to-v5/requests-and-binding.md"
+        )
+        leaf.unlink()
+        findings = policy.check_migration_skill(self.root)
+        self.assertTrue(
+            any(
+                finding.rule == "migration-artifact"
+                and "requests-and-binding.md" in finding.message
+                for finding in findings
+            ),
+            findings,
+        )
+
+    def test_echo_migration_direct_route_and_hop_index_routing(self) -> None:
+        hop = "echo-v4-to-v5"
+        self._write_echo_migration_tree((hop,))
+        skill_path = "skills/golang-echo-migration/SKILL.md"
+        routes = ["workflow.md", f"hops/{hop}/index.md"]
+        cases = [
+            (
+                ["workflow.md", "hops/echo-v4-to-v6/index.md"],
+                "non-adjacent hop route: hops/echo-v4-to-v6/index.md",
+            ),
+            (
+                ["workflow.md"],
+                f"missing route for hop: hops/{hop}/index.md",
+            ),
+            (
+                routes + ["coverage.md"],
+                "unexpected route target: coverage.md",
+            ),
+            (
+                routes + [f"hops/{hop}/index.md"],
+                f"duplicate route: hops/{hop}/index.md",
+            ),
+        ]
+        for bad_routes, message in cases:
+            self.write(
+                skill_path,
+                self._migration_skill_text(
+                    (hop,),
+                    routes=bad_routes,
+                    skill_name="golang-echo-migration",
+                ),
+            )
+            findings = policy.check_migration_skill(self.root)
+            self.assertTrue(
+                any(
+                    finding.rule == "migration-route"
+                    and message in finding.message
+                    for finding in findings
+                ),
+                (bad_routes, findings),
+            )
+        self.write(
+            skill_path,
+            self._migration_skill_text(
+                (hop,), skill_name="golang-echo-migration"
+            ),
+        )
+        hop_base = (
+            f"skills/golang-echo-migration/references/hops/{hop}"
+        )
+        files = ["coverage.md", "checklist.md", *self._ECHO_MIGRATION_LEAVES]
+        hop_cases = [
+            (files[1:], f"missing route for hop file: {files[0]}"),
+            (files + [files[0]], f"duplicate hop route: {files[0]}"),
+            (
+                files + ["../workflow.md"],
+                "hop route must be a hop-relative filename: ../workflow.md",
+            ),
+            (files + ["ghost.md"], "unknown hop route target: ghost.md"),
+        ]
+        for bad_routes, message in hop_cases:
+            self.write(
+                f"{hop_base}/index.md",
+                self._migration_hop_index_text(hop, routed=bad_routes),
+            )
+            findings = policy.check_migration_skill(self.root)
+            self.assertTrue(
+                any(
+                    finding.rule == "migration-route"
+                    and message in finding.message
+                    for finding in findings
+                ),
+                (bad_routes, findings),
+            )
+        self.write(
+            f"{hop_base}/extra-echo-split.md",
+            self._migration_leaf_text("Extra", before_fences=None),
+        )
+        self.write(
+            f"{hop_base}/index.md",
+            self._migration_hop_index_text(
+                hop, routed=files + ["extra-echo-split.md"]
+            ),
+        )
+        self.assertEqual(policy.check_migration_skill(self.root), [])
+
+    def test_echo_migration_shared_heading_and_before_after_rules(self) -> None:
+        hop = "echo-v4-to-v5"
+        self._write_echo_migration_tree((hop,))
+        skill_path = "skills/golang-echo-migration/SKILL.md"
+        self.write(
+            skill_path,
+            self._migration_skill_text(
+                (hop,),
+                headings=[
+                    "## Version policy",
+                    "## Project check",
+                    "## Route the task",
+                    "## Hard rules",
+                    "## Verify",
+                    "## Red flags",
+                    "## Related references",
+                    "## Sources",
+                ],
+                skill_name="golang-echo-migration",
+            ),
+        )
+        findings = policy.check_migration_skill(self.root)
+        self.assertIn("migration-heading-order", self._rules(findings))
+
+        self.write(
+            skill_path,
+            self._migration_skill_text(
+                (hop,), skill_name="golang-echo-migration"
+            ),
+        )
+        hop_base = (
+            f"skills/golang-echo-migration/references/hops/{hop}"
+        )
+        leaf = f"{hop_base}/module-routing-and-context.md"
+        self.write(
+            leaf,
+            self._migration_leaf_text(
+                "Module", before_fences=None, body_go_fence=True
+            ),
+        )
+        findings = policy.check_migration_skill(self.root)
+        self.assertIn("migration-before-and-after", self._rules(findings))
+
+        self.write(leaf, self._migration_leaf_text("Module", before_fences=2))
+        self.write(
+            f"{hop_base}/coverage.md",
+            self._migration_support_text(
+                "Coverage", related="`index.md`", include_before=True
+            ),
+        )
+        findings = policy.check_migration_skill(self.root)
+        self.assertIn("migration-before-and-after", self._rules(findings))
+
+        self.write(
+            f"{hop_base}/requests-and-binding.md",
+            self._migration_leaf_text(
+                "Requests", before_fences=None, version_line=False
+            ),
+        )
+        findings = policy.check_migration_skill(self.root)
+        self.assertIn("guide-version", self._rules(findings))
+
+    def test_echo_migration_cross_hop_links_and_future_hop(self) -> None:
+        hops = ("echo-v4-to-v5", "echo-v5-to-v6")
+        self._write_echo_migration_tree(hops)
+        self.assertEqual(policy.check_migration_skill(self.root), [])
+        hop_base = "skills/golang-echo-migration/references/hops/echo-v4-to-v5"
+        self.write(
+            f"{hop_base}/module-routing-and-context.md",
+            self._migration_leaf_text(
+                "Module",
+                related="`../echo-v5-to-v6/index.md`",
+                before_fences=None,
+            ),
+        )
+        findings = policy.check_migration_skill(self.root)
+        self.assertTrue(
+            any(
+                finding.rule == "migration-cross-hop"
+                and "echo-v5-to-v6" in finding.message
+                for finding in findings
+            ),
+            findings,
+        )
 
     def test_check_paths_wires_package_and_migration_checks(self) -> None:
         self._write_package_tree("golang-echo")
@@ -1400,6 +1708,18 @@ class PolicyTest(unittest.TestCase):
         self._write_migration_tree()
         self.write(
             "skills/golang-migration/references/workflow.md",
+            self._migration_support_text(
+                "Workflow", related="`../SKILL.md`", include_before=True
+            ),
+        )
+        findings = policy.check_paths(
+            [str(self.root / "skills")], root=self.root
+        )
+        self.assertIn("migration-before-and-after", self._rules(findings))
+
+        self._write_echo_migration_tree()
+        self.write(
+            "skills/golang-echo-migration/references/workflow.md",
             self._migration_support_text(
                 "Workflow", related="`../SKILL.md`", include_before=True
             ),
