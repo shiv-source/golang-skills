@@ -52,8 +52,8 @@ Run the checks from the repository root and report exact commands with observed 
 npm ci --ignore-scripts --no-audit --no-fund
 npm run check:md
 npm run check:agents   # when changing .agents/, .claude/, docs/agent-teams.md, tools/**, or scripts/**
-node scripts/skill-upgrades.mjs validate --lock .skill-upgrades/lock.json   # when the lock changes
-jq empty .claude/settings.json skills-lock.json   # when agent assets, scaffold, or JSON change
+node scripts/skill-upgrades.mjs validate --lock golang-lock.json   # when the lock changes
+jq empty .claude/settings.json skills-lock.json golang-lock.json schema/golang-lock.schema.json   # when agent assets, scaffold, or JSON change
 npx prettier --check .github   # when .github/** changes
 actionlint .github/workflows/*.yml   # when workflow YAML changes
 git diff --check main

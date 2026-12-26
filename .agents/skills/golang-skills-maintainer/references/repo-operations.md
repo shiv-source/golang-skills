@@ -20,7 +20,7 @@ core/package boundaries: [docs/skill-architecture.md](../../../../docs/skill-arc
 ## Repo Map
 
 `AGENTS.md` owns the compact `## Repo Map` and its same-change rule for added, moved, or retired top-level assets. Keep
-it to top-level dirs/key files; guide and hop detail lives in product `SKILL.md` route tables and
+it to top-level dirs/key files; guide/hop detail lives in `SKILL.md` routes and
 [docs/index.md](../../../../docs/index.md), not the map; scratch stays listed only as scratch. The project skill
 `.agents/skills/golang-skills-maintainer/` is a top-level asset; vendored folders stay grouped as
 `.agents/skills/<name>/**`. Product migration `SKILL.md` files are top-level assets; their hop directories/leaves stay
@@ -49,8 +49,9 @@ in each route table, not the map.
   `scripts/refresh-skills.mjs`, and opens a ready/draft PR with `github.token`; guard failures abort. Full CI is manual
   on bot PRs; the Actions PR-creation setting is required. Update flow:
   [.agents/skills/README.md](../../../../.agents/skills/README.md#updating).
-- **Automated skill upgrades.** Monthly 15th/16th 03:00 UTC workflows; lock/preflight/guards:
-  `scripts/skill-upgrades.mjs`; setup/scope: [README](../../../../.skill-upgrades/README.md).
+- **Skill upgrades.** Monthly 15th/16th 03:00 UTC; root lock `golang-lock.json`, static schema
+  `schema/golang-lock.schema.json`, guards: `scripts/skill-upgrades.mjs`; setup:
+  [README](../../../../.skill-upgrades/README.md).
 - **PR labels and assignment.** `.github/workflows/label-pr.yml` resyncs `.github/labeler.yml` area labels (`golang`,
   `golang-echo`, `golang-cobra`, `golang-jose`, `golang-migration`, `golang-echo-migration`, `docs`, `agents`, `ci`,
   `tooling`, `deps`); `assign-pr.yml` assigns authors on open/reopen, preserving assignees. Fork/Dependabot PRs skip;

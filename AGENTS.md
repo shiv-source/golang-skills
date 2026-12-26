@@ -1,14 +1,13 @@
 # AGENTS.md
 
-Agent/contributor contract. `AGENTS.md` owns policy and invariants; [project skill](.agents/skills/golang-skills-maintainer/SKILL.md)
+`AGENTS.md` owns policy and invariants; [project skill](.agents/skills/golang-skills-maintainer/SKILL.md)
 owns maintainer procedure; [docs/skill-architecture.md](docs/skill-architecture.md) owns skill-family boundaries;
 [.agents/README.md](.agents/README.md) owns pipeline gates. A product skill's `SKILL.md` owns its domain on conflict.
 
 ## Project Overview
 
-Reusable Go 1.27.x agent skills in their own repository: core `golang` owns language/stdlib/cross-cutting practice,
-package skills in `skills/golang-<package>/` own third-party guidance, and standalone `golang-migration`/
-`golang-echo-migration` own versioned Go/Echo upgrades.
+Go 1.27.x agent skills: core `golang` owns language/stdlib practice, `skills/golang-<package>/` holds third-party
+guidance, standalone `golang-migration`/`golang-echo-migration` own versioned Go/Echo upgrades.
 
 | Skill | Owns | Shape |
 | --- | --- | --- |
@@ -36,20 +35,22 @@ README.md, CONTRIBUTING.md, AGENTS.md, SECURITY.md, LICENSE  # overview/workflow
 docs/index.md                             # doc map
 .agents/README.md                         # pipeline contract; {agents,commands,templates}/*
 .agents/skills/README.md                  # vendor provenance/updates
-.agents/skills/<name>/**                  # four vendored upstream skill folders
+.agents/skills/<name>/**                  # four vendored upstream skills
 .agents/skills/golang-skills-maintainer/  # project skill: SKILL.md + 3 references
 .claude/{agents,commands,skills}          # symlinks to ../.agents/...; settings.json
 skills-lock.json                          # vendored commit, hashes
+golang-lock.json                          # skill-upgrade lock
+schema/                                   # JSON Schema for golang-lock.json
 package.json, package-lock.json, .npmrc, .nvmrc, .prettierrc.json, .prettierignore, .markdownlint-cli2.jsonc
 tools/__init__.py, tools/{markdown_policy,check_agent_assets}/  # Python tooling/tests
 scripts/  # refresh/upgrade helpers and tests
 .github/   # templates, label/assign/refresh/upgrade workflows, CI
-.skill-upgrades/  # lock, runbook, docs
+.skill-upgrades/  # runbook, docs
 .agents/runs/, .plans/, .superpowers/, .playwright-mcp/  # ignored local scratch
 ```
 
 Keep this map synced for added, moved, or retired top-level dirs, pipeline assets, or tracked docs. Leaf
-detail: `SKILL.md` routes and [docs/index.md](docs/index.md).
+detail: `SKILL.md` routes, [docs/index.md](docs/index.md).
 
 ## Hard rules
 
@@ -86,8 +87,8 @@ detail: `SKILL.md` routes and [docs/index.md](docs/index.md).
 | Skill provenance, overrides, update flow | [.agents/skills/README.md](.agents/skills/README.md) |
 | Docs index, contributor workflow, formatting standard | [docs/index.md](docs/index.md), [CONTRIBUTING.md](CONTRIBUTING.md), [docs/design/markdown-formatting.md](docs/design/markdown-formatting.md) |
 
-Project-skill references: `.agents/skills/golang-skills-maintainer/references/`. Update owner and `docs/index.md` when
-docs are added/moved/retired.
+Project-skill refs: `.agents/skills/golang-skills-maintainer/references/`. Update owner and `docs/index.md` when docs
+are added/moved/retired.
 
 ## Verification
 
@@ -100,9 +101,9 @@ npm run check:md
 git diff --check main
 ```
 
-`npm run check:md` runs Prettier, markdownlint, Python policy checks, and policy unit tests. Compare against the stated
-base (`main` or branch base) and check untracked files (`git ls-files --others --exclude-standard`) for trailing
-whitespace; `main...HEAD` is committed history only.
+`npm run check:md` runs Prettier, markdownlint, and Python policy checks/tests. Compare against the stated base (`main`
+or branch base) and check untracked files (`git ls-files --others --exclude-standard`) for trailing whitespace;
+`main...HEAD` is committed history only.
 
 When `.agents/**`, `.claude/**`, `docs/agent-teams.md`, `tools/**`, or `scripts/**` change, run
 `npm run check:agents`, `jq empty .claude/settings.json`, and `jq empty skills-lock.json`; record manifest

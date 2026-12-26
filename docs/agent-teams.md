@@ -355,9 +355,8 @@ required commands (`team.md` and `team-discuss.md`), the scaffold, agent frontma
 prompt/command ceilings, `AGENTS.md`/project-skill/reference size guardrails, local project-skill
 allowlist/frontmatter/references, templates, vendored lock/provenance, and boundary/static gate-preservation tests; it
 also runs `scripts/refresh-skills.test.mjs`, `scripts/skill-upgrades.test.mjs`, and
-`skill-upgrades.mjs validate --lock .skill-upgrades/lock.json`. `npm run format:agents` formats the same authored agent
-Markdown and `scripts/**/*.mjs` scope. Smoke-test the interactive `/team`, `/team-discuss`, and design-gate flows
-separately.
+`skill-upgrades.mjs validate --lock golang-lock.json`. `npm run format:agents` formats the same authored agent Markdown
+and `scripts/**/*.mjs` scope. Smoke-test the interactive `/team`, `/team-discuss`, and design-gate flows separately.
 
 ## Best practices and guardrails
 

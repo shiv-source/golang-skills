@@ -15,11 +15,11 @@ and unchanged.
 
 ## How it works
 
-1. **Detect (no model call).** `scripts/skill-upgrades.mjs detect --lock .skill-upgrades/lock.json --scope <name>` reads
-   only the selected lock scope and compares pinned versions with stable releases from `go.dev/dl` and
-   `proxy.golang.org` (plus GitHub releases where a repo is configured, to catch new major module lines). If an open PR
-   already exists for the selected scope branch, that scope stops without touching it. No newer same-line release means
-   no PR and no further jobs. Detect never writes the lock.
+1. **Detect (no model call).** `scripts/skill-upgrades.mjs detect --lock golang-lock.json --scope <name>` reads only the
+   selected lock scope and compares pinned versions with stable releases from `go.dev/dl` and `proxy.golang.org` (plus
+   GitHub releases where a repo is configured, to catch new major module lines). If an open PR already exists for the
+   selected scope branch, that scope stops without touching it. No newer same-line release means no PR and no further
+   jobs. Detect never writes the lock.
 2. **Notice.** A stable release outside the configured series (for example Go 1.28 or Echo v6), or a `notify`-mode pin,
    opens one idempotent issue with the `deps` and area labels. Skills are never auto-rewritten for a new line.
 3. **Update (read-only model step).** When same-line updates exist, `anthropics/claude-code-action` runs against the
@@ -46,11 +46,11 @@ wanted.
 
 ### Per-scope lock isolation and merge-conflict policy
 
-One `.skill-upgrades/lock.json` is the single source for all scopes; root schema metadata is immutable and routine
-updates touch only the selected scope's changed source lines and timestamps. Because scopes own disjoint skills and
-branches, two per-scope PRs may be open together (15th/16th or manual). Canonical ordering keeps disjoint scope sections
-as non-overlapping hunks, so Git 3-way merge normally auto-merges both lock edits. If a conflict occurs (adjacent hunks,
-a manual lock edit, or base movement), close the affected PR and re-run that scope's `workflow_dispatch` after the other
+One root `golang-lock.json` is the single source for all scopes; root metadata is immutable and routine updates touch
+only the selected scope's changed source lines and timestamps. Because scopes own disjoint skills and branches, two
+per-scope PRs may be open together (15th/16th or manual). Canonical ordering keeps disjoint scope sections as
+non-overlapping hunks, so Git 3-way merge normally auto-merges both lock edits. If a conflict occurs (adjacent hunks, a
+manual lock edit, or base movement), close the affected PR and re-run that scope's `workflow_dispatch` after the other
 merges, or manually resolve preserving both scopes and re-run `validate`/guard; the publisher's `from === pinned` check
 fails red rather than overwriting another scope. Never blindly hand-resolve; residual conflict risk is accepted.
 
@@ -69,9 +69,16 @@ fails red rather than overwriting another scope. Never blindly hand-resolve; res
 
 ## Lock schema v1
 
-`.skill-upgrades/lock.json` is the versioned lock. The root has only immutable `schema` (`"skill-upgrades-lock"`),
-`version` (`1`), and `scopes`; there is no mutable root timestamp or shared gate. Strict unknown-key, version, shape,
-URL, series/pin, skill, and branch validation applies at every level.
+Root `golang-lock.json` is the versioned lock (version `"1.0.0"`) with top-level `$schema`
+`"./schema/golang-lock.schema.json"`. The root has only immutable `$schema`, `version`, and `scopes`; there is no data
+schema key, mutable root timestamp, or shared gate. Strict unknown-key, version, shape, URL, series/pin, skill, and
+branch validation applies at every level. The static JSON Schema at `schema/golang-lock.schema.json` (draft 2020-12;
+schema-document top-level `version` `"1.0.0"`, matching lock data `version` `"1.0.0"`) documents this lock shape for
+editors and tooling; its title and description embed no version numbers; `validate` and `scripts/skill-upgrades.mjs`
+remain authoritative for dynamic checks: calendar timestamp validity, scope `lastUpdatedAt` as the maximum source
+timestamp, `pinned` inside `series`, source `skills` subset of scope skills and pinned versions present in every listed
+skill directory, distinct branches, disjoint skills, normalized `ignore` duplicates, URL parsing/host normalization and
+branch edge constraints, canonical ordering/defaults, and pending/guard policy.
 
 - `scopes` is a non-empty map keyed by slug (`^[a-z][a-z0-9-]*$`, currently `golang` and `packages`). Each scope has
   `branch` (distinct safe ref across scopes), sorted unique non-empty `labels` and `skills` (skills disjoint across
@@ -86,9 +93,10 @@ URL, series/pin, skill, and branch validation applies at every level.
 - Timestamps use `YYYY-MM-DDTHH:MM:SS(.sss)?Z`. A scope's `lastUpdatedAt` must equal the maximum of its source
   `lastUpdatedAt` values. Metadata is `lastUpdatedAt` only (no history, actor, or release-date fields; history is git/PR
   history).
-- Canonical form sorts scope keys, source keys, `labels`, `skills`, and `ignore`; emits fixed key order; and omits
-  default/absent optional fields (`mode: update`, empty `ignore`). `validate` accepts any key/array order, rejects
-  duplicates, and writers (`createLockFromLegacyConfigs`, `apply-pins`) emit canonical form.
+- Canonical form emits fixed root key order (`$schema`, `version`, `scopes`), sorts scope keys, source keys, `labels`,
+  `skills`, and `ignore`, emits fixed field key order, and omits default/absent optional fields (`mode: update`, empty
+  `ignore`). `validate` accepts any key/array order, rejects duplicates, and writers (`createLockFromLegacyConfigs`,
+  `apply-pins`) emit canonical form.
 
 `apply-pins` writes the lock only when a pin actually changes: for each changed source in the selected scope it updates
 `pinned` and sets that source's `lastUpdatedAt` to publish now, recomputes the scope's `lastUpdatedAt` as the maximum
@@ -103,7 +111,7 @@ Only `update` sources are patched by the updater. To add a watched upstream, add
 selected scope, update timestamps to satisfy the scope max, then run:
 
 ```bash
-node scripts/skill-upgrades.mjs validate --lock .skill-upgrades/lock.json
+node scripts/skill-upgrades.mjs validate --lock golang-lock.json
 ```
 
 `validate` also runs in `npm run check:agents`, so a manual pin edit that drifts from the lock or skill prose fails CI.
@@ -114,8 +122,8 @@ in the same PR.
 
 ```bash
 node --test scripts/skill-upgrades.test.mjs
-node scripts/skill-upgrades.mjs validate --lock .skill-upgrades/lock.json
-node scripts/skill-upgrades.mjs detect --lock .skill-upgrades/lock.json --scope golang --out /tmp/golang.json
+node scripts/skill-upgrades.mjs validate --lock golang-lock.json
+node scripts/skill-upgrades.mjs detect --lock golang-lock.json --scope golang --out /tmp/golang.json
 actionlint .github/workflows/*.yml
 gh workflow run update-golang-skills.yml -f dry_run=true
 gh workflow run update-package-skills.yml -f dry_run=true

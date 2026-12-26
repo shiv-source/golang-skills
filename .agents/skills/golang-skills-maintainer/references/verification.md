@@ -1,7 +1,7 @@
 # Verification
 
 Owns change-class verification matrix, commands, manual checks, fixtures, and smoke rules. Pipeline roles/gates/frozen
-evidence/delta rules: [.agents/README.md](../../../../.agents/README.md); walkthroughs:
+evidence/delta: [.agents/README.md](../../../../.agents/README.md); walkthroughs:
 [docs/agent-teams.md](../../../../docs/agent-teams.md); boundaries:
 [docs/skill-architecture.md](../../../../docs/skill-architecture.md).
 
@@ -17,11 +17,11 @@ Mandatory baseline for every change:
 - **Whitespace:** `git diff --check <base>` (base) plus an untracked trailing-whitespace check over
   `git ls-files --others --exclude-standard` (e.g.
   `git ls-files --others --exclude-standard -z | xargs -0 grep -n '[[:blank:]]$'`; exit 1 = none).
-- **JSON:** `jq empty .claude/settings.json` and `jq empty skills-lock.json` when `.agents/**`, `.claude/**`,
-  `docs/agent-teams.md`, or any JSON changes.
+- **JSON:** `jq empty` for `.claude/settings.json`, `skills-lock.json`, `golang-lock.json`, and
+  `schema/golang-lock.schema.json` when `.agents/**`, `.claude/**`, `docs/agent-teams.md`, or JSON changes.
 - **Markdown:** `npm run check:md` for `skills/**`, `docs/**`, `.skill-upgrades/**`, `.github/**`, or
-  `tools/markdown_policy/**`; Prettier checks `.skill-upgrades/**/*.{json,md}` and `.github/**/*.{yml,json,md}`;
-  workflow YAML: `actionlint .github/workflows/*.yml`.
+  `tools/markdown_policy/**`; Prettier checks `golang-lock.json`, `schema/**/*.json`, `.skill-upgrades/**/*.md`,
+  `.github/**/*.{yml,json,md}`; workflow YAML: `actionlint .github/workflows/*.yml`.
 - **Agent assets:** `npm run check:agents` whenever `.agents/**`, `.claude/**`, `docs/agent-teams.md`, `tools/**`, or
   `scripts/**` changes.
 
@@ -37,8 +37,8 @@ Class-specific first-round checks:
   tests); new-test coverage (positive/negative cases, budget boundaries).
 
 `npx skills` is read-only (`list`, `check`); the scheduled refresh workflow owns mutation. Run where required; use
-scoped `rg` (`-l`/counts; exclude `.agents/runs/**` and vendor unless scoped), record counts/matches, not dumps; no
-duplicate `git status` snapshots.
+scoped `rg` (`-l`/counts; exclude `.agents/runs/**` and vendor unless scoped), record counts/matches; no duplicate
+`git status` snapshots.
 
 ## Commands
 
@@ -46,17 +46,16 @@ duplicate `git status` snapshots.
 npm ci --ignore-scripts --no-audit --no-fund
 npm run check:md
 npm run check:agents
-node scripts/skill-upgrades.mjs validate --lock .skill-upgrades/lock.json
+node scripts/skill-upgrades.mjs validate --lock golang-lock.json
 actionlint .github/workflows/*.yml
 git diff --check main
 ```
 
 Run from repo root; compare against base (`main...HEAD` is committed history only). `npm run check:md` runs Prettier,
-markdownlint, Python policy checks, and policy tests. `npm run check:agents` runs Prettier on authored `.agents`
-Markdown (including the project skill), `docs/agent-teams.md`, and `scripts/` JS, validates agent assets/project-skill
-ceilings, and runs `tools/check_agent_assets/tests/`, `scripts/refresh-skills.test.mjs`,
-`scripts/skill-upgrades.test.mjs`, and lock `validate`. Exact rules:
-[.agents/README.md](../../../../.agents/README.md#agent-definition-conventions).
+markdownlint, and Python policy checks/tests. `npm run check:agents` runs Prettier on authored `.agents` Markdown,
+`docs/agent-teams.md`, and `scripts/` JS, validates agent assets/project-skill ceilings, and runs
+`tools/check_agent_assets/tests/`, `scripts/refresh-skills.test.mjs`, `scripts/skill-upgrades.test.mjs`, and lock
+`validate`. Exact rules: [.agents/README.md](../../../../.agents/README.md#agent-definition-conventions).
 
 ## Skill and asset checks
 
