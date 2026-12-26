@@ -1,0 +1,275 @@
+name: Refresh vendored skills
+
+on:
+  schedule:
+    # Sunday 02:00 UTC (GitHub cron is UTC).
+    - cron: "0 2 * * 0"
+  workflow_dispatch:
+
+concurrency:
+  group: refresh-skills
+  cancel-in-progress: false
+
+env:
+  SKILLS_CLI_VERSION: 1.12.2
+  REFRESH_BRANCH: chore/refresh-skills
+  GITBUDDY_AUTHOR: "gitbuddy-bot <295614539+gitbuddy-bot@users.noreply.github.com>"
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      skip: ${{ steps.check.outputs.skip }}
+    steps:
+      - name: Check for an open refresh pull request
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          pr_number="$(gh pr list --head "$REFRESH_BRANCH" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$pr_number" ]; then
+            echo "Refresh pull request #$pr_number is already open; leaving it untouched."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No open refresh pull request."
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  refresh:
+    needs: gate
+    if: needs.gate.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check out default branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install tooling
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Update vendored skills
+        id: update
+        env:
+          CI: "true"
+          GIT_TERMINAL_PROMPT: "0"
+        run: |
+          set -euo pipefail
+          old_commit="$(node scripts/refresh-skills.mjs commit)"
+          echo "old_commit=$old_commit" >> "$GITHUB_OUTPUT"
+          npx --yes "skills@${SKILLS_CLI_VERSION}" update -p -y
+          status_output="$(git status --porcelain --untracked-files=all)"
+          if [ -z "$status_output" ]; then
+            echo "No upstream changes detected; no pull request needed."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Sync pinned commit and check changed paths
+        if: steps.update.outputs.changed == 'true'
+        env:
+          OLD_COMMIT: ${{ steps.update.outputs.old_commit }}
+        run: node scripts/refresh-skills.mjs finalize --old "$OLD_COMMIT"
+
+      - name: Stage changes and verify paths
+        if: steps.update.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          git add -A
+          node scripts/refresh-skills.mjs verify
+
+      - name: Validate update
+        id: validate
+        if: steps.update.outputs.changed == 'true'
+        env:
+          ARTIFACTS_DIR: ${{ runner.temp }}/refresh-skills
+        run: |
+          set +e
+          mkdir -p "$ARTIFACTS_DIR"
+          summary="$ARTIFACTS_DIR/check-summary.md"
+          log="$ARTIFACTS_DIR/validation.log"
+          : > "$summary"
+          : > "$log"
+          status=0
+          run_check() {
+            label="$1"
+            shift
+            printf '### %s\n' "$label" >> "$log"
+            "$@" >> "$log" 2>&1
+            code=$?
+            if [ "$code" -eq 0 ]; then
+              printf -- "- PASS: \`%s\`\n" "$label" >> "$summary"
+            else
+              printf -- "- FAIL: \`%s\` (exit %s)\n" "$label" "$code" >> "$summary"
+              status=1
+            fi
+          }
+          run_check "node --test scripts/refresh-skills.test.mjs" node --test scripts/refresh-skills.test.mjs
+          prettier_args=(
+            --check
+            "docs/agent-teams.md"
+            ".agents/skills/README.md"
+            "scripts/**/*.mjs"
+          )
+          run_check "prettier --check" npx prettier "${prettier_args[@]}"
+          run_check "markdownlint docs" npx markdownlint-cli2 "docs/agent-teams.md"
+          run_check "npx skills check" npx --yes "skills@${SKILLS_CLI_VERSION}" check
+          run_check "jq empty skills-lock.json" jq empty skills-lock.json
+          run_check "git diff --cached --check HEAD" git diff --cached --check HEAD
+          if [ "$status" -eq 0 ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Re-verify staged changes
+        if: steps.update.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          git add -A
+          node scripts/refresh-skills.mjs verify
+
+      - name: Prepare pull request metadata
+        id: meta
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          OLD_COMMIT: ${{ steps.update.outputs.old_commit }}
+          CHECKS_OK: ${{ steps.validate.outputs.ok }}
+          OWNER: ${{ github.repository_owner }}
+          ARTIFACTS_DIR: ${{ runner.temp }}/refresh-skills
+        run: |
+          set -euo pipefail
+          new_commit="$(node scripts/refresh-skills.mjs commit)"
+          lock_info="$(node scripts/refresh-skills.mjs info)"
+          pathspecs="$(node scripts/refresh-skills.mjs paths)"
+          short_commit="${new_commit:0:7}"
+          title="chore(deps): refresh vendored skills to ${short_commit}"
+          body="$ARTIFACTS_DIR/pr-body.md"
+          changed_files_file="$ARTIFACTS_DIR/changed-files.txt"
+          failing_log_file="$ARTIFACTS_DIR/failing-log.txt"
+          git diff --cached --name-only HEAD > "$changed_files_file"
+
+          source_lines="$(jq -r --arg old "$OLD_COMMIT" --arg new "$new_commit" '
+            .sources[]
+            | if .sourceType == "github" then
+                "- Upstream compare (`\(.source)`): https://github.com/\(.source)/compare/\($old)...\($new)"
+              else
+                "- Upstream source (`\(.source)`): \(.sourceType)"
+              end
+          ' <<< "$lock_info")"
+          if [ "$CHECKS_OK" = "true" ]; then
+            status_line="Ready for review: Node refresh checks passed; full CI runs on this PR."
+          else
+            status_line="Draft: automated validation failed; see below and complete the manual follow-up."
+          fi
+          emit_fenced() {
+            local file="$1"
+            local fence="~~~"
+            while grep -qF "$fence" "$file"; do
+              fence="${fence}~"
+            done
+            printf '%s\n' "${fence}text"
+            cat "$file"
+            printf '%s\n' "$fence"
+          }
+          {
+            printf '%s\n' "## Summary"
+            printf '\n'
+            printf "Refreshes the vendored skills from \`%s\` to \`%s\` with \`npx skills@%s update -p -y\`.\n" "${OLD_COMMIT:0:7}" "$short_commit" "$SKILLS_CLI_VERSION"
+            printf '\n'
+            printf '%s\n' "- Status: ${status_line}"
+            printf '%s\n' "$source_lines"
+            printf '\n'
+            printf '%s\n' "### Changed files"
+            printf '\n'
+            emit_fenced "$changed_files_file"
+            printf '\n'
+            printf '%s\n' "### Validation"
+            printf '\n'
+            cat "$ARTIFACTS_DIR/check-summary.md"
+            if [ "$CHECKS_OK" != "true" ]; then
+              tail -n 80 "$ARTIFACTS_DIR/validation.log" > "$failing_log_file"
+              printf '\n'
+              printf '%s\n' "### Failing output (tail)"
+              printf '\n'
+              emit_fenced "$failing_log_file"
+            fi
+            printf '\n'
+            printf '%s\n' "### Review checklist"
+            printf '\n'
+            printf '%s\n' "- Confirm \`skills-lock.json\` pins \`${new_commit}\` across all entries."
+            printf '%s\n' "- Confirm \`.agents/skills/README.md\` and \`docs/agent-teams.md\` record \`${new_commit}\` (automated)."
+            printf '%s\n' "- Complete step 5 of the \`.agents/skills/README.md\` update flow: if upstream helper files or skills changed, review assignments and overrides in \`.agents/skills/README.md\` and the roster tables in \`docs/agent-teams.md\`."
+            printf '%s\n' "- Keep vendored files under \`.agents/skills/<name>/\` unmodified upstream content."
+          } > "$body"
+
+          assignee=""
+          if [ "$(gh api "users/${OWNER}" --jq '.type' 2>/dev/null || true)" = "User" ]; then
+            assignee="$OWNER"
+          fi
+          {
+            printf 'title=%s\n' "$title"
+            printf 'commit_message=%s\n' "$title"
+            printf 'body_path=%s\n' "$body"
+            printf 'assignee=%s\n' "$assignee"
+            printf 'add_paths<<EOF\n%s\nEOF\n' "$pathspecs"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Require publish token
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GITBUDDY_BOT_PAT_TOKEN: ${{ secrets.GITBUDDY_BOT_PAT_TOKEN }}
+        run: |
+          if [ -z "$GITBUDDY_BOT_PAT_TOKEN" ]; then
+            echo "::error::Missing repository secret GITBUDDY_BOT_PAT_TOKEN (gitbuddy-bot PAT)."
+            exit 1
+          fi
+
+      - name: Create refresh pull request
+        id: cpr
+        if: steps.update.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        with:
+          token: ${{ secrets.GITBUDDY_BOT_PAT_TOKEN }}
+          branch: ${{ env.REFRESH_BRANCH }}
+          base: ${{ github.event.repository.default_branch }}
+          title: ${{ steps.meta.outputs.title }}
+          body-path: ${{ steps.meta.outputs.body_path }}
+          commit-message: ${{ steps.meta.outputs.commit_message }}
+          author: ${{ env.GITBUDDY_AUTHOR }}
+          committer: ${{ env.GITBUDDY_AUTHOR }}
+          labels: |
+            deps
+            agents
+            docs
+          assignees: ${{ steps.meta.outputs.assignee }}
+          draft: ${{ steps.validate.outputs.ok != 'true' }}
+          add-paths: ${{ steps.meta.outputs.add_paths }}
+          delete-branch: false
+
+      - name: Report validation failure
+        if: steps.update.outputs.changed == 'true' && steps.validate.outputs.ok != 'true'
+        env:
+          PR_URL: ${{ steps.cpr.outputs.pull-request-url }}
+        run: |
+          echo "::error::Validation failed; left draft pull request for manual follow-up: ${PR_URL}"
+          exit 1

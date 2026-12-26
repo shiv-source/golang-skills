@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from .agents import REPORT_ONLY_ROLES
 from .cli import check_root, main
-from .constants import PROJECT_SKILLS, PROJECT_SKILL_REFERENCES, REQUIRED_SKILLS
+from .constants import PROJECT_SKILLS, PROJECT_SKILL_REFERENCES
 from .gitignore import GITIGNORE_ENTRIES
 from .hashing import computed_skill_hash
 from .models import Finding, InvalidList
@@ -23,7 +23,6 @@ __all__ = [
     "PROJECT_SKILLS",
     "PROJECT_SKILL_REFERENCES",
     "REPORT_ONLY_ROLES",
-    "REQUIRED_SKILLS",
     "SYMLINKS",
     "TEMPLATE_SECTIONS",
     "check_root",

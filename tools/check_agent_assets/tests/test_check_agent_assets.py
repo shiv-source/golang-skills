@@ -40,6 +40,12 @@ from tools.check_agent_assets.sizes import check_sizes
 
 COMMIT = "522986dabe61efd8bee711a6ffe30df679cf6195"
 OTHER_COMMIT = "b" * 40
+VENDORED_SKILLS = (
+    "brainstorming",
+    "receiving-code-review",
+    "verification-before-completion",
+    "writing-plans",
+)
 COORDINATION = "SendMessage, TaskCreate, TaskGet, TaskList, TaskUpdate"
 REQUIRED_COMMANDS = ("team.md", "team-discuss.md")
 LEAD_ROLE = ".agents/agents/team-lead.md"
@@ -158,7 +164,7 @@ class AgentAssetsTest(unittest.TestCase):
             "skills:\n  - receiving-code-review\n"
             "model: inherit\n---\n\nHelper prompt.\n",
         )
-        for name in checker.REQUIRED_SKILLS:
+        for name in VENDORED_SKILLS:
             self.write(
                 f".agents/skills/{name}/SKILL.md",
                 f"---\nname: {name}\ndescription: Use when testing {name}.\n---\n\nSkill prompt.\n",
@@ -201,7 +207,7 @@ class AgentAssetsTest(unittest.TestCase):
                             "source": "obra/superpowers",
                             "sourceType": "github",
                         }
-                        for name in checker.REQUIRED_SKILLS
+                        for name in VENDORED_SKILLS
                     },
                 }
             ),
@@ -932,7 +938,6 @@ class AgentAssetsTest(unittest.TestCase):
         (self.root / ".claude/skills").unlink()
         (self.root / ".claude/skills").mkdir()
         (self.root / ".agents/skills/LICENSE").unlink()
-        self.write_lock({"version": 2, "skills": {}})
         rules = self.rules()
         for rule in ("skill-missing", "symlink", "skill-license", "skills-lock"):
             self.assertIn(rule, rules)
@@ -1136,14 +1141,24 @@ class AgentAssetsTest(unittest.TestCase):
         base = self.load_lock()
         cases = [
             (
-                "wrong source",
-                {"source": "other/skills"},
-                "source must be 'obra/superpowers'",
+                "unsafe source",
+                {"source": "bad source"},
+                "source must be a safe owner/repo string",
             ),
             (
-                "wrong sourceType",
-                {"sourceType": "gitlab"},
-                "sourceType must be 'github'",
+                "empty source",
+                {"source": ""},
+                "source must be a non-empty string",
+            ),
+            (
+                "unsafe sourceType",
+                {"sourceType": "git lab"},
+                "sourceType must be a safe string",
+            ),
+            (
+                "empty sourceType",
+                {"sourceType": ""},
+                "sourceType must be a non-empty string",
             ),
             (
                 "short commit",
@@ -1161,10 +1176,11 @@ class AgentAssetsTest(unittest.TestCase):
                 "must pin a full 40-hex commit SHA",
             ),
             ("ref mismatch", {"ref": OTHER_COMMIT}, "ref must equal commit"),
+            ("empty ref", {"ref": ""}, "ref must be a non-empty string"),
             (
-                "wrong skillPath",
-                {"skillPath": "skills/brainstorming/OTHER.md"},
-                "skillPath must be 'skills/brainstorming/SKILL.md'",
+                "empty skillPath",
+                {"skillPath": ""},
+                "skillPath must be a non-empty string",
             ),
             (
                 "short hash",
@@ -1194,6 +1210,25 @@ class AgentAssetsTest(unittest.TestCase):
                     findings,
                 )
 
+    def test_lock_dynamic_skill_and_source_are_accepted(self) -> None:
+        skill_text = (
+            "---\nname: extra\ndescription: Use when testing extra.\n---\n\nExtra.\n"
+        )
+        self.write(".agents/skills/extra/SKILL.md", skill_text)
+        data = copy.deepcopy(self.load_lock())
+        data["skills"]["extra"] = {
+            "commit": COMMIT,
+            "computedHash": checker.computed_skill_hash(
+                self.root / ".agents/skills/extra"
+            ),
+            "ref": COMMIT,
+            "skillPath": "vendor/extra/SKILL.md",
+            "source": "other/skills",
+            "sourceType": "gitlab",
+        }
+        self.write_lock(data)
+        self.assertEqual(self.findings(), [])
+
     def test_lock_entries_share_one_commit(self) -> None:
         data = copy.deepcopy(self.load_lock())
         data["skills"]["writing-plans"]["commit"] = OTHER_COMMIT
@@ -1220,21 +1255,25 @@ class AgentAssetsTest(unittest.TestCase):
         )
         findings = self.findings()
         self.assertEqual(
-            sorted(finding.rule for finding in findings),
-            ["skill-extra", "skills-lock"],
+            [(finding.path, finding.rule) for finding in findings],
+            [("skills-lock.json", "skills-lock")],
         )
-        self.assertTrue(
-            any(
-                finding.path == ".agents/skills/extra"
-                and finding.rule == "skill-extra"
-                for finding in findings
-            )
+        self.assertIn("content does not match computedHash", findings[0].message)
+
+    def test_lock_symlink_hash_matches_js_policy(self) -> None:
+        self.write("hash-fixture/SKILL.md", "hello\n")
+        self.write("outside.txt", "outside\n")
+        os.symlink(
+            self.root / "outside.txt",
+            self.root / "hash-fixture/link.txt",
         )
-        self.assertTrue(
-            any(
-                "unexpected skill entries: extra" in finding.message
-                for finding in findings
-            )
+        self.write("hash-fixture/.git/config", "ignored\n")
+        self.write("hash-fixture/__pycache__/x.pyc", "ignored\n")
+        self.write("hash-fixture/sub/.pypackages__/y", "ignored\n")
+        self.write("hash-fixture/metadata.json", "ignored\n")
+        self.assertEqual(
+            checker.computed_skill_hash(self.root / "hash-fixture"),
+            "e89a4e45e0c8e8d871d53ddcd2f899f4dcb559b83cfc1779a6f0557a88286f19",
         )
 
     def test_lock_rejects_computed_hash_mismatch(self) -> None:

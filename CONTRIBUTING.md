@@ -7,7 +7,7 @@ Thanks for helping improve Go Agent Skills. This repository holds version-gated 
 - Read [README.md](README.md) for the product overview and [AGENTS.md](AGENTS.md) for always-on repository policy, hard rules, Git rules, and the Definition of Done.
 - Maintainer procedure lives in the local project skill [`golang-skills-maintainer`](.agents/skills/golang-skills-maintainer/SKILL.md): product skill authoring and Go content rules in [skill-authoring.md](.agents/skills/golang-skills-maintainer/references/skill-authoring.md), verification in [verification.md](.agents/skills/golang-skills-maintainer/references/verification.md), and docs/Repo Map/CI/agent assets/release in [repo-operations.md](.agents/skills/golang-skills-maintainer/references/repo-operations.md).
 - Read [docs/skill-architecture.md](docs/skill-architecture.md) before adding or changing a package or migration skill; the core `golang` skill stays package-agnostic, third-party package guidance lives under `skills/golang-<package>/`, and the standalone `golang-migration` and `golang-echo-migration` skills own versioned adjacent-hop workflows.
-- **Agent skills under `.agents/skills/`:** four vendored upstream skills live under `.agents/skills/<name>/**`; they are pinned in `skills-lock.json`, kept unmodified, and documented in [.agents/skills/README.md](.agents/skills/README.md) for provenance, overrides, and the update flow. The local project skill `golang-skills-maintainer` is authored in this repository, not vendored, and not in `skills-lock.json`. Do not edit vendored files by hand.
+- **Agent skills under `.agents/skills/`:** vendored upstream skills listed in `skills-lock.json` live under `.agents/skills/<name>/**`; they are pinned in `skills-lock.json`, kept unmodified, and documented in [.agents/skills/README.md](.agents/skills/README.md) for provenance, overrides, and the update flow. The local project skill `golang-skills-maintainer` is authored in this repository, not vendored, and not in `skills-lock.json`. Do not edit vendored files by hand.
 - Open an issue using a template (bug or incorrect guidance, feature or new skill, or usage question) to discuss larger changes before writing code or docs. Report vulnerabilities through the security form described in [SECURITY.md](SECURITY.md).
 
 ## Workflow
@@ -51,7 +51,7 @@ Run the checks from the repository root and report exact commands with observed 
 ```bash
 npm ci --ignore-scripts --no-audit --no-fund
 npm run check:md
-npm run check:agents   # when changing .agents/, .claude/, docs/agent-teams.md, or tools/check_agent_assets/
+npm run check:agents   # when changing .agents/, .claude/, docs/agent-teams.md, tools/**, or scripts/**
 jq empty .claude/settings.json skills-lock.json   # when agent assets, scaffold, or JSON change
 npx prettier --check .github   # when .github/** changes
 git diff --check main

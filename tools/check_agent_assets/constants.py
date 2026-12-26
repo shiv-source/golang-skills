@@ -2,12 +2,6 @@
 
 from __future__ import annotations
 
-REQUIRED_SKILLS = (
-    "brainstorming",
-    "receiving-code-review",
-    "verification-before-completion",
-    "writing-plans",
-)
 # Local project skills are authored here, never vendored or listed in skills-lock.json.
 PROJECT_SKILLS = ("golang-skills-maintainer",)
 PROJECT_SKILL_REFERENCES = (

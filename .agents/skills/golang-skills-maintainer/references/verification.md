@@ -14,15 +14,15 @@ Mandatory baseline for every change:
 
 - **Scope/manifest:** `git status --porcelain=v1`, `git diff --name-status <base>` (plus `--cached` when staged), and
   `git ls-files --others --exclude-standard`; compare ownership map and working tree.
-- **Whitespace:** `git diff --check <base>` (stated base) plus an untracked trailing-whitespace check over
+- **Whitespace:** `git diff --check <base>` (base) plus an untracked trailing-whitespace check over
   `git ls-files --others --exclude-standard` (e.g.
-  `git ls-files --others --exclude-standard -z | xargs -0 grep -n '[[:blank:]]$'`; exit 1 means none).
+  `git ls-files --others --exclude-standard -z | xargs -0 grep -n '[[:blank:]]$'`; exit 1 = none).
 - **JSON:** `jq empty .claude/settings.json` and `jq empty skills-lock.json` when `.agents/**`, `.claude/**`,
   `docs/agent-teams.md`, or any JSON changes.
-- **Markdown:** `npm run check:md` for `skills/**`/`docs/**` Markdown or `tools/markdown_policy/**`; `.github/**`:
+- **Markdown:** `npm run check:md` for `skills/**`/`docs/**` or `tools/markdown_policy/**`; `.github/**`:
   `npx prettier --check .github`.
-- **Agent assets:** `npm run check:agents` whenever `.agents/**`, `.claude/**`, `docs/agent-teams.md`, or
-  `tools/check_agent_assets/**` changes.
+- **Agent assets:** `npm run check:agents` whenever `.agents/**`, `.claude/**`, `docs/agent-teams.md`, `tools/**`, or
+  `scripts/**` changes.
 
 Class-specific first-round checks:
 
@@ -36,7 +36,7 @@ Class-specific first-round checks:
 - **Validator/tooling:** baseline; `check:md` (always for `tools/markdown_policy/**`); `check:agents` (validator +
   tests); new-test coverage (positive/negative cases, budget boundaries).
 
-`npx skills` commands are read-only (`list`, `check`); never run mutating `add`, `update`, or non-dry-run `install`. Run
+`npx skills` run manually or by agents is read-only (`list`, `check`); the scheduled refresh workflow owns mutation. Run
 them where required (`.agents/`/`.claude/`/`docs/agent-teams.md` or vendored skill/lock changes). Use scoped `rg`
 (`-l`/counts; exclude `.agents/runs/**` and vendor unless scoped), record summary counts/matches, not dumps; no
 duplicate `git status` snapshots.
@@ -52,10 +52,10 @@ git diff --check main
 Run from repository root. `npm run check:md` runs Prettier, markdownlint, the Python policy checker, and policy unit
 tests. Compare against base; `main...HEAD` is committed history only.
 
-`npm run check:agents` runs Prettier on authored `.agents` Markdown (including the project skill) and
-`docs/agent-teams.md`, validates agent assets and project-skill allowlisting/size ceilings, and runs unit tests under
-`tools/check_agent_assets/tests/`, including ceiling boundary and static gate tests. Exact rules:
-[.agents/README.md](../../../../.agents/README.md#agent-definition-conventions).
+`npm run check:agents` runs Prettier on authored `.agents` Markdown (including the project skill),
+`docs/agent-teams.md`, and `scripts/` JS, validates agent assets and project-skill allowlisting/size ceilings, and runs
+unit tests under `tools/check_agent_assets/tests/` (ceiling/static-gate) and `scripts/refresh-skills.test.mjs`. Exact
+rules: [.agents/README.md](../../../../.agents/README.md#agent-definition-conventions).
 
 ## Skill and asset checks
 

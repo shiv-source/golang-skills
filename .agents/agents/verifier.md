@@ -38,8 +38,9 @@ reason — never passed.
 
 **Contract/Markdown:** record exact commands, exit codes, and output: `npm run check:md` (Prettier, markdownlint,
 `tools/markdown_policy`, policy tests) and `npm run check:agents` (Prettier on authored `.agents` Markdown including the
-project skill and `docs/agent-teams.md`, asset validation including local project skill allowlist/size ceilings and
-vendored lock hashes, unit tests when assigned); `git diff --check main` plus trailing whitespace in untracked
+project skill, `docs/agent-teams.md`, and `scripts/**/*.mjs`; asset validation including local project skill
+allowlist/size ceilings and lock-derived vendored lock/hash checks; Python and `scripts/refresh-skills.test.mjs` unit
+tests when assigned); `git diff --check main` plus trailing whitespace in untracked
 `git ls-files --others --exclude-standard` files (`main...HEAD` is committed history only); routing/structure —
 `SKILL.md` routes all 34 `golang` entries, 21 hubs route each sibling once (86 leaves), `modern-go.md` routes 5,
 `popular-libraries.md` routes 6, heading order, budgets, 1–2 relative `## Related references`, links/anchors;

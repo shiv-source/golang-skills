@@ -10,7 +10,7 @@ core/package boundaries: [docs/skill-architecture.md](../../../../docs/skill-arc
 - **Document owners.** Index: [docs/index.md](../../../../docs/index.md); overview: [README.md](../../../../README.md);
   workflow: [CONTRIBUTING.md](../../../../CONTRIBUTING.md); contract: [AGENTS.md](../../../../AGENTS.md); security:
   [SECURITY.md](../../../../SECURITY.md); playbook: [docs/agent-teams.md](../../../../docs/agent-teams.md); family
-  ownership/layout: [docs/skill-architecture.md](../../../../docs/skill-architecture.md); Markdown standard/rollout:
+  layout: [docs/skill-architecture.md](../../../../docs/skill-architecture.md); Markdown standard:
   [docs/design/markdown-formatting.md](../../../../docs/design/markdown-formatting.md). Keep current; update
   `docs/index.md` when a doc under `docs/` is added/moved/retired.
 - **Local plans.** `.plans/YYYY-MM-DD-NNN-<slug>.md`, git-ignored and never linked from tracked docs.
@@ -19,13 +19,12 @@ core/package boundaries: [docs/skill-architecture.md](../../../../docs/skill-arc
 
 ## Repo Map
 
-`AGENTS.md` owns the compact `## Repo Map` and its same-change update rule for added, moved, or retired top-level
-assets. Keep it to top-level directories and key files; detailed guide and hop coverage lives in product `SKILL.md`
-route tables and [docs/index.md](../../../../docs/index.md), not the map; ignored local scratch stays listed only as
-scratch. The local project skill `.agents/skills/golang-skills-maintainer/` is a top-level asset; vendored folders stay
-grouped as `.agents/skills/<name>/**`. Product `skills/golang-migration/SKILL.md` and
-`skills/golang-echo-migration/SKILL.md` are top-level assets; their hop directories and leaves stay in each `SKILL.md`
-route table, not the map.
+`AGENTS.md` owns the compact `## Repo Map` and its same-change rule for added, moved, or retired top-level assets. Keep
+it to top-level dirs/key files; guide and hop detail lives in product `SKILL.md` route tables and
+[docs/index.md](../../../../docs/index.md), not the map; scratch stays listed only as scratch. The project skill
+`.agents/skills/golang-skills-maintainer/` is a top-level asset; vendored folders stay grouped as
+`.agents/skills/<name>/**`. Product migration `SKILL.md` files are top-level assets; their hop directories/leaves stay
+in each route table, not the map.
 
 ### Adding a migration hop
 
@@ -42,19 +41,22 @@ route table, not the map.
 - [docs/design/markdown-formatting.md](../../../../docs/design/markdown-formatting.md) owns the Markdown formatting
   standard and rollout. Prettier, markdownlint, and Python policy configuration live in `.prettierrc.json`,
   `.prettierignore`, `.markdownlint-cli2.jsonc`, `package.json`, and `tools/markdown_policy/`.
-- `.github/workflows/markdown.yml` runs Markdown checks on push/PR; `npm run check:md` runs Prettier, markdownlint, the
-  Python policy checker, and policy unit tests; commands/change classes live in [verification.md](verification.md).
-  Authored Markdown under `.agents/` (including the project skill and `.agents/skills/README.md`) is Prettier-checked;
-  vendored skill folders keep upstream formatting and are excluded.
-- **PR labels and assignment.** `.github/workflows/label-pr.yml` gives same-repository PRs the area labels from
-  `.github/labeler.yml` (`golang`, `golang-echo`, `golang-cobra`, `golang-jose`, `golang-migration`,
-  `golang-echo-migration`, `docs`, `agents`, `ci`, `tooling`, `deps`), resyncing; `.github/workflows/assign-pr.yml`
-  assigns the author on open/reopen, preserving assignees. Fork/Dependabot PRs skip both; verify via
-  `gh pr view --json labels,assignees` and keep this list current.
+- `.github/workflows/markdown.yml` runs Markdown checks on push/PR; `npm run check:md` runs Prettier, markdownlint,
+  policy checks/tests; commands/change classes: [verification.md](verification.md). Authored `.agents/` Markdown is
+  Prettier-checked; vendored folders keep upstream formatting and are excluded.
+- **Vendored skill refresh.** `.github/workflows/refresh-skills.yml` (Sundays 02:00 UTC, `workflow_dispatch`) skips
+  while a `chore/refresh-skills` PR is open; else updates via pinned `npx skills`, runs `scripts/refresh-skills.mjs`
+  (lock/source/hash validation, pin sync, lock-derived path guard, re-verified), validates Node-only, then publishes a
+  ready/draft PR via pinned `peter-evans/create-pull-request` with `GITBUDDY_BOT_PAT_TOKEN` (gitbuddy-bot); guard
+  failures abort without a PR. `markdown.yml`/labeler/assignment trigger on the PR and `assign-pr.yml` skips
+  `gitbuddy-bot`. Update flow: [.agents/skills/README.md](../../../../.agents/skills/README.md#updating).
+- **PR labels and assignment.** `.github/workflows/label-pr.yml` resyncs `.github/labeler.yml` area labels (`golang`,
+  `golang-echo`, `golang-cobra`, `golang-jose`, `golang-migration`, `golang-echo-migration`, `docs`, `agents`, `ci`,
+  `tooling`, `deps`); `assign-pr.yml` assigns authors on open/reopen, preserving assignees. Fork/Dependabot/gitbuddy-bot
+  PRs skip; verify with `gh pr view --json labels,assignees`.
 - **Issue labels and templates.** Issue forms auto-label `bug`, `enhancement`, `question`, or `security`;
-  `.github/workflows/label-issue.yml` adds the area label for mapped `Affected area`, `Change family`, or `Skill`
-  selections. PR/issue templates (`.github/pull_request_template.md`, `.github/ISSUE_TEMPLATE/`) sit outside `check:md`;
-  run `npx prettier --check .github`. Security per `SECURITY.md`.
+  `.github/workflows/label-issue.yml` maps `Affected area`, `Change family`, or `Skill` to area labels. PR/issue
+  templates sit outside `check:md`; run `npx prettier --check .github`. Security per `SECURITY.md`.
 
 ## Agent assets and project skill
 
@@ -63,26 +65,24 @@ route table, not the map.
   `.claude/agents`, `.claude/commands`, and `.claude/skills` are symlinks to the canonical directories;
   `.claude/settings.json` enables agent teams and task tools. Layout and conventions are owned by
   [.agents/README.md](../../../../.agents/README.md#agent-definition-conventions).
-- **Project skill vs vendored skills.** `.agents/skills/golang-skills-maintainer/` is the local project skill authored
-  here: `SKILL.md` plus `references/` for maintainer procedure. It is discovered via `.claude/skills`, is not vendored,
-  not in `skills-lock.json`, never updated by `npx skills`, and not assigned through agent `skills:` frontmatter; role
-  prompts point directly to the relevant reference. Four vendored skills from obra/superpowers remain pinned in
-  `skills-lock.json`, unmodified, and assigned through agent `skills:` frontmatter.
-  [.agents/skills/README.md](../../../../.agents/skills/README.md) owns provenance, MIT license attribution, overrides,
-  and update flow; validate lock and assignment wiring with `npm run check:agents` and read-only `npx skills list` /
-  `npx skills check`. [docs/skill-architecture.md](../../../../docs/skill-architecture.md) owns the product-skill
-  boundary between core and package skills.
+- **Project skill vs vendored skills.** `.agents/skills/golang-skills-maintainer/` is the local project skill (its
+  `SKILL.md` routes to `references/`): discovered via `.claude/skills`, not vendored, not in `skills-lock.json`, never
+  updated by `npx skills`, not assigned via agent `skills:`; role prompts point to its references. Four vendored
+  obra/superpowers skills stay pinned in `skills-lock.json`, unmodified, and assigned via `skills:`.
+  [.agents/skills/README.md](../../../../.agents/skills/README.md) owns provenance, MIT attribution, overrides, and
+  update flow; validate with `npm run check:agents` and read-only `npx skills list`/`check`.
+  [docs/skill-architecture.md](../../../../docs/skill-architecture.md) owns core/package boundaries.
 - **Vendored skills policy.** Do not modify or review third-party vendored skills under `.agents/skills/<name>/**`
   (content, scripts, upstream fidelity, overrides, or security) in pull requests or audits; they are upstream-maintained
   and already well used. Review PR-authored files and integration metadata (lock entries, symlinks, and `skills:`
   wiring) instead.
 - **Agent run process.** Use the pipeline for team runs and design-only `/team-discuss` runs; qualifying
-  Small/sequential `/team` work skips the run, but the lead still confirms intended tracked edits with the user before
-  editing. Pipeline presets, gates, handoffs, smoke, and ownership live in `.agents/README.md` and
-  `docs/agent-teams.md`; link to those owners from roles, commands, and templates instead of copying rules. When
-  changing `.agents/**`, `.claude/**`, `docs/agent-teams.md`, or `tools/check_agent_assets/**`, keep roles, commands,
-  templates, settings, symlinks, docs, and validator tests aligned; run `npm run check:agents` and record observed
-  results. List role definitions with `ls .claude/agents/` or by asking Claude to list subagents; `/agents` was removed.
+  Small/sequential `/team` work skips the run, but the lead confirms intended tracked edits with the user first.
+  Presets, gates, handoffs, smoke, and ownership live in `.agents/README.md` and `docs/agent-teams.md`; link to owners
+  from roles, commands, and templates instead of copying rules. When changing `.agents/**`, `.claude/**`,
+  `docs/agent-teams.md`, `tools/**`, or `scripts/**`, keep roles, commands, templates, settings, symlinks, docs, and
+  validator tests aligned; run `npm run check:agents` and record results. List roles with `ls .claude/agents/` or by
+  asking Claude; `/agents` was removed.
 - **Tool support.** Only Claude Code is wired now. Adding another tool's agent directory is future work and requires its
   own format and symlink compatibility check; see [docs/agent-teams.md](../../../../docs/agent-teams.md).
 

@@ -164,7 +164,9 @@ plus the helper or script files shipped with that skill (for example, `brainstor
 source of truth for their source, commit, path, and content hash; `npm run check:agents` validates the lock schema,
 shared commit, hashes, and pinned-SHA agreement with `.agents/skills/README.md` and this document. The `.claude/skills`
 symlink exposes them to Claude Code. See [.agents/skills/README.md](../.agents/skills/README.md) for provenance and
-update flow; keep vendored files unmodified.
+update flow; keep vendored files unmodified. The scheduled `.github/workflows/refresh-skills.yml` job refreshes the
+pinned commit weekly through that update flow, publishing via pinned `peter-evans/create-pull-request` with the
+`GITBUDDY_BOT_PAT_TOKEN` (gitbuddy-bot) identity; normal pull-request workflows run on the PR.
 
 | Skill                            | Assigned agents                                                                                                                | Use                                                                                  |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
@@ -188,7 +190,7 @@ point directly to the owning reference. [.agents/skills/README.md](../.agents/sk
 update separation, and `.agents/README.md` owns pipeline conventions. `npm run check:agents` allows it through the
 explicit `PROJECT_SKILLS` allowlist, validates its frontmatter and required references, enforces raw-character ceilings
 on `AGENTS.md` (9,000), project `SKILL.md` (2,500), and each project reference (8,000), and Prettier-checks its Markdown
-via `format:agents`/`check:agents` while the four vendored skill paths stay excluded in `.prettierignore`.
+via `format:agents`/`check:agents` while vendored skill folders stay excluded by pattern in `.prettierignore`.
 
 ## Lean runs, read scopes, and budgets
 
@@ -347,12 +349,13 @@ invalidation, and Small/sequential confirmation. The release checks the `AGENTS.
 records interactive smoke pass or explicit user waiver before commit/PR/merge; headless smoke is
 `manual/unverified (pending)` and blocks release without a waiver.
 
-`npm run check:agents` runs Prettier on authored `.agents` Markdown including the local project skill (the four vendored
-skill paths are excluded explicitly in `.prettierignore`) and `docs/agent-teams.md`, validates both required commands
-(`team.md` and `team-discuss.md`), the scaffold, agent frontmatter/tools/handles/coordination, prompt/command ceilings,
-`AGENTS.md`/project-skill/reference size guardrails, local project-skill allowlist/frontmatter/references, templates,
-vendored lock/provenance, and boundary/static gate-preservation tests; `npm run format:agents` formats the same authored
-agent Markdown scope. Smoke-test the interactive `/team`, `/team-discuss`, and design-gate flows separately.
+`npm run check:agents` runs Prettier on authored `.agents` Markdown including the local project skill (vendored skill
+folders are excluded by pattern in `.prettierignore`), `docs/agent-teams.md`, and `scripts/**/*.mjs`, validates both
+required commands (`team.md` and `team-discuss.md`), the scaffold, agent frontmatter/tools/handles/coordination,
+prompt/command ceilings, `AGENTS.md`/project-skill/reference size guardrails, local project-skill
+allowlist/frontmatter/references, templates, vendored lock/provenance, and boundary/static gate-preservation tests; it
+also runs `scripts/refresh-skills.test.mjs`. `npm run format:agents` formats the same authored agent Markdown and
+`scripts/**/*.mjs` scope. Smoke-test the interactive `/team`, `/team-discuss`, and design-gate flows separately.
 
 ## Best practices and guardrails
 
