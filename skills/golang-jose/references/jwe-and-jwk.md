@@ -19,8 +19,8 @@ key policy, or wiring rotation/revocation hooks.
 - `jwt.ParseEncrypted`/`ParseSignedAndEncrypted` accept symmetric `alg` only (`A*KW`, `dir`, `A*GCMKW`); RSA-OAEP-256/
   ECDH-ES JWE JWTs use jose parsers + `Decrypt()` + JSON claim validation.
 - Set `jose.MaxRSAModulusBits` (4096), `MaxSignatures` (32), `MaxRecipients` (32) before parsing; never raise without
-  review; deny PBES2 (`DecryptMulti` CPU DoS, p2c 100000). Never unmarshal an untrusted JWK directly; parse bounded
-  `JSONWebKeySet` and apply key policy below.
+  review; deny PBES2 (`DecryptMulti` CPU DoS; p2c default 600000, header p2c capped at 1,000,000). Never unmarshal
+  untrusted JWKs directly; parse bounded `JSONWebKeySet` and apply key policy.
 - Fetch trust/SSRF, issuer pinning, rotation/tenant runbooks, audit/metrics belong to `golang`; never log keys, CEKs,
   plaintext, or tokens (`<redacted>`).
 
