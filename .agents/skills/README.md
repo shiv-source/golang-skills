@@ -75,15 +75,15 @@ pattern in `.prettierignore`; the workflow never formats installed skills. Valid
 `node --test scripts/refresh-skills.test.mjs`, Prettier, markdownlint, `npx skills check`, `jq empty skills-lock.json`,
 and `git diff --cached --check HEAD`; the workflow has no Python step. Guard or hash failures abort with a red run and
 no PR. If a post-update validation check fails, the workflow still pushes a draft PR containing the failing output and
-exits non-zero; otherwise it creates a ready PR. Publish uses `peter-evans/create-pull-request` (pinned by commit SHA)
-with repository secret `GITBUDDY_BOT_PAT_TOKEN`, a fine-grained PAT owned by the `gitbuddy-bot` account (id 295614539)
-with repository write access and Contents/Pull requests/Issues write permissions. Commits and PR authorship use
-`gitbuddy-bot`; the PR gets `deps`, `agents`, `docs` labels and the repository-owner assignee when a user. Because the
-PAT is a user token, `pull_request` workflows (`markdown.yml`, labeler, assignment) run normally; `assign-pr.yml` skips
-`gitbuddy-bot`. The update, validation, and commit steps never receive the PAT, and the former Actions PR-creation
-repository setting is not required. Rotate the token per policy. The workflow runs step 1 and the automated parts of
-steps 3–4; `markdown.yml` runs the full repository checks on the PR, while steps 2 and 5 remain manual review (the PR
-body lists changed files and validation output).
+exits non-zero; otherwise it creates a ready PR. Publish uses pinned `peter-evans/create-pull-request` with the default
+`github.token` and the `github-actions[bot]` commit identity; no repository secret is required. The PR gets `deps`,
+`agents`, `docs` labels and the repository-owner assignee when a user. Because PRs opened with `GITHUB_TOKEN` do not
+trigger `pull_request` workflows, the workflow dispatches `markdown.yml` on the PR branch after passing validation to
+run the full repository checks (including the Python-based asset and policy validators). Repository prerequisite:
+**Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests** must
+be enabled. The update, validation, and commit steps never receive a token; only the publish and dispatch steps use
+`github.token`. The workflow runs step 1 and the automated parts of steps 3–4, while steps 2 and 5 remain manual review
+(the PR body lists changed files and validation output).
 
 1. Run `npx skills update -p -y` (observed flags: `-p` updates project skills only; `-y` skips the scope prompt), or
    re-run the verified add flow. Do not hand-edit vendored files.

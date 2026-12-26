@@ -30,7 +30,7 @@ Skills are instructions, not sandboxed code. Installing a skill gives an agent g
 
 ### Automated vendored-skill refresh
 
-`.github/workflows/refresh-skills.yml` updates only third-party skills listed in `skills-lock.json` and opens a pull request for manual review; project/custom skills are never modified and vendored files are never formatted. Update, validation, and commit steps run without credentials. The long-lived `GITBUDDY_BOT_PAT_TOKEN` secret (fine-grained PAT owned by `gitbuddy-bot` with repository write access and least-privilege Contents, Pull requests, and Issues write permissions) is passed only to the pinned `peter-evans/create-pull-request` publish step. Rotate the PAT on a schedule. Review each refresh PR's upstream compare link and manual follow-ups before merging even though vendored files are otherwise not line-reviewed.
+`.github/workflows/refresh-skills.yml` updates only third-party skills listed in `skills-lock.json` and opens a pull request for manual review; project/custom skills are never modified and vendored files are never formatted. Update, validation, and commit steps run without credentials; the workflow uses the ephemeral `GITHUB_TOKEN` (write only for the publish job and `markdown.yml` dispatch) and the repository setting allowing GitHub Actions to create pull requests. No long-lived PAT is stored. Review each refresh PR's upstream compare link and manual follow-ups before merging even though vendored files are otherwise not line-reviewed.
 
 ## Scope
 
