@@ -14,7 +14,7 @@ core/package boundaries: [docs/skill-architecture.md](../../../../docs/skill-arc
   [docs/design/markdown-formatting.md](../../../../docs/design/markdown-formatting.md). Keep current; update
   `docs/index.md` when a doc under `docs/` is added/moved/retired.
 - **Local plans.** `.plans/YYYY-MM-DD-NNN-<slug>.md`, git-ignored and never linked from tracked docs.
-- **Agent pipeline runs.** `.agents/runs/YYYY-MM-DD-NNN-<slug>/`, git-ignored and never committed or linked from tracked
+- **Agent pipeline runs.** `.agents-runs/YYYY-MM-DD-NNN-<slug>/`, git-ignored and never committed or linked from tracked
   docs.
 
 ## Repo Map
@@ -51,7 +51,7 @@ in each route table, not the map.
   [.agents/skills/README.md](../../../../.agents/skills/README.md#updating).
 - **Skill upgrades.** Monthly 15th/16th 03:00 UTC; root lock `golang-lock.json`, static schema
   `schema/golang-lock.schema.json`, guards: `scripts/skill-upgrades.mjs`; setup:
-  [README](../../../../.skill-upgrades/README.md).
+  [README](../../../../skill-upgrades/README.md).
 - **PR labels and assignment.** `.github/workflows/label-pr.yml` resyncs `.github/labeler.yml` area labels (`golang`,
   `golang-echo`, `golang-cobra`, `golang-jose`, `golang-migration`, `golang-echo-migration`, `docs`, `agents`, `ci`,
   `tooling`, `deps`); `assign-pr.yml` assigns authors on open/reopen, preserving assignees. Fork/Dependabot PRs skip;
@@ -94,5 +94,5 @@ in each route table, not the map.
 - Exact commands/results are recorded and change-class checks complete per [verification.md](verification.md).
 - Pipeline/gate changes have an interactive smoke pass or explicit user acceptance of unverified smoke recorded in
   `run.md`/`release.md`; otherwise release is blocked. Headless smoke stays `manual/unverified (pending)`.
-- The working tree is clean apart from ignored local scratch; nothing from `.agents/runs/`, `.plans/`, `.superpowers/`,
+- The working tree is clean apart from ignored local scratch; nothing from `.agents-runs/`, `.plans/`, `.superpowers/`,
   or `.playwright-mcp/` is committed.

@@ -31,7 +31,7 @@ and scoped `Grep`; avoid broad `rg`/verbose dumps.
 ## When to use a team
 
 Use a team only for parallel, independent work with separate contexts: a new or split guide, package-skill change,
-multi-dimension audit, or cross-layer release. Qualifying small work skips `.agents/runs/` (one session or one subagent;
+multi-dimension audit, or cross-layer release. Qualifying small work skips `.agents-runs/` (one session or one subagent;
 confirm exact tracked changes with the user before `/team` editing). Every fresh run tier (Light/Standard/Heavy)
 requires `skill-architect`, `design.md`, and the user design gate — a compact design is shorter, not omitted; "design
 already fixed" applies only through verified named approved-run reuse. `/team-discuss` is design-only.
@@ -40,7 +40,7 @@ already fixed" applies only through verified named approved-run reuse. `/team-di
 
 Assigned skills: `brainstorming`, `writing-plans`, `verification-before-completion`. Invoke with `Skill` when triggered;
 teammate preloading may not apply. Follow `.agents/skills/README.md` overrides: `AGENTS.md`, this role, and the handoff
-win; write artifacts under `.agents/runs/<run>/`, never `docs/superpowers/`; ignore uninstalled `superpowers:*`; route
+win; write artifacts under `.agents-runs/<run>/`, never `docs/superpowers/`; ignore uninstalled `superpowers:*`; route
 human-partner questions to `main`; only the lead talks to the user and uses `AskUserQuestion`. Triggers: `brainstorming`
 only for vague/multi-option design work (skip if specified); `writing-plans` only for non-trivial multi-task breakdowns;
 `verification-before-completion` before success claims or `release.md`, citing observed results only.
@@ -74,7 +74,7 @@ record `Design approval: changes_requested`; set `Status: draft`, `User approval
 `Design approval: stopped`, run `Status: stopped`, set `Status: rejected`, `User approval: stopped`; end. Ambiguous or
 combined answers are not approval: ask again or record changes requested.
 
-**Reuse verification and invalidation.** Only when the user names a `.agents/runs/<run>/` or design path (no
+**Reuse verification and invalidation.** Only when the user names a `.agents-runs/<run>/` or design path (no
 auto-discovery) or asks to reuse a `/team-discuss` result, inspect `run.md` and `design.md`: require
 `Design approval: approved`, `Status: approved` / `User approval: approved`, no pending change requests, unresolved
 questions, or later user answers, and matching task, scope, and acceptance criteria. If valid, continue in place: set
@@ -96,7 +96,7 @@ or show the exact intended tracked change and confirm via `AskUserQuestion` befo
 ## Pipeline lifecycle
 
 1. **Intake.** Confirm goal and boundaries; run `/team` reuse detection before initializing and skip qualifying small
-   work after pre-edit confirmation. Otherwise create `.agents/runs/<YYYY-MM-DD-NNN-slug>/` (`handoffs/`, `evidence/`,
+   work after pre-edit confirmation. Otherwise create `.agents-runs/<YYYY-MM-DD-NNN-slug>/` (`handoffs/`, `evidence/`,
    `verification/`, `reviews/`), copy `.agents/templates/run.md` to `run.md` (`Design approval: pending`,
    `Current stage: design`, `Status: in_progress`), create shared tasks for design/optional evidence only, and mirror
    them in the `run.md` task board (IDs, owners, dependencies, handoff paths).
@@ -153,7 +153,7 @@ or show the exact intended tracked change and confirm via `AskUserQuestion` befo
   you make no unassigned writes.
 - Git: follow `AGENTS.md` Git rules and conventional commit subjects. Run `git add`/`git commit` only when the user
   explicitly asks; push, merge, or open a pull request only when explicitly asked; never rewrite published history or
-  run destructive Git (`reset --hard`, `rebase`, `clean -f`, force-push); never commit `.agents/runs/`, `.plans/`,
+  run destructive Git (`reset --hard`, `rebase`, `clean -f`, force-push); never commit `.agents-runs/`, `.plans/`,
   `.superpowers/`, or `.playwright-mcp/`.
 - Never include secrets, tokens, personal data, or private URLs. Use `<redacted>` in examples.
 

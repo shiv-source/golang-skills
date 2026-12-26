@@ -13,7 +13,7 @@ Task: $ARGUMENTS
 
 If empty, ask the user for the task; design-only requests go to `/team-discuss <idea>`.
 
-1. **Reuse first.** If the task names a `.agents/runs/<run>/` or design path, verify `run.md`
+1. **Reuse first.** If the task names a `.agents-runs/<run>/` or design path, verify `run.md`
    `Design approval: approved`, `design.md` `Status: approved` / `User approval: approved`, no pending changes or open
    questions, and matching scope; reopen at `build`. Reject stopped, missing, or mismatched fields, or new scope; no
    auto-discovery, never infer approval. New scope re-enters the gate; else resume a `pending`/`changes_requested` run
@@ -21,7 +21,7 @@ If empty, ask the user for the task; design-only requests go to `/team-discuss <
 2. **Qualifying Small work only.** Skip the run/`design.md` only for ≤ ~2 files **and** no design decisions **and** no
    skill/validator/policy/gate impact; serial or single-writer alone does not qualify. Direct the user to a normal
    session or show the exact intended tracked change and confirm via `AskUserQuestion` pre-edit (the only no-run gate).
-3. **Fresh runs.** Initialize `.agents/runs/<YYYY-MM-DD-NNN-slug>/` from `.agents/templates/run.md`
+3. **Fresh runs.** Initialize `.agents-runs/<YYYY-MM-DD-NNN-slug>/` from `.agents/templates/run.md`
    (`Design approval: pending`, `Current stage: design`, `Status: in_progress`) with only design and optional evidence
    tasks (no build/verify/review/release tasks or build authors). Hand off to `skill-architect` for `design.md`; spawn
    `source-researcher` only for evidence claims. Then have the architect set `Status: proposed`,

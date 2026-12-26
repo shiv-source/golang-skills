@@ -65,7 +65,7 @@ answers, and timestamp.
 | Path or area                | Owner        | Allowed writes | Task                |
 | --------------------------- | ------------ | -------------- | ------------------- |
 | <path>                      | <agent name> | write/edit     | <task ID>           |
-| `.agents/runs/<run>/run.md` | team-lead    | write/edit     | board and run state |
+| `.agents-runs/<run>/run.md` | team-lead    | write/edit     | board and run state |
 
 Include every changed path or area, area report owners (`verification/verify-NN-<area>.md`,
 `reviews/review-NN-<area>.md` only for an approved Heavy split), and `evidence/**`; one writer per file set.

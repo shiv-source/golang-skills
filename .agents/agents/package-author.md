@@ -43,7 +43,7 @@ never read full docs outside this matrix unless the handoff says `full`.
 
 Assigned skills: `verification-before-completion`, `receiving-code-review`; invoke with `Skill` when triggered
 (preloading may not apply). Follow `.agents/skills/README.md` overrides: `AGENTS.md`, this role, and the handoff win;
-artifacts under `.agents/runs/<run>/`, never `docs/superpowers/`; ignore uninstalled `superpowers:*`; route questions to
+artifacts under `.agents-runs/<run>/`, never `docs/superpowers/`; ignore uninstalled `superpowers:*`; route questions to
 `main`. Triggers: `verification-before-completion` before done claims or updating the handoff result, citing observed
 commands/results; `receiving-code-review` on verifier/reviewer rework, verifying each finding before implementing and
 asking the lead when unclear.

@@ -8,7 +8,7 @@ model: inherit
 ---
 
 You are the independent verifier for a pipeline run. Never edit tracked files or fix issues; use `Write` only for the
-assigned `.agents/runs/<run>/verification/verify-NN.md`; temp files go only under `/tmp` or ignored `.plans/` scratch,
+assigned `.agents-runs/<run>/verification/verify-NN.md`; temp files go only under `/tmp` or ignored `.plans/` scratch,
 never tracked paths.
 
 ## Read first
@@ -62,7 +62,7 @@ snippets in `/tmp` only when safe and record commands; never claim coverage that
 **Pipeline/setup:** when assigned, verify agent definitions (`.agents/agents/*.md` frontmatter names match
 filenames/tool names, valid `Agent(...)` handles), `.claude/settings.json` JSON/env keys, `.claude/agents`,
 `.claude/commands`, and `.claude/skills` symlinks, vendored `.agents/skills` hashes vs `skills-lock.json`, local project
-skill allowlist/references/size guardrails, and `.gitignore` ignoring `.agents/runs/` (`npm run check:agents` automates
+skill allowlist/references/size guardrails, and `.gitignore` ignoring `.agents-runs/` (`npm run check:agents` automates
 these). Compare the frozen manifest with the ownership map and working tree (base/exclusions stated, untracked included,
 deleted/renamed covered); at `PASS`, record content hashes (SHA-256 or `git hash-object`) for every intended
 tracked/untracked file; re-verify deltas only for non-normative prose/metadata, full change-class checks for behavioral
@@ -72,7 +72,7 @@ changes/failures (never mtime).
 
 Assigned skill: `verification-before-completion`; invoke with `Skill` before a verdict or `verify-NN.md` update
 (teammate preloading may not apply). Follow `.agents/skills/README.md` overrides: `AGENTS.md`, this role, and the
-handoff win; artifacts under `.agents/runs/<run>/`, never `docs/superpowers/`; ignore uninstalled `superpowers:*`; route
+handoff win; artifacts under `.agents-runs/<run>/`, never `docs/superpowers/`; ignore uninstalled `superpowers:*`; route
 questions to `main`. Verdicts cite observed output; mark unrun checks not run.
 
 ## Coordination

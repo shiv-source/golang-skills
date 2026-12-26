@@ -19,8 +19,8 @@ Mandatory baseline for every change:
   `git ls-files --others --exclude-standard -z | xargs -0 grep -n '[[:blank:]]$'`; exit 1 = none).
 - **JSON:** `jq empty` for `.claude/settings.json`, `skills-lock.json`, `golang-lock.json`, and
   `schema/golang-lock.schema.json` when `.agents/**`, `.claude/**`, `docs/agent-teams.md`, or JSON changes.
-- **Markdown:** `npm run check:md` for `skills/**`, `docs/**`, `.skill-upgrades/**`, `.github/**`, or
-  `tools/markdown_policy/**`; Prettier checks `golang-lock.json`, `schema/**/*.json`, `.skill-upgrades/**/*.md`,
+- **Markdown:** `npm run check:md` for `skills/**`, `docs/**`, `skill-upgrades/**`, `.github/**`, or
+  `tools/markdown_policy/**`; Prettier checks `golang-lock.json`, `schema/**/*.json`, `skill-upgrades/**/*.md`,
   `.github/**/*.{yml,json,md}`; workflow YAML: `actionlint .github/workflows/*.yml`.
 - **Agent assets:** `npm run check:agents` whenever `.agents/**`, `.claude/**`, `docs/agent-teams.md`, `tools/**`, or
   `scripts/**` changes.
@@ -37,7 +37,7 @@ Class-specific first-round checks:
   tests); new-test coverage (positive/negative cases, budget boundaries).
 
 `npx skills` is read-only (`list`, `check`); the scheduled refresh workflow owns mutation. Run where required; use
-scoped `rg` (`-l`/counts; exclude `.agents/runs/**` and vendor unless scoped), record counts/matches; no duplicate
+scoped `rg` (`-l`/counts; exclude `.agents-runs/**` and vendor unless scoped), record counts/matches; no duplicate
 `git status` snapshots.
 
 ## Commands

@@ -21,7 +21,7 @@ Thanks for helping improve Go Agent Skills. This repository holds version-gated 
 2. Make a focused change. Follow existing terminology, heading order, and examples; the product skill contract is in [skill-authoring.md](.agents/skills/golang-skills-maintainer/references/skill-authoring.md).
 3. Update `README.md`, `AGENTS.md`, and `CONTRIBUTING.md` when behavior, scope, or repository files change; keep the `AGENTS.md` Repo Map synchronized as described in [repo-operations.md](.agents/skills/golang-skills-maintainer/references/repo-operations.md#repo-map).
 4. Verify the change (see below).
-5. For larger or parallel changes, use the project agent team described in [docs/agent-teams.md](docs/agent-teams.md): run `/team-discuss <idea>` for a design-only conversation with the architect that stops at an approved design, and `/team <task>` for a team run that requires user clarification and explicit design approval before build. Pipeline runs live under ignored `.agents/runs/`.
+5. For larger or parallel changes, use the project agent team described in [docs/agent-teams.md](docs/agent-teams.md): run `/team-discuss <idea>` for a design-only conversation with the architect that stops at an approved design, and `/team <task>` for a team run that requires user clarification and explicit design approval before build. Pipeline runs live under ignored `.agents-runs/`.
 6. Commit with a conventional subject; `AGENTS.md` `## Git` owns the rules:
 
    ```text
@@ -59,11 +59,11 @@ actionlint .github/workflows/*.yml   # when workflow YAML changes
 git diff --check main
 ```
 
-The full change-class verification matrix, manual skill checks, Go fixture runs (`gofmt`, `go vet`, `go test`, `golangci-lint`), interactive smoke requirements, and waiver rules live in [verification.md](.agents/skills/golang-skills-maintainer/references/verification.md). Scheduled skill-upgrade automation, the upgrade lock, and local dry-run commands live in [.skill-upgrades/README.md](.skill-upgrades/README.md). Go migration `After` examples compile under `go1.26.12`/`go1.27.5`; Echo migration `After` examples compile under Go 1.27.5 + Echo v5.5.0. If a check was manual, say so.
+The full change-class verification matrix, manual skill checks, Go fixture runs (`gofmt`, `go vet`, `go test`, `golangci-lint`), interactive smoke requirements, and waiver rules live in [verification.md](.agents/skills/golang-skills-maintainer/references/verification.md). Scheduled skill-upgrade automation, the upgrade lock, and local dry-run commands live in [skill-upgrades/README.md](skill-upgrades/README.md). Go migration `After` examples compile under `go1.26.12`/`go1.27.5`; Echo migration `After` examples compile under Go 1.27.5 + Echo v5.5.0. If a check was manual, say so.
 
 ## What not to commit
 
-`.agents/runs/`, `.plans/`, `.superpowers/`, and `.playwright-mcp/` are local scratch and are ignored. Never commit local plans, evidence, pipeline runs, or generated tool output. See `AGENTS.md` `## Git` and [repo-operations.md](.agents/skills/golang-skills-maintainer/references/repo-operations.md#docs-and-plans).
+`.agents-runs/`, `.plans/`, `.superpowers/`, and `.playwright-mcp/` are local scratch and are ignored. Never commit local plans, evidence, pipeline runs, or generated tool output. See `AGENTS.md` `## Git` and [repo-operations.md](.agents/skills/golang-skills-maintainer/references/repo-operations.md#docs-and-plans).
 
 ## Security and license
 

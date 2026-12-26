@@ -211,7 +211,7 @@ jobs:
             SCOPE: ${{ needs.detect.outputs.scope }}
             PENDING FILE: .skill-upgrade-context/pending.json
 
-            Read `.skill-upgrades/runbook.md` first and follow it for this run.
+            Read `skill-upgrades/runbook.md` first and follow it for this run.
             Update only the owned skill directories listed in the pending file's updates.
             Do not run shell commands or repository tooling; the publisher formats changed files and runs checks.
             Finish with the report the runbook requires.
@@ -459,7 +459,7 @@ jobs:
             [ -n "$skill" ] || continue
             pathspecs+=(":(exclude)skills/${skill}/**")
           done < <(jq -r '[.updates[].skills[]] | unique[]' "$PENDING_FILE")
-          pathspecs+=(":(exclude).github/**" ":(exclude).skill-upgrades/**" ":(exclude)scripts/**" ":(exclude)tools/**" ":(exclude)${LOCK_PATH}")
+          pathspecs+=(":(exclude).github/**" ":(exclude)skill-upgrades/**" ":(exclude)scripts/**" ":(exclude)tools/**" ":(exclude)${LOCK_PATH}")
           while IFS= read -r from; do
             [ -n "$from" ] || continue
             git grep -l -F -e "$from" -- "${pathspecs[@]}" || true

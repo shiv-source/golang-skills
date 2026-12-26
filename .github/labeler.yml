@@ -57,7 +57,7 @@ tooling:
           - "scripts/**"
           - "golang-lock.json"
           - "schema/**"
-          - ".skill-upgrades/**"
+          - "skill-upgrades/**"
           - "package.json"
           - "package-lock.json"
           - ".prettierrc.json"
