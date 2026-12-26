@@ -19,7 +19,7 @@ Owns the product skill contract and Go content rules for `skills/**`. Core/packa
   `skills/golang/guides/streaming-and-realtime/streaming-and-realtime.md`.
 - Skill frontmatter: directory name and `name` match with lowercase letters, digits, and hyphens only; `description`
   starts with "Use when", is third person, names triggers only, and stays under 1024 characters.
-- `SKILL.md` carries judgment and routing, not reference depth. It routes all 36 `golang` entries by convention:
+- `SKILL.md` carries judgment and routing, not reference depth. It routes all 34 `golang` entries by convention:
   `topic.md` means `guides/<topic>/<topic>.md`. A task loads one primary guide; if it is a hub, add one routed sibling
   in the same directory (two files). Three files are allowed only for a cross-layer review or package selection
   (`ecosystem-packages.md` + `popular-libraries.md` + one catalog sibling).
@@ -30,7 +30,8 @@ Owns the product skill contract and Go content rules for `skills/**`. Core/packa
 
 - Topic entries live at `guides/<topic>/<topic>.md`. An entry without siblings is a full topic guide (3,500–9,000
   characters) with heading order `## Read this when` → `**Version:**` → `## Hard rules` → topic sections →
-  required/optional `## Bad to good` → `## Checklist` or `## Verify` → `## Related references` → `## Sources`.
+  required/optional `## Bad to good` → `## Checklist` (optionally followed by `## Verify`) or `## Verify` →
+  `## Related references` → `## Sources`.
 - An entry with sibling guides is a **hub** (1,500–3,500 characters) with heading order `## Read this when` →
   `**Version:**` → `## Hard rules` → `## Route this topic` → `## Related references` → `## Sources`; it has no
   `Bad to good` or `Checklist`, and its route table covers every sibling guide exactly once. Non-catalog **leaf guides**
@@ -43,8 +44,8 @@ Owns the product skill contract and Go content rules for `skills/**`. Core/packa
   relative paths and anchors resolve from the guide's own directory.
 - Character budgets are normalized Markdown content counts: table padding/separator expansion, prose wrapping
   whitespace, and blockquote markers are excluded; fenced code and frontmatter remain raw. `tools/markdown_policy`
-  enforces them: `SKILL.md` is 7,000–9,500 characters; every `golang-<package>` reference under `references/` stays
-  within 3,500–9,000 characters.
+  enforces budgets and the `golang` layout contract above (routes, headings, related refs, `Bad to good` allowlist);
+  update the checker and tests with this section.
 
 ## Bad to good and Common mistakes
 
@@ -82,7 +83,7 @@ Owns the product skill contract and Go content rules for `skills/**`. Core/packa
   verify external-only claims against official Go docs before adding them.
 - **Lint v2.** Lint guidance targets golangci-lint v2 only: committed `.golangci.yml` with `version: "2"`;
   `default: standard` plus explicit high-signal linters; pinned binary; targeted exclusions/`//nolint` with reasons; no
-  global disable of core linters. Details live in `lint.md`.
+  global disable of core linters. Details live in `guides/modules-and-tooling/lint.md`.
 
 ## Skill quality gates
 

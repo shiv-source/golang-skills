@@ -2,7 +2,8 @@
 
 ## Read this when
 
-Choosing receivers, handling nil/zero values, or working with slices, maps, strings, or struct literals.
+Choosing receivers, handling nil/zero values, or working with slices, maps, strings, regular expressions, or struct
+literals.
 
 **Version:** Go 1.27.x. Promoted fields as struct-literal keys require Go 1.27.
 
@@ -55,6 +56,22 @@ remember a hidden `Init`.
 - Converting `[]byte` to `string` copies; do it at the boundary, not in a hot loop. `strings.Clone` a small piece when
   retaining a large string matters.
 
+## Regular expressions
+
+- Use `regexp` for genuinely regular patterns and prefer `strings` helpers (`Cut`, `Split`, `Contains`, `EqualFold`)
+  when no pattern is needed. Go uses RE2 syntax (no lookaround assertions or backreferences), and matching runs in time
+  linear in the input size.
+- Compile once: package-level `regexp.MustCompile` for constant patterns, `regexp.Compile` for patterns from
+  configuration or input. Compile at startup, not per request; a `*regexp.Regexp` is safe for concurrent use except for
+  configuration methods such as `Longest`.
+- Anchor deliberately: `^` and `$` match the start and end of text except in `(?m)` mode, while `\A` and `\z` always
+  match text boundaries; `\b` is an ASCII word boundary.
+- Quote literal text with `regexp.QuoteMeta` when building a pattern, and never embed untrusted input as pattern syntax
+  without validation. `FindAll*` with `n >= 0` limits matches; bound input size and pattern complexity for user-supplied
+  patterns.
+- Check `Compile` errors and propagate them; do not call `MustCompile` on patterns from configuration, files, or
+  requests.
+
 ## Maps
 
 - Use comma-ok when absence matters:
@@ -96,11 +113,13 @@ field inside it.
 - [ ] Zero values are useful or explicitly initialized by constructors.
 - [ ] Slice/map/string cloning and nil-vs-empty behavior are intentional.
 - [ ] Collection operations use standard helpers and avoid retention leaks.
+- [ ] Regular expressions are compiled once, anchored deliberately, bounded on untrusted input, and literal text uses
+      `QuoteMeta`.
 - [ ] Struct-literal promoted keys follow Go 1.27 restrictions.
 
 ## Related references
 
-- Read `../interfaces/interfaces.md` for method sets and interface satisfaction.
+- Read `interfaces.md` for method sets and interface satisfaction.
 - Read `../safety/bounds-and-limits.md` for aliasing, retention, and bounds checks.
 
 ## Sources
@@ -110,4 +129,6 @@ field inside it.
 - [`slices` package](https://pkg.go.dev/slices)
 - [`maps` package](https://pkg.go.dev/maps)
 - [`strings` package](https://pkg.go.dev/strings)
+- [`regexp` package](https://pkg.go.dev/regexp)
+- [`regexp/syntax` package](https://pkg.go.dev/regexp/syntax)
 - [Go 1.27 release notes](https://go.dev/doc/go1.27)

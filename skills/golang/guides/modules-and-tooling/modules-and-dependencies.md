@@ -2,8 +2,8 @@
 
 ## Read this when
 
-Setting module versions, choosing layout, running `go fix`/vet/format, reading docs, or managing dependencies and
-workspaces.
+Setting module versions, choosing layout, running `go fix`/vet/format, reading docs, managing dependencies and
+workspaces, or publishing and releasing modules.
 
 **Version:** Go 1.27.x only. `go doc package@version` and `go doc -ex` are available; `go mod tidy` merges duplicate
 require blocks for `go 1.27+`.
@@ -54,6 +54,12 @@ go vet ./...
 - Run `gofmt` before every commit. Go 1.27 fixed column-alignment decisions across architectures; review formatting-only
   diffs separately. Keep imports grouped and sorted; `goimports` is optional.
 
+## Compiler response files
+
+- Go 1.27 compiler tools (`compile`, `link`, `asm`, `cgo`, `cover`, `pack`) accept `@file` response files with
+  GCC-compatible quoting, escapes, and backslash-newline continuation. Use them for long generated tool invocations;
+  keep the file deterministic and use the documented GCC quoting rules, not shell quoting.
+
 ## Docs and dependencies
 
 ```bash
@@ -78,6 +84,19 @@ go work use ./tools
 go work sync
 ```
 
+## Publishing and releasing modules
+
+- Publish by pushing a semantic-version tag (for example `v1.2.3`) to the repository; the `go` command and module
+  proxies resolve that tag. Never move or delete a published tag; release a corrected version instead.
+- Follow semantic versioning: backward-compatible fixes are patches, additive changes are minors, and breaking changes
+  require a new major version with a `/vN` module path for v2+. Prerelease tags such as `v1.2.0-rc.1` sort before the
+  final release.
+- Before tagging, run the verify commands below (`go mod tidy -diff`, tests, `go vet ./...`). After pushing, verify the
+  new version resolves from a clean module cache and that the tagged commit builds and passes tests.
+- Withdraw a bad release with a `retract` directive in `go.mod` (or `go mod edit -retract=...`), add a rationale
+  comment, and publish a new version; retraction does not delete the tag, so existing pins still build.
+- Tag from the reviewed, tested commit; keep release notes and the changelog consistent with that commit.
+
 ## Verify
 
 ```bash
@@ -97,6 +116,9 @@ go mod tidy -diff
 
 - [Go modules reference](https://go.dev/ref/mod)
 - [Organizing a Go module](https://go.dev/doc/modules/layout)
+- [Publishing a module](https://go.dev/doc/modules/publishing)
+- [Module release workflow](https://go.dev/doc/modules/release-workflow)
+- [Module version numbers](https://go.dev/doc/modules/version-numbers)
 - [Go toolchains](https://go.dev/doc/toolchain)
 - [Using go fix to modernize Go code](https://go.dev/blog/gofix)
 - [Go 1.27 release notes](https://go.dev/doc/go1.27)

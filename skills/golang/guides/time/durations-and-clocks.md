@@ -66,7 +66,7 @@ func (s *Service) age(created time.Time) time.Duration {
 - For slow path tests, use `testing/synctest` or a fake clock with explicit advancement; never add `time.Sleep` to wait
   for a result.
 - Measure performance separately from correctness; a monotonic duration is not a benchmark result without repeated
-  measurement and evidence (`../benchmarking/benchmarking.md`).
+  measurement and evidence (`../performance/benchmarking.md`).
 
 ## Checklist
 

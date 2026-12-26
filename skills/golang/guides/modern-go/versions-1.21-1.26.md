@@ -77,7 +77,7 @@ older-version branches.
   `../security/security.md` and `../auth-and-sessions/auth-and-sessions.md`.
 - Use `go` tool directives (`go get -tool`, `go tool`, `go install tool`) instead of `tools.go` blank imports for
   ordinary tools; see `../modules-and-tooling/modules-and-tooling.md`. Keep golangci-lint on a pinned binary
-  (`../lint/lint.md`).
+  (`../modules-and-tooling/lint.md`).
 
 ## Go 1.25
 
@@ -86,9 +86,9 @@ older-version branches.
 - `testing/synctest.Test` and `Wait` are stable in Go 1.25; Go 1.27 adds `testing/synctest.Sleep`. Do not use the Go
   1.24 experimental `synctest.Run` API; see `../testing/testing.md`.
 - Use `runtime/trace.FlightRecorder` for recent production trace capture; see `../troubleshooting/troubleshooting.md`
-  and `../benchmarking/benchmarking.md`.
+  and `../performance/benchmarking.md`.
 - `GOMAXPROCS` is container-aware by default; remove `automaxprocs` workarounds unless a measured deployment reason
-  exists (`../performance/performance.md`).
+  exists (`../performance/optimization.md`).
 - Use `http.CrossOriginProtection` for browser cross-origin protection; it is not a CSRF-token replacement
   (`../http-services/http-services.md`, `../security/security.md`).
 - Use `reflect.TypeAssert[T]` instead of `v.Interface().(T)` in reflection code; use expanded `os.Root` methods for
@@ -101,7 +101,7 @@ older-version branches.
 - Use `crypto/hpke` (RFC 9180) and RSA-OAEP (`rsa.EncryptOAEP`) for new encryption designs; avoid new PKCS#1 v1.5
   encryption (`../security/security.md`).
 - Re-evaluate GC/allocation tuning under the default Green Tea GC with profiles and benchmarks; keep `GOMEMLIMIT` when
-  it reflects a real ceiling; see `../performance/performance.md`.
+  it reflects a real ceiling; see `../performance/optimization.md`.
 - Use `t.ArtifactDir()`, `b.ArtifactDir()`, and `f.ArtifactDir()` for test artifacts that should persist for inspection
   (`../testing/testing.md`).
 - Prefer `slog.NewMultiHandler` for simple slog fan-out before adding a third-party handler-composition dependency
@@ -111,6 +111,10 @@ older-version branches.
 - The goroutine leak profile is experimental behind `GOEXPERIMENT=goroutineleakprofile` in Go 1.26 and GA in Go 1.27;
   `go doc` is the command (not `go tool doc`); Go 1.26 shipped the rewritten `go fix`, modernizers, and
   `//go:fix inline` (`inline` analyzer).
+- `ServeMux` trailing-slash redirects use `307 Temporary Redirect` instead of `301 Moved Permanently`; update clients
+  and tests that assert `301` or rely on redirect method rewriting.
+- `net/url.Parse` rejects malformed hosts containing colons (for example `http://localhost:80:80/`);
+  `GODEBUG=urlstrictcolons=0` restores the old parsing while a migration completes.
 
 ## Verify
 

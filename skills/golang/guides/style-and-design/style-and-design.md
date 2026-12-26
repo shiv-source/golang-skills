@@ -135,7 +135,7 @@ Rules:
 - Do not start goroutines, open network connections, or read files in a constructor unless that is the type's explicit
   job. Prefer an explicit `Start`/`Open` with a context.
 - Return concrete types from constructors. Let the caller decide which interface it needs; interface design is in
-  `../interfaces/interfaces.md`.
+  `../language-and-idioms/interfaces.md`.
 
 ## Dependencies
 

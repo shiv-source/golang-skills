@@ -15,7 +15,7 @@ cycles, or module/monorepo architecture.
 - The domain model does not depend on `net/http`, `database/sql`, `encoding/json`, logging, or configuration packages.
   Map at the boundary.
 - Define interfaces at the consumer, not in a shared "contracts" package. A producer-side interface for a single
-  implementation is not a seam (`../interfaces/interfaces.md`).
+  implementation is not a seam (`../language-and-idioms/interfaces.md`).
 - No import cycles. If two packages need each other, extract the shared policy or types to a package both can import, or
   invert the dependency with a consumer interface.
 - One package owns each invariant. Do not duplicate validation in transport and domain layers; the domain owns the rule,
@@ -81,7 +81,7 @@ may receive `*slog.Logger` through its constructor; keep logging out of domain m
   a wrapper; import selectors should be unambiguous.
 - A package should have one reason to change. Large multi-purpose packages are harder to test and review.
 - If a package exposes concrete types, its constructors return them; callers define the interfaces they consume
-  (`../interfaces/interfaces.md`).
+  (`../language-and-idioms/interfaces.md`).
 
 ## Ports and adapters
 

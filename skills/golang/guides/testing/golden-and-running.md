@@ -12,8 +12,8 @@ development or CI.
 
 - Keep golden files in `testdata/`; add an `-update` flag to rewrite them deliberately. Review the golden diff; never
   update it only to make the test pass.
-- Define interfaces at the consumer, small and justified by a real need (`../interfaces/interfaces.md`). Prefer a small
-  fake over a generated mock.
+- Define interfaces at the consumer, small and justified by a real need (`../language-and-idioms/interfaces.md`). Prefer
+  a small fake over a generated mock.
 - Do not mock a type you own; assert call counts/order only when the interaction is the behavior under test. Shared
   fakes live in `_test.go` or `internal/testutil`; never ship test-only code in a public API.
 - Run `-race` before merge for concurrent code; keep the suite green, not merely present. Reproduce shuffle failures
@@ -31,6 +31,9 @@ development or CI.
   contract under test.
 - Keep fakes deterministic and thread-safe if parallel tests use them; isolate mutable fake state per test.
 - Prefer real values/standard library over mocks when the behavior is cheap and observable.
+- Exercise I/O error and short-read paths with `testing/iotest` (`ErrReader`, `OneByteReader`, `HalfReader`,
+  `DataErrReader`, `TimeoutReader`, `TruncateWriter`) instead of hand-rolled fakes; `iotest.TestReader` validates a
+  custom `io.Reader`.
 
 ## Running
 
@@ -68,11 +71,12 @@ go vet ./...
 ## Related references
 
 - Read `testing.md` for the hub to table tests, fuzzing, synctest, and HTTP.
-- Read `../interfaces/interfaces.md` for consumer-owned interface and seam design.
+- Read `../language-and-idioms/interfaces.md` for consumer-owned interface and seam design.
 
 ## Sources
 
 - [`testing` package](https://pkg.go.dev/testing)
+- [`testing/iotest` package](https://pkg.go.dev/testing/iotest)
 - [`testing` flags](https://pkg.go.dev/cmd/test)
 - [Go 1.26 release notes: `ArtifactDir`](https://go.dev/doc/go1.26)
 - [Go 1.27 release notes](https://go.dev/doc/go1.27)

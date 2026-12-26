@@ -22,6 +22,7 @@ handling lock acquisition cancellation, or validating with the race detector.
   a mutex is usually clearer.
 - `sync.Mutex` has no timeout; use a context-aware semaphore/channel or bounded `TryLock` backoff only when acquisition
   must be abandoned.
+- The happens-before guarantees behind these primitives live in `memory-model.md`; this guide owns API discipline.
 
 ## Mutex and RWMutex discipline
 

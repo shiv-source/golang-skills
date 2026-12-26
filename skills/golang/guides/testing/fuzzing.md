@@ -55,6 +55,9 @@ func FuzzParse(f *testing.F) {
   message.
 - Reproduce a failing input with `go test -run=FuzzParse` (seed corpus and committed `testdata/fuzz/` files run without
   fuzzing). Keep `-fuzztime` in CI bounded and run longer fuzzing locally or in scheduled jobs.
+- The `testing/quick` package is frozen and provides `quick.Check`/`CheckEqual` randomized property checks without
+  coverage guidance. Use a fuzz target for parsers and decoders; for small properties, fix `quick.Config.Rand` for
+  reproducibility.
 
 ## Checklist
 
@@ -80,5 +83,6 @@ go test ./...
 ## Sources
 
 - [`testing` package](https://pkg.go.dev/testing)
+- [`testing/quick` package](https://pkg.go.dev/testing/quick)
 - [Go fuzzing documentation](https://go.dev/doc/fuzz/)
 - [Go 1.27 release notes](https://go.dev/doc/go1.27)

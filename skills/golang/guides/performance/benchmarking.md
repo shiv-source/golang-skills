@@ -3,8 +3,7 @@
 ## Read this when
 
 Writing a benchmark, comparing two versions, profiling CPU, heap, block, or mutex behavior, capturing an execution
-trace, or making a performance claim. Optimization techniques, PGO, and GC tuning are in
-`../performance/performance.md`.
+trace, or making a performance claim. Optimization techniques, PGO, and GC tuning are in `optimization.md`.
 
 **Version:** Go 1.27.x. `b.Loop` is Go 1.24+ (inlining fixed in 1.26); `runtime/trace.FlightRecorder` is Go 1.25+.
 Measure effects on Go 1.27.x; do not assume allocation or runtime improvements without evidence.
@@ -19,7 +18,7 @@ Measure effects on Go 1.27.x; do not assume allocation or runtime improvements w
 - Profile before optimizing. Pick CPU, heap, block, mutex, goroutine, or trace from the question being asked.
 - Record the environment with any number: Go version, `GOARCH`, `GOMAXPROCS`, and CPU model.
 - Optimization changes — allocations, pooling, PGO, `GOGC`, `GOMEMLIMIT` — must come back through the same before/after
-  benchmark (`../performance/performance.md`).
+  benchmark (`optimization.md`).
 
 ## Writing a benchmark
 
@@ -89,8 +88,8 @@ go tool pprof -diff_base=old.out new.out
 
 ## From profile to optimization
 
-- Report the profile finding and evidence first; then optimize with `../performance/performance.md` (allocations, escape
-  analysis, retention, pooling, data layout, GC tuning, PGO).
+- Report the profile finding and evidence first; then optimize with `optimization.md` (allocations, escape analysis,
+  retention, pooling, data layout, GC tuning, PGO).
 - Re-run the same benchmark and `benchstat` after the change; a profile-guided change without a measured improvement is
   not done.
 - Keep correctness tests and `-race` green; performance work must not trade away bounds checks, cancellation, or limits.
@@ -113,13 +112,13 @@ go tool pprof -diff_base=old.out new.out
 - [ ] Before and after runs share the machine, Go version, and flags.
 - [ ] `-count=10` and `benchstat` back the comparison.
 - [ ] The profile answers the question: CPU, heap, block, mutex, goroutine, or trace.
-- [ ] Optimization, PGO, `GOGC`, and `GOMEMLIMIT` changes are re-measured through `../performance/performance.md`.
+- [ ] Optimization, PGO, `GOGC`, and `GOMEMLIMIT` changes are re-measured through `optimization.md`.
 - [ ] The claim names the environment and quotes the observed output.
 
 ## Related references
 
 - Read `../testing/testing.md` for test structure, race runs, and synctest.
-- Read `../performance/performance.md` for optimization, PGO, and GC tuning after measurement.
+- Read `optimization.md` for optimization, PGO, and GC tuning after measurement.
 
 ## Sources
 

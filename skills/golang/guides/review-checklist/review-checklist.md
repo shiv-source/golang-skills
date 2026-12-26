@@ -29,7 +29,7 @@ Before handing off code or a review.
    flags or long parameter lists. Ref: `../style-and-design/style-and-design.md`.
 6. **Interfaces/patterns.** Consumer-side small interfaces; method sets, embedding, assertions; composition, options,
    middleware `next` once, strategy once, bounded/canceled/waited pool, panic policy. Ref:
-   `../interfaces/interfaces.md`, `../design-patterns/design-patterns.md`.
+   `../language-and-idioms/interfaces.md`, `../design-patterns/design-patterns.md`.
 7. **Architecture/API.** Dependencies inward and acyclic; domain free of transport/DB/framework; consumer ports; minimal
    public API; docs/error contracts; semver/deprecation. Ref: `../architecture/architecture.md`,
    `../api-design/api-design.md`.
@@ -45,7 +45,7 @@ Before handing off code or a review.
     race/shuffle; `NewTestServer`. Ref: `../testing/testing.md`.
 13. **Benchmarks/performance.** `B.Loop`, setup outside, `ReportAllocs`/`SetBytes`, `-count=10` + `benchstat`, profile
     matches question, environment recorded; optimization measured; PGO/GC re-measured. Ref:
-    `../benchmarking/benchmarking.md`, `../performance/performance.md`.
+    `../performance/benchmarking.md`, `../performance/optimization.md`.
 14. **Troubleshooting.** Repro/metric first; profiles/traces match symptom; `goroutineleak` limits;
     FlightRecorder/GODEBUG/Delve evidence; no guessed fix. Ref: `../troubleshooting/troubleshooting.md`.
 15. **Security.** Trust boundary; bounded input; parameterized SQL; `os.Root`; `rand`/`subtle`; TLS verification, PQC
@@ -84,7 +84,7 @@ Before handing off code or a review.
 28. **Lint and static analysis.** `.golangci.yml` has `version: "2"` and passes `config verify`; `default: standard`
     plus explicit high-signal linters (no `default: all` or global disable of errcheck/govet/staticcheck/gosec); v2
     binary pinned; truncation off; exclusions/`//nolint` specific with reasons; generated/vendor excluded, tests linted;
-    formatter/fix diffs reviewed; legacy baselined. Ref: `../lint/lint.md`.
+    formatter/fix diffs reviewed; legacy baselined. Ref: `../modules-and-tooling/lint.md`.
 29. **Tooling/evidence.** `go`/`toolchain`; layout; `go fix` diff reviewed;
     `gofmt`/`go vet`/`go build`/`go test`/`go mod verify`/`govulncheck` output recorded; no output = no claim. Ref:
     `../modules-and-tooling/modules-and-tooling.md`, `../../SKILL.md#verify`.

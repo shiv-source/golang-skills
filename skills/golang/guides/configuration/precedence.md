@@ -33,6 +33,22 @@ behavior.
 - Treat empty environment values as unset unless the contract explicitly says otherwise; distinguish "absent" from
   "present but empty" with `IsSet` or a presence type.
 
+## Stdlib `flag`
+
+- Use the standard library `flag` package for simple single-command tools; Cobra/pflag parsing and subcommand UX are
+  owned by the `golang-cobra` skill. The rank order is unchanged: only flags set on the command line beat environment or
+  file values.
+- Use `flag.NewFlagSet(name, flag.ContinueOnError)` instead of the global `flag.CommandLine`; the zero `FlagSet` also
+  defaults to `ContinueOnError`. `ExitOnError` calls `os.Exit` and must not be used in tests or library code.
+- `FlagSet.Parse` stops at the first non-flag argument or `--`; read positionals with `fs.Args()`. Boolean flags accept
+  `-flag` and `-flag=false` and never consume the next argument, so use `-flag=false` to turn one off.
+- Detect whether a flag was set with `fs.Visit` (it visits only set flags), not by comparing the parsed value with the
+  default; `fs.VisitAll` visits every defined flag. For custom flags, record presence in `flag.Value.Set`.
+- Apply changed flags after parsing and explicit overrides last, so explicit > flag > env > file > default holds;
+  `fs.Set(name, value)` is the explicit override and test-injection path.
+- In tests, parse a fresh `FlagSet` per case with `fs.SetOutput(io.Discard)` or a `bytes.Buffer`; assert the winner,
+  unset-vs-empty behavior, and the `--` terminator.
+
 ## Test matrix
 
 | Case                            | Expected winner            |
@@ -56,6 +72,8 @@ behavior.
 - [ ] Changed-flag semantics tested; unchanged defaults do not outrank env/file.
 - [ ] Unset vs empty values have explicit presence semantics.
 - [ ] Every rank has a table test with a fresh parser/flag set.
+- [ ] Stdlib `flag` parsing uses a fresh `FlagSet` per parse, detects set flags with `Visit`, and applies explicit
+      overrides last.
 
 ## Verify
 
@@ -73,5 +91,6 @@ go vet ./...
 
 - [Viper package](https://pkg.go.dev/github.com/spf13/viper)
 - [`pflag` package](https://pkg.go.dev/github.com/spf13/pflag)
+- [`flag` package](https://pkg.go.dev/flag)
 - [Viper v1.21.0 release](https://github.com/spf13/viper/releases/tag/v1.21.0)
 - [Go 1.27 release notes](https://go.dev/doc/go1.27)

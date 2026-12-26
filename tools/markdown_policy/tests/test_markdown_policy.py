@@ -267,6 +267,189 @@ class PolicyTest(unittest.TestCase):
             sorted(finding.rule for finding in findings), ["normalized-budget"]
         )
 
+    def _standard_guide(self, title: str, related: str = "`demo.md`") -> str:
+        return (
+            f"# {title}\n\n"
+            "## Read this when\n\n"
+            "Testing the guide contract.\n\n"
+            "**Version:** Go 1.27.x.\n\n"
+            "## Hard rules\n\n"
+            "- Follow the rule.\n\n"
+            "## Details\n\n"
+            "Content.\n\n"
+            "## Checklist\n\n"
+            "- [ ] Done.\n\n"
+            "## Related references\n\n"
+            f"- Read {related} for context.\n\n"
+            "## Sources\n\n"
+            "- [Go 1.27 release notes](https://go.dev/doc/go1.27)\n"
+        )
+
+    def _hub_guide(self, routes: tuple[str, ...] = ("a.md", "b.md")) -> str:
+        rows = "\n".join(f"| Task {name} | [label]({name}) |" for name in routes)
+        return (
+            "# Demo\n\n"
+            "## Read this when\n\n"
+            "Testing a guide hub.\n\n"
+            "**Version:** Go 1.27.x.\n\n"
+            "## Hard rules\n\n"
+            "- Follow the rule.\n\n"
+            "## Route this topic\n\n"
+            "| Task | Read |\n| --- | --- |\n"
+            f"{rows}\n\n"
+            "## Related references\n\n"
+            "- Read `a.md` for context.\n\n"
+            "## Sources\n\n"
+            "- [Go 1.27 release notes](https://go.dev/doc/go1.27)\n"
+        )
+
+    def test_guide_structure_contracts_pass_for_valid_tree(self) -> None:
+        hub = self.write("skills/golang/guides/demo/demo.md", self._hub_guide())
+        leaf_a = self.write("skills/golang/guides/demo/a.md", self._standard_guide("A"))
+        leaf_b = self.write("skills/golang/guides/demo/b.md", self._standard_guide("B"))
+        single = self.write(
+            "skills/golang/guides/other/other.md",
+            self._standard_guide("Other", "`../demo/demo.md`"),
+        )
+        for path in (hub, leaf_a, leaf_b, single):
+            self.assertEqual(
+                policy.check_guide_file(path, path.read_text(), self.root), [], path
+            )
+
+    def test_hub_route_coverage_is_enforced(self) -> None:
+        hub = self.write("skills/golang/guides/demo/demo.md", self._hub_guide(("a.md",)))
+        self.write("skills/golang/guides/demo/a.md", self._standard_guide("A"))
+        self.write("skills/golang/guides/demo/b.md", self._standard_guide("B"))
+        findings = policy.check_guide_file(hub, hub.read_text(), self.root)
+        self.assertTrue(
+            any(
+                finding.rule == "hub-route" and "b.md" in finding.message
+                for finding in findings
+            ),
+            findings,
+        )
+
+    def test_guide_contract_rejects_shape_and_example_violations(self) -> None:
+        leaf = self.write(
+            "skills/golang/guides/demo/a.md",
+            self._standard_guide("A").replace(
+                "## Checklist",
+                "## Bad to good\n\n```go\n// bad\n```\n\n## Checklist",
+            ),
+        )
+        self.write("skills/golang/guides/demo/demo.md", self._hub_guide(("a.md",)))
+        self.write("skills/golang/guides/demo/b.md", self._standard_guide("B"))
+        findings = policy.check_guide_file(leaf, leaf.read_text(), self.root)
+        self.assertIn("bad-to-good", [finding.rule for finding in findings])
+
+        bad_refs = self.write(
+            "skills/golang/guides/demo/c.md",
+            self._standard_guide(
+                "C",
+                "`demo.md`, `a.md`, and `b.md`",
+            ),
+        )
+        findings = policy.check_guide_file(bad_refs, bad_refs.read_text(), self.root)
+        self.assertIn("related-references", [finding.rule for finding in findings])
+
+        missing_ref = self.write(
+            "skills/golang/guides/demo/d.md",
+            self._standard_guide("D", "`missing.md`"),
+        )
+        findings = policy.check_guide_file(
+            missing_ref, missing_ref.read_text(), self.root
+        )
+        self.assertIn("backtick-link", [finding.rule for finding in findings])
+
+        no_version = self.write(
+            "skills/golang/guides/demo/e.md",
+            self._standard_guide("E").replace("**Version:** Go 1.27.x.\n\n", ""),
+        )
+        findings = policy.check_guide_file(no_version, no_version.read_text(), self.root)
+        self.assertIn("guide-version", [finding.rule for finding in findings])
+
+    def test_required_bad_to_good_is_enforced(self) -> None:
+        guide = self.write(
+            "skills/golang/guides/errors/errors.md",
+            self._standard_guide("Errors", "`../demo/demo.md`"),
+        )
+        self.write("skills/golang/guides/demo/demo.md", self._hub_guide(("a.md",)))
+        self.write("skills/golang/guides/demo/a.md", self._standard_guide("A"))
+        self.write("skills/golang/guides/demo/b.md", self._standard_guide("B"))
+        findings = policy.check_guide_file(guide, guide.read_text(), self.root)
+        self.assertIn("bad-to-good", [finding.rule for finding in findings])
+
+        fixed = self.write(
+            "skills/golang/guides/errors/errors.md",
+            self._standard_guide("Errors", "`../demo/demo.md`").replace(
+                "## Checklist",
+                "## Bad to good\n\n```go\n// bad\n```\n\n## Checklist",
+            ),
+        )
+        findings = policy.check_guide_file(fixed, fixed.read_text(), self.root)
+        self.assertNotIn("bad-to-good", [finding.rule for finding in findings])
+
+    def test_skill_route_table_coverage_is_enforced(self) -> None:
+        skill = self.write(
+            "skills/golang/SKILL.md",
+            "---\nname: golang\ndescription: Use when testing.\n---\n\n"
+            "# Go\n\n## Route the task\n\n"
+            "| Request | Read |\n| --- | --- |\n"
+            "| Demo | `demo.md` |\n"
+            "| Other | `other.md` |\n",
+        )
+        self.write("skills/golang/guides/demo/demo.md", self._hub_guide(("a.md",)))
+        self.write("skills/golang/guides/demo/a.md", self._standard_guide("A"))
+        self.write("skills/golang/guides/demo/b.md", self._standard_guide("B"))
+        self.write("skills/golang/guides/other/other.md", self._standard_guide("Other"))
+        self.assertEqual(
+            policy.check_skill_routes(skill, skill.read_text(), self.root), []
+        )
+
+        stale = self.write(
+            "skills/golang/SKILL.md",
+            skill.read_text().replace(
+                "| Other | `other.md` |", "| Other | `other.md` |\n| Ghost | `ghost.md` |"
+            ),
+        )
+        findings = policy.check_skill_routes(stale, stale.read_text(), self.root)
+        self.assertTrue(
+            any(
+                finding.rule == "skill-route" and "ghost.md" in finding.message
+                for finding in findings
+            ),
+            findings,
+        )
+
+        missing = self.write(
+            "skills/golang/SKILL.md",
+            skill.read_text().replace("| Other | `other.md` |\n", ""),
+        )
+        findings = policy.check_skill_routes(missing, missing.read_text(), self.root)
+        self.assertTrue(
+            any(
+                finding.rule == "skill-route" and "other.md" in finding.message
+                for finding in findings
+            ),
+            findings,
+        )
+
+    def test_guide_layout_requires_entry_files(self) -> None:
+        skill = self.write(
+            "skills/golang/SKILL.md",
+            "---\nname: golang\ndescription: Use when testing.\n---\n\n"
+            "# Go\n\n## Route the task\n\n| Request | Read |\n| --- | --- |\n",
+        )
+        (self.root / "skills/golang/guides/empty").mkdir(parents=True)
+        findings = policy.check_skill_routes(skill, skill.read_text(), self.root)
+        self.assertTrue(
+            any(
+                finding.rule == "skill-route" and "empty.md" in finding.message
+                for finding in findings
+            ),
+            findings,
+        )
+
     def test_cli_exit_codes_and_input_errors(self) -> None:
         def run(args: list[str]) -> tuple[int, str, str]:
             out, err = io.StringIO(), io.StringIO()

@@ -3,8 +3,8 @@
 ## Read this when
 
 Running `go fix`, choosing between `go fix`, `golangci-lint modernize`, and manual edits, fixing `stdversion` failures,
-or updating Go tools, docs, and dependencies. Configuration rules are in `../lint/lint.md`; module/toolchain rules are
-in `../modules-and-tooling/modules-and-tooling.md`.
+or updating Go tools, docs, and dependencies. Configuration rules are in `../modules-and-tooling/lint.md`;
+module/toolchain rules are in `../modules-and-tooling/modules-and-tooling.md`.
 
 **Version:** Go 1.27.x; `golangci-lint` v2.13+ for Go 1.27 support and Go 1.27 modernizers (`modernize` has existed
 since v2.6.0; reviewed 2026-12-25 against v2.16.0 docs). Verify installed tool versions before relying on a fixer.
@@ -16,7 +16,7 @@ since v2.6.0; reviewed 2026-12-25 against v2.16.0 docs). Verify installed tool v
 - `go fix` skips generated files; fix the generator instead. Semantic conflicts can need manual cleanup: rerun until the
   tree reaches a fixed point.
 - `golangci-lint modernize` and `go fix` overlap but do not have identical coverage; check the installed versions and
-  use whichever covers the change, not both blindly. See `../lint/lint.md` for the pinned v2 config.
+  use whichever covers the change, not both blindly. See `../modules-and-tooling/lint.md` for the pinned v2 config.
 - A `stdversion` failure is fixed by correcting the API or the module's `go` line with explicit approval; never lower
   `go` for compatibility and never add a pre-1.27 fallback.
 - Pin CI/local tools. Official golangci-lint docs recommend a pinned binary, not `go install`/tool directives; ordinary
@@ -49,7 +49,7 @@ GOOS=linux GOARCH=amd64 go fix ./...
 
 The `modernize` linter (linter suite from `x/tools/go/analysis/passes/modernize`) has been in golangci-lint since
 v2.6.0, but Go 1.27 support and its Go 1.27 modernizers require v2.13.0+; use the current v2.16.0+ release. It can
-report and autofix overlapping modernizations and is configured by `../lint/lint.md`.
+report and autofix overlapping modernizations and is configured by `../modules-and-tooling/lint.md`.
 
 ```bash
 golangci-lint run --enable-only modernize ./...
@@ -57,7 +57,7 @@ golangci-lint run ./...       # full configured set
 ```
 
 - Use `--enable-only modernize` to isolate suggestions; do not make `--enable-only modernize` the committed default
-  command. Keep `modernize` enabled in the normal `.golangci.yml` set as in `../lint/lint.md`.
+  command. Keep `modernize` enabled in the normal `.golangci.yml` set as in `../modules-and-tooling/lint.md`.
 - Review autofixes with `--fix` on a clean branch; rerun tests and `go vet`.
 - `go fix` and `golangci-lint modernize` may disagree because of tool version coverage; do not chase contradictory edits
   blindly.
@@ -76,7 +76,7 @@ golangci-lint run ./...       # full configured set
 - `go tool trace -http` binds to localhost; pass `-http=0.0.0.0:6060` explicitly only when intentionally exposing the
   viewer.
 - Tool directives: `go get -tool`, `go tool <name>`, and `go install tool` pin ordinary tools in `go.mod` (Go 1.24+). Do
-  not add golangci-lint that way; its official docs recommend the pinned binary (`../lint/lint.md`).
+  not add golangci-lint that way; its official docs recommend the pinned binary (`../modules-and-tooling/lint.md`).
 
 ## Dependency and toolchain updates
 
@@ -102,7 +102,7 @@ git diff --exit-code go.mod go.sum  # when no dependency change is intended
 ## Related references
 
 - Read `../modules-and-tooling/modules-and-tooling.md` for toolchain pins, `go fix`, and modules.
-- Read `../lint/lint.md` for golangci-lint v2 config and `modernize` setup.
+- Read `../modules-and-tooling/lint.md` for golangci-lint v2 config and `modernize` setup.
 
 ## Sources
 

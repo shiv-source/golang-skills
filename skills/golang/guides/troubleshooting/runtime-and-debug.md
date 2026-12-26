@@ -78,7 +78,7 @@ Confirm the deployed commit; `runtime/debug.ReadBuildInfo()` returns the same da
 
 ## Related references
 
-- Read `../benchmarking/benchmarking.md` for measurement discipline and performance evidence.
+- Read `../performance/benchmarking.md` for measurement discipline and performance evidence.
 - Read `../modules-and-tooling/modules-and-tooling.md` for module/build settings, `go version -m` context, and CI
   reproducibility.
 

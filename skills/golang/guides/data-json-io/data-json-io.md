@@ -4,7 +4,8 @@
 
 Handling JSON, UUIDs, streaming decoders, or untrusted input. Files, paths, and process execution are in
 `../os-and-files/os-and-files.md`; SQL, transactions, pools, migrations, and database drivers are in
-`../database/database.md`.
+`../database/database.md`. Compression, archives, and byte encodings (base64, base32, hex, PEM, gob, binary) are in
+`../encoding-and-archives/encoding-and-archives.md`.
 
 **Version:** Go 1.27.x. `encoding/json/v2`, `encoding/json/jsontext`, and `uuid` are Go 1.27 APIs.
 
