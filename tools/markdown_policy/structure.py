@@ -1,4 +1,4 @@
-"""Structural contract checks for the core ``golang`` skill guides."""
+"""Structural contract checks for core, package, and migration skills."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .links import _headings as _link_headings
 from .models import Finding
-from .syntax import _non_code_lines
+from .syntax import _iter_fences, _non_code_lines
 
 SKILL_REL = ("skills", "golang", "SKILL.md")
 GUIDE_PREFIX = ("skills", "golang", "guides")
@@ -22,8 +22,65 @@ HUB_HEADINGS = (
 CHECKLIST = "## Checklist"
 VERIFY = "## Verify"
 BAD_TO_GOOD = "## Bad to good"
+COMMON_MISTAKES = "## Common mistakes"
+BEFORE_AND_AFTER = "## Before and after"
 RELATED = "## Related references"
 SOURCES = "## Sources"
+
+READ_THIS_WHEN = "## Read this when"
+HARD_RULES = "## Hard rules"
+VERSION_POLICY = "## Version policy"
+PROJECT_CHECK = "## Project check"
+ROUTE_TASK = "## Route the task"
+WORKFLOW = "## Workflow"
+RED_FLAGS = "## Red flags"
+ROUTE_THIS_HOP = "## Route this hop"
+
+PACKAGE_SKILL_PREFIX = (
+    VERSION_POLICY,
+    PROJECT_CHECK,
+    ROUTE_TASK,
+    HARD_RULES,
+)
+PACKAGE_SKILL_SUFFIX = (WORKFLOW, VERIFY, RED_FLAGS, SOURCES)
+PACKAGE_TOP_HEADING_RE = re.compile(r"^## Top .+ mistakes to avoid$")
+PACKAGE_EXAMPLE_HEADINGS = {"golang-cobra": COMMON_MISTAKES}
+DEFAULT_PACKAGE_EXAMPLE = BAD_TO_GOOD
+
+MIGRATION_ROOT = ("skills", "golang-migration")
+MIGRATION_REFERENCES = ("skills", "golang-migration", "references")
+MIGRATION_HOPS = ("skills", "golang-migration", "references", "hops")
+MIGRATION_REQUIRED_HOP_FILES = (
+    "index.md",
+    "coverage.md",
+    "checklist.md",
+    "language-and-compiler.md",
+    "runtime-and-platform.md",
+    "standard-library.md",
+    "toolchain-and-modules.md",
+    "security-and-compatibility.md",
+    "deprecations-and-removals.md",
+)
+MIGRATION_SKILL_HEADINGS = (
+    VERSION_POLICY,
+    PROJECT_CHECK,
+    ROUTE_TASK,
+    HARD_RULES,
+    VERIFY,
+    RED_FLAGS,
+    SOURCES,
+)
+MIGRATION_HOP_INDEX_HEADINGS = (
+    READ_THIS_WHEN,
+    HARD_RULES,
+    ROUTE_THIS_HOP,
+    RELATED,
+    SOURCES,
+)
+HOP_NAME_RE = re.compile(r"^go-1\.(\d+)-to-1\.(\d+)$")
+HOP_ROUTE_RE = re.compile(
+    r"^hops/(go-1\.(\d+)-to-1\.(\d+))/index\.md$"
+)
 
 # Owners from references/skill-authoring.md. Keep this list synchronized with
 # that contract; tests assert the documented required/allowed set still pass.
@@ -526,3 +583,870 @@ def check_golang_structure(path: Path, text: str, root: Path) -> list[Finding]:
             ]
         return check_guide_file(path, text, root)
     return []
+
+
+def _table_route_targets(
+    section_lines: list[tuple[int, str]],
+) -> list[tuple[int, str]]:
+    targets: list[tuple[int, str]] = []
+    for number, line in section_lines:
+        if not line.lstrip().startswith("|"):
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if cells and all(
+            re.fullmatch(r":?-{3,}:?", cell) for cell in cells if cell
+        ):
+            continue
+        row_targets: set[str] = set()
+        for match in MD_LINK_RE.finditer(line):
+            target = match.group(1)
+            if not target.startswith(SKIP_PREFIXES):
+                row_targets.add(target)
+        for match in BACKTICK_LINK_RE.finditer(line):
+            target = match.group(1)
+            if not target.startswith(SKIP_PREFIXES):
+                row_targets.add(target)
+        for target in sorted(row_targets):
+            targets.append((number, target))
+    return targets
+
+
+def _clean_route_target(target: str) -> str:
+    value = target.split("#", 1)[0]
+    while value.startswith("./"):
+        value = value[2:]
+    return value
+
+
+def _package_route_target(target: str) -> str:
+    value = _clean_route_target(target)
+    if value.startswith("references/"):
+        value = value[len("references/") :]
+    return value
+
+
+def _section_go_fence_count(
+    text: str, heading_line: int, next_heading_line: int | None
+) -> int:
+    count = 0
+    for start_line, language, _body, _previous in _iter_fences(text):
+        if start_line <= heading_line:
+            continue
+        if next_heading_line is not None and start_line >= next_heading_line:
+            break
+        if language == "go":
+            count += 1
+    return count
+
+
+def _related_reference_resolution_findings(
+    path: Path, lines: list[tuple[int, str]], headings: list[tuple[int, str]]
+) -> list[Finding]:
+    if _section_start(headings, RELATED) is None:
+        return []
+    findings: list[Finding] = []
+    for number, target in _target_paths(_section(lines, RELATED)):
+        finding = _check_resolved_target(path, number, target, "related-references")
+        if finding is not None:
+            findings.append(finding)
+    return findings
+
+
+def _package_example_heading(skill_name: str) -> str:
+    return PACKAGE_EXAMPLE_HEADINGS.get(skill_name, DEFAULT_PACKAGE_EXAMPLE)
+
+
+def _package_skill_heading_findings(
+    path: Path, headings: list[tuple[int, str]]
+) -> list[Finding]:
+    titles = [heading for _, heading in headings]
+    expected = [
+        *PACKAGE_SKILL_PREFIX,
+        "## Top <package> mistakes to avoid",
+        *PACKAGE_SKILL_SUFFIX,
+    ]
+    valid = (
+        len(titles) == len(expected)
+        and list(titles[: len(PACKAGE_SKILL_PREFIX)]) == list(PACKAGE_SKILL_PREFIX)
+        and PACKAGE_TOP_HEADING_RE.match(titles[len(PACKAGE_SKILL_PREFIX)])
+        is not None
+        and list(titles[len(PACKAGE_SKILL_PREFIX) + 1 :])
+        == list(PACKAGE_SKILL_SUFFIX)
+    )
+    if valid:
+        return []
+    message = "package SKILL.md headings must be: " + ", ".join(expected)
+    if RELATED in titles:
+        message += " (no ## Related references)"
+    return [
+        Finding(path, headings[0][0] if headings else 1, "package-heading-order", message)
+    ]
+
+
+def _package_reference_heading_findings(
+    path: Path,
+    headings: list[tuple[int, str]],
+    example_heading: str,
+    forbidden_heading: str,
+) -> list[Finding]:
+    titles = [heading for _, heading in headings]
+    problems: list[str] = []
+    if len(titles) < 7:
+        problems.append("missing required package reference headings")
+    else:
+        if titles[:2] != [READ_THIS_WHEN, HARD_RULES]:
+            problems.append("must start with Read this when and Hard rules")
+        if titles[-2:] != [RELATED, SOURCES]:
+            problems.append("must end with Related references and Sources")
+        if titles[-3] not in (CHECKLIST, VERIFY):
+            problems.append(
+                "must end with Checklist or Verify before Related references"
+            )
+        if titles[-4] != example_heading:
+            problems.append(
+                f"must place {example_heading} immediately before Checklist/Verify"
+            )
+        if sum(title in (CHECKLIST, VERIFY) for title in titles) != 1:
+            problems.append("must have exactly one Checklist or Verify heading")
+        if titles.count(example_heading) != 1:
+            problems.append(f"exactly one {example_heading} heading is required")
+    if forbidden_heading in titles:
+        problems.append(f"{forbidden_heading} is not allowed in this package reference")
+    if not problems:
+        return []
+    return [
+        Finding(
+            path,
+            headings[0][0] if headings else 1,
+            "package-heading-order",
+            "; ".join(problems),
+        )
+    ]
+
+
+def _package_example_findings(
+    path: Path,
+    text: str,
+    lines: list[tuple[int, str]],
+    headings: list[tuple[int, str]],
+    example_heading: str,
+) -> list[Finding]:
+    titles = [heading for _, heading in headings]
+    if example_heading not in titles:
+        return [
+            Finding(
+                path,
+                headings[0][0] if headings else 1,
+                "package-example",
+                f"missing {example_heading} section",
+            )
+        ]
+    start = _section_start(headings, example_heading) or 1
+    if example_heading == BAD_TO_GOOD:
+        next_line = next((number for number, _ in headings if number > start), None)
+        if _section_go_fence_count(text, start, next_line) < 2:
+            return [
+                Finding(
+                    path,
+                    start,
+                    "package-example",
+                    "## Bad to good requires paired Go examples (at least two go fences)",
+                )
+            ]
+    elif not any(line.strip() for _, line in _section(lines, example_heading)):
+        return [
+            Finding(
+                path,
+                start,
+                "package-example",
+                f"{example_heading} section must not be empty",
+            )
+        ]
+    return []
+
+
+def _package_route_findings(
+    path: Path,
+    lines: list[tuple[int, str]],
+    headings: list[tuple[int, str]],
+    skill_dir: Path,
+) -> list[Finding]:
+    start = _section_start(headings, ROUTE_TASK)
+    if start is None:
+        return [Finding(path, 1, "package-route", "missing ## Route the task section")]
+    ref_dir = skill_dir / "references"
+    ref_names = (
+        sorted(item.name for item in ref_dir.glob("*.md") if item.is_file())
+        if ref_dir.is_dir()
+        else []
+    )
+    findings: list[Finding] = []
+    occurrences: dict[str, list[int]] = {}
+    for number, target in _table_route_targets(_section(lines, ROUTE_TASK)):
+        name = _package_route_target(target)
+        if name not in ref_names:
+            findings.append(
+                Finding(
+                    path,
+                    number,
+                    "package-route",
+                    f"unknown route target: {target}",
+                )
+            )
+            continue
+        occurrences.setdefault(name, []).append(number)
+    for name in ref_names:
+        found = occurrences.get(name, [])
+        if not found:
+            findings.append(
+                Finding(
+                    path,
+                    start,
+                    "package-route",
+                    f"missing route for reference: {name}",
+                )
+            )
+        elif len(found) > 1:
+            findings.append(
+                Finding(
+                    path,
+                    found[1],
+                    "package-route",
+                    f"duplicate route for reference: {name}",
+                )
+            )
+    return findings
+
+
+def check_package_skills(
+    root: Path, names: set[str] | None = None
+) -> list[Finding]:
+    """Check flat package skills and their references."""
+    skills_dir = root / "skills"
+    if not skills_dir.is_dir():
+        return []
+    findings: list[Finding] = []
+    for skill_dir in sorted(skills_dir.iterdir(), key=lambda item: item.name):
+        if not skill_dir.is_dir():
+            continue
+        name = skill_dir.name
+        if not name.startswith("golang-") or name == "golang-migration":
+            continue
+        if names is not None and name not in names:
+            continue
+        skill_file = skill_dir / "SKILL.md"
+        if not skill_file.is_file():
+            continue
+        text = skill_file.read_text(encoding="utf-8")
+        lines = _non_code(text)
+        headings = _headings(lines)
+        findings.extend(_package_skill_heading_findings(skill_file, headings))
+        findings.extend(
+            _package_route_findings(skill_file, lines, headings, skill_dir)
+        )
+        ref_dir = skill_dir / "references"
+        if not ref_dir.is_dir():
+            continue
+        for child in sorted(ref_dir.iterdir(), key=lambda item: item.name):
+            if child.is_dir():
+                findings.append(
+                    Finding(
+                        child,
+                        1,
+                        "package-layout",
+                        "package references must stay flat",
+                    )
+                )
+        example_heading = _package_example_heading(name)
+        forbidden_heading = (
+            COMMON_MISTAKES if example_heading == BAD_TO_GOOD else BAD_TO_GOOD
+        )
+        for ref in sorted(ref_dir.glob("*.md")):
+            if not ref.is_file():
+                continue
+            ref_text = ref.read_text(encoding="utf-8")
+            ref_lines = _non_code(ref_text)
+            ref_headings = _headings(ref_lines)
+            findings.extend(
+                _check_version(ref, ref_lines, ref_headings, catalog=False)
+            )
+            findings.extend(
+                _package_reference_heading_findings(
+                    ref,
+                    ref_headings,
+                    example_heading,
+                    forbidden_heading,
+                )
+            )
+            findings.extend(
+                _package_example_findings(
+                    ref, ref_text, ref_lines, ref_headings, example_heading
+                )
+            )
+            findings.extend(
+                _related_reference_findings(ref, ref_lines, ref_headings)
+            )
+            findings.extend(
+                _related_reference_resolution_findings(
+                    ref, ref_lines, ref_headings
+                )
+            )
+    return findings
+
+
+def _hop_name_findings(
+    hop_dir: Path,
+) -> tuple[list[Finding], tuple[int, int] | None]:
+    name = hop_dir.name
+    match = HOP_NAME_RE.match(name)
+    if match is None:
+        return (
+            [
+                Finding(
+                    hop_dir,
+                    1,
+                    "migration-hop-name",
+                    f"invalid hop directory name: {name}",
+                )
+            ],
+            None,
+        )
+    source, destination = int(match.group(1)), int(match.group(2))
+    canonical = f"go-1.{source}-to-1.{destination}"
+    findings: list[Finding] = []
+    if name != canonical:
+        findings.append(
+            Finding(
+                hop_dir,
+                1,
+                "migration-hop-name",
+                f"non-canonical hop directory name: {name}",
+            )
+        )
+    if destination != source + 1:
+        findings.append(
+            Finding(
+                hop_dir,
+                1,
+                "migration-hop-name",
+                f"hop must upgrade one adjacent minor: {name}",
+            )
+        )
+    return findings, (source, destination)
+
+
+def _migration_reference_heading_findings(
+    path: Path, headings: list[tuple[int, str]]
+) -> list[Finding]:
+    titles = [heading for _, heading in headings]
+    problems: list[str] = []
+    if len(titles) < 5:
+        problems.append("missing required migration reference headings")
+    else:
+        if titles[:2] != [READ_THIS_WHEN, HARD_RULES]:
+            problems.append("must start with Read this when and Hard rules")
+        if titles[-2:] != [RELATED, SOURCES]:
+            problems.append("must end with Related references and Sources")
+        if titles[-3] not in (CHECKLIST, VERIFY):
+            problems.append(
+                "must end with Checklist or Verify before Related references"
+            )
+        if sum(title in (CHECKLIST, VERIFY) for title in titles) != 1:
+            problems.append("must have exactly one Checklist or Verify heading")
+        if titles.count(RELATED) != 1 or titles.count(SOURCES) != 1:
+            problems.append(
+                "must have exactly one Related references and one Sources heading"
+            )
+        before_positions = [
+            index for index, title in enumerate(titles) if title == BEFORE_AND_AFTER
+        ]
+        if len(before_positions) > 1:
+            problems.append("multiple Before and after headings are not allowed")
+        elif before_positions and titles[-4] != BEFORE_AND_AFTER:
+            problems.append(
+                "Before and after must appear immediately before Checklist/Verify"
+            )
+    if not problems:
+        return []
+    return [
+        Finding(
+            path,
+            headings[0][0] if headings else 1,
+            "migration-heading-order",
+            "; ".join(problems),
+        )
+    ]
+
+
+def _migration_example_findings(
+    path: Path,
+    text: str,
+    headings: list[tuple[int, str]],
+    *,
+    is_leaf: bool,
+) -> list[Finding]:
+    titles = [heading for _, heading in headings]
+    findings: list[Finding] = []
+    for forbidden in (BAD_TO_GOOD, COMMON_MISTAKES):
+        if forbidden in titles:
+            findings.append(
+                Finding(
+                    path,
+                    _section_start(headings, forbidden) or 1,
+                    "migration-before-and-after",
+                    f"{forbidden} is not allowed in migration documents",
+                )
+            )
+    if not is_leaf:
+        if BEFORE_AND_AFTER in titles:
+            findings.append(
+                Finding(
+                    path,
+                    _section_start(headings, BEFORE_AND_AFTER) or 1,
+                    "migration-before-and-after",
+                    "Before and after is allowed only in hop topic leaves",
+                )
+            )
+        return findings
+    go_count = sum(1 for _, language, _, _ in _iter_fences(text) if language == "go")
+    before_positions = [
+        index for index, title in enumerate(titles) if title == BEFORE_AND_AFTER
+    ]
+    if go_count and not before_positions:
+        findings.append(
+            Finding(
+                path,
+                headings[0][0] if headings else 1,
+                "migration-before-and-after",
+                "Go-fenced hop leaf requires a paired Before and after section",
+            )
+        )
+    if before_positions:
+        start = _section_start(headings, BEFORE_AND_AFTER) or 1
+        next_line = next((number for number, _ in headings if number > start), None)
+        if _section_go_fence_count(text, start, next_line) < 2:
+            findings.append(
+                Finding(
+                    path,
+                    start,
+                    "migration-before-and-after",
+                    "Before and after requires paired Go examples (at least two go fences)",
+                )
+            )
+    return findings
+
+
+def _migration_skill_heading_findings(
+    path: Path, headings: list[tuple[int, str]]
+) -> list[Finding]:
+    titles = tuple(heading for _, heading in headings)
+    if titles == MIGRATION_SKILL_HEADINGS:
+        return []
+    message = "migration SKILL.md headings must be: " + ", ".join(
+        MIGRATION_SKILL_HEADINGS
+    )
+    if RELATED in titles:
+        message += " (no ## Related references)"
+    return [
+        Finding(
+            path,
+            headings[0][0] if headings else 1,
+            "migration-heading-order",
+            message,
+        )
+    ]
+
+
+def _migration_skill_route_findings(
+    path: Path,
+    lines: list[tuple[int, str]],
+    headings: list[tuple[int, str]],
+    valid_hops: set[str],
+) -> list[Finding]:
+    start = _section_start(headings, ROUTE_TASK)
+    if start is None:
+        return [Finding(path, 1, "migration-route", "missing ## Route the task section")]
+    expected_hop_targets = {
+        f"hops/{name}/index.md": name for name in valid_hops
+    }
+    findings: list[Finding] = []
+    occurrences: dict[str, list[int]] = {}
+    for number, target in _table_route_targets(_section(lines, ROUTE_TASK)):
+        cleaned = _clean_route_target(target)
+        if cleaned == "workflow.md":
+            occurrences.setdefault(cleaned, []).append(number)
+            continue
+        match = HOP_ROUTE_RE.match(cleaned)
+        if match is not None:
+            name = match.group(1)
+            source, destination = int(match.group(2)), int(match.group(3))
+            canonical = f"go-1.{source}-to-1.{destination}"
+            if name != canonical:
+                findings.append(
+                    Finding(
+                        path,
+                        number,
+                        "migration-route",
+                        f"non-canonical hop route: {target}",
+                    )
+                )
+                continue
+            if destination != source + 1:
+                findings.append(
+                    Finding(
+                        path,
+                        number,
+                        "migration-route",
+                        f"non-adjacent hop route: {target}",
+                    )
+                )
+                continue
+            if cleaned not in expected_hop_targets:
+                findings.append(
+                    Finding(
+                        path,
+                        number,
+                        "migration-route",
+                        f"unknown hop route: {target}",
+                    )
+                )
+                continue
+            occurrences.setdefault(cleaned, []).append(number)
+            continue
+        findings.append(
+            Finding(
+                path,
+                number,
+                "migration-route",
+                f"unexpected route target: {target}",
+            )
+        )
+    for target, found in sorted(occurrences.items()):
+        if len(found) > 1:
+            findings.append(
+                Finding(
+                    path,
+                    found[1],
+                    "migration-route",
+                    f"duplicate route: {target}",
+                )
+            )
+    if "workflow.md" not in occurrences:
+        findings.append(
+            Finding(
+                path,
+                start,
+                "migration-route",
+                "missing route for workflow.md",
+            )
+        )
+    for target in sorted(expected_hop_targets):
+        if target not in occurrences:
+            findings.append(
+                Finding(
+                    path,
+                    start,
+                    "migration-route",
+                    f"missing route for hop: {target}",
+                )
+            )
+    return findings
+
+
+def _migration_hop_route_findings(
+    path: Path,
+    lines: list[tuple[int, str]],
+    headings: list[tuple[int, str]],
+    hop_dir: Path,
+) -> list[Finding]:
+    start = _section_start(headings, ROUTE_THIS_HOP)
+    if start is None:
+        return [Finding(path, 1, "migration-route", "missing ## Route this hop section")]
+    siblings = sorted(
+        item.name
+        for item in hop_dir.glob("*.md")
+        if item.is_file() and item.name != path.name
+    )
+    findings: list[Finding] = []
+    occurrences: dict[str, list[int]] = {}
+    for number, target in _table_route_targets(_section(lines, ROUTE_THIS_HOP)):
+        cleaned = _clean_route_target(target)
+        if "/" in cleaned or "\\" in cleaned or cleaned in ("", ".", ".."):
+            findings.append(
+                Finding(
+                    path,
+                    number,
+                    "migration-route",
+                    f"hop route must be a hop-relative filename: {target}",
+                )
+            )
+            continue
+        if cleaned not in siblings:
+            findings.append(
+                Finding(
+                    path,
+                    number,
+                    "migration-route",
+                    f"unknown hop route target: {target}",
+                )
+            )
+            continue
+        occurrences.setdefault(cleaned, []).append(number)
+    for name, found in sorted(occurrences.items()):
+        if len(found) > 1:
+            findings.append(
+                Finding(
+                    path,
+                    found[1],
+                    "migration-route",
+                    f"duplicate hop route: {name}",
+                )
+            )
+    for name in siblings:
+        if name not in occurrences:
+            findings.append(
+                Finding(
+                    path,
+                    start,
+                    "migration-route",
+                    f"missing route for hop file: {name}",
+                )
+            )
+    return findings
+
+
+def _migration_cross_hop_findings(
+    path: Path,
+    text: str,
+    root: Path,
+    current_hop: str | None,
+) -> list[Finding]:
+    if current_hop is None:
+        return []
+    findings: list[Finding] = []
+    for number, line in _non_code(text):
+        targets: set[str] = set()
+        for match in MD_LINK_RE.finditer(line):
+            targets.add(match.group(1))
+        for match in BACKTICK_LINK_RE.finditer(line):
+            targets.add(match.group(1))
+        for target in sorted(targets):
+            if target.startswith(SKIP_PREFIXES) or "<" in target or ">" in target:
+                continue
+            file_part = target.split("#", 1)[0]
+            if not file_part or not file_part.endswith(".md"):
+                continue
+            resolved = (path.parent / file_part).resolve()
+            rel = _relative(resolved, root)
+            if rel is None:
+                continue
+            parts = rel.parts
+            if (
+                len(parts) >= 5
+                and parts[:4] == MIGRATION_HOPS
+                and parts[4] != current_hop
+            ):
+                findings.append(
+                    Finding(
+                        path,
+                        number,
+                        "migration-cross-hop",
+                        f"cross-hop link: {target}",
+                    )
+                )
+    return findings
+
+
+def _check_migration_doc(
+    path: Path,
+    text: str,
+    lines: list[tuple[int, str]],
+    headings: list[tuple[int, str]],
+    kind: str,
+) -> list[Finding]:
+    findings: list[Finding] = []
+    if kind == "index":
+        titles = tuple(heading for _, heading in headings)
+        if titles != MIGRATION_HOP_INDEX_HEADINGS:
+            findings.append(
+                Finding(
+                    path,
+                    headings[0][0] if headings else 1,
+                    "migration-heading-order",
+                    "hop index headings must be: "
+                    + ", ".join(MIGRATION_HOP_INDEX_HEADINGS),
+                )
+            )
+    else:
+        findings.extend(_migration_reference_heading_findings(path, headings))
+    findings.extend(_check_version(path, lines, headings, catalog=False))
+    findings.extend(_related_reference_findings(path, lines, headings))
+    findings.extend(_related_reference_resolution_findings(path, lines, headings))
+    findings.extend(
+        _migration_example_findings(
+            path, text, headings, is_leaf=(kind == "leaf")
+        )
+    )
+    return findings
+
+
+def check_migration_skill(root: Path) -> list[Finding]:
+    """Check the versioned golang-migration workflow skill."""
+    base = root.joinpath(*MIGRATION_ROOT)
+    if not base.is_dir():
+        return []
+    findings: list[Finding] = []
+    refs_dir = base / "references"
+    workflow = refs_dir / "workflow.md"
+    hops_dir = refs_dir / "hops"
+    if not refs_dir.is_dir():
+        findings.append(
+            Finding(refs_dir, 1, "migration-artifact", "missing references directory")
+        )
+    if not workflow.is_file():
+        findings.append(
+            Finding(
+                workflow,
+                1,
+                "migration-artifact",
+                "missing references/workflow.md",
+            )
+        )
+    hop_dirs: list[Path] = []
+    if not hops_dir.is_dir():
+        findings.append(
+            Finding(
+                hops_dir,
+                1,
+                "migration-artifact",
+                "missing references/hops directory",
+            )
+        )
+    else:
+        for child in sorted(hops_dir.iterdir(), key=lambda item: item.name):
+            if not child.is_dir():
+                findings.append(
+                    Finding(
+                        child,
+                        1,
+                        "migration-artifact",
+                        "unexpected file under references/hops",
+                    )
+                )
+                continue
+            hop_dirs.append(child)
+    seen_pairs: dict[tuple[int, int], str] = {}
+    valid_hops: set[str] = set()
+    for hop_dir in hop_dirs:
+        name_findings, pair = _hop_name_findings(hop_dir)
+        findings.extend(name_findings)
+        if pair is not None:
+            if pair in seen_pairs:
+                findings.append(
+                    Finding(
+                        hop_dir,
+                        1,
+                        "migration-hop-duplicate",
+                        f"duplicate hop pair: {hop_dir.name}",
+                    )
+                )
+            else:
+                seen_pairs[pair] = hop_dir.name
+        if not name_findings:
+            valid_hops.add(hop_dir.name)
+        for required in MIGRATION_REQUIRED_HOP_FILES:
+            required_path = hop_dir / required
+            if not required_path.is_file():
+                findings.append(
+                    Finding(
+                        required_path,
+                        1,
+                        "migration-artifact",
+                        f"missing required hop artifact: {required}",
+                    )
+                )
+        for child in sorted(hop_dir.iterdir(), key=lambda item: item.name):
+            if child.is_dir():
+                findings.append(
+                    Finding(
+                        child,
+                        1,
+                        "migration-artifact",
+                        "hop leaves must stay flat",
+                    )
+                )
+        index_path = hop_dir / "index.md"
+        if index_path.is_file():
+            index_text = index_path.read_text(encoding="utf-8")
+            index_lines = _non_code(index_text)
+            index_headings = _headings(index_lines)
+            findings.extend(
+                _check_migration_doc(
+                    index_path,
+                    index_text,
+                    index_lines,
+                    index_headings,
+                    "index",
+                )
+            )
+            findings.extend(
+                _migration_hop_route_findings(
+                    index_path, index_lines, index_headings, hop_dir
+                )
+            )
+            findings.extend(
+                _migration_cross_hop_findings(
+                    index_path, index_text, root, hop_dir.name
+                )
+            )
+        for doc in sorted(hop_dir.glob("*.md"), key=lambda item: item.name):
+            if doc.name == "index.md":
+                continue
+            kind = "support" if doc.name in ("coverage.md", "checklist.md") else "leaf"
+            doc_text = doc.read_text(encoding="utf-8")
+            doc_lines = _non_code(doc_text)
+            doc_headings = _headings(doc_lines)
+            findings.extend(
+                _check_migration_doc(
+                    doc, doc_text, doc_lines, doc_headings, kind
+                )
+            )
+            findings.extend(
+                _migration_cross_hop_findings(doc, doc_text, root, hop_dir.name)
+            )
+    skill_file = base / "SKILL.md"
+    if not skill_file.is_file():
+        findings.append(
+            Finding(skill_file, 1, "migration-artifact", "missing SKILL.md")
+        )
+    else:
+        skill_text = skill_file.read_text(encoding="utf-8")
+        skill_lines = _non_code(skill_text)
+        skill_headings = _headings(skill_lines)
+        findings.extend(
+            _migration_skill_heading_findings(skill_file, skill_headings)
+        )
+        findings.extend(
+            _migration_skill_route_findings(
+                skill_file, skill_lines, skill_headings, valid_hops
+            )
+        )
+        findings.extend(
+            _migration_example_findings(
+                skill_file, skill_text, skill_headings, is_leaf=False
+            )
+        )
+    if workflow.is_file():
+        workflow_text = workflow.read_text(encoding="utf-8")
+        workflow_lines = _non_code(workflow_text)
+        workflow_headings = _headings(workflow_lines)
+        findings.extend(
+            _check_migration_doc(
+                workflow,
+                workflow_text,
+                workflow_lines,
+                workflow_headings,
+                "support",
+            )
+        )
+    return findings

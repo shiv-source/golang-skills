@@ -77,11 +77,34 @@ def normalized_length(text: str) -> int:
     return len("\n".join(blocks).strip()) + 1
 
 
+def _migration_budget(rel: Path) -> tuple[int, int] | None:
+    parts = rel.parts
+    if parts == ("skills", "golang-migration", "SKILL.md"):
+        return 3500, 7000
+    if parts == ("skills", "golang-migration", "references", "workflow.md"):
+        return 1500, 7000
+    if (
+        len(parts) == 6
+        and parts[:4] == ("skills", "golang-migration", "references", "hops")
+        and rel.suffix == ".md"
+    ):
+        name = parts[5]
+        if name == "index.md":
+            return 1500, 4000
+        if name in ("coverage.md", "checklist.md"):
+            return 1500, 7000
+        return 1500, 9000
+    return None
+
+
 def budget_for(path: Path, root: Path) -> tuple[int, int] | None:
     try:
         rel = path.resolve().relative_to(root.resolve())
     except ValueError:
         return None
+    migration = _migration_budget(rel)
+    if migration is not None:
+        return migration
     parts = rel.parts
     if parts and parts[0] == "skills" and rel.name == "SKILL.md":
         return 7000, 9500

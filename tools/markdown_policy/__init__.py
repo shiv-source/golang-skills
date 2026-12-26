@@ -15,6 +15,8 @@ from .models import Finding, FrontmatterError, InputError
 from .structure import (
     check_golang_structure,
     check_guide_file,
+    check_migration_skill,
+    check_package_skills,
     check_skill_routes,
 )
 from .syntax import FIELD_RE
@@ -31,6 +33,8 @@ __all__ = [
     "check_golang_structure",
     "check_guide_file",
     "check_links",
+    "check_migration_skill",
+    "check_package_skills",
     "check_paths",
     "check_skill_routes",
     "main",
