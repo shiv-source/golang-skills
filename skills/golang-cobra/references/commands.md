@@ -5,8 +5,8 @@
 Designing, building, refactoring, or reviewing a Cobra command tree: package layout, command factories, subcommands,
 groups, aliases, hooks, context propagation, version output, errors, exit codes, or deprecation lifecycle.
 
-**Version:** Go 1.27.x only. Cobra v1.10.2 (verified 2026-12-25). Repository conventions win; rules are defaults for new
-code.
+**Version:** Go 1.27.x only. Cobra v1.10.2 (published 2025-12-03 UTC; verified 2026-12-26). Repository conventions win;
+rules are defaults for new code.
 
 ## Hard rules
 
@@ -99,12 +99,14 @@ func NewServeCmd(deps Deps) (*cobra.Command, error) {
 
 - `PersistentPreRunE` runs after flag/arg parsing and before `RunE`; use it for shared setup. A child's own
   `PersistentPreRunE` shadows the parent's persistent hook by default (call the parent or set
-  `cobra.EnableTraverseRunHooks = true`); `PreRunE` always runs after the persistent hook. Required-flag/group
-  validation runs after these hooks.
-- `--help` and flag/arg errors skip `RunE`; hooks and required-flag validation are not guaranteed for `--help`. Do not
+  `cobra.EnableTraverseRunHooks = true`); `PreRunE` always runs after the persistent hook. `Args` validation runs before
+  hooks; required-flag and flag-group validation runs after `PersistentPreRunE`/`PreRunE`, so do not assume required
+  flags exist inside hooks.
+- `--help`, flag parse errors, and `Args` errors skip `RunE`, command hooks, and required-flag/group validation; do not
   rely on hooks for help-time validation.
 - Propagate cancellation/deadlines/tracing: call `ExecuteContext(ctx)` with `signal.NotifyContext` in `run`; pass
-  `cmd.Context()` downstream; never store context in a struct. Use `ExecuteContextC` for failed cmd+context tests.
+  `cmd.Context()` downstream; never store context in a struct. Use `ExecuteContextC(ctx)` when tests need both the
+  failing command and the command context.
 - Tracing: start spans from `cmd.Context()` in `RunE`, pass context downstream, record errors/status, and return the
   original error.
 
@@ -134,8 +136,8 @@ func NewRootCmd() *cobra.Command {
 - Follow the exit-code contract in `cli-ux.md` (`0` success, `1` runtime, `2` usage/flag, `3` auth, `4` not found, `5`
   conflict/precondition; signals `130`/`143`). `signal.NotifyContext` collapses signals, so map `context.Canceled` to
   `130` (or use explicit channels for `128+N`); check `ctx.Err()` after `ExecuteContext`.
-- Classify Cobra flag errors as usage errors via `SetFlagErrorFunc`; wrap `Args` errors or typed error kinds so unknown
-  flags do not fall through to exit `1`. Customize `SetHelpFunc`/`SetUsageFunc` only when repository style requires.
+- Classify Cobra flag errors as usage errors via `SetFlagErrorFunc` and return typed `Args` errors so usage mistakes do
+  not fall through to exit `1`. Customize `SetHelpFunc`/`SetUsageFunc` only when repository style requires.
 - Cancellation exits promptly with cleanup; call `stop()` before `os.Exit` in `main` and let `run` complete its own
   cleanup. Never rely on `defer` in `main` across `os.Exit`.
 - Machine mode (`--json`) writes a stable error envelope to stderr; stdout stays empty. See `cli-ux.md`.
@@ -170,7 +172,7 @@ func NewRootCmd() *cobra.Command {
 
 ## Related references
 
-- Read `flags-and-config.md` for flag binding, validation, and error classification.
+- Read `flags.md` for flag binding, validation, and error classification.
 - Read `testing.md` for constructor-based tests and the `run` boundary.
 
 ## Sources
