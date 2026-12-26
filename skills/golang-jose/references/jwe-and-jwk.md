@@ -2,33 +2,28 @@
 
 ## Read this when
 
-Encrypting/decrypting JWE, choosing `alg`/`enc` allowlists, handling `zip`/recipients/CEK, parsing JWK/JWKS, applying
-key policy, or wiring rotation/revocation hooks.
+Encrypting/decrypting JWE, choosing `alg`/`enc` allowlists, `zip`/recipients/CEK, JWK/JWKS parsing, key policy, or
+rotation/revocation hooks.
 
-**Version:** Go 1.27.x; go-jose v4.1.9 (2026-12-26). Requires `golang` skill.
+**Version:** Go 1.27.x; go-jose v4.1.9 (latest tagged v4; verified 2026-12-26). Requires `golang` skill.
 
 ## Hard rules
 
-- Explicit parsers + separate non-empty allowlists: `jose.ParseEncryptedCompact`/`ParseEncryptedJSON`; never deprecated
-  root `jose.ParseEncrypted`; parsing never decrypts—call `Decrypt`/`DecryptMulti` before trust; fail closed (401).
-- `alg`/`enc` are separate (RFC 7516/7518), never JWS preferences; allowlist AEAD `enc` and explicit `alg`; deny
-  `RSA1_5`/`RSA-OAEP` SHA-1, PBES2, undocumented `ED25519`; bind one key to one `alg` (`use`/`key_ops`/`alg`/`kid`).
-- Reject `zip` unless required (RFC 7516 §4.1.3, RFC 8725 §3.6, OWASP); if accepted, inspect protected `zip` and rely on
-  `Decrypt` bounds (250kB/10x; `DecryptMulti` 3x). Bound token/header/recipient/CEK/JWKS sizes; CEK length must match
-  `enc` (v4.1.6); validate both layers of nested signed-then-encrypted tokens.
-- `jwt.ParseEncrypted`/`ParseSignedAndEncrypted` accept symmetric `alg` only (`A*KW`, `dir`, `A*GCMKW`); RSA-OAEP-256/
-  ECDH-ES JWE JWTs use jose parsers + `Decrypt()` + JSON claim validation.
-- Set `jose.MaxRSAModulusBits` (4096), `MaxSignatures` (32), `MaxRecipients` (32) before parsing; never raise without
-  review; deny PBES2 (`DecryptMulti` CPU DoS; p2c default 600000, header p2c capped at 1,000,000). Never unmarshal
-  untrusted JWKs directly; parse bounded `JSONWebKeySet` and apply key policy.
-- Fetch trust/SSRF, issuer pinning, rotation/tenant runbooks, audit/metrics belong to `golang`; never log keys, CEKs,
-  plaintext, or tokens (`<redacted>`).
+- Explicit parsers: `jose.ParseEncryptedCompact`/`ParseEncryptedJSON`; no deprecated root `jose.ParseEncrypted`; decrypt
+  before trust; fail closed (401).
+- Separate `alg`/`enc` allowlists (RFC 7516/7518); bind one key to one `alg`; never JWS signing preferences.
+- Reject `zip` unless required; bound sizes; validate nested layers; symmetric-only `jwt.ParseEncrypted`/
+  `ParseSignedAndEncrypted`.
+- Set `Max*` globals before parsing; deny PBES2; parse bounded `JSONWebKeySet` (never single untrusted JWK) with key
+  policy.
+- Fetch trust/SSRF, rotation, and audit/metrics belong to `golang`; never log secret material (`<redacted>`).
 
 ## JWE encrypt and decrypt
 
 Encrypt with `jose.NewEncrypter(enc, jose.Recipient{Algorithm, Key, KeyID}, opts)` or `NewMultiEncrypter`; `Encrypt`/
-`EncryptWithAuthData` return a `JSONWebEncryption`; `CompactSerialize` emits one recipient, `FullSerialize` JSON
-(`MaxRecipients`). Parse with `ParseEncryptedCompact`/`ParseEncryptedJSON`, then `Decrypt`/`DecryptMulti`.
+`EncryptWithAuthData` return a `JSONWebEncryption`; `CompactSerialize` emits one recipient (errors with more),
+`FullSerialize` JSON (`MaxRecipients`). Parse with `ParseEncryptedCompact`/`ParseEncryptedJSON`, then `Decrypt` (single
+recipient; rejects >1) or `DecryptMulti`.
 
 ```go
 func encryptJWE(plaintext []byte, pub *rsa.PublicKey, keyID string) (string, error) {
@@ -50,27 +45,34 @@ func encryptJWE(plaintext []byte, pub *rsa.PublicKey, keyID string) (string, err
   `RSA1_5`, `RSA-OAEP`, `RSA-OAEP-256`, `A128KW`/`A192KW`/`A256KW`, `dir`,
   `ECDH-ES`/`ECDH-ES+A128KW`/`ECDH-ES+A192KW`/`ECDH-ES+A256KW`, `A128GCMKW`/`A192GCMKW`/`A256GCMKW`,
   `PBES2-HS256+A128KW`/`PBES2-HS384+A192KW`/`PBES2-HS512+A256KW`, undocumented `ED25519`. Recommended: `enc`
-  `A256GCM`/`A128GCM` (AEAD, key length per RFC 7516 §4.1.2, RFC 7518 §5.1); `alg` `RSA-OAEP-256` (RSA 2048–4096),
-  `A256KW`/`A128KW`, `ECDH-ES`/`ECDH-ES+A128KW`/`ECDH-ES+A256KW` on P-256/P-384/P-521/X25519 (RFC 8037), or `dir` with
-  key length = `enc` (RFC 7518 §4.5). Deny `RSA1_5`/`RSA-OAEP` (SHA-1), PBES2, `ED25519`; no OWASP signing preferences
-  here.
-- `jwt.ParseEncrypted`/`ParseSignedAndEncrypted` are compact-only, non-deprecated, and accept symmetric `alg` (`A*KW`,
-  `dir`, `A*GCMKW`); asymmetric `ED25519`/`RSA*`/`ECDH-ES*` and PBES2 are rejected. For RSA-OAEP-256/ECDH-ES JWE JWTs
-  use jose parsers + `Decrypt`, decode JSON claims, then validate as in `jws-and-jwt.md`; `jwt.SignedAndEncrypted` needs
-  `EncrypterOptions.WithContentType("JWT")` and both layers validated.
+  `A256GCM`/`A128GCM` (AEAD; RFC 7516 §4.1.2, RFC 7518 §5.1); `alg` `RSA-OAEP-256` (RSA ≥2048 policy;
+  `MaxRSAModulusBits` caps JWK/x5c RSA), `A256KW`/`A128KW`, `ECDH-ES`/`ECDH-ES+A128KW`/`ECDH-ES+A256KW` on
+  P-256/P-384/P-521/X25519 (RFC 8037), or `dir` (key length = `enc`, RFC 7518 §4.5). Deny `RSA1_5`/`RSA-OAEP` (SHA-1),
+  PBES2, `ED25519`; no OWASP signing preferences here.
+- Reject `zip` unless required (RFC 7516 §4.1.3, RFC 8725 §3.6, OWASP); inspect protected `zip` if accepted. v4.1.9 caps
+  `Decrypt` and `DecryptMulti` decompression at `max(250 kB, 10× compressed)` (`DecryptMulti` doc says 3×; code shares
+  `inflate`), so cap plaintext yourself. Bound sizes; CEK length must match `enc` (v4.1.6); validate nested layers.
+- PBES2 risks `DecryptMulti` CPU; deny it. v4.1.9 defaults encryption `p2c` to 600000 when unset/≤0; parsed `p2c` must
+  be 1..1,000,000.
+- `jwt.ParseEncrypted`/`ParseSignedAndEncrypted` are compact-only, non-deprecated, symmetric-only (`A*KW`, `dir`,
+  `A*GCMKW`); asymmetric `ED25519`/`RSA*`/`ECDH-ES*` and PBES2 are rejected. For RSA-OAEP-256/ECDH-ES JWE JWTs use jose
+  parsers + `Decrypt` + JSON claims (`jws-and-jwt.md`); `jwt.SignedAndEncrypted` requires `WithContentType("JWT")` and
+  both layers validated.
 
 ## JWK and JWKS parsing
 
-- Parse bounded JWKS into `jose.JSONWebKeySet`; cap bytes/entries, reject duplicate `kid`, and never unmarshal a single
-  untrusted JWK (`UnmarshalJSON` accepts private material). Passing a `JSONWebKeySet` to `Verify`/`Claims`/`Decrypt`
-  requires a non-empty `kid` and picks the first match (`ErrJWKSKidNotFound`); enforce uniqueness first.
+- Parse bounded JWKS (`jose.JSONWebKeySet`): cap bytes/entries, reject duplicate `kid`; never unmarshal a single
+  untrusted JWK (`UnmarshalJSON` warns unsafe and accepts private material). Passing a set to
+  `Verify`/`Claims`/`Decrypt` requires non-empty `kid` and picks first match (`ErrJWKSKidNotFound`); enforce uniqueness
+  first.
 - Key policy: fetched keys require `Valid()`/`IsPublic()`, unique `kid`, `use` empty or matching (`sig`/`enc`), `alg`
-  empty or bound; `key_ops` (RFC 7517 §4.3) unavailable in v4.1.9—pre-scan raw JSON or reject sets using it; RSA
-  2048..`MaxRSAModulusBits`; EC P-256/P-384/P-521 matching `alg`; Ed25519; ML-DSA AKP (`alg`+`pub`, never JWE); HMAC >=
-  hash size; AES key length = `enc`; verify `x5c`, never fetch `x5u` (RFC 7517 §4.6–4.7, §9.1).
-- Rotation/revocation hooks: atomic validated snapshot; TTL or unknown-`kid` refresh with single-flight/cooldown;
-  overlap old/new keys during rollover; revoke by removal and cache clear; unknown-`kid`/refresh metrics; fetch
-  trust/SSRF, issuer pinning, tenant isolation follow `golang`.
+  empty or bound; `JSONWebKey` has no `key_ops` field and the library ignores it (RFC 7517 §4.3), so pre-scan raw JSON
+  or reject sets using it; RSA ≥2048 (app policy) and ≤`MaxRSAModulusBits` in JWK/x5c parsing (not raw keys); EC
+  P-256/P-384/P-521 matching `alg`; Ed25519; ML-DSA AKP (`alg`+`pub`, never JWE); HMAC ≥ hash size; AES key length =
+  `enc`; verify `x5c`, never fetch `x5u` (RFC 7517 §4.6–4.7, §9.1).
+- Rotation/revocation: atomic validated snapshot; TTL or unknown-`kid` refresh with single-flight/cooldown; overlap
+  old/new keys in rollover; revoke by removal + cache clear; metrics for unknown `kid`/refresh; fetch trust/SSRF, issuer
+  pinning, tenant isolation follow `golang`.
 
 ## Tests and fuzzing
 
