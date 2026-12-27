@@ -5,9 +5,9 @@
 Designing or reviewing Viper config loading, env mapping, precedence, typed `Unmarshal`, config writing, or
 secret-bearing CLI options.
 
-**Version:** Go 1.27.x only. Viper v1.21.0 and Cobra v1.10.2 (published 2025-12-03 UTC; verified 2026-12-26); Cobra pins
-pflag v1.0.9, Viper v1.21.0 resolves pflag v1.0.10 via MVS. Flag definitions live in `flags.md`; Go-level config
-guidance lives in the `golang` skill.
+**Version:** Go 1.27.x only. Viper v1.21.0 and Cobra v1.10.2 (published 2025-12-03 UTC; verified 2026-12-26); pflag
+v1.1.0 (published 2026-11-06; verified 2026-12-27). Cobra pins pflag v1.0.9, Viper v1.21.0 resolves pflag v1.0.10 via
+MVS. Flag definitions live in `flags.md`; Go-level config guidance lives in the `golang` skill.
 
 ## Hard rules
 
