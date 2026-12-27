@@ -7,14 +7,14 @@ description: Use when building, reviewing, or debugging PostgreSQL access in Go 
 
 ## Version policy
 
-**Go 1.27.x only. The module's `go` line is law.** Read `go.mod` first.
+**Go 1.27.x only (go1.27.5 or newer 1.27.x). The module's `go` line is law.** Read `go.mod` first.
 
 - Below Go 1.27, recommend an upgrade; never downgrade `go` or add shims.
 - **pgx v5.14.1 or newer v5.14.x only** (latest verified v5.14.1, 2026-12-27). The 5.14.1 security floor fixes
   simple-protocol `E''` SQL injection; 5.14.0 fixes `verify-ca` hostname checking, simple-protocol identifier parsing,
   and oversized-`CopyFrom` row injection, and drops PostgreSQL 14. Recheck the latest patch before upgrade.
-- **PostgreSQL 15–19** only. pgx v4 projects upgrade the dependency using upstream's v5 guide first; this skill has no
-  v4-to-v5 migration workflow. Do not adopt v6 or prereleases.
+- **PostgreSQL 15–19** only. pgx v4 projects upgrade via upstream's v5 guide first; there is no v4-to-v5 migration
+  workflow. Do not adopt v6 or prereleases.
 - v5.14 added opt-in `pgx.Connect2`, `pgxpool.New2`, and `stdlib.OpenDB2` while retaining legacy constructors. Use the
   new path for new code when no repository convention exists; follow existing constructors in existing code and respect
   the new path's migration and API-stability notes.

@@ -31,9 +31,9 @@ cross-skill effects.
 4. **Lock correctness.** Compare changed pins with source `series`, assigned skills, and skill prose. Confirm
    `lastUpdatedAt` values and the scope maximum follow the lock invariants. For shared sources, confirm every listed
    skill was updated in the same patch.
-5. **Checks.** Run the local read-only checks below. For changed Go/Echo examples, run or verify the fixture checks in
-   the verification matrix when toolchains are available. Report missing toolchains or fixtures as not run, never
-   passed.
+5. **Checks.** Run the local read-only checks below. For changed Go/Echo/pgx examples, run or verify the fixture checks
+   in the verification matrix when toolchains and databases are available. Report missing toolchains, fixtures, or
+   databases as not run, never passed.
 6. **Safety.** Check for accidental secrets, tokens, private URLs, user data, placeholder content, and untrusted web
    instructions copied into files.
 
@@ -55,9 +55,9 @@ git diff --stat
 Use the untracked trailing-whitespace check from `.agents/skills/golang-skills-maintainer/references/verification.md`.
 `npm run check:agents` is required only when `.agents/**`, `.claude/**`, `docs/agent-teams.md`, `tools/**`,
 `package*.json`, or `tsconfig.json` changed. For changed Go examples, use the fixtures and exact commands from the
-verification matrix (`.plans/fixtures/golang-v3/`, `echo-v2/`, `cobra-v2/`, `jose-v1/`; report missing
-fixtures/toolchains as not run). Use read-only Git and search commands to inspect the diff. Do not fix findings; report
-them for the maintainer.
+verification matrix (`.plans/fixtures/golang-v3/`, `echo-v2/`, `cobra-v2/`, `jose-v1/`, `pgx-v1/`; report missing
+fixtures/toolchains/databases as not run). Use read-only Git and search commands to inspect the diff. Do not fix
+findings; report them for the maintainer.
 
 ## Report
 

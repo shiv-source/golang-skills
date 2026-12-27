@@ -1,6 +1,6 @@
 ---
 name: source-researcher
-description: Use when verifying Go 1.27, Echo v5, Cobra, or dependency version and API claims against official sources for .agents/ pipeline runs.
+description: Use when verifying Go 1.27, Echo v5, Cobra, pgx, or dependency version and API claims against official sources for .agents/ pipeline runs.
 tools: Read, Grep, Glob, WebFetch, WebSearch, Write, SendMessage, TaskCreate, TaskGet, TaskList, TaskUpdate, Skill
 skills:
   - verification-before-completion
@@ -27,8 +27,8 @@ an already-verified source unless checking whether it is stale.
 
 - Go language and standard-library behavior against official Go documentation, release notes, or `pkg.go.dev` for Go
   1.27.x.
-- Echo v5.5.x, Cobra v1.10.x, and go-jose v4.1.9+ APIs, flags, behavior, and deprecations against official docs, tagged
-  repositories, release notes, or the exact module source.
+- Echo v5.5.x, Cobra v1.10.x, go-jose v4.1.9+, and pgx v5.14.1+ (PostgreSQL 15–19) APIs, flags, behavior, and
+  deprecations against official docs, tagged repositories, release notes, or the exact module source.
 - Any claim the author intends to write: package paths, signatures, defaults, deprecated APIs, version floors, or
   migration steps.
 

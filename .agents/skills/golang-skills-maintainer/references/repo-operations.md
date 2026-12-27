@@ -54,10 +54,10 @@ route tables, not the map.
 - **Skill upgrades.** Monthly 15th/16th 03:00 UTC; root lock `golang-lock.json`, static schema
   `schema/golang-lock.schema.json`, guards: `tools/skill-upgrades/cli.ts`; setup:
   [README](../../../../skill-upgrades/README.md).
-- **PR labels and assignment.** `.github/workflows/label-pr.yml` resyncs `.github/labeler.yml` area labels (`golang`,
-  `golang-echo`, `golang-cobra`, `golang-jose`, `golang-migration`, `golang-echo-migration`, `docs`, `agents`, `ci`,
-  `tooling`, `deps`); `assign-pr.yml` assigns authors on open/reopen, preserving assignees. Fork/Dependabot PRs skip;
-  verify with `gh pr view --json labels,assignees`.
+- **PR labels/assignment.** `.github/workflows/label-pr.yml` resyncs `.github/labeler.yml` labels (`golang`,
+  `golang-echo`, `golang-cobra`, `golang-jose`, `golang-pgx`, `golang-migration`, `golang-echo-migration`, `docs`,
+  `agents`, `ci`, `tooling`, `deps`); `assign-pr.yml` assigns authors on open/reopen, keeping assignees. Fork/Dependabot
+  PRs skip; verify via `gh pr view --json labels,assignees`.
 - **Issue labels and templates.** Issue forms auto-label `bug`, `enhancement`, `question`, or `security`;
   `.github/workflows/label-issue.yml` maps `Affected area`, `Change family`, or `Skill` to area labels. PR/issue
   templates sit outside `check:md`; run `npx prettier --check .github`. Security per `SECURITY.md`.

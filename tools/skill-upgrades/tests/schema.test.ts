@@ -18,7 +18,7 @@ test("repository lock validates with schema and skill tree", () => {
   assert.equal(lock.version, "1.0.0");
   assert.deepEqual(Object.keys(lock.scopes).sort(), ["golang", "packages"]);
   const sourceCount = Object.values(lock.scopes).reduce((count, scope) => count + Object.keys(scope.sources).length, 0);
-  assert.equal(sourceCount, 15);
+  assert.equal(sourceCount, 16);
   assert.deepEqual(Object.keys(lock.scopes.golang!.sources), [
     "fx",
     "go-1.26",
@@ -35,6 +35,7 @@ test("repository lock validates with schema and skill tree", () => {
     "go-1.27",
     "go-jose",
     "pflag",
+    "pgx",
     "viper",
     "x-crypto",
   ]);

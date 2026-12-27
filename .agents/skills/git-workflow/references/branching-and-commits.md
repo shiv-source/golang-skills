@@ -57,8 +57,9 @@ procedure; link to owners instead of restating every rule.
 Use a conventional subject: `<type>(<scope>): <summary>` or `<type>: <summary>` for repository-wide changes.
 
 - Types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`, `build`, `perf`.
-- Scopes: `golang`, `golang-echo`, `golang-cobra`, `golang-jose`, `golang-migration`, `golang-echo-migration`, or the
-  owning area (`tools`, `agents`, `ci`, `docs`) when the change is not one product skill.
+- Scopes: `golang`, `golang-echo`, `golang-cobra`, `golang-jose`, `golang-pgx`, `golang-migration`,
+  `golang-echo-migration`, or the owning area (`tools`, `agents`, `ci`, `docs`) when the change is not one product
+  skill.
 - Summary: lowercase, imperative, no trailing period, concise. Examples: `feat(golang): add ...`,
   `fix(golang-echo): correct ...`, `docs: update ...`, `refactor(golang-cobra): simplify ...`.
 - Body: required for every commit; separate it from the subject with one blank line. Explain why (problem, contract,

@@ -5,7 +5,8 @@ Two scheduled workflows keep the authored product skills current with same-line 
 - `.github/workflows/update-golang-skills.yml` — **15th of each month, 03:00 UTC**; owns the `golang` scope
   (`skills/golang/**`, `skills/golang-migration/**`).
 - `.github/workflows/update-package-skills.yml` — **16th of each month, 03:00 UTC**; owns the `packages` scope
-  (`skills/golang-echo/**`, `skills/golang-cobra/**`, `skills/golang-jose/**`, `skills/golang-echo-migration/**`).
+  (`skills/golang-echo/**`, `skills/golang-cobra/**`, `skills/golang-jose/**`, `skills/golang-pgx/**`,
+  `skills/golang-echo-migration/**`).
 
 Both call the shared `.github/workflows/skill-upgrade.yml` workflow and also support manual `workflow_dispatch` with an
 optional `dry_run` input. Each caller keeps its own concurrency group (`update-golang-skills`/`update-package-skills`,

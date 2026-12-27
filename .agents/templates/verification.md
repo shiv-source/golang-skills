@@ -15,7 +15,7 @@ Area: <optional, approved Heavy split reports only: <area>; primary verifier wri
 - Changed paths: <paths or diff range; confirm frozen manifest, ownership map, and working tree agree>
 - Owning-layer files read: <full owning-layer files and changed paths read for each change class>
 - Tool versions observed: <go, node, python, golangci-lint versions>
-- Fixtures available: <golang-v3, echo-v2, cobra-v2, or missing>
+- Fixtures available: <golang-v3, echo-v2, cobra-v2, jose-v1, pgx-v1, or missing>
 - Smoke: <interactive pass, or `manual/unverified (pending)`; cite explicit user acceptance if waived, otherwise release
   stays blocked>
 - Metrics (verifier-owned): <baseline file list and `wc -l -c`; run/design/handoffs/evidence/verify/tools/diff/command
