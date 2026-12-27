@@ -47,6 +47,7 @@ validates the SemVer tag, marks prereleases as prereleases, and creates the GitH
 ```bash
 scripts/release.sh major|minor|patch [--dry-run]
 
+make help                   # show available targets and BUMP usage
 make release-minor          # shorthand for a minor bump
 make release-major          # shorthand for a major bump
 make release-patch          # shorthand for a patch bump

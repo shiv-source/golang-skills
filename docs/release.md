@@ -18,6 +18,22 @@ flowchart LR
   validate --> release["GitHub Release created with generated notes"]
 ```
 
+## Make targets
+
+All release commands are Makefile targets wrapping `scripts/release.sh`:
+
+| Command                           | What it does                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------ |
+| `make help`                       | Show available targets and the `BUMP` variable                                 |
+| `make release-dry-run BUMP=minor` | Preview the next tag without creating or pushing it                            |
+| `make release BUMP=minor`         | Create and push the next tag for an explicit `major`, `minor`, or `patch` bump |
+| `make release-major`              | Create and push the next major release tag                                     |
+| `make release-minor`              | Create and push the next minor release tag                                     |
+| `make release-patch`              | Create and push the next patch release tag                                     |
+
+Direct script equivalents: `scripts/release.sh <major|minor|patch>` and
+`scripts/release.sh <major|minor|patch> --dry-run`.
+
 ## Before you start
 
 Releases are published only from the upstream repository `shiv-source/golang-skills` (fork copies skip the workflow).
