@@ -5,29 +5,54 @@ upgrades, two Python policy tools for Markdown and agent-asset validation, and t
 policy remains in [AGENTS.md](../AGENTS.md); commands and change-class checks live in
 [verification.md](../.agents/skills/golang-skills-maintainer/references/verification.md).
 
+Which workflow invokes which tool (the release helper is run locally and triggers the release workflow by pushing a
+tag):
+
+```mermaid
+flowchart LR
+  subgraph workflows["GitHub workflows"]
+    refresh["refresh-skills.yml"]
+    caller["update-*-skills.yml"]
+    upgrade["skill-upgrade.yml"]
+    markdown["markdown.yml"]
+    release["release.yml"]
+  end
+  script["scripts/release.sh"]
+  refresh --> refreshTool["tools/refresh-skills"]
+  caller --> upgrade
+  upgrade --> upgradeTool["tools/skill-upgrades"]
+  markdown --> mdTool["tools/markdown_policy"]
+  markdown --> agentsTool["tools/check_agent_assets"]
+  markdown --> script
+  local["make release / release-*"] --> script
+  script -->|pushes tag| release
+```
+
 ## Tool layout
 
-| Tool                        | Language   | Used by                             | Entry point                                         | Tests                             |
-| --------------------------- | ---------- | ----------------------------------- | --------------------------------------------------- | --------------------------------- |
-| `tools/refresh-skills/`     | TypeScript | `refresh-skills.yml`                | `tools/refresh-skills/cli.ts`                       | `tools/refresh-skills/tests/`     |
-| `tools/skill-upgrades/`     | TypeScript | `skill-upgrade.yml`; `check:agents` | `tools/skill-upgrades/cli.ts`                       | `tools/skill-upgrades/tests/`     |
-| `tools/markdown_policy/`    | Python     | `npm run check:md`                  | `python3 -m tools.markdown_policy check [paths...]` | `tools/markdown_policy/tests/`    |
-| `tools/check_agent_assets/` | Python     | `npm run check:agents`              | `python3 -m tools.check_agent_assets [root]`        | `tools/check_agent_assets/tests/` |
-| `scripts/release.sh`        | Bash       | `release.yml` (tag push)            | `scripts/release.sh`                                | `scripts/tests/release_test.sh`   |
+| Tool                        | Language   | Used by                                | Entry point                                         | Tests                             |
+| --------------------------- | ---------- | -------------------------------------- | --------------------------------------------------- | --------------------------------- |
+| `tools/refresh-skills/`     | TypeScript | `refresh-skills.yml`                   | `tools/refresh-skills/cli.ts`                       | `tools/refresh-skills/tests/`     |
+| `tools/skill-upgrades/`     | TypeScript | `skill-upgrade.yml`; `check:agents`    | `tools/skill-upgrades/cli.ts`                       | `tools/skill-upgrades/tests/`     |
+| `tools/markdown_policy/`    | Python     | `npm run check:md`                     | `python3 -m tools.markdown_policy check [paths...]` | `tools/markdown_policy/tests/`    |
+| `tools/check_agent_assets/` | Python     | `npm run check:agents`                 | `python3 -m tools.check_agent_assets [root]`        | `tools/check_agent_assets/tests/` |
+| `scripts/release.sh`        | Bash       | Local; tag push triggers `release.yml` | `scripts/release.sh`                                | `scripts/tests/release_test.sh`   |
 
 Each TypeScript tool contains a `cli.ts` entry point, focused modules, a type-only `types.ts`, and tests under `tests/`.
 Python tools are stdlib-only packages under the `tools` package (`tools/__init__.py`).
 
 ## Release tagging
 
-Manual tag helper: compares remote `vMAJOR.MINOR.PATCH` tags via `gh api`, starts from `v0.0.0`, requires a clean,
-up-to-date `main`, and pushes an annotated tag. Pushing `vX.Y.Z` (or a prerelease tag such as `v0.2.0-rc.1`) triggers
-`.github/workflows/release.yml`, which validates the SemVer tag, marks prereleases as prereleases, and creates the
-GitHub Release with `softprops/action-gh-release` and generated release notes.
+`scripts/release.sh` compares remote `vMAJOR.MINOR.PATCH` tags via `gh api`, starts from `v0.0.0`, requires a clean,
+up-to-date `main`, and pushes an annotated tag. Pushing the tag triggers `.github/workflows/release.yml`, which
+validates the SemVer tag, marks prereleases as prereleases, and creates the GitHub Release with
+`softprops/action-gh-release` and generated release notes. The full procedure, version rules, and recovery steps live in
+[docs/release.md](release.md).
 
 ```bash
 scripts/release.sh major|minor|patch [--dry-run]
 
+make help                   # show available targets and BUMP usage
 make release-minor          # shorthand for a minor bump
 make release-major          # shorthand for a major bump
 make release-patch          # shorthand for a patch bump
@@ -36,10 +61,6 @@ make release-dry-run BUMP=minor
 bash -n scripts/release.sh && shellcheck scripts/release.sh
 npm run test:release
 ```
-
-The first release is `v0.1.0` via `scripts/release.sh minor` or `make release-minor`; never reuse or delete a published
-tag. Release procedure and recovery live in
-[git-workflow releasing.md](../.agents/skills/git-workflow/references/releasing.md).
 
 ## Refresh skills (`tools/refresh-skills/`)
 

@@ -60,10 +60,9 @@ fails red rather than overwriting another scope. Never blindly hand-resolve; res
 - Repository secrets:
   - `ANTHROPIC_BASE_URL` — Anthropic-compatible API base URL (for example DeepSeek's
     `https://api.deepseek.com/anthropic`).
-  - `ANTROPIC_API_KEY` — provider API key passed as the action's `anthropic_api_key` (use the exact secret name shown
-    here).
-  - `MODEL` — model selector passed to `--model` (for example `sonnet` or `opus` when the provider maps Claude model
-    names).
+  - `ANTHROPIC_API_KEY` — provider API key passed as the action's `anthropic_api_key`.
+  - `ANTHROPIC_MODEL` — model selector passed to `--model` (for example `sonnet` or `opus` when the provider maps Claude
+    model names).
 - Repository setting: **Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve
   pull requests** (already required by `refresh-skills.yml`).
 - The `deps` and area labels must exist; the workflows use the existing repository labels.

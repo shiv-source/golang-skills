@@ -1,7 +1,7 @@
 # Repository operations
 
-Owns docs/plans, Repo Map sync, Markdown/CI tooling, agent-asset/project-skill maintenance, release checks. Pipeline
-gates, roles, risk tiers, handoffs, frozen evidence: [.agents/README.md](../../../../.agents/README.md),
+Owns docs/plans, Repo Map sync, Markdown/CI, agent assets/project skills, release checks. Pipeline gates, roles, risk
+tiers, handoffs, evidence: [.agents/README.md](../../../../.agents/README.md),
 [docs/agent-teams.md](../../../../docs/agent-teams.md); commands/change classes: [verification.md](verification.md);
 core/package boundaries: [docs/skill-architecture.md](../../../../docs/skill-architecture.md).
 
@@ -9,11 +9,12 @@ core/package boundaries: [docs/skill-architecture.md](../../../../docs/skill-arc
 
 - **Document owners.** Index: [docs/index.md](../../../../docs/index.md); overview: [README.md](../../../../README.md);
   workflow: [CONTRIBUTING.md](../../../../CONTRIBUTING.md); contract: [AGENTS.md](../../../../AGENTS.md); security:
-  [SECURITY.md](../../../../SECURITY.md); playbook: [docs/agent-teams.md](../../../../docs/agent-teams.md); family
-  layout: [docs/skill-architecture.md](../../../../docs/skill-architecture.md); tools:
-  [docs/tools.md](../../../../docs/tools.md); Markdown standard:
-  [docs/design/markdown-formatting.md](../../../../docs/design/markdown-formatting.md). Keep current; update
-  `docs/index.md` for added/moved/retired `docs/` files.
+  [SECURITY.md](../../../../SECURITY.md); playbook: [docs/agent-teams.md](../../../../docs/agent-teams.md); release:
+  [docs/release.md](../../../../docs/release.md); architecture:
+  [docs/skill-architecture.md](../../../../docs/skill-architecture.md); tools:
+  [docs/tools.md](../../../../docs/tools.md); Markdown:
+  [docs/design/markdown-formatting.md](../../../../docs/design/markdown-formatting.md). Update `docs/index.md` on added,
+  moved, or retired `docs/` files.
 - **Local plans.** `.plans/YYYY-MM-DD-NNN-<slug>.md`, git-ignored, never linked from docs.
 - **Agent pipeline runs.** `.agents-runs/YYYY-MM-DD-NNN-<slug>/`, git-ignored; never committed or linked from docs.
 
@@ -95,4 +96,4 @@ route tables, not the map.
   `run.md`/`release.md`; otherwise release is blocked. Headless smoke stays `manual/unverified (pending)`.
 - Working tree is clean apart from ignored local scratch; nothing under `.agents-runs/`, `.plans/`, `.superpowers/`, or
   `.playwright-mcp/` is committed.
-- Release tags: use `scripts/release.sh`; flow in [docs/tools.md](../../../../docs/tools.md#release-tagging).
+- Release tags: use `scripts/release.sh`; flow in [docs/release.md](../../../../docs/release.md).

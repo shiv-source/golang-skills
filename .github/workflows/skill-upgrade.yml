@@ -19,9 +19,9 @@ on:
     secrets:
       ANTHROPIC_BASE_URL:
         required: false
-      ANTROPIC_API_KEY:
+      ANTHROPIC_API_KEY:
         required: false
-      MODEL:
+      ANTHROPIC_MODEL:
         required: false
 
 jobs:
@@ -188,8 +188,8 @@ jobs:
       - name: Check provider secrets
         env:
           BASE_URL: ${{ secrets.ANTHROPIC_BASE_URL }}
-          API_KEY: ${{ secrets.ANTROPIC_API_KEY }}
-          MODEL: ${{ secrets.MODEL }}
+          API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_MODEL: ${{ secrets.ANTHROPIC_MODEL }}
         run: |
           set -euo pipefail
           if [ -z "${BASE_URL:-}" ]; then
@@ -197,11 +197,11 @@ jobs:
             exit 1
           fi
           if [ -z "${API_KEY:-}" ]; then
-            echo "::error::ANTROPIC_API_KEY repository secret is required for skill upgrades."
+            echo "::error::ANTHROPIC_API_KEY repository secret is required for skill upgrades."
             exit 1
           fi
-          if [ -z "${MODEL:-}" ]; then
-            echo "::error::MODEL repository secret is required for skill upgrades."
+          if [ -z "${ANTHROPIC_MODEL:-}" ]; then
+            echo "::error::ANTHROPIC_MODEL repository secret is required for skill upgrades."
             exit 1
           fi
 
@@ -212,7 +212,7 @@ jobs:
           # Anthropic-compatible endpoint supplied by the repository secret.
           ANTHROPIC_BASE_URL: ${{ secrets.ANTHROPIC_BASE_URL }}
         with:
-          anthropic_api_key: ${{ secrets.ANTROPIC_API_KEY }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           prompt: |
             REPO: ${{ github.repository }}
             LOCK: ${{ inputs.lock_path }}
@@ -225,7 +225,7 @@ jobs:
             Finish with the report the runbook requires.
             Do not commit, push, open pull requests, or edit anything outside the owned skill directories.
           claude_args: |
-            --model ${{ secrets.MODEL }}
+            --model ${{ secrets.ANTHROPIC_MODEL }}
             --permission-mode acceptEdits
             --max-turns 50
             --allowedTools "Read,Edit,Write,Glob,Grep,WebFetch(domain:go.dev),WebFetch(domain:github.com),WebFetch(domain:raw.githubusercontent.com),WebFetch(domain:pkg.go.dev)"
