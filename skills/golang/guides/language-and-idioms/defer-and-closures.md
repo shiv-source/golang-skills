@@ -24,17 +24,19 @@ rules.
 ## Defer and closures
 
 ```go
-func closeAll(closers []io.Closer) error {
+func closeAll(closers []io.Closer) (err error) {
 	var errs []error
+	defer func() { err = errors.Join(errs...) }()
 	for _, c := range closers {
 		defer func() { errs = append(errs, c.Close()) }()
 	}
-	return errors.Join(errs...)
+	return nil
 }
 ```
 
-- The closure above captures the current `c` (Go 1.22+ per-iteration variable) and appends after the loop; prefer
-  extracting a per-item function when the loop is long or cleanup must happen before the next iteration.
+- The closure above captures the current `c` (Go 1.22+ per-iteration variable), and the named result plus deferred join
+  return errors after all closers run; prefer extracting a per-item function when the loop is long or cleanup must
+  happen before the next iteration.
 - Defer is not error handling: check `Close` errors when they affect durability or correctness, and return joined errors
   instead of discarding them.
 - A deferred recover is only for a defined boundary; recover in a deferred function receives a panicking value and does

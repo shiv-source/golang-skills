@@ -102,6 +102,7 @@ func renderPage(c *echo.Context) error {
 ## Bad to good
 
 ```go
+// Partial: html/template, echo, and PageData are app-supplied.
 // Bad: reparse per request, mutate the shared renderer, trust user template name/markup.
 func (h *PageHandler) Render(c *echo.Context) error {
 	tmpl, err := template.ParseFiles(c.QueryParam("template") + ".html")
@@ -116,6 +117,7 @@ func (h *PageHandler) Render(c *echo.Context) error {
 ```
 
 ```go
+// Partial: html/template, echo, and PageData are app-supplied.
 // Good: precompiled html/template, fixed name, escaped data.
 func (h *PageHandler) Render(c *echo.Context) error {
 	data := PageData{Title: "Example", URL: c.RouteInfo().Reverse("42")}
@@ -144,7 +146,7 @@ func (h *PageHandler) Render(c *echo.Context) error {
 ## Related references
 
 - Read `routing.md` for `RouteInfo`/`Routes.Reverse` and route names.
-- Read `middleware.md` for CSRF configuration and context keys.
+- Read `middleware-security.md` for CSRF configuration and context keys.
 
 ## Sources
 

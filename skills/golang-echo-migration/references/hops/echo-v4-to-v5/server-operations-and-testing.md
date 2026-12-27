@@ -39,10 +39,11 @@ pre-releases. Standalone.
   wrapped in TLS; a supplied TLS listener must already carry certificates. Test custom-listener startup and address
   discovery.
 - **Echo fields → Config/StartConfig.** v4 `Echo` fields `Debug`, `HideBanner`, `HidePort`, `StdLogger`, `Server`,
-  `TLSServer`, `Listener`, `TLSListener`, `AutoTLSManager`, `ListenerNetwork`, and `DisableHTTP2` are removed; v5 uses
-  `Config`/`StartConfig` (including the `*slog.Logger` logger, router, binder, validator, renderers, and serializers).
-  `NewDefaultFS` is added in v5.1.0; `Echo.Filesystem` defaults to the current working directory. Grep removed fields
-  and compile filesystem use.
+  `TLSServer`, `Listener`, `TLSListener`, `AutoTLSManager`, `ListenerNetwork`, `DisableHTTP2`, `OnAddRouteHandler`, and
+  `EnablePathUnescapingStaticFiles` are removed; v5 uses `Config`/`StartConfig` (including the `*slog.Logger` logger,
+  router, binder, validator, renderers, and serializers), `OnAddRoute func(echo.Route) error` (errors abort route
+  registration), and `Config.EnablePathUnescapingStaticFiles`. `NewDefaultFS` is added in v5.1.0; `Echo.Filesystem`
+  defaults to the current working directory. Grep removed fields and compile filesystem use.
 
 ## TLS and Auto TLS
 
@@ -51,7 +52,7 @@ pre-releases. Standalone.
   `fs.FS`-relative (a leading `/` is invalid) or `[]byte` (`ErrInvalidCertOrKeyType` for other types). Nil `TLSConfig`
   uses TLS 1.2 + h2; non-nil `TLSConfig` keeps its `MinVersion` and is cloned in v5.5.0 with a fresh `Certificates`
   slice. Compile static TLS and test shared-config semantics.
-- **Auto TLS → autocert.** v4 `e.StartAutoTLS`, `AutoTLSManager`, and the autocert field are removed. Wire
+- **Auto TLS → autocert.** v4 `e.StartAutoTLS` and `AutoTLSManager` are removed. Wire
   `golang.org/x/crypto/acme/autocert` **v0.62.0**:
   `Manager{Prompt: autocert.AcceptTOS, HostPolicy: autocert.HostWhitelist(...), Cache: autocert.DirCache(...)}`; use
   `m.TLSConfig()` (sets `GetCertificate` and `NextProtos` including `acme.ALPNProto`) or a custom `http.Server` with
@@ -80,6 +81,7 @@ pre-releases. Standalone.
 Before: v4 source-only (never recommend). After: destination Go 1.27.x + Echo v5.5.0.
 
 ```go
+// Partial: echo, http, tls, slog imports are supplied.
 // Before (v4 source-only; do not use): Echo-managed TLS start and shutdown.
 func serve(ctx context.Context, e *echo.Echo) error {
 	go func() {
@@ -93,6 +95,7 @@ func serve(ctx context.Context, e *echo.Echo) error {
 ```
 
 ```go
+// Partial: echo, http, tls, slog imports are supplied.
 // After (Go 1.27.x + Echo v5.5.0): StartConfig with TLS 1.3 minimum (explicit floor) and graceful drain.
 func serve(ctx context.Context, e *echo.Echo) error {
 	cfg := echo.StartConfig{
@@ -112,8 +115,9 @@ func serve(ctx context.Context, e *echo.Echo) error {
       listener/TLS listener assumptions documented.
 - [ ] Static TLS uses `StartTLS` with relative/`[]byte` cert paths and explicit `MinVersion`; v5.5.0 clone behavior
       understood; autocert uses `v0.62.0` with host policy, cache, ALPN/TLSConfig, and `HTTPHandler` as needed.
-- [ ] Removed v4 `Echo` fields and `DisableHTTP2`/`StdLogger`/`Server`/`TLSServer`/listener fields are gone;
-      `Filesystem` defaults and `NewDefaultFS` behavior verified.
+- [ ] Removed v4 `Echo` fields, including `OnAddRouteHandler`/`EnablePathUnescapingStaticFiles` and
+      `DisableHTTP2`/`StdLogger`/`Server`/`TLSServer`/listener fields, are gone; `Filesystem` defaults and
+      `NewDefaultFS` behavior verified.
 - [ ] `NewContext`/`echotest`/`ServeHTTP` tests compile and pass on Go 1.27.5 + Echo v5.5.0; pool/no-retain and
       trusted-proxy test behavior checked.
 

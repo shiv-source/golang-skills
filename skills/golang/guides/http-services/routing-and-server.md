@@ -55,7 +55,7 @@ srv := &http.Server{
 	MaxHeaderBytes:      1 << 20,
 	MaxHeaderValueCount: maxHeaderValues, // Go 1.27; zero -> default 500
 	BaseContext: func(net.Listener) context.Context {
-		return appCtx // process lifetime, not canceled before Shutdown completes
+		return appCtx // process lifetime; Shutdown does not cancel it or request contexts
 	},
 }
 ```
@@ -79,6 +79,9 @@ srv := &http.Server{
 ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 defer stop()
 
+drain := make(chan struct{})
+srv.RegisterOnShutdown(func() { close(drain) }) // handlers select on <-drain or r.Context().Done()
+
 ln, err := net.Listen("tcp", addr)
 if err != nil {
 	return fmt.Errorf("listen: %w", err)
@@ -94,11 +97,13 @@ shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 defer cancel()
 if err := srv.Shutdown(shutdownCtx); err != nil {
 	slog.Error("shutdown", "err", err)
+	_ = srv.Close() // force-close active connections; hijacked connections need separate tracking
 }
 ```
 
-- Stop accepting new work, let in-flight requests finish within the shutdown deadline, then force-close remaining
-  connections if required.
+- `Shutdown` closes listeners and idle connections and waits for active handlers until the deadline; it does not cancel
+  active request contexts or wait for/close hijacked connections. Signal streams through an application-owned drain
+  channel (`RegisterOnShutdown`), and call `Close()` after the bound expires or if a handler will not stop.
 - Handle `http.ErrServerClosed` as normal shutdown; report other serve errors.
 - Do not exit from a library handler; return errors to `main` and let the process-level signal loop own shutdown.
 
@@ -106,7 +111,8 @@ if err := srv.Shutdown(shutdownCtx); err != nil {
 
 - [ ] `ServeMux` explicit, method/path patterns registered, conflicts tested.
 - [ ] Server has read/header/write/idle timeouts and header caps.
-- [ ] `BaseContext` lives for the process lifetime; shutdown is signal-driven and bounded.
+- [ ] `BaseContext` lives for the process lifetime; shutdown is signal-driven, drains streams via an app-owned signal,
+      and is bounded (then `Close()`).
 - [ ] HTTP/2 priority left default unless a measured reason exists.
 - [ ] Streaming uses `ResponseController` with checked errors.
 

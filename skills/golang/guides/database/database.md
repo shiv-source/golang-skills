@@ -80,7 +80,8 @@ if err := tx.Commit(); err != nil {
 - A serialization failure or deadlock is retryable: retry the whole transaction with a bounded count and jittered
   backoff. Never retry a non-idempotent side effect.
 - Set a statement timeout (`statement_timeout`, `max_execution_time`) or a context deadline as a backstop. `Rollback`
-  after `Commit` is a no-op.
+  after `Commit` returns `sql.ErrTxDone` and does not undo the commit; a deferred `tx.Rollback()` can ignore
+  `sql.ErrTxDone`.
 
 ## `sql.Conn` and session state
 
@@ -118,8 +119,8 @@ if err := tx.Commit(); err != nil {
 
 ## Drivers, `sqlc`, and 1.27 APIs
 
-- Postgres: `github.com/jackc/pgx/v5`, via its `stdlib` adapter for `database/sql` or its native API for `CopyFrom` and
-  `LISTEN`; `lib/pq` is maintenance-only.
+- Postgres: `github.com/jackc/pgx/v5`, via `stdlib` adapter for `database/sql` or native API for `CopyFrom` and
+  `LISTEN`; `github.com/lib/pq` is a `database/sql` driver without pgx features.
 - MySQL: `github.com/go-sql-driver/mysql`. SQLite: `modernc.org/sqlite` for pure Go, `github.com/mattn/go-sqlite3` when
   cgo is acceptable.
 - Placeholders and types differ by driver (`$1` on Postgres, `?` on MySQL and SQLite); recheck a query copied between

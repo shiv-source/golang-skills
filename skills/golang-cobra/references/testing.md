@@ -5,7 +5,7 @@
 Writing or reviewing tests for a Cobra command tree, flags/args validation, config precedence, output, cancellation,
 exit codes, generated docs, or completion without spawning the compiled binary.
 
-**Version:** Go 1.27.x only. Cobra v1.10.2 (published 2025-12-03 UTC; verified 2026-12-26). Follow existing repository
+**Version:** Go 1.27.x only. Cobra v1.10.2 (published 2025-12-04 UTC; verified 2026-12-26). Follow existing repository
 test style; generic Go testing rules live in the `golang` skill's testing guide.
 
 ## Hard rules

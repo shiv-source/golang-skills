@@ -53,14 +53,17 @@ pre-releases. Standalone.
   `Binder`, `Validator`, `Renderer`, `JSONSerializer`, `IPExtractor`, `SchemeExtractor`, `FormParseMaxMemory`,
   `EnablePathUnescapingStaticFiles`, and `NoGroupAutoRegister404Routes`. `RouterConfig` adds `AllowOverwritingRoute`
   (`echo.New()` sets `true`), `AutoHandleHEAD`, `UnescapePathParamValues`, `UseEscapedPathForMatching`, and the
-  not-found/method-not-allowed/options handlers. `e.Add` panics on error; `e.AddRoute` returns `AddRouteError`.
+  not-found/method-not-allowed/options handlers. `OnAddRoute` replaces removed `OnAddRouteHandler` (signature change).
+  `e.Add` panics on error; `e.AddRoute` returns `(RouteInfo, error)` with `*AddRouteError` for router conflicts and
+  propagated `OnAddRoute` errors.
 
 ## Router, routes, and groups
 
 - **Router and routes.** v4 `e.Routes() []*Route`, concrete `e.Router() *Router`, `e.Reverse`/`URI`/`URL`/`Host`, and
-  `Routers` are removed. v5 exposes the `Router` interface, `e.Router().Routes()` returning `Routes`,
-  `e.Add`/`Get`/`Any`/`Match` returning `RouteInfo`/`Routes`, `RouteInfo{Name, Method, Path, Parameters}`, and
-  `RouteInfo.Reverse(...any) string` / `Routes.Reverse(name, ...any) (string, error)`.
+  `Routers` are removed; use `NewVirtualHostHandler(vhosts map[string]*Echo)` for host routing. v5 exposes the `Router`
+  interface, `e.Router().Routes()` returning `Routes`, `e.GET`/method helpers returning `RouteInfo`,
+  `RouteInfo{Name, Method, Path, Parameters}`, and `RouteInfo.Reverse(...any) string` /
+  `Routes.Reverse(name, ...any) (string, error)`.
 - **Route metadata and special routes.** `RouteNotFound` and `RouteAny` constants plus configurable not-found,
   method-not-allowed, and options handlers replace v4 defaults; `Routes` supports `Clone`, `FilterBy*`,
   `FindByMethodPath`, and `Reverse`. `NoGroupAutoRegister404Routes` disables implicit group 404 routes; v5.3.0 restores
@@ -76,6 +79,7 @@ pre-releases. Standalone.
 Before: v4 source-only (never recommend; shown for migration comparison). After: destination Go 1.27.x + Echo v5.5.0.
 
 ```go
+// Partial: echo, http, slog imports are supplied.
 // Before (v4 source-only; do not use): Context interface, e.Routes(), custom logger.
 func register(e *echo.Echo, log echo.Logger) {
 	e.Logger = log
@@ -86,6 +90,7 @@ func register(e *echo.Echo, log echo.Logger) {
 ```
 
 ```go
+// Partial: echo, http, slog imports are supplied.
 // After (Go 1.27.x + Echo v5.5.0): *echo.Context, Router().Routes(), *slog.Logger.
 func register(e *echo.Echo, log *slog.Logger) {
 	e.Logger = log
@@ -102,8 +107,8 @@ func register(e *echo.Echo, log *slog.Logger) {
       `PathValues`/new Or helpers compile and tests pass.
 - [ ] Logger uses `*slog.Logger`; `Config`/`RouterConfig` fields set before serving; `e.Add` vs `e.AddRoute` duplicate
       behavior tested.
-- [ ] `e.Routes`/`Router`/`Reverse`/`URI`/`URL`/`Host` and v4 route types are gone; `Routes`/`RouteInfo`/`RouteAny`/
-      `RouteNotFound` behavior and group 404 tests pass.
+- [ ] `e.Routes`/`Router`/`Reverse`/`URI`/`URL`/`Host`/`Routers` and v4 route types are gone; host routing uses
+      `NewVirtualHostHandler`; `Routes`/`RouteInfo`/`RouteAny`/`RouteNotFound` behavior and group 404 tests pass.
 - [ ] Optional QUERY/AutoHandleHEAD decisions recorded; v5.5.0 source/CHANGELOG cited rather than v5.4.4 docs.
 
 ## Related references

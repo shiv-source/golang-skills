@@ -2,8 +2,7 @@
 
 ## Read this when
 
-Handling inbound data: binding path/query/headers/body into DTOs, validation, JSON/XML/form/multipart decoding, generic
-or fluent binders, body limits, and file uploads.
+Binding path/query/headers/body into DTOs, validation, JSON/XML/form/multipart decoding, binders, limits, and uploads.
 
 **Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0, published 2026-12-12; module declares `go 1.25.0`).
 
@@ -12,7 +11,7 @@ or fluent binders, body limits, and file uploads.
 - Bind once into a request DTO separate from domain/DB structs; never bind a business entity or map sensitive fields
   later.
 - `c.Bind` order is path, query, then body; headers only via `echo.BindHeaders` or a single-source binder.
-- Return bind errors unchanged: 400 (malformed/type), 413 (limit), 415 (media type); never flatten or decode twice.
+- Return bind errors unchanged: 400 (malformed/type), 413 (limit), 415 (media type); never flatten/decode twice.
 - Register one validator at startup; a missing validator is 500. Decide 400 (Echo examples) or 422 (semantic validation)
   for validation failures only.
 - Put `middleware.BodyLimit` before binding, set `FormParseMaxMemory`, bound per-file size, and stream uploads. Pass
@@ -37,9 +36,9 @@ if err := c.Bind(&req); err != nil {
   destination. Do not reuse names across sources.
 - Headers are excluded from `c.Bind`. The single-source functions are `echo.BindPathValues`, `echo.BindQueryParams`,
   `echo.BindBody`, and `echo.BindHeaders`.
-- In Echo v5.5.0 `BindBody` matches media types case-insensitively; nil embedded pointers are allocated during binding
-  (embedded scalar pointers no longer panic); map destinations support only `string`, `[]string`, or `any` values
-  (others return 400 on path/query/header/form binding).
+- In Echo v5.5.0 `BindBody` matches media types case-insensitively; tagged nil embedded scalar pointers are allocated
+  during binding (a nil untagged embedded pointer-to-struct is skipped in form/query binding); map destinations support
+  only `string`, `[]string`, or `any` values (others return 400 on path/query/header/form binding).
 - Repeated query/param/form/header values bind to slice fields. A pointer DTO field (`*bool`, `*string`) distinguishes
   absent from zero.
 - Struct fields honor `BindUnmarshaler.UnmarshalParam(string) error` and `encoding.TextUnmarshaler`; generic
@@ -60,8 +59,8 @@ type createResourceRequest struct {
 - Empty body (`ContentLength == 0`) leaves zero values and nil error; non-empty missing/unknown `Content-Type` is 415;
   malformed JSON/XML or type mismatch is 400; over limit is 413. Unknown-length (`-1`) empty JSON body is 400.
 - Default JSON serializer buffers and calls `json.Unmarshal`: unknown fields are ignored, trailing data is 400. A custom
-  `echo.JSONSerializer` can reject unknown fields; never decode twice. Multipart binds fields and file headers
-  (`*multipart.FileHeader`, `[]multipart.FileHeader`, `[]*multipart.FileHeader`) with `form` tags.
+  `echo.JSONSerializer` can reject unknown fields. Multipart binds fields and file headers (`*multipart.FileHeader`,
+  `[]multipart.FileHeader`, `[]*multipart.FileHeader`) with `form` tags.
 
 ## Validation contract
 
@@ -90,9 +89,8 @@ func (a validatorAdapter) ValidateCtx(ctx context.Context, i any) error {
 - Register once: `e.Validator = validatorAdapter{v: newValidator()}`. `newValidator` maps JSON tags so field errors use
   API names, not Go names. `c.ValidateCtx(&req)` uses the request context when the adapter implements
   `ValidateCtx(context.Context, any) error`; otherwise it calls `Validate`.
-- Choose 400 (Echo examples) or 422 (semantic validation) per contract; map field errors to a stable client-safe shape
-  in one place (`response-envelope.md`).
-- Return non-validation errors unchanged; only validation errors map as validation failures. Missing validator is
+- Choose 400 or 422 per contract; map field errors to a stable shape in one place (`response-envelope.md`).
+- Return non-validation errors unchanged; only validation errors map. Missing validator is
   `echo.ErrValidatorNotRegistered` (500). Map validation once in the central `HTTPErrorHandler`:
 
 ```go
@@ -118,8 +116,8 @@ if err != nil {
 ```
 
 - Scalar generics support bool, string, numbers, `time.Duration`, `time.Time`, and custom unmarshalers; conversion
-  errors map client-safely and binding failures are `*echo.BindingError` (map field details in the central handler).
-  Repeated values use plural helpers (`QueryParams[T]`, `FormValues[T]`, `ParseValues[T]`), not slice-as-scalar `T`.
+  errors map safely and binding failures are `*echo.BindingError`. Repeated values use plural helpers (`QueryParams[T]`,
+  `FormValues[T]`, `ParseValues[T]`), not slice-as-scalar `T`.
 - For single-source multi-field parsing use `QueryParamsBinder(c)`, `PathValuesBinder(c)`, or `FormFieldBinder(c)`:
 
 ```go
@@ -171,7 +169,8 @@ defer func() { _ = src.Close() }() // stream from src; do not ReadAll
 ## Bad to good
 
 ```go
-// Bad (partial): binds a domain model and validates with a new validator.
+// Partial: handler deps/DTO/imports are supplied.
+// Bad: binds a domain model and validates with a new validator.
 func (h *ResourceHandler) Create(c *echo.Context) error {
 	var model Resource
 	if err := c.Bind(&model); err != nil {
@@ -185,7 +184,8 @@ func (h *ResourceHandler) Create(c *echo.Context) error {
 ```
 
 ```go
-// Good (partial): bind a request DTO, validate via the registered validator.
+// Partial: handler deps/DTO/imports are supplied.
+// Good: bind a request DTO, validate via the registered validator.
 func (h *ResourceHandler) Create(c *echo.Context) error {
 	var req createResourceRequest
 	if err := c.Bind(&req); err != nil {
@@ -201,7 +201,7 @@ func (h *ResourceHandler) Create(c *echo.Context) error {
 ## Checklist
 
 - [ ] One DTO per request; input/domain/output separated; mass assignment prevented.
-- [ ] Bind errors returned unchanged; 400/413/415 covered by tests.
+- [ ] Bind errors unchanged; 400/413/415 tested.
 - [ ] Empty body, pointer fields, repeated values, and map/embedded cases are defined.
 - [ ] One validator registered; 400 vs 422 contract documented and tested.
 - [ ] `BodyLimit`, `FormParseMaxMemory`, per-file cap, and cleanup/streaming are set and tested.
@@ -215,5 +215,6 @@ func (h *ResourceHandler) Create(c *echo.Context) error {
 - [Echo v5 binding guide](https://echo.labstack.com/guide/binding/)
 - [Echo v5 request guide](https://echo.labstack.com/guide/request/)
 - [Echo v5 body limit middleware](https://echo.labstack.com/middleware/body-limit/)
-- [Echo v5.5.0 source bind.go/binder.go](https://github.com/labstack/echo/tree/v5.5.0)
+- [Echo v5.5.0 bind.go source](https://github.com/labstack/echo/blob/v5.5.0/bind.go)
+- [Echo v5.5.0 binder.go source](https://github.com/labstack/echo/blob/v5.5.0/binder.go)
 - [Echo v5.5.0 changelog](https://raw.githubusercontent.com/labstack/echo/v5.5.0/CHANGELOG.md)

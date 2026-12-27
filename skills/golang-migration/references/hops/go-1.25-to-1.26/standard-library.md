@@ -18,20 +18,23 @@ Read with `coverage.md` and the shared workflow.
 
 ## Crypto and security APIs
 
-- **Required: crypto random readers and key validation.** `crypto/dsa`, `ecdh`, `ecdsa`, `ed25519`, `rand`, and `rsa`
-  ignore their random `io.Reader` parameters; `GODEBUG=cryptocustomrand=1` restores the old behavior and is
-  transitional. `rsa.PrivateKey.Validate`/`D` checks are stricter. Audit custom/deterministic readers, migrate tests to
+- **Required: crypto random readers and key validation.** `crypto/dsa`, `ecdh`, `ecdsa`, `rand`, and `rsa` ignore their
+  random `io.Reader` parameters; `ed25519.GenerateKey` uses a secure source only when `random` is nil (non-nil readers
+  are still used) while `PrivateKey.Sign` ignores its reader. `GODEBUG=cryptocustomrand=1` restores old behavior.
+  `rsa.PrivateKey.Validate`/`D` checks are stricter. Audit custom/deterministic readers, migrate tests to
   `testing/cryptotest.SetGlobalRandom`, and test existing keys. `rsa.EncryptOAEPWithOptions` is added for separate
   OAEP/MGF1 hash choices.
 - **Recommended: PKCS #1 v1.5 encryption and ECDSA fields.** `rsa.EncryptPKCS1v15`, `DecryptPKCS1v15`, and
   `DecryptPKCS1v15SessionKey` are deprecated for safety; use OAEP (`EncryptOAEP`/`DecryptOAEP` or
   `EncryptOAEPWithOptions`). `crypto/ecdsa` raw `big.Int` key fields are deprecated; use `PrivateKey.Bytes`,
-  `ParseRawPrivateKey`, `crypto/x509`, or `crypto/ecdh`. `crypto/sha3` zero values are usable and
-  `crypto/subtle.WithDataIndependentTiming` inheritance changed; test relevant crypto paths.
+  `PublicKey.Bytes`, `ParseRawPrivateKey`, `ParseUncompressedPublicKey`, `crypto/x509`, or `crypto/ecdh`. `crypto/sha3`
+  zero values are usable and `crypto/subtle.WithDataIndependentTiming` inheritance changed; test relevant crypto paths.
 - **Recommended: FIPS/TLS/PQC surface.** `crypto/fips140` module v1.26.0 is selectable via `GOFIPS140` with
   `WithoutEnforcement`, `Enforced`, and `Version`; `crypto/mlkem` is faster; `crypto/tls` enables
-  `SecP256r1MLKEM768`/`SecP384r1MLKEM1024` by default (`tlssecpmlkem=0` disables) and adds `HelloRetryRequest` fields
-  and a QUIC error event. Review FIPS mode, TLS interop tests, and any explicit curve/PQC settings.
+  `SecP256r1MLKEM768`/`SecP384r1MLKEM1024` by default (`tlssecpmlkem=0` disables), adds `HelloRetryRequest` fields, a
+  QUIC error event, and accepts `crypto.MessageSigner.SignMessage` for `Certificate.PrivateKey`. Go 1.26.12 backports
+  the TLS 1.3 key-share/group preference change (`tlsdemote256ecc=0`) and `tlskex`/`tlsauth`; `tlsauth=pq` is
+  unsupported in Go 1.26 and panics at startup. Review FIPS mode, TLS interop tests, and explicit curve/PQC settings.
 - **Optional: new crypto/experimental surface.** `crypto/hpke` (RFC 9180, post-quantum hybrid KEMs), experimental
   `simd/archsimd` (`GOEXPERIMENT=simd`, amd64), and experimental `runtime/secret` (`GOEXPERIMENT=runtimesecret`, Linux
   amd64/arm64) are available; adopt only when needed, test with the experiment/API, and record the decision.

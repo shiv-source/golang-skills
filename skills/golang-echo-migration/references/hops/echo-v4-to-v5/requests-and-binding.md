@@ -24,9 +24,10 @@ pre-releases. Standalone.
 
 - `Binder.Bind` changes from `Bind(i interface{}, c Context) error` to `Bind(c *Context, target any) error`; update
   `DefaultBinder` calls and any custom binder. `NewBindingError` arguments/fields changed to produce `BindingError` with
-  `Field`, embedded `*HTTPError`, and `Values`; v5.2.0 conversion errors include the field name (#2771/#3004), and
-  `BindingError` marshals to structured JSON (`field`, `message`). Update error-shape tests.
-- v5 adds top-level `echo.BindBody`, `echo.BindHeaders`, `echo.BindPathValues`, and `echo.BindQueryParams`. Default
+  `Field`, embedded `*HTTPError`, and `Values`; v5.2.0 conversion errors include the field name (#2629/#3005), and
+  `BindingError` marshals to structured JSON (#2771/#3004, `field`/`message`). Update error-shape tests.
+- v5 removes the v4 `DefaultBinder` methods `BindBody`, `BindHeaders`, `BindPathParams`, and `BindQueryParams` and
+  exposes top-level `echo.BindBody`, `echo.BindHeaders`, `echo.BindPathValues`, and `echo.BindQueryParams`. Default
   `c.Bind` order remains path → query (only `GET`/`DELETE`/`HEAD`/`QUERY`) → body; each step can override earlier bound
   values, so avoid reusing names across sources.
 - v5.4.5 fixes `BindHeaders` panic on nil/empty header value slices. Test nil/empty headers, invalid values, type
@@ -41,15 +42,15 @@ pre-releases. Standalone.
 - `PathParamsBinder` becomes `PathValuesBinder`; `QueryParamsBinder` and `FormFieldBinder` accept `*Context`. Check all
   fluent chains (`Int64s`, `Bool`, `BindError`, `BindErrors`, `FailFast`, `BindWithDelimiter`, `Must*`) and parameter
   parsing options such as `time.Time` layouts.
-- Grep migration targets: `FormParam`, `FormParamOr`, `FormParams`, `PathParamsBinder`, and any v4 binder values passed
-  as `echo.Context`. Compile the rewritten binders and add table tests for missing, empty, repeated, and invalid values.
+- Grep migration targets: `FormParam`, `FormParamOr`, `FormParams`, `PathParamsBinder`, `BindPathParams`, `BindBody`,
+  `BindHeaders`, `BindQueryParams`, and any v4 binder values passed as `echo.Context`. Compile the rewritten binders and
+  add table tests for missing, empty, repeated, and invalid values.
 
 ## Binding hardening and multipart limits
 
-- **v5.4.7/v5.5.0 behavior:** media types match case-insensitively (`Application/JSON`); nil embedded pointers are
-  allocated; embedded scalar pointers no longer panic; unsupported map value types return 400 instead of skip/panic;
-  named string map types no longer panic. Test embedded pointers, mixed-case media types, unsupported maps, and named
-  string maps.
+- **v5.4.7/v5.5.0 behavior:** media types match case-insensitively (`Application/JSON`); tagged nil embedded scalar
+  pointers are allocated; unsupported map value types return 400 instead of skip/panic; named string map types no longer
+  panic. Test embedded pointers, mixed-case media types, unsupported maps, and named string maps.
 - **Multipart limits (optional adoption):** `Config.FormParseMaxMemory` defaults to `32 << 20` (32 MB) and
   `FormValues`/`MultipartForm` honor it; `FormFile` uses `http.Request.FormFile` (32 MB default unless already parsed).
   Configure only when uploads need a different threshold; keep per-file caps and streaming checks at the handler.
@@ -72,6 +73,7 @@ pre-releases. Standalone.
 Before: v4 source-only (never recommend). After: destination Go 1.27.x + Echo v5.5.0.
 
 ```go
+// Partial: echo import is supplied.
 // Before (v4 source-only; do not use): Context value; generic FormParam.
 func limit(c echo.Context) (int, error) {
 	return echo.FormParam[int](c, "limit")
@@ -79,6 +81,7 @@ func limit(c echo.Context) (int, error) {
 ```
 
 ```go
+// Partial: echo import is supplied.
 // After (Go 1.27.x + Echo v5.5.0): *echo.Context; generic FormValue.
 func limit(c *echo.Context) (int, error) {
 	return echo.FormValue[int](c, "limit")
@@ -89,8 +92,9 @@ func limit(c *echo.Context) (int, error) {
 
 - [ ] Custom binders and `NewBindingError` call sites use v5 pointer `*Context` signatures and `BindingError` fields.
 - [ ] Default Bind order, single-source bind helpers, nil/empty `BindHeaders`, and source-precedence tests pass.
-- [ ] `FormParam*` → `FormValue*`, `PathParamsBinder` → `PathValuesBinder`, and pointer `*Context` fluent binders
-      compile; no v4 generic names remain outside `Before`/removal data.
+- [ ] `FormParam*` → `FormValue*`, `PathParamsBinder` → `PathValuesBinder`, removed `DefaultBinder` methods → top-level
+      bind helpers, and pointer `*Context` fluent binders compile; no v4 generic names remain outside `Before`/removal
+      data.
 - [ ] Binding hardening cases (media case, embedded pointers, map types, named strings) and 400/413/415 paths tested.
 - [ ] Optional `FormParseMaxMemory`, multipart/upload limits, and validator adapter (`Validate`/`ValidateCtx`/missing
       validator) decisions and tests recorded.

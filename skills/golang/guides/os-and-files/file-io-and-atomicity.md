@@ -93,8 +93,9 @@ if err := os.Rename(tmpName, finalPath); err != nil {
 ## Bad to good
 
 ```go
-// Bad: string-concatenated shell command, unbounded path join, ignored close.
-func convert(dir, name string) error {
+// Partial: imports context, os, os/exec, path/filepath; ctx is the caller's cancellation.
+// Bad: string-concatenated shell command, unbounded path join, ignored open/close errors.
+func convert(ctx context.Context, dir, name string) error {
 	out, err := exec.Command("sh", "-c", "convert "+name+" out.png").Output()
 	_ = out
 	if err != nil {
@@ -107,6 +108,7 @@ func convert(dir, name string) error {
 ```
 
 ```go
+// Partial: imports context, fmt, io, os, os/exec, path/filepath.
 // Good: Root-confined input, temp output, checked close/sync, then rename.
 func convert(ctx context.Context, dir, name string) error {
 	root, err := os.OpenRoot(dir)

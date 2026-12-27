@@ -35,10 +35,11 @@ type Cache[V any] struct {
 }
 
 func (c *Cache[V]) Get(key string) (V, bool) {
+	now := c.now() // sample before locking; never call time.Now under the lock in production
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	e, ok := c.entries[key]
-	if !ok || (!e.expires.IsZero() && !c.now().Before(e.expires)) {
+	if !ok || (!e.expires.IsZero() && !now.Before(e.expires)) {
 		delete(c.entries, key)
 		var zero V
 		return zero, false
@@ -47,8 +48,8 @@ func (c *Cache[V]) Get(key string) (V, bool) {
 }
 ```
 
-- Injection of `now` makes expiry tests deterministic; set it once at construction and do not call `time.Now` under the
-  lock in production.
+- Injection of `now` makes expiry tests deterministic; set it once at construction and sample the clock before taking
+  the lock instead of calling `time.Now` under the lock in production.
 - Keep the critical section small. Do not copy large values while holding the mutex; take a value snapshot under the
   lock and release before doing work.
 - A simple TTL map is not an LRU. If you need LRU, use a library or maintain a bounded list under the same lock; measure

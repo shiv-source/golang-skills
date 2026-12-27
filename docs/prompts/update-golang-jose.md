@@ -10,8 +10,8 @@ Paths are relative to the repository root:
 - `AGENTS.md`
 - `docs/prompts/README.md`
 - `.agents/skills/golang-skills-maintainer/references/verification.md`
-- `skills/golang-jose/SKILL.md`, `skills/golang-jose/references/jws-and-jwt.md`, and
-  `skills/golang-jose/references/jwe-and-jwk.md`
+- `skills/golang-jose/SKILL.md`, `skills/golang-jose/references/jws-and-jwt.md`, `skills/golang-jose/references/jwe.md`,
+  and `skills/golang-jose/references/jwk-and-jwks.md`
 - `golang-lock.json` — scope `packages`, source `go-jose`; inspect `go-1.27` only for its shared assignment
 
 ## Scope

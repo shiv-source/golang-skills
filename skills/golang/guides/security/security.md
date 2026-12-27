@@ -7,8 +7,9 @@ limits, dependencies, or supply-chain verification. Auth/session design is in
 `../auth-and-sessions/auth-and-sessions.md`; file/process mechanics are in `../os-and-files/os-and-files.md`.
 
 **Version:** Go 1.27.x. `os.Root`/`crypto/mlkem` are Go 1.24+; `crypto/mldsa`/`http.Server.MaxHeaderValueCount` are Go
-1.27; `runtime/secret` is Linux amd64/arm64 experimental (Go 1.26+); `tls.Config.Rand` is deprecated in Go 1.27. ML-DSA
-checksum verification, TLS PQC defaults, and FIPS v1.26.0 require Go 1.27.5+ (current 1.27 patch).
+1.27; `runtime/secret` is Linux amd64/arm64 experimental (Go 1.26+); `tls.Config.Rand` is deprecated in Go 1.27. Go
+1.27.5 adds checksum-database ML-DSA verification, TLS group/key-share backports, and the updated FIPS v1.26.0 snapshot;
+Go 1.26 introduced PQ TLS defaults and FIPS v1.26.0.
 
 ## Hard rules
 

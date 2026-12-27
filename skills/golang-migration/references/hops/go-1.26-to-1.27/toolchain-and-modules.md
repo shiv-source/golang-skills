@@ -12,7 +12,8 @@ Applying or reviewing `go fix`, `go doc`, `go.mod`/tidy, gofmt, VCS, response-fi
 - Use destination `GOTOOLCHAIN=go1.27.5`; keep `go.mod` on the patch-free `go 1.27` line. `go mod init` writes the
   running patch (`go 1.27.5` on a local probe), so use `go mod edit -go=1.27` and verify the file.
 - Review every `go fix`/modernizer diff and keep only test-passing changes; update/remove scripts that reference removed
-  analyzers. Removed GODEBUG names in `go.mod`/`//go:debug` fail the build; fix them rather than adding shims.
+  analyzers. Removed GODEBUG names in `go.mod`/`//go:debug` are accepted only at their final default value; old values
+  fail, so remove old-value settings rather than adding shims.
 - Update `go` line, toolchain pins, CI, containers, and docs together; never downgrade the `go` line, add shims, or
   preserve Go 1.26 compatibility via untracked hacks.
 
@@ -24,7 +25,7 @@ Applying or reviewing `go fix`, `go doc`, `go.mod`/tidy, gofmt, VCS, response-fi
 - `go doc` gains `go doc package@version` and `-ex`; update developer/CI docs that need versioned or example output.
 - `go mod tidy` merges duplicate `require` blocks for `go 1.27+`; inspect the tidy diff rather than hand-merging.
 - `gofmt` alignment is architecture-independent; run `gofmt -l .` and commit only formatting produced by the destination
-  toolchain. Removed GODEBUG names in `go.mod`/`//go:debug` fail the build; fix the config.
+  toolchain. Removed GODEBUG names in `go.mod`/`//go:debug` are accepted only at final default values; old values fail.
 - `bzr` VCS support is removed; remove Bazaar-based build/dependency scripts. `@file` response files are supported for
   compile/link/asm/cgo/cover/pack; update scripts that exceed command-line limits and test them.
 
@@ -34,7 +35,7 @@ Applying or reviewing `go fix`, `go doc`, `go.mod`/tidy, gofmt, VCS, response-fi
   `go vet ./...`, and tests with `GOTOOLCHAIN=go1.27.5`.
 - Check CI, container, release, and developer docs for stale `go1.26.x`/`GOTOOLCHAIN` pins; update to Go 1.27.5 (or the
   verified latest stable 1.27 patch) together with the module line.
-- Do not add build-tag shims or keep removed GODEBUGs; report any tool that cannot support Go 1.27.5.
+- Do not add build-tag shims or keep old-value removed GODEBUG settings; report any tool that cannot support Go 1.27.5.
 
 ## Checklist
 
@@ -43,8 +44,8 @@ Applying or reviewing `go fix`, `go doc`, `go.mod`/tidy, gofmt, VCS, response-fi
       analyzers.
 - [ ] `go doc` new options used/documented where needed; `go mod tidy -diff` clean and duplicate require blocks
       reviewed.
-- [ ] `gofmt -l .` clean under go1.27.5; removed GODEBUG names in `go.mod`/`//go:debug` absent; `bzr` scripts removed;
-      response-file use tested if adopted.
+- [ ] `gofmt -l .` clean under go1.27.5; no old-value removed GODEBUG settings remain in `go.mod`/`//go:debug`; `bzr`
+      scripts removed; response-file use tested if adopted.
 - [ ] Toolchain pins, CI, containers, and docs aligned with Go 1.27.5; no shims, downgrades, or stale 1.26 pins.
 
 ## Related references

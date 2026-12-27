@@ -5,7 +5,7 @@
 Designing, building, refactoring, or reviewing a Cobra command tree: package layout, command factories, subcommands,
 groups, aliases, hooks, context propagation, version output, errors, exit codes, or deprecation lifecycle.
 
-**Version:** Go 1.27.x only. Cobra v1.10.2 (published 2025-12-03 UTC; verified 2026-12-26). Repository conventions win;
+**Version:** Go 1.27.x only. Cobra v1.10.2 (published 2025-12-04 UTC; verified 2026-12-26). Repository conventions win;
 rules are defaults for new code.
 
 ## Hard rules
@@ -124,13 +124,13 @@ func NewRootCmd() *cobra.Command {
 }
 ```
 
-- Stamp values with `-ldflags -X 'module/cmd.version=...'`. Add a `version` subcommand only for structured output
-  (`version --json`), printed via `cmd.OutOrStdout()`. Make version, commit, and platform queryable.
+- Stamp values with `go build -ldflags "-X 'module/cmd.version=...'"`. Add a `version` subcommand only for structured
+  output (`version --json`), printed via `cmd.OutOrStdout()`. Make version, commit, and platform queryable.
 
 ## Errors and exit codes
 
-- `RunE` returns errors; `main` prints once. Wrap with context (`%w`) and inspect with `errors.Is` or Go 1.27
-  `errors.AsType[T]`, never string matching.
+- `RunE` returns errors; `main` prints once. Wrap with context (`%w`) and inspect with `errors.Is` or `errors.AsType[T]`
+  (Go 1.26+, available on the Go 1.27 floor), never string matching.
 - Set `SilenceUsage: true` and `SilenceErrors: true` on root when `run` prints. Print usage for malformed commands if
   desired, but keep runtime errors short.
 - Follow the exit-code contract in `cli-ux.md` (`0` success, `1` runtime, `2` usage/flag, `3` auth, `4` not found, `5`

@@ -69,9 +69,9 @@ Before handing off code or a review.
 23. **HTTP server.** Explicit `ServeMux`; server timeouts; `MaxHeaderBytes`; `MaxHeaderValueCount`; body limits;
     graceful shutdown; stable errors; `CrossOriginProtection`; `ResponseController`; HTTP/2 priority; 499/504. Ref:
     `../http-services/http-services.md`.
-24. **HTTP client.** Shared timeout client/transport; body close; no manual drain (1.27 auto); status before decode;
-    bounded body; caller ctx; idempotent retry with jitter/deadline/`Retry-After`; SSRF; `Rewrite`; TLS preserved. Ref:
-    `../http-operations/http-operations.md`.
+24. **HTTP client.** Shared timeout client/transport; body close; no redundant small-body drain (1.27 auto is bounded;
+    justify large/slow drains); status before decode; bounded body; caller ctx; idempotent retry with
+    jitter/deadline/`Retry-After`; SSRF; `Rewrite`; TLS preserved. Ref: `../http-operations/http-operations.md`.
 25. **Streaming/realtime.** Bounds message/queue/connection/duration; `ResponseController` flush + write deadlines;
     auth/origin before stream; backpressure; heartbeats; cleanup/shutdown; proxy/compression buffering; bounded
     reconnect. Ref: `../streaming-and-realtime/streaming-and-realtime.md`.

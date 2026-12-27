@@ -29,15 +29,16 @@ pre-releases. Standalone.
 
 ## Compression, BodyDump, MethodOverride
 
-- **Decompress.** v4 <4.16.1 had unbounded gzip expansion (GHSA-h7wr); v5 `MaxDecompressedSize` defaults to 100 MiB
-  (`-1` disables), returns 413 when exceeded, and v5.5.0 accepts `x-gzip`; `DecompressConfig` has `Skipper` and
+- **Decompress.** v4 <4.16.1 had unbounded gzip expansion (`GHSA-h7wr-284f-5qvc`); v5 `MaxDecompressedSize` defaults to
+  100 MiB (`-1` disables), returns 413 when exceeded, and v5.5.0 accepts `x-gzip`; `DecompressConfig` has `Skipper` and
   `GzipDecompressPool`. Test gzip/x-gzip/over-limit and configure a tighter cap when appropriate.
 - **Gzip.** Defaults are `Level -1`, `MinLength 0`, `Skipper`; v5.4.7 honors `Accept-Encoding` q-values (`gzip;q=0`
-  refuses, `x-gzip` accepted), passes through non-identity `Content-Encoding`, and fixes `Vary`/byte counts. Verify
-  compression tests.
+  refuses, `x-gzip` accepted), passes through non-identity `Content-Encoding`, and fixes byte counts/short flush plus
+  stale `Content-Length`/`Content-Encoding`; `Vary: Accept-Encoding` already existed before v5.4.7. Verify compression
+  tests.
 - **BodyDump.** Handler changes from `func(echo.Context, []byte, []byte)` to
   `func(c *echo.Context, reqBody, resBody []byte, err error)`; v5 adds 5 MiB request/response caps (`-1` disables),
-  matching v4.16.6 (v4 <4.16.1 unbounded, GHSA-f48p). Compile handlers and test truncation/sensitive data.
+  matching v4.16.6 (v4 <4.16.1 unbounded, `GHSA-f48p-c9v4-h7xv`). Compile handlers and test truncation/sensitive data.
 - **MethodOverride.** v4.16.0+ and v5 allow only POST overrides and reject `GET`/`HEAD`/`OPTIONS`/`TRACE`/`CONNECT`;
   register in `Pre` before CSRF; default getter is `X-HTTP-Method-Override`. Test CSRF/method behavior.
 
@@ -46,6 +47,7 @@ pre-releases. Standalone.
 Before: v4 source-only (never recommend). After: destination Go 1.27.x + Echo v5.5.0.
 
 ```go
+// Partial: echo/middleware imports are supplied.
 // Before (v4 source-only; do not use): string BodyLimit and 3-arg BodyDump handler.
 func configure(e *echo.Echo) {
 	e.Use(middleware.BodyLimit("1M"))
@@ -54,6 +56,7 @@ func configure(e *echo.Echo) {
 ```
 
 ```go
+// Partial: echo/middleware imports are supplied.
 // After (Go 1.27.x + Echo v5.5.0): int64 BodyLimit and error-aware BodyDump handler.
 func configure(e *echo.Echo) {
 	e.Use(middleware.BodyLimit(1 << 20))

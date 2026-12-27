@@ -136,7 +136,8 @@ return nil
 
 - A provider is a normal constructor returning `(T, error)`. `fx.Invoke` forces construction; `fx.Lifecycle` adds start
   and stop hooks; `fx.Module` groups providers; `fx.Annotate` maps a concrete type to an interface.
-- `fx.Decorate` replaces a dependency for tests only; production decoration hides which implementation runs.
+- `fx.Decorate` can augment, filter, or replace dependencies and value groups anywhere; reserve it for tests or scoped
+  `fx.Module` overrides, because production decoration hides which implementation runs.
 - Container errors appear at `fx.New`/`Run`, not at compile time. For a small graph that is a cost with no benefit.
 
 ## Wire status

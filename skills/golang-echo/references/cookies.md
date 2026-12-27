@@ -47,7 +47,7 @@ func writeSessionCookie(c *echo.Context) error {
   - `Strict` — strongest same-site restriction; breaks some cross-site flows
   - `None` — requires `Secure`; only for deliberate cross-site use
 - `MaxAge` sets relative lifetime; `Expires` sets absolute time. `MaxAge < 0` deletes the cookie; session cookies omit
-  both. RFC 6265 requires user agents to allow at least 4096 bytes per cookie (name + value + attributes); keep values
+  both. RFC 6265 says user agents SHOULD allow at least 4096 bytes per cookie (name + value + attributes); keep values
   small.
 - Cookie prefixes add browser-enforced constraints: `__Secure-` requires `Secure`; `__Host-` requires `Secure`,
   `Path: "/"`, and no `Domain`. Use only with HTTPS deployment.
@@ -111,6 +111,7 @@ func clearSessionCookie(c *echo.Context) {
 ## Bad to good
 
 ```go
+// Partial: net/http and echo imports are assumed; sessions is app-owned.
 // Bad: client-controlled value and insecure/default cookie attributes.
 func setSessionCookie(c *echo.Context) error {
 	c.SetCookie(&http.Cookie{
@@ -156,7 +157,7 @@ func setSessionCookie(c *echo.Context) error {
 
 ## Related references
 
-- Read `middleware.md` for CSRF cookie flags and `SameSite` behavior.
+- Read `middleware-security.md` for CSRF cookie flags and `SameSite` behavior.
 
 ## Sources
 

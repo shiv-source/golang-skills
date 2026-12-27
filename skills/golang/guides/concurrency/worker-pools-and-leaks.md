@@ -50,7 +50,8 @@ Common leaks:
 
 - An early return while goroutines are blocked sending on an unbuffered channel.
 - A goroutine waiting on a context that is never canceled.
-- A ticker or timer that is never stopped.
+- A retained ticker/timer or channel whose owner never stops/releases it (unreferenced tickers/timers are GC-recoverable
+  since Go 1.23).
 - A send on a channel whose receiver has gone away.
 - A lock held across a channel operation.
 - A `range` over a channel that is never closed.

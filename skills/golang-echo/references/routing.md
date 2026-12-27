@@ -11,13 +11,13 @@ metadata/reversal, path precedence, groups, `Pre`/`Use`, MethodOverride, static/
 
 - `echo.HandlerFunc` is `func(c *echo.Context) error`; return errors and never retain a pooled `*echo.Context` (copy
   values + request context; detached work uses `context.WithoutCancel` + own timeout).
-- Configure fields, middleware, and routes before serving; middleware/config stay startup-only. Post-start route
+- Configure fields, middleware, and routes before serving; middleware/config are startup-only. Post-start route
   add/remove needs `Router: echo.NewConcurrentRouter(echo.NewRouter(echo.RouterConfig{}))`; never mutate a
   `DefaultRouter` after start.
 - `echo.New()` sets `AllowOverwritingRoute: true`; use `RouterConfig{AllowOverwritingRoute: false}` when duplicates must
   fail.
 - Match priority is static → param → wildcard; a method-specific route beats `Any`. Group prefixes concatenate
-  literally; `Pre` changes the router's view (`Rewrite`, `MethodOverride`, trailing slash), `Use` runs after routing,
+  literally; `Pre` runs before routing for `Rewrite`, `MethodOverride`, trailing-slash/redirect, `Use` after routing,
   and first registered middleware is outermost.
 - Static files behind guards use `Echo.Static`/`StaticFS` or group variants, never `middleware.Static` under
   `Use`/`Group.Use`; keep path-unescaping knobs off. Keep `AutoHandleHEAD` off unless GETs are cheap and side-effect
@@ -37,8 +37,8 @@ e := echo.NewWithConfig(echo.Config{
 - `echo.New()` uses overwrite **true**, `AutoHandleHEAD: false`, default 404/405/OPTIONS handlers, and JSON slog.
 - `RouterConfig` owns `UnescapePathParamValues`, `UseEscapedPathForMatching`, `NotFoundHandler`,
   `MethodNotAllowedHandler`, `OptionsMethodHandler`; zero switches are off.
-- With overwrite false, `DefaultRouter.Add` returns `AddRouteError`; `e.Add` panics and `e.AddRoute` returns it.
-  `Config` owns `NoGroupAutoRegister404Routes` and `EnablePathUnescapingStaticFiles`.
+- With overwrite off, `DefaultRouter.Add` returns `*AddRouteError`; `e.Add` panics; `e.AddRoute` returns
+  `(RouteInfo, error)`. `Config`: `NoGroupAutoRegister404Routes` and `EnablePathUnescapingStaticFiles`.
 - `OnAddRoute func(Route) error` runs before insertion; return an error to reject route policy.
 
 ## Paths, params, and precedence
@@ -76,8 +76,8 @@ admin.GET("/resources/:id", getResource)
   group owning the data.
 - `Group.Use` implicitly registers `RouteNotFound` routes for `""`/`"/*"` when group middleware exists, so middleware
   handles unmatched paths too. `Config.NoGroupAutoRegister404Routes: true` disables; test 404/CORS/auth.
-- `Pre` is for changing what the router sees: `middleware.Rewrite`, `MethodOverride`, and trailing-slash middleware.
-  `Use` is for post-routing concerns; do not put CORS/CSRF/auth in `Pre`.
+- `Pre` handles `Rewrite`, `MethodOverride`, trailing-slash, and redirect middleware. `Use` is for post-routing
+  concerns; do not put CORS/CSRF/auth in `Pre`.
 - `MethodOverride` accepts only POST and (since v5.4.0) cannot override to `GET`, `HEAD`, `OPTIONS`, `TRACE`, or
   `CONNECT`; register it with `Pre` before CSRF.
 

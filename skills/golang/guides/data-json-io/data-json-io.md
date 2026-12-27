@@ -13,10 +13,9 @@ Handling JSON, UUIDs, streaming decoders, or untrusted input. Files, paths, and 
 
 - Bound every read from an untrusted source with `io.LimitReader` or `http.MaxBytesReader`, one byte over the limit so
   overflow is an error.
-- JSON: keep existing v1 code on `encoding/json` until a deliberate tested migration; for new Go 1.27 code, prefer
-  `encoding/json/v2` when its stricter defaults, options, or `jsontext` streaming fit. Decode into a concrete struct;
-  use `json.Decoder` for a stream, and `DisallowUnknownFields` (v1) or `RejectUnknownMembers` (v2) when the API contract
-  is strict.
+- JSON: keep existing v1 code on `encoding/json` until tested migration; for new Go 1.27 code, prefer `encoding/json/v2`
+  when its stricter defaults, options, or `jsontext` streaming fit. Decode into a concrete struct; use `json.Decoder`
+  for a stream, and `DisallowUnknownFields` (v1) or `RejectUnknownMembers` (v2) when the API contract is strict.
 - Never rely on duplicate object names: v1 keeps the last value; v2 rejects the document. v2 also rejects invalid UTF-8,
   matches field names case-sensitively, and marshals nil slices/maps as `[]`/`{}` instead of `null`.
 - Close what you open, keep secrets out of logs and error messages, and route file/path work through
@@ -72,12 +71,12 @@ Go 1.27 adds stable `encoding/json/v2` and `encoding/json/jsontext`. v1 remains 
 v2; `GOEXPERIMENT=nojsonv2` restores the old implementation if a compatibility issue appears (expected temporary).
 
 ```go
+// Partial: Sample is defined above.
 import jsonv2 "encoding/json/v2"
 
-out, err := jsonv2.Marshal(sample,
-	jsonv2.Deterministic(true),
-	jsonv2.OmitZeroStructFields(true),
-)
+func encodeSample(sample Sample) ([]byte, error) {
+	return jsonv2.Marshal(sample, jsonv2.Deterministic(true), jsonv2.OmitZeroStructFields(true))
+}
 ```
 
 v2 behavior changes to check before migrating:
@@ -105,15 +104,15 @@ v2 behavior changes to check before migrating:
 - `Encoder.SetEscapeHTML(false)` changes the wire output; decide once and test.
 - `null` and the zero value differ. Use a pointer, `omitzero`, or a custom type to preserve the contract.
 - The `,string` tag option changes the wire type; test it against a real client.
-- A custom `MarshalJSON`/`UnmarshalJSON` must round-trip and reject invalid input; prefer streaming hooks for large
-  custom values.
+- Custom `MarshalJSON`/`UnmarshalJSON` must round-trip and reject invalid input; prefer streaming hooks for large
+  values.
 - Cap nesting depth and document size for untrusted JSON.
 
 ## Files and paths
 
-File operations, `os.Root`/`os.OpenInRoot` confinement, permissions, atomic writes, and process execution are owned by
-`../os-and-files/os-and-files.md`. For JSON payloads written to disk, still bound size, close files on every path, and
-use `0600` for secret-bearing files (`../security/security.md`).
+File operations, `os.Root`/`os.OpenInRoot`, permissions, atomic writes, and processes are owned by
+`../os-and-files/os-and-files.md`. For JSON on disk, bound size, close files on every path, and use `0600` for secret
+files (`../security/security.md`).
 
 ## CSV, XML, and other encodings
 
@@ -121,8 +120,8 @@ use `0600` for secret-bearing files (`../security/security.md`).
   inconsistent headers. Guard exported spreadsheet cells against formula injection (`=`, `+`, `-`, `@`).
 - `encoding/xml` needs explicit structs or a streaming `Decoder`: reject unexpected elements/attributes, bound
   input/depth, never resolve untrusted entities/DTDs. Namespaces and duplicate elements need an explicit contract.
-- YAML is not stdlib; configuration and Viper live in `../configuration/configuration.md`; package libraries belong in
-  future package skills. Protobuf/other schemas are package-specific; core owns bounded decode, schema/version, and
+- YAML is not stdlib; config/Viper live in `../configuration/configuration.md`; package libraries belong in future
+  package skills. Protobuf/other schemas are package-specific; core owns bounded decode, schema/version, and
   unknown-field policy.
 
 ## Time, money, and UUID
@@ -147,16 +146,18 @@ code.
 ## Bad to good
 
 ```go
-// Bad: unbounded JSON into a map, ignored body size, loose decode contract.
-func decode(r io.Reader) (map[string]any, error) {
+// Partial: imports and Sample are app-supplied.
+// Bad: unbounded JSON, ignored body size, loose decode contract.
+func decode(r io.Reader) (Sample, error) {
 	data, _ := io.ReadAll(r)
-	var v map[string]any
-	err := json.Unmarshal(data, &v)
-	return v, err
+	var sample Sample
+	err := json.Unmarshal(data, &sample)
+	return sample, err
 }
 ```
 
 ```go
+// Partial: imports and Sample are app-supplied.
 // Good: bounded v2 decode into a typed DTO with strict unknown-member policy.
 const maxBytes = 1 << 20
 

@@ -41,9 +41,9 @@ pre-releases. Standalone.
 
 ## Responses, JSON, streaming, and Problem Details
 
-- **Helpers and files.** `File` now resolves through `Echo.Filesystem`; v5 adds `FileFS(file, fs.FS)` and escapes
-  `Attachment`/`Inline` filenames. Keep streaming for large payloads; `JSON` buffers before writing. `Response` hooks
-  clear on `Context.Reset`; register per request.
+- **Helpers and files.** v4.16.6 `File` already resolves through `Echo.Filesystem` and `Attachment`/`Inline` escape
+  filenames; v5 exposes public `Context.FileFS(file, fs.FS)`. Keep streaming for large payloads; `JSON` buffers before
+  writing. `Response` hooks clear on `Context.Reset`; register per request.
 - **JSON and streaming completion.** v5.0.1 stops sending status before JSON serialization completes; v5.1.1 avoids
   response unwrapping. v5.5.0 `Context.Stream` writes status on first write so pre-chunk read errors reach the error
   handler, restores/deletes `Content-Type` on pre-write error, and turns a reader that flushes `c.Response()` into 200;
@@ -72,6 +72,7 @@ pre-releases. Standalone.
 Before: v4 source-only (never recommend). After: destination Go 1.27.x + Echo v5.5.0.
 
 ```go
+// Partial: echo, http, and app wiring are supplied.
 // Before (v4 source-only; do not use): error-first handler and variadic NewHTTPError.
 func configure(e *echo.Echo) {
 	e.HTTPErrorHandler = func(err error, c echo.Context) {
@@ -83,6 +84,7 @@ func configure(e *echo.Echo) {
 ```
 
 ```go
+// Partial: echo, http, and app wiring are supplied.
 // After (Go 1.27.x + Echo v5.5.0): context-first handler; StatusCode resolves sentinels.
 func configure(e *echo.Echo) {
 	e.HTTPErrorHandler = func(c *echo.Context, err error) {

@@ -18,8 +18,8 @@ hop. Read with `coverage.md` and the shared workflow.
 ## go fix and documentation tooling
 
 - Go 1.26 rewrote `go fix` on the analysis framework with modernizers and `//go:fix inline`; historical fixers were
-  removed, generated files are skipped, and `go tool fix help` lists flags/analyzers. Run `go tool fix help`, preview
-  `go fix -diff` on selected packages, review each change, and rerun tests to a fixed point.
+  removed, fixes that would edit generated files are skipped, and `go tool fix help` lists flags/analyzers. Run
+  `go tool fix help`, preview `go fix -diff` on selected packages, review each change, and rerun tests to a fixed point.
 - `cmd/doc` and `go tool doc` were deleted; use `go doc`. Search scripts, Makefiles, CI, editor tasks, and developer
   docs for these commands and replace them; verify the replacement output.
 - pprof `-http` now defaults to a flame graph; update profiling instructions or scripts that assumed the old default.

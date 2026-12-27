@@ -5,9 +5,10 @@
 Designing or reviewing Viper config loading, env mapping, precedence, typed `Unmarshal`, config writing, or
 secret-bearing CLI options.
 
-**Version:** Go 1.27.x only. Viper v1.21.0 and Cobra v1.10.2 (published 2025-12-03 UTC; verified 2026-12-26); pflag
-v1.1.0 (published 2026-11-06; verified 2026-12-27). Cobra pins pflag v1.0.9, Viper v1.21.0 resolves pflag v1.0.10 via
-MVS. Flag definitions live in `flags.md`; Go-level config guidance lives in the `golang` skill.
+**Version:** Go 1.27.x only. Viper v1.21.0 and Cobra v1.10.2 (published 2025-12-04 UTC; verified 2026-12-26); pflag
+v1.1.0 (published 2026-11-06; verified 2026-12-27). Cobra v1.10.2 requires pflag v1.0.9; Viper v1.21.0 requires pflag
+v1.0.10; with both, MVS selects v1.0.10. Neither brings pflag v1.1.0. Flag definitions live in `flags.md`; Go-level
+config guidance lives in the `golang` skill.
 
 ## Hard rules
 
@@ -59,8 +60,9 @@ func loadConfig(v *viper.Viper, cmd *cobra.Command) error {
 - **Gotcha:** `AutomaticEnv` does not register keys for `Unmarshal`; use `SetDefault` or `BindEnv` for every
   field/env-only value.
 - Bind flags in constructors/`PersistentPreRunE`, not `init()`; never read Viper before setup. A missing default file is
-  fine; explicit missing `--config` or malformed config errors via Go 1.27
-  `errors.AsType[viper.ConfigFileNotFoundError]`.
+  fine; `errors.AsType[viper.ConfigFileNotFoundError]` detects a discovered file that was not found. An explicit missing
+  `--config` returns the file-open error, and malformed config returns `viper.ConfigParseError`; surface both in the
+  `configPath != ""` error path.
 - Unmarshal once into a typed config struct (`mapstructure` tags), validate after decode, and pass it to domain
   packages; never pass `*viper.Viper` inward. Use `UnmarshalExact` when unknown keys are typos; `Unmarshal` stays
   forward-compatible.
@@ -103,7 +105,7 @@ func loadConfig(v *viper.Viper, cmd *cobra.Command) error {
 - [ ] One `viper.New()`; typed `Unmarshal` + validation; env keys registered; flags bound outside `init()`.
 - [ ] Precedence documented and tested; unchanged flag default does not beat env/file; `IsSet` not mistaken for key
       registration.
-- [ ] Missing optional file accepted; explicit missing/malformed errors; Go 1.27 `errors.AsType` used; no config writes
+- [ ] Missing optional file accepted; explicit missing/malformed errors; Go 1.26+ `errors.AsType` used; no config writes
       on read paths.
 - [ ] Explicit `*As` writes or first-path `SafeWriteConfig` semantics; no raw config dumps.
 - [ ] Secrets never in argv; hidden flags not secure; logs/errors redacted; secret files `0600` in `0700` dir if no

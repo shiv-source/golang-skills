@@ -5,22 +5,25 @@
 Adding, binding, validating, hiding, or deprecating Cobra flags; designing flag scopes, shorthands, required/conflicting
 groups, pass-through wrappers, or custom flag types.
 
-**Version:** Go 1.27.x only. Cobra v1.10.2 (published 2025-12-03 UTC; verified 2026-12-26); pflag v1.1.0 (published
-2026-11-06; verified 2026-12-27). Cobra pins pflag v1.0.9; Viper v1.21.0 resolves pflag v1.0.10 via MVS. Config and
-secret-handling rules live in `viper-config.md`; flag error mapping in `commands.md`.
+**Version:** Go 1.27.x only. Cobra v1.10.2 (published 2025-12-04 UTC; verified 2026-12-26); pflag v1.1.0 (published
+2026-11-06; verified 2026-12-27). Cobra v1.10.2 requires pflag v1.0.9; Viper v1.21.0 requires pflag v1.0.10; with both,
+MVS selects v1.0.10. Neither brings pflag v1.1.0. Config and secret-handling rules live in `viper-config.md`; flag error
+mapping in `commands.md`.
 
 ## Hard rules
 
-- Local flags (`Flags()`) by default; persistent flags only for global concerns. Bind typed values once (`StringVar`,
-  `IntVar`, etc.).
+- Declare local flags on `Flags()` by default; persistent flags only for global concerns. Bind typed values once
+  (`StringVar`, `IntVar`, etc.).
 - `Flags().Changed(name)` separates “set by user” from default; never use an empty string as an omitted-flag sentinel.
 - Bind flags in constructors or `PersistentPreRunE`, not `init()` or package vars; pass typed config downward.
 - Secrets never come from arguments; hidden flags are not secret storage.
 
 ## Flag scoping and binding
 
-- `Flags()` is local; `PersistentFlags()` is inherited; `InheritedFlags()` views ancestors. Bind typed values once;
-  avoid repeated `GetString` reads.
+- Declare local flags with `Flags()`; at runtime `Flags()` is the complete applicable set (local + persistent from this
+  command and ancestors). `PersistentFlags()` holds persistent flags declared on this command; `InheritedFlags()` views
+  ancestor persistent flags; `LocalFlags()`/`NonInheritedFlags()` are local views. Bind typed values once; avoid
+  repeated `GetString` reads.
 - Reserve `-h`; follow Unix shorthand conventions (`-v`, `-q`, `-y`, `-o`); keep meanings consistent across siblings.
 - Prefer positive booleans (`--verbose`, `--overwrite`); allow `--verbose=false`. Avoid `--no-*` unless the negative is
   dominant.
@@ -31,8 +34,9 @@ secret-handling rules live in `viper-config.md`; flag error mapping in `commands
   the first `--` yourself. Use `TraverseChildren` only when parent flags must parse before child execution.
 - For pflag-level unknown-flag handling, pflag v1.1.0 exposes `FlagSet.ParseErrorsAllowlist.UnknownFlagsHandling` with
   `ErrorOnUnknownFlag` (default), `IgnoreUnknownFlag`, and `PassUnknownFlagToArgs`; the older `UnknownFlags` bool is
-  deprecated. Check the project's resolved pflag version before using these APIs, since Cobra v1.10.2 pins pflag v1.0.9
-  and Viper v1.21.0 resolves v1.0.10 via MVS.
+  deprecated. Check the project's resolved pflag version before using these APIs: Cobra v1.10.2 requires pflag v1.0.9;
+  Viper v1.21.0 requires v1.0.10 (MVS selects v1.0.10 when both are present). Neither brings pflag v1.1.0; add an
+  explicit v1.1.0 requirement.
 - One flag, one meaning app-wide (`--json`, `--preview`, `--yes`/`-y`, `--quiet`/`-q`, `--verbose`/`-v`, `--help`/`-h`);
   avoid near-synonyms.
 
@@ -77,8 +81,8 @@ Implement `pflag.Value` (`String`, `Set`, `Type`) for enums, custom durations, o
 
 ## Checklist
 
-- [ ] Local flags by default; persistent only for global concerns; typed values bound once; `Changed` used for
-      precedence.
+- [ ] Declare local flags on `Flags()` by default; persistent only for global concerns; typed values bound once;
+      `Changed` used for precedence.
 - [ ] Required/conflicting flags use annotations; constructor errors surfaced.
 - [ ] Hidden/deprecated flags name replacements with a migration window; their errors are checked.
 - [ ] `Args` validators shape usage and run before hooks/RunE; flag/arg errors classified as usage errors.

@@ -36,7 +36,8 @@ description: Use when building, modifying, or reviewing an Echo v5 web service o
 | JSON response envelope (`data`/`meta`/`error`), page/offset pagination                                     | `response-envelope.md`        |
 | Templates (`Renderer`, `c.Render`, escaping)                                                               | `templates.md`                |
 | Cookies (`SetCookie`/`Cookie`/`Cookies`, flags)                                                            | `cookies.md`                  |
-| Middleware order, Recover, RequestID/Logger, CORS, CSRF, Secure, rate limits, proxy/rewrite, auth          | `middleware.md`               |
+| Middleware order, Recover, RequestID/Logger, rate limits, body/compression, proxy/rewrite                  | `middleware.md`               |
+| CORS, CSRF, Secure headers, auth middleware, JWT                                                           | `middleware-security.md`      |
 | Redirect middleware (HTTPS/www redirects)                                                                  | `redirect.md`                 |
 | Auto TLS (`autocert`, TLSConfig)                                                                           | `auto-tls.md`                 |
 | Gzip/Decompress (config, Vary)                                                                             | `gzip.md`                     |
@@ -58,10 +59,10 @@ Load one primary reference; add a second only for a named boundary. The `golang`
 - One central `HTTPErrorHandler` owns one error contract. Resolve status with `echo.StatusCode`/`HTTPStatusCoder`
   (404/405 are sentinels), write once, check `Committed` with `echo.UnwrapResponse`, and clear stale representation
   headers.
-- Routing: static > param > wildcard, group prefixes concatenate literally, `Pre` changes the router's view, `Use` runs
-  after routing, and first registered middleware is outermost. Static guards use `Echo.Static`/`Group.Static`, never
-  `middleware.Static` under `Use`/`Group.Use`; `AutoHandleHEAD` runs GET handlers in full, so prefer explicit HEAD
-  routes for costly GETs.
+- Routing: static > param > wildcard, group prefixes concatenate literally, `Pre` runs before routing (for `Rewrite`,
+  `MethodOverride`, trailing-slash/redirect), `Use` runs after routing, and first registered middleware is outermost.
+  Static guards use `Echo.Static`/`Group.Static`, never `middleware.Static` under `Use`/`Group.Use`; `AutoHandleHEAD`
+  runs GET handlers in full, so prefer explicit HEAD routes for costly GETs.
 - Input: bind once into a DTO, return bind errors unchanged (400/413/415), register one validator, keep `BodyLimit`
   before binding, set `FormParseMaxMemory`, bound uploads, and leave path-unescaping options off.
 - Security: cheap rejects before auth; `Recover` first, `RequestID` before `RequestLogger`, `Gzip` inner. `CORS` uses
@@ -81,19 +82,21 @@ Load one primary reference; add a second only for a named boundary. The `golang`
 
 <!-- v4-do-not-write:start -->
 
-| Do not write (v4)                                                 | Write (v5)                                                 |
-| ----------------------------------------------------------------- | ---------------------------------------------------------- |
-| `func(c echo.Context) error`                                      | `func(c *echo.Context) error`                              |
-| `e.Routes()`                                                      | `e.Router().Routes()`                                      |
-| `middleware.Logger()` or `LoggerWithConfig`                       | `middleware.RequestLogger()` or `RequestLoggerWithConfig`  |
-| `middleware.Timeout(d)`                                           | `middleware.ContextTimeout(d)`                             |
-| `middleware.JWT(...)` (pre-v4.13 source-only)                     | `echo-jwt/v5` v5.0.2 or owned middleware                   |
-| `echo.FormParam[T](c, "x")` (package-level generic)               | `echo.FormValue[T](c, "x")`                                |
-| `c.Response().Committed`                                          | `echo.UnwrapResponse(c.Response())`, then `resp.Committed` |
-| `e.StartTLS(...)`, `e.StartAutoTLS(...)`, `e.StartH2CServer(...)` | `StartConfig.StartTLS(...)`                                |
-| `e.Shutdown(ctx)` / `e.Close()`                                   | `StartConfig{GracefulTimeout}.Start(ctx, e)`               |
-| `HTTPErrorHandler(err, c)`                                        | `func(c *echo.Context, err error)`                         |
-| `echo.Map`                                                        | `map[string]any`                                           |
+| Do not write (v4)                                   | Write (v5)                                                          |
+| --------------------------------------------------- | ------------------------------------------------------------------- |
+| `func(c echo.Context) error`                        | `func(c *echo.Context) error`                                       |
+| `e.Routes()`                                        | `e.Router().Routes()`                                               |
+| `middleware.Logger()` or `LoggerWithConfig`         | `middleware.RequestLogger()` or `RequestLoggerWithConfig`           |
+| `middleware.Timeout(d)`                             | `middleware.ContextTimeout(d)`                                      |
+| `middleware.JWT(...)` (pre-v4.13 source-only)       | `echo-jwt/v5` v5.0.2 or owned middleware                            |
+| `echo.FormParam[T](c, "x")` (package-level generic) | `echo.FormValue[T](c, "x")`                                         |
+| `c.Response().Committed`                            | `echo.UnwrapResponse(c.Response())`, then `resp.Committed`          |
+| `e.StartTLS(...)`                                   | `StartConfig.StartTLS(...)`                                         |
+| `e.StartAutoTLS(...)`                               | `StartConfig{TLSConfig: autocert...}.Start(ctx, e)` (`auto-tls.md`) |
+| `e.StartH2CServer(...)`                             | No direct `StartConfig` helper; use stdlib/custom h2c setup         |
+| `e.Shutdown(ctx)` / `e.Close()`                     | `StartConfig{GracefulTimeout}.Start(ctx, e)`                        |
+| `HTTPErrorHandler(err, c)`                          | `func(c *echo.Context, err error)`                                  |
+| `echo.Map`                                          | `map[string]any`                                                    |
 
 <!-- v4-do-not-write:end -->
 

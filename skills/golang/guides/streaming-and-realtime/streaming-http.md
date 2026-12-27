@@ -24,8 +24,10 @@ interaction, `ErrAbortHandler`, or graceful shutdown of long-lived streams.
   mid-response, panic with the sentinel `http.ErrAbortHandler` (it suppresses stack-trace logging); otherwise return.
 - Compression can buffer streams; disable gzip for streaming routes or flush explicitly, and test with the deployment
   proxy.
-- On shutdown, stop accepting connections, cancel streams via request context, wait with a deadline, then close; do not
-  block forever on a live stream.
+- On shutdown, stop accepting connections, cancel streams via an application-owned shutdown signal (for example
+  `RegisterOnShutdown`), wait with a bounded deadline, then call `Server.Close()` to force-close remaining connections.
+  `Server.Shutdown` does not cancel active stream request contexts, and neither `Shutdown` nor `Close` waits for or
+  closes hijacked connections; track and close those separately. Do not block forever on a live stream.
 
 ## Response streaming control
 
@@ -74,8 +76,10 @@ func stream(w http.ResponseWriter, r *http.Request) {
 
 ## Shutdown, proxies, and tests
 
-- Graceful shutdown: flip readiness to fail, cancel/stream contexts via server shutdown, wait within a bounded timeout,
-  then close; streams must observe cancellation.
+- Graceful shutdown: flip readiness to fail, signal stream cancellation through an application-owned shutdown
+  signal/`RegisterOnShutdown` (server `Shutdown` does not cancel request contexts), wait within a bounded timeout, then
+  call `Server.Close()` on timeout/error; streams must observe cancellation and hijacked connections need separate
+  tracking/closing.
 - Reverse proxies/LBs can buffer or time out long streams; configure idle timeouts and buffering explicitly and test
   with a proxy if deployed behind one.
 - Test with `httptest.NewServer`/`httptest.NewTestServer`, `synctest` for timer/heartbeat behavior, cancellation, slow
@@ -87,8 +91,8 @@ func stream(w http.ResponseWriter, r *http.Request) {
 - [ ] `ResponseController` handles flush/hijack/deadlines/full duplex with checked errors; no `http.Flusher` assertions.
 - [ ] Request bodies and uploads are bounded and streamed incrementally; temp files are cleaned up.
 - [ ] Headers are not written before validation; post-header errors abort/close rather than writing an error body.
-- [ ] Compression and proxies are configured/tested not to buffer streams; shutdown cancels streams and waits with a
-      deadline.
+- [ ] Compression and proxies are configured/tested not to buffer streams; shutdown signals stream cancellation, waits
+      with a bounded deadline, then force-closes with `Server.Close()` if needed.
 - [ ] Deadlines are refreshed per write; long streams cannot hang forever.
 - [ ] Tests cover cancellation, slow consumers, limits, shutdown, and leaks.
 

@@ -11,9 +11,10 @@ description: Use when building, modifying, or reviewing a Cobra CLI in Go 1.27.x
 
 - A module below 1.27 gets an upgrade recommendation, not a compatibility layer. Never downgrade the `go` line or add
   build-tag shims.
-- **Cobra v1.10.x; pflag v1.1.0.** Verified against Cobra v1.10.2 (published 2025-12-03 UTC; verified 2026-12-26) and
-  pflag v1.1.0 (published 2026-11-06; verified 2026-12-27). Cobra v1.10.2 alone pins pflag v1.0.9; Viper v1.21.0
-  resolves pflag v1.0.10 via MVS; check the project's resolved pflag version before using v1.1.0-only APIs.
+- **Cobra v1.10.x; pflag v1.1.0.** Verified against Cobra v1.10.2 (published 2025-12-04 UTC; verified 2026-12-26) and
+  pflag v1.1.0 (published 2026-11-06; verified 2026-12-27). Cobra v1.10.2 requires pflag v1.0.9; Viper v1.21.0 requires
+  pflag v1.0.10. With both, MVS selects v1.0.10; neither brings pflag v1.1.0, so add an explicit pflag v1.1.0
+  requirement to use v1.1.0-only APIs.
 - Version-gated facts: since v1.9 a single-command root handles `completion` only when invoked/completed (listed with
   subcommands); v1.10 adds `CompletionOptions.SetDefaultShellCompDirective` and propagates command context to help
   callbacks (`SetHelpFunc` still takes `func(*cobra.Command, []string)`); pflag v1.0.8 renamed `ParseErrorsWhitelist` to

@@ -66,14 +66,18 @@ check.
 ### Inspection
 
 ```go
-if errors.Is(err, ErrNotFound) { ... }
+if errors.Is(err, ErrNotFound) {
+	return "", false // handle sentinel
+}
 
 if nf, ok := errors.AsType[*NotFoundError](err); ok {
 	return nf.ID, true
 }
 
 var c interface{ Timeout() bool }
-if errors.As(err, &c) && c.Timeout() { ... }
+if errors.As(err, &c) && c.Timeout() {
+	return "", true // handle timeout
+}
 ```
 
 - `errors.Is` walks the tree and reports whether any error matches. The target must be comparable; a match is `==` or an
@@ -118,6 +122,7 @@ if errors.As(err, &c) && c.Timeout() { ... }
 ## Bad to good
 
 ```go
+// Partial: Service/store/User/NotFoundError/log are app-supplied.
 // Bad: loses the cause, leaks internal detail, and checks only the top-level error.
 func (s *Service) Load(ctx context.Context, id string) (*User, error) {
 	u, err := s.store.User(ctx, id)
@@ -136,6 +141,7 @@ func handle(err error) {
 ```
 
 ```go
+// Partial: Service/store/User/NotFoundError/log are app-supplied.
 // Good: wraps the cause with operation context and inspects with AsType.
 func (s *Service) Load(ctx context.Context, id string) (*User, error) {
 	u, err := s.store.User(ctx, id)

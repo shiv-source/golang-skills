@@ -18,8 +18,8 @@ clock-dependent code.
   timestamps.
 - Propagate deadlines through `context.Context`; do not create an independent timeout deep in a call chain or replace
   the caller's context with `context.Background()`.
-- Stop every `time.Ticker` and timer you create. Do not sleep in polling loops when a context, channel, or timer can
-  wake the goroutine.
+- Stop tickers/timers when their lifecycle must end; unreferenced ones are GC-recoverable since Go 1.23. Do not sleep in
+  polling loops when a context, channel, or timer can wake the goroutine.
 - Schedule work with explicit timezone, overlap, cancellation, retry, and observability rules; a timer firing is not
   proof the work ran once.
 

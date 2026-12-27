@@ -19,28 +19,32 @@ Reviewing security-fix coverage, GODEBUG changes, and FIPS/PQC compatibility for
 
 ## Patch-level security fixes
 
-Go 1.26.1–1.26.12 include security fixes in `crypto/x509`, `net/url`, `os`, `crypto/tls`, `html/template`, `net/http`,
-`mime`, `mime/multipart`, the `go` command, and the compiler, plus bug fixes. Review the release history for your
-exposed surface, upgrade to the latest stable 1.26 patch, run the repository's vulnerability scan if it has one
-(`govulncheck`), and record the patch and results. Do not claim an earlier 1.26 patch includes later fixes.
+Go 1.26.1–1.26.12 include security fixes in `crypto/x509`, `net/url`, `os`, `net`, `crypto/tls`, `html/template`,
+`net/http`, `net/http/httputil`, `net/mail`, `net/textproto`, `archive/tar`, `syscall`, `encoding/asn1`, `encoding/xml`,
+`mime`, `mime/multipart`, the `go` command, `pack`, cgo, the compiler, and the linker, plus bug fixes. Review the
+release history for your exposed surface, upgrade to the latest stable 1.26 patch, run the repository's vulnerability
+scan if it has one (`govulncheck`), and record the patch and results. Do not claim an earlier 1.26 patch includes later
+fixes.
 
 ## GODEBUG changes in Go 1.26
 
 - **Added/changed:** `urlstrictcolons` (default 1), `tlssecpmlkem`, `tracebacklabels` (opt-in), and `cryptocustomrand`
   (default 0).
 - **Backports:** `httpcookiemaxnum` (default 3000), `urlmaxqueryparams` (default 10000), `htmlmetacontenturlescape`
-  (1.26.1), `fips140ems` (1.26.6), and `httpservecontentmaxranges` (1.26.9).
+  (1.26.1), `fips140ems` (1.26.6), `httpservecontentmaxranges` (1.26.9), and 1.26.12 `tlskex`/`tlsauth` plus
+  `tlsdemote256ecc` (TLS 1.3 group preference). `tlsauth=pq` is unsupported in Go 1.26 and panics at startup.
 - **Errors:** removed settings are an error in `go.mod` and `//go:debug`; audit those files and environment when
   upgrading, and remove settings that will not be supported. Verify URL colon rejection and HTTP/TLS behavior with
   tests; record every setting you keep and why.
 
 ## FIPS and PQC at Go 1.26.12
 
-Go 1.26.12 ships FIPS module **v1.26.0** (CMVP #5581), Ed25519 + ML-DSA-44 checksum DB signatures, and
-`tlskex`/`tlsauth` GODEBUGs; earlier 1.26 patches have an earlier module iteration. If FIPS or PQC claims apply to the
-project, pin the destination patch to Go 1.26.12 (or verified newer 1.26), verify `GOFIPS140=v1.26.0`/active module and
-checksum behavior in CI and runtime, and record the evidence. Do not claim the 1.26.12 module/checksum behavior for
-earlier patches.
+Go 1.26.12 ships FIPS module **v1.26.0** (CMVP #5581), Ed25519 + ML-DSA-44 checksum DB signatures, TLS 1.3
+key-share/group preference backport (`tlsdemote256ecc=0`), and `tlskex`/`tlsauth` GODEBUGs; `tlsauth=pq` is unsupported
+in Go 1.26 and panics at startup. Earlier 1.26 patches have an earlier module iteration. If FIPS or PQC claims apply,
+pin the destination patch to Go 1.26.12 (or verified newer 1.26), verify `GOFIPS140=v1.26.0`/active module and checksum
+behavior in CI and runtime, and record the evidence. Do not claim the 1.26.12 module/checksum behavior for earlier
+patches.
 
 ## Checklist
 
