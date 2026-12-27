@@ -18,6 +18,11 @@ golang-jose:
       - any-glob-to-any-file:
           - "skills/golang-jose/**"
 
+golang-pgx:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "skills/golang-pgx/**"
+
 golang-migration:
   - changed-files:
       - any-glob-to-any-file:

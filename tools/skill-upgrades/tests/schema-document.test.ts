@@ -186,7 +186,7 @@ test("JSON Schema patterns and keys accept current lock values and reject invali
     }
   }
   assert.equal(scopeCount, 2);
-  assert.equal(sourceCount, 15);
+  assert.equal(sourceCount, 16);
 
   assert.match("x/crypto", patterns.sourceName);
   assert.doesNotMatch("", patterns.sourceName);

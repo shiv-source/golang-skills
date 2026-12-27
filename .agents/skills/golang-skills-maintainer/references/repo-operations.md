@@ -1,7 +1,7 @@
 # Repository operations
 
 Owns docs/plans, Repo Map sync, Markdown/CI, agent assets/project skills, release checks. Pipeline gates, roles, risk
-tiers, handoffs, evidence: [.agents/README.md](../../../../.agents/README.md),
+tiers, handoffs, frozen evidence: [.agents/README.md](../../../../.agents/README.md),
 [docs/agent-teams.md](../../../../docs/agent-teams.md); commands/change classes: [verification.md](verification.md);
 core/package boundaries: [docs/skill-architecture.md](../../../../docs/skill-architecture.md).
 
@@ -45,7 +45,7 @@ route tables, not the map.
 - `.github/workflows/markdown.yml` runs Markdown checks on push/PR; `npm run check:md` runs Prettier, markdownlint,
   policy checks/tests; commands/change classes: [verification.md](verification.md). Authored `.agents/` Markdown is
   Prettier-checked; vendored folders excluded. Other workflows guard `github.repository == 'shiv-source/golang-skills'`
-  so forks skip them; `label-pr.yml` and `markdown.yml` stay enabled.
+  so forks skip; `label-pr.yml` and `markdown.yml` stay enabled.
 - **Vendored skill refresh.** `.github/workflows/refresh-skills.yml` (Sundays 02:00 UTC, `workflow_dispatch`) skips
   while a `chore/refresh-skills` PR is open; else updates via pinned `npx skills`, validates with
   `tools/refresh-skills/cli.ts`, and opens a ready/draft PR with `github.token`; guard failures abort. Full CI is manual
@@ -54,10 +54,10 @@ route tables, not the map.
 - **Skill upgrades.** Monthly 15th/16th 03:00 UTC; root lock `golang-lock.json`, static schema
   `schema/golang-lock.schema.json`, guards: `tools/skill-upgrades/cli.ts`; setup:
   [README](../../../../skill-upgrades/README.md).
-- **PR labels and assignment.** `.github/workflows/label-pr.yml` resyncs `.github/labeler.yml` area labels (`golang`,
-  `golang-echo`, `golang-cobra`, `golang-jose`, `golang-migration`, `golang-echo-migration`, `docs`, `agents`, `ci`,
-  `tooling`, `deps`); `assign-pr.yml` assigns authors on open/reopen, preserving assignees. Fork/Dependabot PRs skip;
-  verify with `gh pr view --json labels,assignees`.
+- **PR labels/assignment.** `.github/workflows/label-pr.yml` resyncs `.github/labeler.yml` labels (`golang`,
+  `golang-echo`, `golang-cobra`, `golang-jose`, `golang-pgx`, `golang-migration`, `golang-echo-migration`, `docs`,
+  `agents`, `ci`, `tooling`, `deps`); `assign-pr.yml` assigns authors on open/reopen, keeping assignees. Fork/Dependabot
+  PRs skip; verify via `gh pr view --json labels,assignees`.
 - **Issue labels and templates.** Issue forms auto-label `bug`, `enhancement`, `question`, or `security`;
   `.github/workflows/label-issue.yml` maps `Affected area`, `Change family`, or `Skill` to area labels. PR/issue
   templates sit outside `check:md`; run `npx prettier --check .github`. Security per `SECURITY.md`.
@@ -67,7 +67,7 @@ route tables, not the map.
 - Canonical agent assets live under `.agents/`: roles in `.agents/agents/`, commands in `.agents/commands/`, templates
   in `.agents/templates/`, skills in `.agents/skills/`, and the stage/handoff contract in `.agents/README.md`.
   `.claude/agents`, `.claude/commands`, and `.claude/skills` are symlinks to them; `.claude/settings.json` enables agent
-  teams and task tools. Layout and conventions are owned by
+  teams and task tools. Layout/conventions owned by
   [.agents/README.md](../../../../.agents/README.md#agent-definition-conventions).
 - **Project skills vs vendored skills.** Project skills `.agents/skills/golang-skills-maintainer/`
   (authoring/verification/repo ops) and `.agents/skills/git-workflow/` (Git workflow) route `SKILL.md` to `references/`
@@ -91,7 +91,7 @@ route tables, not the map.
 ## Release checks
 
 - `AGENTS.md` `## Repo Map` and `## Definition of Done` are current; doc owners reflect changes.
-- Exact commands/results are recorded and change-class checks complete per [verification.md](verification.md).
+- Exact commands/results recorded and change-class checks complete per [verification.md](verification.md).
 - Pipeline/gate changes have an interactive smoke pass or explicit user acceptance of unverified smoke recorded in
   `run.md`/`release.md`; otherwise release is blocked. Headless smoke stays `manual/unverified (pending)`.
 - Working tree is clean apart from ignored local scratch; nothing under `.agents-runs/`, `.plans/`, `.superpowers/`, or

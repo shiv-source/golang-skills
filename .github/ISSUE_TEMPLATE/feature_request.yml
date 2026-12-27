@@ -20,6 +20,7 @@ body:
         - golang-echo package skill
         - golang-cobra package skill
         - golang-jose package skill
+        - golang-pgx package skill
         - New package skill (other golang-<package>)
         - Go migration hop (golang-migration)
         - Echo migration hop (golang-echo-migration)
@@ -48,7 +49,7 @@ body:
     attributes:
       label: Target versions
       description: Target Go or package versions, or proposed version floors.
-      placeholder: e.g. Go 1.27.x, Echo v5.5.0, Cobra v1.10.x, go-jose v4.1.9+
+      placeholder: e.g. Go 1.27.x, Echo v5.5.0, Cobra v1.10.x, go-jose v4.1.9+, pgx v5.14.1+ / PostgreSQL 15–19
     validations:
       required: false
   - type: textarea

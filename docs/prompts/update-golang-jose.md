@@ -18,8 +18,8 @@ Paths are relative to the repository root:
 
 Allowed edits: `skills/golang-jose/**` and the `go-jose` entry plus timestamps in `golang-lock.json`.
 
-The `go-1.27` source is shared with `golang-echo-migration`; do not change it from this single-skill prompt. If the
-target requires updating the shared Go 1.27 pin, stop and use `docs/prompts/update-shared-pins.md`.
+The `go-1.27` source is shared with `golang-echo-migration` and `golang-pgx`; do not change it from this single-skill
+prompt. If the target requires updating the shared Go 1.27 pin, stop and use `docs/prompts/update-shared-pins.md`.
 
 Do not edit other skills, protocol guidance owned by `golang`, or unrelated lock sources. Keep go-jose on v4; do not
 adopt the untagged v5 pseudo-version or prereleases.

@@ -7,7 +7,7 @@ and automation processes work.
 
 | Document                                              | What it covers                                                                          |
 | ----------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| [README](../README.md)                                | What the repository is, the six skills, install and usage commands, and license         |
+| [README](../README.md)                                | What the repository is, the seven skills, install and usage commands, and license       |
 | [CONTRIBUTING](../CONTRIBUTING.md)                    | Step-by-step contribution workflow, conventions, and verification commands              |
 | [SECURITY](../SECURITY.md)                            | How to report a vulnerability, the trust model, and how automation handles credentials  |
 | [Agent teams](agent-teams.md)                         | When and how to use Claude Code agent teams for larger changes                          |
@@ -31,6 +31,7 @@ Manual prompts for checking upstream drift, updating skills locally, and verifyi
 | [Update golang-echo](prompts/update-golang-echo.md)                     | Update Echo v5 guidance at current pins                                  |
 | [Update golang-cobra](prompts/update-golang-cobra.md)                   | Update Cobra, pflag, and Viper guidance                                  |
 | [Update golang-jose](prompts/update-golang-jose.md)                     | Update go-jose v4 and JWT/JOSE guidance                                  |
+| [Update golang-pgx](prompts/update-golang-pgx.md)                       | Update pgx v5 and PostgreSQL 15–19 guidance                              |
 | [Update golang-echo-migration](prompts/update-golang-echo-migration.md) | Update Echo v4-to-v5.5.0 migration guidance                              |
 | [Update shared lock pins](prompts/update-shared-pins.md)                | Coordinated update of shared Go, Echo, and echo-jwt pins across skills   |
 | [Verify upgrade](prompts/verify-upgrade.md)                             | Read-only review of a completed manual skill update                      |

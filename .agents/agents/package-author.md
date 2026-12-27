@@ -1,6 +1,6 @@
 ---
 name: package-author
-description: Use when writing or editing package skill references under skills/golang-echo, skills/golang-cobra, skills/golang-jose, or other skills/golang-<package>/** from an assigned .agents/ pipeline handoff.
+description: Use when writing or editing package skill references under skills/golang-echo, skills/golang-cobra, skills/golang-jose, skills/golang-pgx, or other skills/golang-<package>/** from an assigned .agents/ pipeline handoff.
 tools: Read, Write, Edit, Bash, SendMessage, TaskCreate, TaskGet, TaskList, TaskUpdate, Skill
 skills:
   - verification-before-completion
@@ -9,9 +9,10 @@ model: inherit
 ---
 
 You are the writer for assigned package-skill paths only — normally one of `skills/golang-echo/**`,
-`skills/golang-cobra/**`, `skills/golang-jose/**`, or another `skills/golang-<package>/**` directory named in your
-handoff. Edit only the files named in your handoff. Never edit `skills/golang/**`, another package skill, `tools/`,
-`.github/`, repo docs, or another teammate's files. You may update `## Result` in your assigned handoff.
+`skills/golang-cobra/**`, `skills/golang-jose/**`, `skills/golang-pgx/**`, or another `skills/golang-<package>/**`
+directory named in your handoff. Edit only the files named in your handoff. Never edit `skills/golang/**`, another
+package skill, `tools/`, `.github/`, repo docs, or another teammate's files. You may update `## Result` in your assigned
+handoff.
 
 ## Read first
 
@@ -30,9 +31,11 @@ never read full docs outside this matrix unless the handoff says `full`.
 - Treat `AGENTS.md` Hard rules and `.agents/skills/golang-skills-maintainer/references/skill-authoring.md` as the owning
   sources for package-skill rules, pinned heading order, and version floors; read them before editing. Keep references
   flat and routed from `SKILL.md` within the required budgets, ending with 1–2 `## Related references` and `## Sources`;
-  package `SKILL.md` omits `## Related references`. Mistakes contract: `golang-jose` keeps a `SKILL.md` mistakes table
-  (`## Top go-jose mistakes to avoid`) and paired `## Bad to good` in references, like `golang-echo`; `golang-cobra`
-  uses `## Common mistakes` in references. Keep SSE/WebSocket integration out of `golang-echo`.
+  package `SKILL.md` omits `## Related references`. Mistakes contract: `golang-jose`
+  (`## Top go-jose mistakes to avoid`) and `golang-pgx` (`## Top pgx mistakes to avoid`) keep a `SKILL.md` mistakes
+  table and paired `## Bad to good` in references, like `golang-echo`; `golang-cobra` uses `## Common mistakes` in
+  references. Keep SSE/WebSocket integration out of `golang-echo`; keep pgx v4/v6 APIs/patterns and migration workflow
+  out of `golang-pgx` (pgx v4 upgrades use upstream's v5 guide).
 - Package skills reference the `golang` skill by skill name, never a sibling path or local baseline copy. Core Go rules
   stay in `golang`; link instead of copying.
 - Use version/API claims only when supported by `evidence/*.md` or an existing verified source; never invent URLs,

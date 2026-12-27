@@ -6,11 +6,11 @@ maintain this repository. Use this page to decide where a rule belongs and how e
 
 ## Skill families
 
-| Family                                                                                                               | Location                   | Role                                                                                                                                                                     |
-| -------------------------------------------------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Product skills (`golang`, `golang-echo`, `golang-cobra`, `golang-jose`, `golang-migration`, `golang-echo-migration`) | `skills/`                  | Published to Go skill users. `golang` owns core guidance, package skills own third-party guidance, and migration skills own the versioned Go and Echo upgrade workflows. |
-| Vendored agent skills (four upstream skills)                                                                         | `.agents/skills/<name>/**` | Upstream-maintained, pinned in `skills-lock.json`, and kept unmodified. Provenance and updates: [.agents/skills/README.md](../.agents/skills/README.md).                 |
-| Project skills (`golang-skills-maintainer`, `git-workflow`)                                                          | `.agents/skills/<name>/`   | Authored here for maintainer and Git procedure. Not vendored, not in `skills-lock.json`, and not shipped to Go skill users.                                              |
+| Family                                                                                                                             | Location                   | Role                                                                                                                                                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Product skills (`golang`, `golang-echo`, `golang-cobra`, `golang-jose`, `golang-pgx`, `golang-migration`, `golang-echo-migration`) | `skills/`                  | Published to Go skill users. `golang` owns core guidance, package skills own third-party guidance, and migration skills own the versioned Go and Echo upgrade workflows. |
+| Vendored agent skills (four upstream skills)                                                                                       | `.agents/skills/<name>/**` | Upstream-maintained, pinned in `skills-lock.json`, and kept unmodified. Provenance and updates: [.agents/skills/README.md](../.agents/skills/README.md).                 |
+| Project skills (`golang-skills-maintainer`, `git-workflow`)                                                                        | `.agents/skills/<name>/`   | Authored here for maintainer and Git procedure. Not vendored, not in `skills-lock.json`, and not shipped to Go skill users.                                              |
 
 Project skills are discovered through the `.claude/skills` symlink and are not assigned through agent `skills:`
 frontmatter. `golang-skills-maintainer` owns the product skill authoring contract
@@ -32,11 +32,16 @@ policy.
 Third-party package guidance lives in its own package skill under `skills/golang-<package>/`. Present package skills
 are:
 
-| Skill          | Package family | Version floor     |
-| -------------- | -------------- | ----------------- |
-| `golang-echo`  | Echo v5        | Echo v5.5.x       |
-| `golang-cobra` | Cobra CLIs     | Cobra v1.10.x     |
-| `golang-jose`  | go-jose v4     | `go-jose v4.1.9+` |
+| Skill          | Package family            | Version floor     |
+| -------------- | ------------------------- | ----------------- |
+| `golang-echo`  | Echo v5                   | Echo v5.5.x       |
+| `golang-cobra` | Cobra CLIs                | Cobra v1.10.x     |
+| `golang-jose`  | go-jose v4                | `go-jose v4.1.9+` |
+| `golang-pgx`   | pgx v5 (PostgreSQL 15–19) | `pgx v5.14.1+`    |
+
+Package skills require the `golang` companion skill. `golang-pgx` covers pgx v5.14.1+ on PostgreSQL 15–19 and has no pgx
+v4-to-v5 migration workflow; pgx v4 projects upgrade the dependency using upstream's v5 guide. Core `golang` routing and
+catalog guidance points to `golang-pgx` for pgx-specific depth instead of copying package APIs.
 
 Future package skills follow the same pattern. For example, gRPC and protobuf guidance belongs in `skills/golang-grpc/`,
 Redis client guidance in `skills/golang-redis/`, and messaging-client guidance in a `skills/golang-<package>/` directory
@@ -223,7 +228,12 @@ Run the boundary checks above before creating a new skill or leaf; do not add pa
 2. Give the skill a version floor and source-backed API guidance.
 3. Route every reference from `SKILL.md` and state that it requires `golang`.
 4. Keep Go-level rules in `golang`; link to them instead of copying them.
-5. Add the skill to `README.md`, `AGENTS.md`, and this document.
+5. Add the skill to `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `skill-upgrades/README.md`, and this document, plus
+   `golang-lock.json` and shared-source assignments (for example `go-1.27`), `.github` area labels and issue forms,
+   commit scopes in `.agents/skills/git-workflow/references/branching-and-commits.md`,
+   `docs/prompts/update-golang-<package>.md` and prompt-index entries, policy/schema tests, agent/verify contracts, and
+   verification fixtures.
+6. Update `README.md` context-cost counts when the encoding tool is available.
 
 `golang-migration` and `golang-echo-migration` are workflow skills rather than package skills; adding a hop follows
 [repo-operations.md](../.agents/skills/golang-skills-maintainer/references/repo-operations.md).

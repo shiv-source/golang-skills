@@ -19,6 +19,7 @@ body:
         - golang-echo
         - golang-cobra
         - golang-jose
+        - golang-pgx
         - golang-migration
         - golang-echo-migration
         - Repository tooling

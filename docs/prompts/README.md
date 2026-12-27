@@ -1,6 +1,6 @@
 # Maintainer prompts
 
-Manual prompts for checking and updating the six Go Agent Skills. These are maintainer aids, not installed skills and
+Manual prompts for checking and updating the seven Go Agent Skills. These are maintainer aids, not installed skills and
 not inputs to repository CI workflows.
 
 Copy a prompt into an AI coding agent from the repository root, review its changes locally, and run the listed checks.
@@ -29,6 +29,7 @@ and treat it as design work rather than a routine update. New Go and Echo lines 
 | [Update golang-echo](update-golang-echo.md)                     | Edit      | Update Echo v5 guidance at current pins                                                |
 | [Update golang-cobra](update-golang-cobra.md)                   | Edit      | Update Cobra, pflag, and Viper guidance                                                |
 | [Update golang-jose](update-golang-jose.md)                     | Edit      | Update go-jose v4 and JWT/JOSE guidance                                                |
+| [Update golang-pgx](update-golang-pgx.md)                       | Edit      | Update pgx v5 and PostgreSQL 15–19 guidance                                            |
 | [Update golang-echo-migration](update-golang-echo-migration.md) | Edit      | Update Echo v4-to-v5.5.0 migration guidance                                            |
 | [Update shared lock pins](update-shared-pins.md)                | Edit      | Coordinated update of Go 1.27, Echo v5.5, or echo-jwt across all assigned skills       |
 | [Verify upgrade](verify-upgrade.md)                             | Read-only | Review a completed manual patch before commit                                          |
@@ -76,12 +77,13 @@ Some pins belong to more than one skill. A single-skill prompt must not change a
 run in the same coordinated update; otherwise stop and report a `MANUAL_FOLLOW_UP`. Check `golang-lock.json` before
 editing lock pins.
 
-- `go-1.27` is shared by `golang` and `golang-migration` in scope `golang`, and by `golang-echo-migration` and
-  `golang-jose` in scope `packages`.
+- `go-1.27` is shared by `golang` and `golang-migration` in scope `golang`, and by `golang-echo-migration`,
+  `golang-jose`, and `golang-pgx` in scope `packages`.
 - `echo-v5.5` and `echo-jwt` are shared by `golang-echo` and `golang-echo-migration`.
 - `x-crypto` belongs to `golang-echo-migration`; `echo-v4.16` is notify-only for `golang-echo-migration`.
 - In scope `golang`, `golangci-lint`, `pflag`, `viper`, and `fx` belong to `golang`; in scope `packages`, `cobra` and
-  its `pflag`/`viper` entries belong to `golang-cobra`, and `go-jose` belongs to `golang-jose`.
+  its `pflag`/`viper` entries belong to `golang-cobra`, `go-jose` belongs to `golang-jose`, and `pgx` belongs to
+  `golang-pgx`.
 
 Do not update a shared pin from a single-skill prompt. Use [Update shared lock pins](update-shared-pins.md) for
 coordinated updates; it updates the shared source, every listed skill, and all affected scopes together. Afterward, run

@@ -18,6 +18,7 @@ body:
         - golang-echo
         - golang-cobra
         - golang-jose
+        - golang-pgx
         - golang-migration
         - golang-echo-migration
         - Repository tooling
@@ -45,7 +46,7 @@ body:
         Link the Go, package, or tooling source (release notes, docs, module source) or paste command output that proves
         it.
       placeholder: |
-        Versions: Go 1.27.x / Echo v5.5.0 / Cobra v1.10.x / go-jose v4.1.9+
+        Versions: Go 1.27.x / Echo v5.5.0 / Cobra v1.10.x / go-jose v4.1.9+ / pgx v5.14.1+ / PostgreSQL 15–19
         Source link or command output: ...
     validations:
       required: true

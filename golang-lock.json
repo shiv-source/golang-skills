@@ -74,9 +74,9 @@
     },
     "packages": {
       "branch": "chore/upgrade-package-skills",
-      "labels": ["golang-cobra", "golang-echo", "golang-echo-migration", "golang-jose"],
-      "skills": ["golang-cobra", "golang-echo", "golang-echo-migration", "golang-jose"],
-      "lastUpdatedAt": "2026-12-26T16:19:25Z",
+      "labels": ["golang-cobra", "golang-echo", "golang-echo-migration", "golang-jose", "golang-pgx"],
+      "skills": ["golang-cobra", "golang-echo", "golang-echo-migration", "golang-jose", "golang-pgx"],
+      "lastUpdatedAt": "2026-12-27T08:57:24Z",
       "sources": {
         "cobra": {
           "name": "Cobra",
@@ -127,9 +127,9 @@
           "kind": "go",
           "series": "1.27",
           "pinned": "1.27.5",
-          "lastUpdatedAt": "2026-12-26T16:19:25Z",
+          "lastUpdatedAt": "2026-12-27T08:57:24Z",
           "sourceUrl": "https://go.dev/doc/devel/release",
-          "skills": ["golang-echo-migration", "golang-jose"]
+          "skills": ["golang-echo-migration", "golang-jose", "golang-pgx"]
         },
         "go-jose": {
           "name": "go-jose",
@@ -152,6 +152,17 @@
           "lastUpdatedAt": "2026-12-26T16:19:25Z",
           "sourceUrl": "https://github.com/spf13/pflag",
           "skills": ["golang-cobra"]
+        },
+        "pgx": {
+          "name": "pgx",
+          "kind": "module",
+          "module": "github.com/jackc/pgx/v5",
+          "repo": "jackc/pgx",
+          "series": "v5.14",
+          "pinned": "v5.14.1",
+          "lastUpdatedAt": "2026-12-27T08:57:24Z",
+          "sourceUrl": "https://github.com/jackc/pgx",
+          "skills": ["golang-pgx"]
         },
         "viper": {
           "name": "Viper",

@@ -4,7 +4,7 @@
 
 Choosing an observability or testing package for a Go 1.27 project.
 
-**Version:** Go 1.27.x; **Reviewed:** 2026-12-25.
+**Version:** Go 1.27.x; **Reviewed:** 2026-12-27.
 
 ## Logging, metrics, tracing
 
@@ -21,19 +21,19 @@ Choosing an observability or testing package for a Go 1.27 project.
 
 ## Testing and test data
 
-| Package                                       | What it does              | Use when                     | Caveat                      |
-| --------------------------------------------- | ------------------------- | ---------------------------- | --------------------------- |
-| `github.com/stretchr/testify`                 | Assertions and mocks      | Readable assertions          | Do not overuse `mock`       |
-| `github.com/google/go-cmp`                    | Deep comparison and diffs | Struct comparisons           | Use `cmp.Diff` in failures  |
-| `github.com/onsi/ginkgo/v2`                   | BDD test runner           | A BDD suite                  | Extra layer over `testing`  |
-| `github.com/onsi/gomega`                      | BDD matchers              | Pairs with Ginkgo            | Extra dependency            |
-| `go.uber.org/mock`                            | Generated mocks           | Interface doubles            | Prefer a small fake         |
-| `github.com/vektra/mockery/v3`                | Mock generator            | Many interfaces              | A tool, not a runtime dep   |
-| `github.com/testcontainers/testcontainers-go` | Container fixtures        | Real Postgres/Redis in tests | Docker required             |
-| `github.com/ory/dockertest/v3`                | Container fixtures        | A lighter container harness  | Docker required             |
-| `github.com/DATA-DOG/go-sqlmock`              | SQL mocks                 | Unit-testing queries         | Does not test SQL semantics |
-| `github.com/pashagolub/pgxmock/v5`            | pgx mocks                 | pgx unit tests               | Version must match pgx      |
-| `github.com/brianvoe/gofakeit/v7`             | Fake data                 | Test fixtures                | Do not use in production    |
+| Package                                       | What it does              | Use when                     | Caveat                                            |
+| --------------------------------------------- | ------------------------- | ---------------------------- | ------------------------------------------------- |
+| `github.com/stretchr/testify`                 | Assertions and mocks      | Readable assertions          | Do not overuse `mock`                             |
+| `github.com/google/go-cmp`                    | Deep comparison and diffs | Struct comparisons           | Use `cmp.Diff` in failures                        |
+| `github.com/onsi/ginkgo/v2`                   | BDD test runner           | A BDD suite                  | Extra layer over `testing`                        |
+| `github.com/onsi/gomega`                      | BDD matchers              | Pairs with Ginkgo            | Extra dependency                                  |
+| `go.uber.org/mock`                            | Generated mocks           | Interface doubles            | Prefer a small fake                               |
+| `github.com/vektra/mockery/v3`                | Mock generator            | Many interfaces              | A tool, not a runtime dep                         |
+| `github.com/testcontainers/testcontainers-go` | Container fixtures        | Real Postgres/Redis in tests | Docker required                                   |
+| `github.com/ory/dockertest/v3`                | Container fixtures        | A lighter container harness  | Docker required                                   |
+| `github.com/DATA-DOG/go-sqlmock`              | SQL mocks                 | Unit-testing queries         | Does not test SQL semantics                       |
+| `github.com/pashagolub/pgxmock/v6`            | pgx mocks                 | pgx unit tests               | Wraps pgx v5; v5/v6 bump is independent of pgx v5 |
+| `github.com/brianvoe/gofakeit/v7`             | Fake data                 | Test fixtures                | Do not use in production                          |
 
 ## Related references
 

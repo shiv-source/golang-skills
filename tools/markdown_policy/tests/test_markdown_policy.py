@@ -513,6 +513,7 @@ class PolicyTest(unittest.TestCase):
         "golang-echo": "## Top v4 mistakes to avoid",
         "golang-cobra": "## Top Cobra mistakes to avoid",
         "golang-jose": "## Top go-jose mistakes to avoid",
+        "golang-pgx": "## Top pgx mistakes to avoid",
     }
     _MIGRATION_LEAVES = (
         "language-and-compiler.md",
@@ -924,7 +925,7 @@ class PolicyTest(unittest.TestCase):
         return [finding.rule for finding in findings]
 
     def test_package_skills_valid_trees_pass(self) -> None:
-        for name in ("golang-echo", "golang-cobra", "golang-jose"):
+        for name in ("golang-echo", "golang-cobra", "golang-jose", "golang-pgx"):
             self._write_package_tree(name)
         self.assertEqual(policy.check_package_skills(self.root), [])
 
