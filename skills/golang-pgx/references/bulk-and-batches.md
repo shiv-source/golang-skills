@@ -2,51 +2,52 @@
 
 ## Read this when
 
-Reviewing pgx bulk `CopyFrom`, `SendBatch` callbacks/pipelines, batched transactions, and pool ownership.
+Reviewing pgx `CopyFrom`, `SendBatch`, pipelines, batched transactions, and pool ownership.
 
 **Version:** Go 1.27.x; pgx v5.14.1 (latest v5, verified 2026-12-27); PostgreSQL 15–19. Requires `golang` skill.
 
 ## Hard rules
 
 - `CopyFrom` identifiers static/allowlisted; bound loads with deadlines and row/byte/field caps. Consume `SendBatch`
-  results FIFO, `Close` before reuse, check callback/close errors (they cannot retract sent queries); follow `golang`.
+  results FIFO, `Close` before reuse, check callback/close errors (queries cannot be retracted); follow `golang`.
 
 ## Copy protocol and streaming sources
 
 - `Conn.CopyFrom` uses binary `COPY`; columns need registered binary codecs; `Pool.CopyFrom` acquires/releases,
   `Tx.CopyFrom` uses the tx.
-- Identifiers are not parameters: `pgx.Identifier` and columns are quoted; use static/allowlisted schema/table/column
-  names matching row value count.
+- Identifiers are not parameters: `pgx.Identifier`/columns are quoted; use static/allowlisted schema/table/column names;
+  each row's value count must match the column list.
 - `CopyFromRows` wraps buffered rows; `CopyFromSlice(length int, next func(int) ([]any, error))` calls `next(i)` for `i`
-  in `0..length-1`; `CopyFromFunc` pulls until `(nil, nil)` EOF, and errors abort. Prefer `CopyFromFunc`/bounded chunks
-  to huge slices. Callbacks must be ctx-aware/non-blocking; cancellation stops network I/O, not blocked reads.
+  in `0..length-1`; `CopyFromFunc` pulls until `(nil, nil)` EOF, and errors abort. Avoid huge slices; prefer
+  `CopyFromFunc`/bounded chunks. Callbacks must be ctx-aware/non-blocking; cancellation stops network I/O, not blocked
+  reads.
 - v5.14.0+ rejects encoded fields over `1,073,741,822` bytes (`0x3fffffff - 1`), preventing length-truncation row
   injection; rows encode in memory, so cap sizes and set timeouts.
 - One `CopyFrom` is one `COPY`: returns row count or zero on error, leaving invisible dead tuples until `VACUUM`. Chunks
-  outside a transaction persist if a later one fails: wrap in `BeginTx`, defer rollback, check `Commit`; retry only
+  outside a transaction persist after later failures: wrap in `BeginTx`, defer rollback, check `Commit`; retry only
   whole transactions for retryable SQLSTATEs, never ambiguous copy/commit.
 
 ## Batches, pipelines, and query modes
 
 - `Batch.Queue` returns `*QueuedQuery` with `Query`/`QueryRow`/`Exec` callbacks; only `QueryRewriter` options are
-  supported, and queries use the connection's default mode. Queues run in an implicit transaction unless explicit
-  transaction control or `Batch.BeginTx`.
+  supported, using the connection's default mode. Batches run in an implicit transaction unless explicit transaction
+  control or `Batch.BeginTx`.
 - Results are FIFO; consume in order and close rows. `Close` drains unread results, runs remaining callbacks, and is
   mandatory before reuse (idempotent; connection closes if resync fails). Callback/batch errors stop later callbacks and
-  surface from `Close`. Queries are already sent: validate first; callback errors need an explicit transaction/rollback.
-- Pipeline modes (`CacheStatement`/`CacheDescribe`/`DescribeExec`) prepare before executing, so create-then-use can fail
-  in one batch; `Exec` mode skips pipeline. Simple protocol concatenates sanitized SQL with `\n;`, must not carry
-  untrusted arguments; a multi-statement query's callback covers only the first.
+  surface from `Close`. Queries are already sent: validate first; callback errors need explicit transaction/rollback.
+- Pipeline modes (`CacheStatement`/`CacheDescribe`/`DescribeExec`) prepare before executing, so create-then-use can
+  fail; `Exec` mode skips pipeline. Simple protocol concatenates sanitized SQL with `\n;`, must not carry untrusted
+  arguments; a multi-statement query's callback covers only the first result, and later results misalign callbacks.
 
 ## Batched transactions and connection ownership
 
-- v5.12 `Batch.BeginTx` must precede queuing (else panics), queues BEGIN first, and saves a round trip. Consume results
-  and `Close` before using `BatchResults.Tx` beyond deferred `Rollback`; failed BEGIN leaves `Tx` closed after `Close`
+- v5.12 `Batch.BeginTx` must precede queuing (else panics), queues BEGIN first, saving a round trip. Consume results and
+  `Close` before using `BatchResults.Tx` beyond deferred `Rollback`; failed BEGIN leaves `Tx` closed after `Close`
   (`ErrTxClosed`), keeping deferred rollback safe.
 - `Pool.SendBatch` releases on `Close`, or on `Commit`/`Rollback` with `Batch.BeginTx`; close the batch before
   transaction use and always finish it. `Pool.BeginTx` releases its pooled connection on `Commit`/`Rollback`, while a
-  transaction started on a caller-acquired `*pgxpool.Conn` still leaves `Conn.Release()` to the caller. Cancellation
-  stops network work, not auto-rollback: still `Close`/finish, never hold a slot needlessly.
+  caller-acquired `*pgxpool.Conn` transaction still leaves `Conn.Release()` to the caller. Cancellation stops network
+  work, not auto-rollback: still `Close`/finish, never hold a slot needlessly.
 
 ## Bad to good
 
@@ -95,8 +96,8 @@ func loadEvents(ctx context.Context, pool *pgxpool.Pool, next func() (Event, boo
 
 ## Related references
 
-- Read `transactions-and-retries.md` for rollback, isolation, and whole-transaction retry boundaries.
-- Read `connections-and-pool.md` for pool ownership, query modes, and timeouts.
+- See `transactions-and-retries.md` for rollback, isolation, and whole-transaction retry boundaries.
+- See `connections-and-pool.md` for pool ownership, query modes, and timeouts.
 
 ## Sources
 

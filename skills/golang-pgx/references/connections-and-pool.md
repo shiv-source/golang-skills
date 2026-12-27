@@ -2,56 +2,56 @@
 
 ## Read this when
 
-Choosing or reviewing pgx connections, TLS, pool limits, query modes, `database/sql`, tracing, timeouts, or shutdown.
+Reviewing pgx connections, TLS, pool, query modes, `database/sql`, tracing, timeouts, or shutdown.
 
 **Version:** Go 1.27.x; pgx v5.14.1 (latest v5, verified 2026-12-27); PostgreSQL 15–19. Requires `golang` skill.
 
 ## Hard rules
 
-- Use one shared `*pgxpool.Pool`; `*pgx.Conn` is not concurrency-safe. Release acquired connections, close rows, and
-  close the pool after in-flight work.
-- Verify with `sslmode=verify-full` and explicit roots (`sslrootcert`) or `sslrootcert=system`; never disable
-  verification, log DSNs/credentials, or treat `verify-ca` as hostname verification. Size pools against database/
-  replica capacity and never use `SimpleProtocol` for untrusted values. Follow `golang` for secrets, context, shutdown,
-  and observability.
+- Use one shared `*pgxpool.Pool`; `*pgx.Conn` is not concurrency-safe. Release acquired connections, close rows, close
+  the pool after in-flight work.
+- Verify with `sslmode=verify-full` and roots (`sslrootcert`) or `sslrootcert=system`; never disable verification, log
+  DSNs/credentials, or rely on `verify-ca` for hostnames. Size pools for database/replica capacity; never use
+  `SimpleProtocol` for untrusted values. Follow `golang` for secrets, context, shutdown, observability.
 
 ## Connection construction and TLS
 
-- Legacy constructors parse once; v5.14 `Connect2`/`New2`/`OpenDB2` resolve fresh DNS, TLS, service, password, and
-  environment inputs per physical connection and validate client parameters strictly; `Connect2`/`New2` return
-  independent `Config()` snapshots and `PgConn().ConnectionInfo()` reports the selected endpoint. They are opt-in and
-  not yet semantic-version guaranteed; never pass new-path snapshots to legacy `ConnectConfig`/`NewWithConfig` (it
-  panics). Pool/execution settings belong in connection strings or Go options, not service files.
-- Read settings from env, service files, or secret provider—never inline passwords. `Connect2` rejects
-  unknown/unsupported keys and empty optional env vars; env/service inputs are trusted, caller input is not. Prefer
-  native pgx; use `stdlib.OpenDB2`/`OpenDB` only for `database/sql`. `OpenDBFromPool` borrows a pool without taking
-  ownership: close only what you own and avoid duplicate pools over one database budget.
-- Use `verify-full` with PEM/provider roots or `sslrootcert=system` (alone it selects `verify-full`; the new path
-  rejects weaker modes). In v5.14.0 legacy `verify-ca` without roots now verifies the hostname; fix roots rather than
-  weaken verification. `sslcertmode=require` only requires a client certificate to be requested and sent, not server
-  validation; enforce channel binding/required auth where policy demands it.
+- Legacy constructors parse once; v5.14 `Connect2`/`New2`/`OpenDB2` resolve fresh DNS/TLS/service/password/env per
+  connection, validating client parameters strictly. `Connect2`/`New2` return independent `Config()` snapshots;
+  `PgConn().ConnectionInfo()` is on `*pgx.Conn` (pool: `poolConn.Conn().PgConn().ConnectionInfo()`). Opt-in, not
+  semantic-version guaranteed; never pass new-path snapshots to legacy `ConnectConfig`/`NewWithConfig` (panics).
+  Pool/execution settings go in connection strings/Go options, not service files.
+- Read settings from env, service files, or secrets—never inline passwords. `Connect2` rejects unknown/unsupported keys
+  and empty TLS/auth/host/protocol env vars (other optional vars may be empty); env/service inputs trusted, caller input
+  not. Prefer native pgx; `stdlib.OpenDB2`/`OpenDB` only for `database/sql`. `OpenDBFromPool` borrows (does not own) the
+  pool: close only what you own; avoid duplicate pools.
+- Use `verify-full` with PEM/provider roots or `sslrootcert=system` (selects `verify-full` alone; new path rejects
+  weaker modes). v5.14.0 makes legacy `verify-ca` without roots verify hostnames; configure roots, don't weaken.
+  `sslcertmode=require` checks only that the server requested and the client sent a certificate, not that the server
+  validated it (`sslmode` controls server validation); enforce channel binding/required auth per policy.
 
 ## Pool lifecycle, sizing, and query modes
 
-- New-path `pgxpool.Options` defaults: `MaxConns` is the greatest of 4, `runtime.NumCPU()`, and minimums; 1h lifetime,
-  30m idle time, 1m health check (must be >0), 0 ping timeout, and 2m outer connect timeout. Also set
-  `MinConns`/`MinIdleConns`, lifetime jitter, and a positive `PingTimeout` so a stalled ping cannot consume the caller's
-  deadline. Derive `MaxConns` from `max_connections` minus reserved capacity; keep lifetime below server/proxy idle
-  limits. Observe `Pool.Stat()`, close after drain, and `defer conn.Release()`.
-- Query mode defaults to `QueryExecModeCacheStatement` (prepared-statement cache); other modes trade round trips,
-  prepared statements, and safety. `SimpleProtocol` interpolates arguments into SQL, so use it only for fixed SQL with
-  trusted inputs. For PgBouncer/transaction poolers, verify prepared-statement/session-state support, use a compatible
-  non-prepared mode, and keep session settings off shared connections.
+- New-path `pgxpool.Options` defaults: `MaxConns` = `max(4, runtime.NumCPU(), MinConns, MinIdleConns)`; 1h lifetime, 30m
+  idle, 1m health check (`Options{HealthCheckPeriod: 0}` uses configured/1m default; negative option values or explicit
+  zero `pool_health_check_period` fail validation), 0 ping timeout, 2m outer connect timeout. Set
+  `MinConns`/`MinIdleConns`, jitter, and positive `PingTimeout` so a stalled ping cannot consume the caller's deadline.
+  Derive `MaxConns` from `max_connections` minus reserved capacity; keep lifetime below server/proxy idle limits.
+  Observe `Pool.Stat()`, close after drain, and `defer conn.Release()`.
+- Query mode defaults to `QueryExecModeCacheStatement` (statement cache); other modes trade round trips, caching, and
+  safety. `SimpleProtocol` interpolates arguments into SQL; use it only for fixed SQL with trusted inputs. For
+  PgBouncer/transaction poolers, verify prepared-statement/session-state support, use a compatible non-prepared mode,
+  and avoid shared-connection session settings.
 - Use context deadlines plus `statement_timeout`, `lock_timeout`, and `idle_in_transaction_session_timeout`. Do not
-  leave connections checked out after cancellation; `context.WithoutCancel` is for bounded cleanup only. Trace with pgx
-  tracer hooks or `tracelog`; set `TraceLogConfig.MaxLogArgsLen` conservatively and `TraceLog.QuerySuccessLogLevel`
-  deliberately (v5.14). Never log passwords, tokens, or sensitive SQL; export pool saturation/latency without secrets.
+  leave connections checked out after cancellation; `context.WithoutCancel` is for bounded cleanup only. Trace via pgx
+  tracers/`tracelog`; set `TraceLogConfig.MaxLogArgsLen` conservatively and `TraceLog.QuerySuccessLogLevel` deliberately
+  (v5.14). Never log passwords, tokens, or sensitive SQL; export pool saturation/latency, not secrets.
 
 ## Bad to good
 
 ```go
 // Partial: includes and app config helpers are supplied by the application.
-// Bad: inline credentials, no verification, unbounded pool, no timeouts or close.
+// Bad: inline credentials, no verification, default-sized pool, no explicit ping timeout or close.
 func openPool(ctx context.Context) (*pgxpool.Pool, error) {
 	return pgxpool.New(ctx, "postgres://app:secret@db/prod?sslmode=disable")
 }
@@ -75,16 +75,15 @@ func openPool(ctx context.Context) (*pgxpool.Pool, error) {
 
 ## Checklist
 
-- [ ] Go 1.27.x and pgx v5.14.1+ confirmed; constructor path, snapshots, TLS roots, cert mode, auth, and secrets
-      reviewed.
-- [ ] Pool limits, health check, timeouts, metrics, shutdown, and `database/sql` ownership defined.
+- [ ] Go 1.27.x/pgx v5.14.1+ confirmed; constructor, snapshots, TLS roots, cert mode, auth, secrets reviewed.
+- [ ] Pool limits, health check, timeouts, metrics, shutdown, `database/sql` ownership defined.
 - [ ] Query mode/pooler compatibility checked; no untrusted `SimpleProtocol`; tracing redacts secrets.
 - [ ] No leaked acquires, duplicate pools, or credentials in config/logs.
 
 ## Related references
 
-- Read `queries-and-scanning.md` for query modes in use, parameterization, scanning, and SQLSTATE errors.
-- Read `transactions-and-retries.md` for pool-slot ownership, isolation, and retry boundaries.
+- See `queries-and-scanning.md` for query modes, parameterization, scanning, and SQLSTATE errors.
+- See `transactions-and-retries.md` for pool-slot ownership, isolation, and retry boundaries.
 
 ## Sources
 

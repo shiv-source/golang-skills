@@ -17,36 +17,37 @@ composites, domains, and custom codecs in pgx v5.
 
 ## Standard mappings and NULLs
 
-- Built-in codecs cover booleans, integers, floats, text/bytea, dates/timestamps, UUID, JSON, XML, network types, and
-  built-in arrays/ranges; hstore, ltree, enums, domains, and composites need explicit registration for full codec
-  support. Prefer direct Go types (`bool`, sized integers, `string`, `[]byte`, `netip.Addr`, `netip.Prefix`,
-  `time.Time`) if semantics match; use `pgtype` or `sql.Null[T]` for nullable/valid-flag values. Verify the destination
-  with `Scan`, not the type name alone.
+- Built-in codecs cover booleans, integers, floats, text/bytea, dates/timestamps, UUID, JSON, XML, network types,
+  arrays/ranges; hstore, ltree, enums, domains, composites need registration for binary support. Prefer direct Go types
+  (`bool`, sized integers, `string`, `[]byte`, `netip.Addr`, `netip.Prefix`, `time.Time`) if semantics match; use
+  `pgtype` or `sql.Null[T]` for nullable/valid-flag values. Verify the destination with `Scan`, not its type name.
 - `pgx.Row.Scan` returns `pgx.ErrNoRows` (match with `errors.Is`) only when no row is returned; a NULL column into a
   non-nullable destination is a scan error. Check both; keep nullable wrappers explicit at DTO/domain boundaries.
 
 ## Exact numbers, time, and structured values
 
 - Use integer minor units or `pgtype.Numeric` (or a reviewed decimal adapter) for money/exact decimal arithmetic;
-  `float4`/`float8` are approximations. Check bounds before narrowing; v5.14 errors on integer/interval overflow and
-  ragged arrays—treat scan errors as data errors, not a cue for a lossy type.
+  `float4`/`float8` are approximations. Check bounds before narrowing; v5.14 rejects `float4`/`float8` outside `int64`
+  when scanning into Go integers and always rejects ragged arrays when encoding—treat errors as data errors, not a cue
+  for a lossy type.
 - `timestamptz` is an instant; scan into `time.Time` and choose the display zone. `timestamp` has no zone; do not attach
-  a server-local zone silently. Set timestamp/timestamptz `ScanLocation` deliberately, and check `interval` fits
-  `time.Duration` (roughly 292 years; v5.14 errors on overflow).
+  a server-local zone silently. Set timestamp/timestamptz `ScanLocation` deliberately, and check an `interval` fits
+  `time.Duration` (roughly 292 years; v5.14 errors if not).
 - JSON/JSONB use `[]byte`/`string`/`json.RawMessage` or typed structs; validate before trusting fields and distinguish
   SQL NULL from JSON `null`. Validate UUID text (36-character hyphen positions; v5.14 rejects malformed dashes) or use
-  `pgtype.UUID`, or Go 1.27 `uuid` via a tested adapter. Prefer `netip.Addr`/`netip.Prefix` for inet/cidr; copy `[]byte`
-  from `RawValues`/`pgtype.DriverBytes` before retaining.
+  `pgtype.UUID`/a tested Go 1.27 `uuid` adapter. Prefer `netip.Addr`/`netip.Prefix` for inet/cidr; copy `[]byte` from
+  `RawValues`/`pgtype.DriverBytes` before retaining.
 
 ## Arrays, ranges, and custom types
 
 - Go slices map to PostgreSQL arrays; preserve dimensionality and reject ragged input. Use `pgtype` range/multirange
   support for bound inclusivity and NULL/empty distinctions (empty is not NULL). Test empty, NULL, one-element, and
   multi-dimensional cases.
-- Enums often scan as strings or named string types; validate against the application allowlist and register for binary
-  encoding/`CopyFrom`. Composites/domains need `AfterConnect` `TypeMap` registration (`LoadType`/`LoadTypes`, v5.14
-  SQL-name rules); hstore/ltree use built-in codecs registered with extension OIDs; custom binary formats need a
-  registered `Codec` first. `sql.Scanner`/`driver.Valuer` work in pgx; pgx stdlib implements Go 1.27
+- Enums often scan as strings or named string types; validate against the allowlist and register for binary/`CopyFrom`.
+  Composites/domains need `AfterConnect` `TypeMap` registration (`LoadType`/`LoadTypes`, v5.14 SQL-name rules); neither
+  loads hstore/ltree extension base types—look up their OIDs (e.g. `pg_type`) and `RegisterType`
+  `pgtype.HstoreCodec`/`pgtype.LtreeCodec` (and `ArrayCodec` types if needed). Custom binary formats need a registered
+  `Codec` first. `sql.Scanner`/`driver.Valuer` work in pgx; pgx stdlib implements Go 1.27
   `driver.RowsColumnScanner`—test scanner paths through it. Keep codecs source-backed and round-trip tested for NULL,
   zero, malformed, and maximum values.
 

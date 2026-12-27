@@ -10,7 +10,7 @@ description: Use when building, reviewing, or debugging PostgreSQL access in Go 
 **Go 1.27.x only. The module's `go` line is law.** Read `go.mod` first.
 
 - Below Go 1.27, recommend an upgrade; never downgrade `go` or add shims.
-- **pgx v5.14.1 or newer v5.14.x only** (latest verified v5.14.1, 2026-12-26). The 5.14.1 security floor fixes
+- **pgx v5.14.1 or newer v5.14.x only** (latest verified v5.14.1, 2026-12-27). The 5.14.1 security floor fixes
   simple-protocol `E''` SQL injection; 5.14.0 fixes `verify-ca` hostname checking, simple-protocol identifier parsing,
   and oversized-`CopyFrom` row injection, and drops PostgreSQL 14. Recheck the latest patch before upgrade.
 - **PostgreSQL 15–19** only. pgx v4 projects upgrade the dependency using upstream's v5 guide first; this skill has no
@@ -53,7 +53,7 @@ Load one primary reference; add a second only for a named boundary. The `golang`
 - **Verify and construct deliberately.** Use `sslmode=verify-full` with explicit roots (`sslrootcert`) or
   `sslrootcert=system`; never disable verification, log credentials/DSNs, or treat `verify-ca` as hostname verification.
   New-path `Connect2`/`New2`/`OpenDB2` re-resolve DNS, TLS, credentials, and environment per physical connection; never
-  pass new-path snapshots to legacy constructors, and inspect `PgConn().ConnectionInfo()` for the endpoint.
+  pass new-path snapshots to legacy constructors, and inspect `PgConn().ConnectionInfo()` on `*pgx.Conn`.
 - **Size pools and timeouts.** Derive `MaxConns` from database/replica capacity; set `MinConns`/`MinIdleConns`,
   lifetime/jitter/idle limits, positive `HealthCheckPeriod`, and explicit ping/connect timeouts. Observe `Pool.Stat()`,
   close on shutdown, and never create a pool per request.

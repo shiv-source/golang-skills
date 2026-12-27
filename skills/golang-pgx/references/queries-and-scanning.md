@@ -2,15 +2,14 @@
 
 ## Read this when
 
-Writing or reviewing pgx `Query`/`QueryRow`/`Exec` calls, row iteration, scanning helpers, named arguments, SQLSTATE
-error mapping, or injection boundaries.
+Writing or reviewing pgx queries, rows, scanning helpers, named arguments, SQLSTATE mapping, or injection boundaries.
 
 **Version:** Go 1.27.x; pgx v5.14.1 (latest v5, verified 2026-12-27); PostgreSQL 15–19. Requires `golang` skill.
 
 ## Hard rules
 
 - Use context-aware `Query`/`QueryRow`/`Exec`; check `Scan` errors and `pgx.ErrNoRows`, close rows, check `rows.Err()`,
-  and never return `pgx.Rows` from the querying function.
+  and never return `pgx.Rows`.
 - Pass values as parameters and allowlist identifiers. Never use `SimpleProtocol` for untrusted arguments or treat query
   rewriting as escaping. Map errors by SQLSTATE, keep SQL/arguments out of logs; follow `golang` for
   error/context/injection policy.
@@ -20,10 +19,10 @@ error mapping, or injection boundaries.
 - `QueryRow` discards extra rows and defers errors to `Scan`; an empty result is `pgx.ErrNoRows`. `Query` rows hold a
   connection until `Close` or iteration ends, so `defer rows.Close()` and a final `rows.Err()` check are required on
   every path. `Exec` returns a command tag; check affected rows when they matter.
-- Pass `pgx.QueryExecMode` as the first argument only when justified. Default `QueryExecModeCacheStatement` prepares and
-  caches statements; keep it unless a measured workload or pooler issue requires another mode. `Exec` with no arguments
-  uses simple protocol. `SimpleProtocol` re-encodes arguments into SQL and has a security history (v5.14.x); use only
-  trusted fixed SQL.
+- Pass `pgx.QueryExecMode` as the first argument only when justified; default `QueryExecModeCacheStatement` prepares and
+  caches statements. Keep it unless a measured workload/pooler issue requires another mode. `Exec` with no arguments
+  uses simple protocol unless `sql` names a prepared statement (then it uses the prepared extended path).
+  `SimpleProtocol` re-encodes arguments into SQL and has a security history (v5.14.x); use only trusted fixed SQL.
 - `pgx.Identifier{"schema", "table"}.Sanitize()` quotes a selected trusted identifier; it does not authorize user names.
   Prefer static SQL; map allowlist keys to fixed fragments for dynamic sort/filter.
 
@@ -33,8 +32,8 @@ error mapping, or injection boundaries.
   `RowTo*` helpers (`RowToStructByName`/`ByPos`, address variants; `Lax` tolerates struct fields omitted by the row,
   never extra columns). Use explicit `db` tags and strict name matching; helpers close rows and check `rows.Err()`.
 - NULL is not Go's zero value: use `*T` only when nil and zero must differ, otherwise `pgtype` or `sql.Null[T]`. Scan
-  the intended PostgreSQL type into an exact Go type rather than text and later convert. Prefer typed scans over
-  `Rows.Values()`. See `types-and-codecs.md` for mappings and codecs.
+  the intended PostgreSQL type directly, not text then convert. Prefer typed scans over `Rows.Values()`; see
+  `types-and-codecs.md` for mappings.
 - Named arguments use `pgx.NamedArgs` (`StrictNamedArgs` rejects extra/missing keys) as a `QueryRewriter`; named syntax
   is not injection protection. Keep values parameterized and never build SQL fragments from values.
 
@@ -46,8 +45,8 @@ error mapping, or injection boundaries.
   sentinels, not message strings; map domain errors and log identifiers/correlation, not SQL or sensitive parameters.
 - Retry only proven-safe work: whole transactions for serialization/deadlock (see `transactions-and-retries.md`), and
   pre-send failures where `pgconn.SafeToRetry(err)` is true, with bounded backoff. Never retry non-idempotent writes or
-  ambiguous network failures. Bound result size/time with context and `statement_timeout`; close rows so connections
-  return to the pool, and use indexes/`EXPLAIN` for slow queries instead of a larger pool.
+  ambiguous network failures. Bound result size/time with context and `statement_timeout`; close rows to return
+  connections to the pool, and use indexes/`EXPLAIN` for slow queries instead of a larger pool.
 
 ## Bad to good
 
