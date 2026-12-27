@@ -40,13 +40,13 @@ Testing pgx: isolation, migrations, waits, rollback traps, SQLSTATE, types, mock
 
 - Assert `pgx.ErrNoRows` via `errors.Is`; `pgErr, ok := errors.AsType[*pgconn.PgError](err)`; require `ok`, match
   `pgErr.Code` (`23505`, `40001`, `40P01`, `25P02`), not message text. Injected `PgError` tests mappers; real errors
-  need PostgreSQL. `pgconn.SafeToRetry` covers connection/acquisition/timeout errors safe before data is sent—not
-  SQLSTATE retryability or business idempotency; map `40001`/`40P01` separately for whole-tx retries.
+  need PostgreSQL. `pgconn.SafeToRetry` covers pre-send errors—not SQLSTATE retryability or business idempotency; map
+  `40001`/`40P01` for whole-tx retries.
 - Assert exact scan types/round-trips (numeric, timestamptz, JSON, arrays/ranges, UUID;
   `pgtype`/`sql.Null[T]`/pointers), max-1/max/max+1 boundaries; NULL into non-nullables must error.
 - `github.com/pashagolub/pgxmock/v6` (wraps pgx v5) or fakes fit control flow only: error mapping, retry/backoff,
-  commit/rollback order, cancellation—not SQL, constraints, isolation, COPY, pools, LISTEN/NOTIFY.
-  `ExpectationsWereMet`/`Close(ctx)` must pass; regex matches prove nothing.
+  commit/rollback order, cancellation—not SQL, constraints, isolation, COPY, pools, LISTEN/NOTIFY. `ExpectationsWereMet`
+  and `Close` must pass (`Close(ctx)` on `PgxConnIface`, `Close()` on `PgxPoolIface`); regex matches prove nothing.
 - Parallel tests need isolated DBs/schemas, connections, and pools; never share or `Pool.Reset()` a pool while in use.
   Run `go test -count=1 -race ./...` and `-shuffle=on` (format/vet/lint per repo); integration job runs PostgreSQL 15–19
   with timeouts. DSNs/TLS roots from env/CI secrets; never commit/log/print DSNs, passwords, or sensitive rows; redact
