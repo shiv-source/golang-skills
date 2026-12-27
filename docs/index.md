@@ -18,6 +18,23 @@ and automation processes work.
 | [Skill upgrades](../skill-upgrades/README.md)         | Scheduled upgrades of pinned skill versions, the lock, and local dry runs               |
 | [Skill upgrade runbook](../skill-upgrades/runbook.md) | Procedure the update workflow follows when upstream versions change                     |
 
+## Maintainer prompts
+
+Manual prompts for checking upstream drift, updating skills locally, and verifying changes. They are not used by CI.
+
+| Prompt                                                                  | Use it for                                                               |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [Prompt guide](prompts/README.md)                                       | Workflow, rules, and index for the manual prompt library                 |
+| [Release drift audit](prompts/audit-release-drift.md)                   | Read-only check for stale pins, upstream releases, and new release lines |
+| [Update golang](prompts/update-golang.md)                               | Update core Go and tooling guidance within verified same-line releases   |
+| [Update golang-migration](prompts/update-golang-migration.md)           | Update Go migration guidance within existing hops                        |
+| [Update golang-echo](prompts/update-golang-echo.md)                     | Update Echo v5 guidance at current pins                                  |
+| [Update golang-cobra](prompts/update-golang-cobra.md)                   | Update Cobra, pflag, and Viper guidance                                  |
+| [Update golang-jose](prompts/update-golang-jose.md)                     | Update go-jose v4 and JWT/JOSE guidance                                  |
+| [Update golang-echo-migration](prompts/update-golang-echo-migration.md) | Update Echo v4-to-v5.5.0 migration guidance                              |
+| [Update shared lock pins](prompts/update-shared-pins.md)                | Coordinated update of shared Go, Echo, and echo-jwt pins across skills   |
+| [Verify upgrade](prompts/verify-upgrade.md)                             | Read-only review of a completed manual skill update                      |
+
 ## Repository policy
 
 | Document                  | What it covers                                                                  |
