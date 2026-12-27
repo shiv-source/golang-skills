@@ -13,8 +13,7 @@ asynchronously up to 50 ms or 256 KiB; `url.URL.Clone`/`url.Values.Clone` are Go
 - `http.DefaultClient` has no timeout and can hang forever; never use `http.Get` or `http.DefaultClient` in production.
   Build one shared client with a timeout and a cloned, tuned transport.
 - Close the response body on every path. Go 1.27's Transport automatically drains unread HTTP/1 response bodies
-  asynchronously up to 50 ms or 256 KiB; do not add manual drain loops just to reuse connections. HTTP/2 does not need
-  draining.
+  asynchronously up to 50 ms or 256 KiB; do not add manual drain loops for small bodies. HTTP/2 does not need draining.
 - Check the status code before decoding, and cap the response body size.
 - Pass the caller's context, and validate a user-supplied URL at dial time (SSRF), including after each redirect.
 - Keep TLS verification on, use current 1.27.x defaults, and do not set `CurvePreferences` by habit; TLS/PQC policy is
@@ -63,8 +62,8 @@ defer func() { _ = resp.Body.Close() }()
   they are safe for concurrent use.
 - Set `ResponseHeaderTimeout`, `TLSHandshakeTimeout`, idle/connection limits, and `IdleConnTimeout` deliberately; bound
   total attempts and response sizes.
-- Always close the response body. Closing an unread HTTP/1 body triggers automatic bounded drain in Go 1.27; manual
-  `io.Copy(io.Discard, resp.Body)` draining is no longer required. HTTP/2 does not need draining.
+- Always close the response body. Closing an unread HTTP/1 body triggers Go 1.27 bounded auto-drain (50 ms/256 KiB);
+  manual drain is redundant for small bodies; keep it for large/slow bodies if reuse matters. HTTP/2 needs none.
 - Check status before decoding and cap response bodies with `io.LimitReader`; read `max+1` bytes and reject overflow.
   For streaming responses, keep the body open only as long as needed and close on cancellation.
 - `url.URL.Clone()` and `url.Values.Clone()` (Go 1.27) copy before mutation; never mutate shared/cloned URL values
@@ -151,7 +150,8 @@ retried, and canceling the request context produces an error matching `errors.Is
 
 - [ ] One shared client/transport with explicit timeout, header/TLS/idle timeouts, and bounded idle/connection limits;
       no `DefaultClient`/`http.Get`.
-- [ ] Response bodies close on every path; Go 1.27 auto-drain is not duplicated; HTTP/2 behavior is understood.
+- [ ] Bodies close on every path; Go 1.27 auto-drain not duplicated; large/slow manual drains justified; HTTP/2
+      understood.
 - [ ] Status is checked before decoding; response body reads are bounded and streaming responses close on cancellation.
 - [ ] User URLs are validated at dial time (scheme/host/IP/redirects); redirects strip sensitive headers and have an
       explicit policy.

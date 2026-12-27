@@ -37,8 +37,8 @@ if err := c.Bind(&req); err != nil {
 - Headers are excluded from `c.Bind`. The single-source functions are `echo.BindPathValues`, `echo.BindQueryParams`,
   `echo.BindBody`, and `echo.BindHeaders`.
 - In Echo v5.5.0 `BindBody` matches media types case-insensitively; tagged nil embedded scalar pointers are allocated
-  during binding (untagged embedded pointer-to-struct is skipped in form/query binding); map destinations support only
-  `string`, `[]string`, or `any` values (others return 400 on path/query/header/form binding).
+  during binding (a nil untagged embedded pointer-to-struct is skipped in form/query binding); map destinations support
+  only `string`, `[]string`, or `any` values (others return 400 on path/query/header/form binding).
 - Repeated query/param/form/header values bind to slice fields. A pointer DTO field (`*bool`, `*string`) distinguishes
   absent from zero.
 - Struct fields honor `BindUnmarshaler.UnmarshalParam(string) error` and `encoding.TextUnmarshaler`; generic

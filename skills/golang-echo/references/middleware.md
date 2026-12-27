@@ -96,7 +96,7 @@ e.Use(middleware.Recover())
 
 ```go
 // Partial: e *echo.Echo; requestLoggerConfig and newRequestID are app-supplied.
-// Good: Recover outermost, RequestID before RequestLogger, limits inside.
+// Good: Recover outermost, RequestID before RequestLogger.
 e.Use(middleware.Recover())
 e.Use(middleware.RequestIDWithConfig(middleware.RequestIDConfig{Generator: newRequestID}))
 e.Use(middleware.RequestLoggerWithConfig(requestLoggerConfig))
