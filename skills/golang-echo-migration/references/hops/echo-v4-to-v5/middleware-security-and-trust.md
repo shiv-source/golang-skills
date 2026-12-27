@@ -76,8 +76,8 @@ Standalone.
 - **KeyAuth/BasicAuth.** v5 validators take `*echo.Context`:
   `func(c *echo.Context, key string, source middleware.ExtractorSource) (bool, error)` and
   `func(c *echo.Context, user, password string) (bool, error)`; `KeyLookup` supports header/query/form/cookie plus
-  prefix; missing keys return wrapped `ErrKeyMissing`; invalid/validator errors return wrapped `ErrUnauthorized` or
-  validator errors; BasicAuth realm default `Restricted`. Compile/test validators/auth.
+  prefix; missing keys return wrapped `ErrKeyMissing`; invalid keys/validator errors return `ErrUnauthorized` wrapping
+  `ErrInvalidKey`/validator errors; BasicAuth realm default `Restricted`. Compile/test validators/auth.
 
 ## Before and after
 

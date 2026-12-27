@@ -158,7 +158,7 @@ file in the skill, not a single context load.
 | [`golang-cobra`](skills/golang-cobra/SKILL.md) | 56 | 2,410 | 15,913 |
 | [`golang-jose`](skills/golang-jose/SKILL.md) | 71 | 2,883 | 9,315 |
 | [`golang-migration`](skills/golang-migration/SKILL.md) | 78 | 1,837 | 26,348 |
-| [`golang-echo-migration`](skills/golang-echo-migration/SKILL.md) | 88 | 2,074 | 25,287 |
+| [`golang-echo-migration`](skills/golang-echo-migration/SKILL.md) | 88 | 2,074 | 25,293 |
 
 ## Trusted and maintained
 
