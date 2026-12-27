@@ -130,6 +130,8 @@ class AgentAssetsTest(unittest.TestCase):
             "---\n"
             f"name: {name}\n"
             f"description: Use when testing {name}.\n"
+            "metadata:\n"
+            "  internal: true\n"
             "---\n\n"
             "Project skill prompt.\n"
         )
@@ -991,6 +993,14 @@ class AgentAssetsTest(unittest.TestCase):
                 + "x" * 1016
                 + "\n---\n\nBody.\n",
                 "description exceeds 1024 characters",
+            ),
+            (
+                "invalid metadata mapping",
+                "---\nname: golang-skills-maintainer\n"
+                "description: Use when testing.\n"
+                "metadata:\n  internal: [true]\n"
+                "---\n\nBody.\n",
+                "missing or invalid frontmatter",
             ),
         ]
         for label, text, expected in cases:

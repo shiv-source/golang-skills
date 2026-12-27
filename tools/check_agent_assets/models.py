@@ -20,4 +20,4 @@ class InvalidList:
     message: str
 
 
-FrontmatterValue = str | list[str] | InvalidList
+FrontmatterValue = str | list[str] | dict[str, str] | InvalidList

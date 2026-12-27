@@ -1,6 +1,8 @@
 ---
 name: golang-skills-maintainer
 description: Use when maintaining this golang-skills repository, including product skill authoring, repository policy, verification, contributor docs, or tooling changes.
+metadata:
+  internal: true
 ---
 
 # Golang Skills Maintainer

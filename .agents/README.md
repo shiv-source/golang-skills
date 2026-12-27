@@ -166,7 +166,8 @@ Two local project skills are authored here:
 
 Both are discovered through the `.claude/skills` symlink but are distinct from the lock-listed vendored folders: they
 are authored here, not pinned, not in `skills-lock.json`, never updated by `npx skills`, and not assigned through agent
-`skills:` frontmatter — role prompts point directly to the owning reference instead. `tools/check_agent_assets`
+`skills:` frontmatter — role prompts point directly to the owning reference instead. They set `metadata.internal: true`
+so the `skills` CLI hides them from default discovery; `INSTALL_INTERNAL_SKILLS=1` opts in. `tools/check_agent_assets`
 (`npm run check:agents`) allows them through the explicit `PROJECT_SKILLS` allowlist, validates their frontmatter and
 required references, enforces raw-character ceilings on `AGENTS.md` (9,000), project `SKILL.md` (2,500), and each
 project reference (8,000), and Prettier-checks their Markdown via `format:agents`/`check:agents` (vendored skill folders

@@ -1,13 +1,15 @@
 ---
 name: git-workflow
 description: Use when preparing branches, commits, pull requests, reviews, merges, releases, or Git recovery in golang-skills, including agent-team runs and automated refresh or skill-upgrade pull requests.
+metadata:
+  internal: true
 ---
 
 # Git Workflow
 
-Git workflow policy and procedure for this repository. [AGENTS.md](../../../AGENTS.md) owns policy and Hard rules;
-checks: [verification.md](../golang-skills-maintainer/references/verification.md); docs/CI/release rules:
-[repo-operations.md](../golang-skills-maintainer/references/repo-operations.md); pipeline roles:
+Git workflow procedure for this repository. [AGENTS.md](../../../AGENTS.md) owns policy and Hard rules; checks:
+[verification.md](../golang-skills-maintainer/references/verification.md); docs/CI/release rules:
+[repo-operations.md](../golang-skills-maintainer/references/repo-operations.md); roles:
 [.agents/README.md](../../README.md).
 
 ## Hard rules
