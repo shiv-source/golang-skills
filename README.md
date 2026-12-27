@@ -178,6 +178,7 @@ All six skills are maintained on `main` and install from this repository with th
 - [Contributing](CONTRIBUTING.md) — workflow, conventions, and verification
 - [Release guide](docs/release.md) — versioning, tags, and release recovery
 - [Repository tools](docs/tools.md) — automation and commands
+- [Maintainer prompts](docs/prompts/README.md) — manual prompts for audits, skill updates, and verification
 - [Automated skill upgrades](skill-upgrades/README.md) — version locks and dry-run checks
 - [Security policy](SECURITY.md) — trust model and vulnerability reporting
 
