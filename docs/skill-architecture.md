@@ -40,8 +40,8 @@ are:
 | `golang-pgx`   | pgx v5 (PostgreSQL 15–19) | `pgx v5.14.1+`    |
 
 Package skills require the `golang` companion skill. `golang-pgx` covers pgx v5.14.1+ on PostgreSQL 15–19 and has no pgx
-v4-to-v5 migration workflow; pgx v4 projects upgrade the dependency using upstream's v5 guide. Core `golang` database
-and catalog guidance points to `golang-pgx` for pgx-specific depth instead of copying package APIs.
+v4-to-v5 migration workflow; pgx v4 projects upgrade the dependency using upstream's v5 guide. Core `golang` routing and
+catalog guidance points to `golang-pgx` for pgx-specific depth instead of copying package APIs.
 
 Future package skills follow the same pattern. For example, gRPC and protobuf guidance belongs in `skills/golang-grpc/`,
 Redis client guidance in `skills/golang-redis/`, and messaging-client guidance in a `skills/golang-<package>/` directory

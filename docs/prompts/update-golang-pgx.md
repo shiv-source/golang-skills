@@ -17,9 +17,8 @@ Paths are relative to the repository root:
 
 Allowed edits: `skills/golang-pgx/**` and the `pgx` entry plus timestamps in `golang-lock.json`.
 
-The `go-1.27` source is shared with `golang-echo-migration`, `golang-jose`, and any other packages-scope skills assigned
-in the lock; do not change it from this single-skill prompt. If the target requires updating the shared Go 1.27 pin,
-stop and use `docs/prompts/update-shared-pins.md`.
+The `go-1.27` source is shared with `golang-echo-migration` and `golang-jose`; do not change it from this single-skill
+prompt. If the target requires updating the shared Go 1.27 pin, stop and use `docs/prompts/update-shared-pins.md`.
 
 Do not edit other skills, database or Go guidance owned by `golang`, or unrelated lock sources. Keep pgx on v5.14.x; do
 not adopt pgx v6 or prereleases, and do not add a pgx v4/v6 migration workflow. Keep the documented PostgreSQL floor and

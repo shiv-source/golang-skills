@@ -60,7 +60,8 @@ redesign hops in this prompt.
    coverage rows, and examples. Read each affected skill's `SKILL.md` before editing.
 4. **Apply minimal edits.** Advance current pins, verification dates, source links, and only claims supported by the
    release evidence. Preserve structure, routes, budgets, migration `Before`/source-only facts, and examples. Never
-   recommend Echo v4 for current code or go-jose v5/prereleases.
+   recommend Echo v4 for current code or go-jose v5/prereleases, and never recommend pgx v4, v6, or prereleases; keep
+   the PostgreSQL 15–19 floor.
 5. **Update the lock once.** Change each shared source's `pinned` value and set its `lastUpdatedAt` to the current UTC
    time; set every affected scope's `lastUpdatedAt` to the maximum source timestamp. For `go-1.27`, update both the
    `golang` and `packages` entries and all five skills. Do not touch unrelated sources.
@@ -77,8 +78,10 @@ npx tsx tools/skill-upgrades/cli.ts validate --lock golang-lock.json
 git diff --check main
 ```
 
-For changed Go/Echo examples, run the applicable fixture checks from the verification matrix. Report missing fixtures or
-toolchains as not run; never claim a check passed without running it.
+For changed Go, Echo, or pgx examples, run the applicable fixture checks from the verification matrix; for pgx, also run
+the example and fixture checks in `docs/prompts/update-golang-pgx.md` (`pgx-v1` fixture and PostgreSQL 15–19 integration
+tests where available). Report missing fixtures, toolchains, or databases as not run; never claim a check passed without
+running it.
 
 ## Stop conditions
 
