@@ -119,8 +119,8 @@ if err := tx.Commit(); err != nil {
 
 ## Drivers, `sqlc`, and 1.27 APIs
 
-- Postgres: `github.com/jackc/pgx/v5`, via `stdlib` adapter for `database/sql` or native API for `CopyFrom` and
-  `LISTEN`; `github.com/lib/pq` is a `database/sql` driver without pgx features.
+- Postgres: `github.com/jackc/pgx/v5` via `stdlib` for `database/sql` or native `CopyFrom`/`LISTEN` (see `golang-pgx`);
+  `github.com/lib/pq` is a `database/sql` driver without pgx features.
 - MySQL: `github.com/go-sql-driver/mysql`. SQLite: `modernc.org/sqlite` for pure Go, `github.com/mattn/go-sqlite3` when
   cgo is acceptable.
 - Placeholders and types differ by driver (`$1` on Postgres, `?` on MySQL and SQLite); recheck a query copied between

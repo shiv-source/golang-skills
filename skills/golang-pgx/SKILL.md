@@ -49,11 +49,11 @@ Load one primary reference; add a second only for a named boundary. The `golang`
 - **Own connections.** Use one process-wide `*pgxpool.Pool`; `*pgx.Conn` is not concurrency-safe. Release acquired
   connections, close rows/check `rows.Err()`, never hold a pool slot across unrelated work; close the pool after
   in-flight work drains.
-- **Verify and construct deliberately.** Use `sslmode=verify-full` with roots (`sslrootcert` or `sslrootcert=system`);
-  never disable verification, log credentials/DSNs, or rely on `verify-ca` for hostnames—v5.14.0 only adds hostname
-  checks to legacy no-roots `verify-ca`; with roots it still skips them. New-path `Connect2`/`New2`/`OpenDB2` re-resolve
-  DNS/TLS/credentials/env per physical connection; never pass new-path snapshots to legacy constructors; inspect
-  `PgConn().ConnectionInfo()` on `*pgx.Conn`.
+- **Verify and construct deliberately.** Use `verify-full` with roots (`sslrootcert` or `sslrootcert=system`); never
+  disable verification, log credentials/DSNs, or rely on `verify-ca` for hostnames—v5.14.0 checks legacy no-root
+  `verify-ca`; file/custom roots check CA only, legacy `sslrootcert=system` forces `verify-full`, and new path rejects
+  `verify-ca` with system roots. `Connect2`/`New2`/`OpenDB2` re-resolve DNS/TLS/credentials/env per physical connection;
+  never pass new-path snapshots to legacy constructors; inspect `PgConn().ConnectionInfo()` on `*pgx.Conn`.
 - **Size pools and timeouts.** Derive `MaxConns` from database/replica capacity; set `MinConns`/`MinIdleConns`,
   lifetime/jitter/idle limits, positive `HealthCheckPeriod`, and explicit ping/connect timeouts. Observe `Pool.Stat()`,
   close on shutdown, and never create a pool per request.

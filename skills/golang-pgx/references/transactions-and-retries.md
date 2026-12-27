@@ -18,9 +18,9 @@ state.
 ## Lifecycle and options
 
 - `pool.BeginTx(ctx, pgx.TxOptions{...})` holds a connection until `Commit`/`Rollback`; context controls only `BEGIN`;
-  pgx does not auto-rollback on cancellation. Stop work, roll back with a short `context.WithoutCancel` deadline, close
-  rows to release the slot. `defer` rollback handles early returns; ignore `pgx.ErrTxClosed` after commit; inspect
-  `Commit` errors (e.g. `pgx.ErrTxCommitRollback`).
+  pgx does not auto-rollback on cancellation. Stop work, close rows, roll back with a short `context.WithoutCancel`
+  deadline; only `Commit`/`Rollback` releases the pooled slot. `defer` rollback handles early returns; ignore
+  `pgx.ErrTxClosed` after commit; inspect `Commit` errors (e.g. `pgx.ErrTxCommitRollback`).
 - Choose `IsoLevel` from the anomaly to prevent (default Read Committed; Repeatable Read/Serializable raise `40001`).
   Use `AccessMode: pgx.ReadOnly` for reads, `DeferrableMode` only with serializable read-only transactions. Keep
   transactions short, avoid external calls, set

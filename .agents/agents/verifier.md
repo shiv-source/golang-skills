@@ -48,10 +48,11 @@ links/anchors; `## Bad to good` only on required/allowed `golang` guides and `go
 refs (Cobra uses `## Common mistakes`; absent from hubs, catalog, `modern-go` leaves, others); no pre-1.27 idioms, no
 Echo v4 APIs outside the marked `golang-echo/SKILL.md` table, no SSE/WebSocket in `golang-echo`, no pgx v4/v6
 APIs/patterns or migration workflow (pgx v4 upgrades use upstream's v5 guide), golangci-lint v2 config (`version: "2"`).
-Package structure (`golang-echo`, `golang-cobra`, `golang-jose`, `golang-pgx`) is manual-gated (`structure.py` checks
-core only): pinned `SKILL.md`/reference heading order, no `## Related references` on package `SKILL.md`, reference
-`## Related references` + `## Sources`, each reference routed once, budgets, `golang-jose`/`golang-pgx` mistakes tables
-and paired `Bad to good`, `golang` companion, no copied core baseline.
+Package structure (`golang-echo`, `golang-cobra`, `golang-jose`, `golang-pgx`) is mechanically validated by
+`tools/markdown_policy` (`structure.py`): pinned `SKILL.md`/reference heading order, generic Top-mistakes heading, no
+`## Related references` on package `SKILL.md`, reference `## Related references` + `## Sources`, each reference routed
+once, flat layout, version line, budgets, paired `Bad to good`. Manual review: exact mistakes-table wording, `golang`
+companion requirement, no copied core baseline, semantic accuracy, version claims, and deprecated-API exclusion.
 
 **Go examples:** only when examples or fixtures changed; report skipped checks: `.plans/fixtures/golang-v3/`,
 `.plans/fixtures/jose-v1/` (Go 1.27.x >=go1.27.5, go-jose v4.1.9+; no deprecated root `ParseSigned`/`ParseEncrypted`;

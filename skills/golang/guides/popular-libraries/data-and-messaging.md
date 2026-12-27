@@ -4,7 +4,7 @@
 
 Choosing a data or messaging package for a Go 1.27 project.
 
-**Version:** Go 1.27.x; **Reviewed:** 2026-12-25.
+**Version:** Go 1.27.x; **Reviewed:** 2026-12-27.
 
 ## Databases and migrations
 

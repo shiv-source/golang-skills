@@ -156,8 +156,7 @@ flowchart LR
 
 ### Context cost
 
-Approximate tokens measured with `tiktoken`'s `cl100k_base` encoding. `golang-pgx` counts are unavailable because
-`tiktoken` was not installed when the skill was added; no estimate was substituted.
+Approximate tokens measured with `tiktoken`'s `cl100k_base` encoding.
 
 **Notes on loading:** descriptions are always available; `SKILL.md` loads on trigger; the needed references load
 dynamically for the task. `golang` loads its guides and their references on demand. Directory total is the sum of every
@@ -169,7 +168,7 @@ file in the skill, not a single context load.
 | [`golang-echo`](skills/golang-echo/SKILL.md) | 78 | 2,438 | 31,705 |
 | [`golang-cobra`](skills/golang-cobra/SKILL.md) | 56 | 2,410 | 15,913 |
 | [`golang-jose`](skills/golang-jose/SKILL.md) | 71 | 2,883 | 9,315 |
-| [`golang-pgx`](skills/golang-pgx/SKILL.md) | unavailable | unavailable | unavailable |
+| [`golang-pgx`](skills/golang-pgx/SKILL.md) | 61 | 2,204 | 12,671 |
 | [`golang-migration`](skills/golang-migration/SKILL.md) | 78 | 1,837 | 26,348 |
 | [`golang-echo-migration`](skills/golang-echo-migration/SKILL.md) | 88 | 2,074 | 25,293 |
 

@@ -228,7 +228,12 @@ Run the boundary checks above before creating a new skill or leaf; do not add pa
 2. Give the skill a version floor and source-backed API guidance.
 3. Route every reference from `SKILL.md` and state that it requires `golang`.
 4. Keep Go-level rules in `golang`; link to them instead of copying them.
-5. Add the skill to `README.md`, `AGENTS.md`, and this document.
+5. Add the skill to `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `skill-upgrades/README.md`, and this document, plus
+   `golang-lock.json` and shared-source assignments (for example `go-1.27`), `.github` area labels and issue forms,
+   commit scopes in `.agents/skills/git-workflow/references/branching-and-commits.md`,
+   `docs/prompts/update-golang-<package>.md` and prompt-index entries, policy/schema tests, agent/verify contracts, and
+   verification fixtures.
+6. Update `README.md` context-cost counts when the encoding tool is available.
 
 `golang-migration` and `golang-echo-migration` are workflow skills rather than package skills; adding a hop follows
 [repo-operations.md](../.agents/skills/golang-skills-maintainer/references/repo-operations.md).
