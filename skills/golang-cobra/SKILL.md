@@ -11,12 +11,15 @@ description: Use when building, modifying, or reviewing a Cobra CLI in Go 1.27.x
 
 - A module below 1.27 gets an upgrade recommendation, not a compatibility layer. Never downgrade the `go` line or add
   build-tag shims.
-- **Cobra v1.10.x.** Verified against Cobra v1.10.2 (published 2025-12-03 UTC; latest release) on 2026-12-26. Cobra
-  alone pins pflag v1.0.9; Viper v1.21.0 resolves pflag v1.0.10 via MVS; pflag v1.1.0 is latest, untested here.
+- **Cobra v1.10.x; pflag v1.1.0.** Verified against Cobra v1.10.2 (published 2025-12-03 UTC; verified 2026-12-26) and
+  pflag v1.1.0 (published 2026-11-06; verified 2026-12-27). Cobra v1.10.2 alone pins pflag v1.0.9; Viper v1.21.0
+  resolves pflag v1.0.10 via MVS; check the project's resolved pflag version before using v1.1.0-only APIs.
 - Version-gated facts: since v1.9 a single-command root handles `completion` only when invoked/completed (listed with
   subcommands); v1.10 adds `CompletionOptions.SetDefaultShellCompDirective` and propagates command context to help
   callbacks (`SetHelpFunc` still takes `func(*cobra.Command, []string)`); pflag v1.0.8 renamed `ParseErrorsWhitelist` to
-  `ParseErrorsAllowlist`, and v1.0.9 restored the old name as a deprecated alias.
+  `ParseErrorsAllowlist`, and v1.0.9 restored the old name as a deprecated alias; pflag v1.1.0 adds
+  `ParseErrorsAllowlist.UnknownFlagsHandling` (`ErrorOnUnknownFlag`, `IgnoreUnknownFlag`, `PassUnknownFlagToArgs`) and
+  deprecates `ParseErrorsAllowlist.UnknownFlags`.
 - Review-only: report a below-1.27 module as an upgrade prerequisite, then review changed CLI code against 1.27.
   Existing repository naming, layout, flag style, and exit-code conventions win for untouched code.
 
@@ -128,6 +131,7 @@ was manual.
 - [Cobra v1.10.2 release](https://github.com/spf13/cobra/releases/tag/v1.10.2)
 - [Cobra documentation](https://cobra.dev/docs/)
 - [Viper package documentation](https://pkg.go.dev/github.com/spf13/viper)
+- [pflag v1.1.0 release](https://github.com/spf13/pflag/releases/tag/v1.1.0)
 - [pflag releases](https://github.com/spf13/pflag/releases)
 - [spf13/go-skills cobra-viper](https://github.com/spf13/go-skills/blob/main/cobra-viper/SKILL.md)
 - [CLI Style](https://cli.style/)

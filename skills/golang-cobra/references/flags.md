@@ -5,9 +5,9 @@
 Adding, binding, validating, hiding, or deprecating Cobra flags; designing flag scopes, shorthands, required/conflicting
 groups, pass-through wrappers, or custom flag types.
 
-**Version:** Go 1.27.x only. Cobra v1.10.2 (published 2025-12-03 UTC; verified 2026-12-26); pflag v1.0.9 via Cobra,
-v1.0.10 via Viper v1.21.0. Config and secret-handling rules live in `viper-config.md`; flag error mapping in
-`commands.md`.
+**Version:** Go 1.27.x only. Cobra v1.10.2 (published 2025-12-03 UTC; verified 2026-12-26); pflag v1.1.0 (published
+2026-11-06; verified 2026-12-27). Cobra pins pflag v1.0.9; Viper v1.21.0 resolves pflag v1.0.10 via MVS. Config and
+secret-handling rules live in `viper-config.md`; flag error mapping in `commands.md`.
 
 ## Hard rules
 
@@ -29,6 +29,10 @@ v1.0.10 via Viper v1.21.0. Config and secret-handling rules live in `viper-confi
 - Pass-through wrappers: with normal flag parsing, `cmd.ArgsLenAtDash()` splits positional args before and after `--`.
   With `DisableFlagParsing: true`, Cobra passes raw flags to `args` and `ArgsLenAtDash()` is `-1`, so scan `args` for
   the first `--` yourself. Use `TraverseChildren` only when parent flags must parse before child execution.
+- For pflag-level unknown-flag handling, pflag v1.1.0 exposes `FlagSet.ParseErrorsAllowlist.UnknownFlagsHandling` with
+  `ErrorOnUnknownFlag` (default), `IgnoreUnknownFlag`, and `PassUnknownFlagToArgs`; the older `UnknownFlags` bool is
+  deprecated. Check the project's resolved pflag version before using these APIs, since Cobra v1.10.2 pins pflag v1.0.9
+  and Viper v1.21.0 resolves v1.0.10 via MVS.
 - One flag, one meaning app-wide (`--json`, `--preview`, `--yes`/`-y`, `--quiet`/`-q`, `--verbose`/`-v`, `--help`/`-h`);
   avoid near-synonyms.
 
@@ -92,6 +96,7 @@ Implement `pflag.Value` (`String`, `Set`, `Type`) for enums, custom durations, o
 - [Cobra package](https://pkg.go.dev/github.com/spf13/cobra)
 - [Working with Flags](https://cobra.dev/docs/how-to-guides/working-with-flags/)
 - [pflag package](https://pkg.go.dev/github.com/spf13/pflag)
+- [pflag v1.1.0 release](https://github.com/spf13/pflag/releases/tag/v1.1.0)
 - [pflag releases](https://github.com/spf13/pflag/releases)
 - [spf13/go-skills cobra-viper](https://github.com/spf13/go-skills/blob/main/cobra-viper/SKILL.md)
 - [CLI Spec Go](https://clispec.dev/guide/go/)
