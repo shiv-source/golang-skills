@@ -25,10 +25,11 @@ Reviewing pgx connections, TLS, pool, query modes, `database/sql`, tracing, time
   and empty TLS/auth/host/protocol env vars (other optional vars may be empty); env/service inputs trusted, caller input
   not. Prefer native pgx; `stdlib.OpenDB2`/`OpenDB` only for `database/sql`. `OpenDBFromPool` borrows (does not own) the
   pool: close only what you own; avoid duplicate pools.
-- Use `verify-full` with PEM/provider roots or `sslrootcert=system` (selects `verify-full` alone; new path rejects
-  weaker modes). v5.14.0 makes legacy `verify-ca` without roots verify hostnames; configure roots, don't weaken.
+- Use `verify-full` with PEM/provider roots; `sslrootcert=system` alone selects `verify-full` (new path rejects weaker
+  modes). v5.14.0 makes legacy `verify-ca` without roots verify hostnames; configure roots, don't weaken.
   `sslcertmode=require` checks only that the server requested and the client sent a certificate, not that the server
-  validated it (`sslmode` controls server validation); enforce channel binding/required auth per policy.
+  validated it (server certificate verification is controlled by `sslmode`); enforce channel binding/required auth per
+  policy.
 
 ## Pool lifecycle, sizing, and query modes
 
@@ -36,10 +37,10 @@ Reviewing pgx connections, TLS, pool, query modes, `database/sql`, tracing, time
   idle, 1m health check (`Options{HealthCheckPeriod: 0}` uses configured/1m default; negative option values or explicit
   zero `pool_health_check_period` fail validation), 0 ping timeout, 2m outer connect timeout. Set
   `MinConns`/`MinIdleConns`, jitter, and positive `PingTimeout` so a stalled ping cannot consume the caller's deadline.
-  Derive `MaxConns` from `max_connections` minus reserved capacity; keep lifetime below server/proxy idle limits.
-  Observe `Pool.Stat()`, close after drain, and `defer conn.Release()`.
-- Query mode defaults to `QueryExecModeCacheStatement` (statement cache); other modes trade round trips, caching, and
-  safety. `SimpleProtocol` interpolates arguments into SQL; use it only for fixed SQL with trusted inputs. For
+  Derive `MaxConns` from `max_connections` minus reserved capacity; keep lifetime below server/proxy idle limits. Use
+  `Pool.Stat()`, close after drain, `defer conn.Release()`.
+- Query mode defaults to `QueryExecModeCacheStatement` (statement cache); others trade round trips, caching, safety.
+  `SimpleProtocol` interpolates arguments into SQL; use it only for fixed SQL with trusted inputs. For
   PgBouncer/transaction poolers, verify prepared-statement/session-state support, use a compatible non-prepared mode,
   and avoid shared-connection session settings.
 - Use context deadlines plus `statement_timeout`, `lock_timeout`, and `idle_in_transaction_session_timeout`. Do not
