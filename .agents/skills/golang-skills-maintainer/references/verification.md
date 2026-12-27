@@ -52,9 +52,9 @@ actionlint .github/workflows/*.yml
 git diff --check main
 ```
 
-Run from repo root; compare to base (`main...HEAD` committed history only). `check:md` runs Prettier, markdownlint,
-policy checks/tests; `check:agents` runs Prettier, `typecheck`, asset/ceiling validation, tool tests, lock `validate`;
-`test:release` checks release helper, Makefile, workflow SemVer validation. Rules:
+Run at repo root; compare to base (`main...HEAD` committed history only). `check:md` runs Prettier, markdownlint, policy
+checks/tests; `check:agents` runs Prettier, `typecheck`, asset/ceiling checks, tool tests, lock `validate`;
+`test:release` checks release helper, Makefile, workflow SemVer validation. Exact rules:
 [.agents/README.md](../../../../.agents/README.md#agent-definition-conventions).
 
 ## Skill and asset checks

@@ -31,8 +31,8 @@ Reviewing pgx `LISTEN`/`NOTIFY` waits, validation, reconnects, delivery, shutdow
 - Deadlines/cancels: `context.DeadlineExceeded`/`Canceled` (`pgconn.Timeout(err)` detects timeouts); connection stays
   usable. Check `ctx.Err()`; reconnect on I/O/closure/non-timeout errors. Shutdown cancels, joins listener, then
   `UNLISTEN *`/closes; never `Close`/`Release` while waiting.
-- Delivery is same-database, at commit, to current listeners only; rolled-back `NOTIFY` drops and listeners in
-  transactional listeners receive after commit/rollback. Identical channel+payload in one transaction collapse; distinct
+- Delivery is same-database, at commit, to current listeners only; rolled-back `NOTIFY` drops and transactional
+  listeners receive after commit/rollback. Identical channel+payload in one transaction collapse; distinct
   payloads/transactions do not. Disconnected listeners miss permanently; long listening transactions can fail `NOTIFY`
   commits. No ack, retry, persistence, or replay.
 - Reconnect only transport failures with bounded close, `pgx.Connect2`, `LISTEN` re-issue, catch-up, `ctx`-aware

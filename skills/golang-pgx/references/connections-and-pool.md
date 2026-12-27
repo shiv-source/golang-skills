@@ -8,7 +8,7 @@ Reviewing connections, TLS, pool, modes, `database/sql`, tracing, timeouts, shut
 
 ## Hard rules
 
-- One process-wide `*pgxpool.Pool` (`*pgx.Conn` not concurrency-safe); release acquires, close rows/pool after in-flight
+- One process-wide `*pgxpool.Pool` (`*pgx.Conn` not concurrency-safe); release conns, close rows/pool after in-flight
   work; no per-request pools/N+1.
 - Use `verify-full` with roots; never disable verification/log credentials/DSNs; keep `SimpleProtocol` to trusted SQL;
   follow `golang`.
@@ -16,13 +16,13 @@ Reviewing connections, TLS, pool, modes, `database/sql`, tracing, timeouts, shut
 ## Connection construction and TLS
 
 - Legacy constructors parse once; v5.14 `Connect2`/`New2`/`OpenDB2` resolve fresh DNS/TLS/service/password/env per
-  connection with strict validation. `Connect2`/`New2` `Config()` snapshots copy pointers/slices; callbacks/tracers stay
+  connection with strict validation. `Connect2`/`New2` `Config()` snapshots copy pointers/slices; callbacks/tracers
   shared; `ConnectionInfo().TLS` nested slices/certs are shared with `crypto/tls` read-only. `PgConn().ConnectionInfo()`
   is on `*pgx.Conn` (pool: `poolConn.Conn().PgConn().ConnectionInfo()`). Opt-in, not semver-guaranteed; snapshots panic
   in legacy `ConnectConfig`/`NewWithConfig`; pool/execution settings in conn strings/Go options, not service files.
 - Settings from env/service/secrets—never inline passwords. `Connect2` rejects unknown/unsupported keys and empty
-  TLS/auth/host/protocol env vars (others may be empty); env/service inputs trusted, caller input not.
-  `OpenDB2`/`OpenDB` for `database/sql`; `OpenDBFromPool` borrows the pool—close what you own; avoid duplicates.
+  TLS/auth/host/protocol env vars (others may be empty); trust env/service, not caller input. `OpenDB2`/`OpenDB` for
+  `database/sql`; `OpenDBFromPool` borrows the pool—close what you own; avoid duplicates.
 - With caller/tenant/RPC/admin conn-string input, set `ConnStringAllowedKeys` (`ParseConfigOptions`/new-path): `nil`
   allows all supported keys, empty non-nil rejects all; covers original string (aliases, repeats, execution/pool keys),
   fails closed before filesystem/network access.
@@ -36,10 +36,10 @@ Reviewing connections, TLS, pool, modes, `database/sql`, tracing, timeouts, shut
 ## Pool lifecycle, sizing, and query modes
 
 - New-path `pgxpool.Options` defaults: `MaxConns=max(4, runtime.NumCPU(), MinConns, MinIdleConns)`, 1h lifetime, 30m
-  idle, 1m health check (`Options{HealthCheckPeriod: 0}` keeps configured/1m default; negative/explicit zero
-  `pool_health_check_period` error), 0 ping timeout, 2m outer connect timeout. Set `MinConns`/`MinIdleConns`, jitter,
-  positive `PingTimeout`; budget `MaxConns` below `max_connections` minus reserved; lifetime under server/proxy idle
-  limits; use `Pool.Stat()`, close after drain, `defer conn.Release()`.
+  idle, 1m health check (`Options{HealthCheckPeriod: 0}` keeps configured/1m default; negative option values or an
+  explicit zero `pool_health_check_period` fail validation), 0 ping timeout, 2m outer connect timeout. Set
+  `MinConns`/`MinIdleConns`, jitter, positive `PingTimeout`; budget `MaxConns` below `max_connections` minus reserved;
+  lifetime under server/proxy idle limits; use `Pool.Stat()`, close after drain, `defer conn.Release()`.
 - Default `QueryExecModeCacheStatement` caches prepared statements (extended protocol, binary-preferred results; one
   round trip once cached; schema/`search_path` changes may fail once); statement/description cache capacities default
   512; zero disables each (its mode errors). `QueryExecModeExec`/`SimpleProtocol` use text (one round trip; user types
@@ -90,6 +90,6 @@ func openPool(ctx context.Context) (*pgxpool.Pool, error) {
 
 ## Sources
 
-- [pgx CHANGELOG](https://github.com/jackc/pgx/blob/v5.14.1/CHANGELOG.md)
-- [connection strategy](https://github.com/jackc/pgx/blob/v5.14.1/CONNECTION_STRATEGY.md)
+- [CHANGELOG](https://github.com/jackc/pgx/blob/v5.14.1/CHANGELOG.md)
+- [strategy](https://github.com/jackc/pgx/blob/v5.14.1/CONNECTION_STRATEGY.md)
 - [pgxpool](https://pkg.go.dev/github.com/jackc/pgx/v5/pgxpool@v5.14.1)
