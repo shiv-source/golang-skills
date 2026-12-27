@@ -199,6 +199,40 @@ def _consume_until_next_field(lines: list[str], start: int) -> int:
     return index
 
 
+def _parse_metadata_mapping(
+    lines: list[str], start: int
+) -> tuple[dict[str, str], int, str | None]:
+    mapping: dict[str, str] = {}
+    error: str | None = None
+    index = start
+    while index < len(lines):
+        line = lines[index]
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            index += 1
+            continue
+        if not line.startswith((" ", "\t")):
+            break
+        match = FIELD_RE.match(stripped)
+        if match is None:
+            if error is None:
+                error = f"invalid metadata line: {stripped!r}"
+            index += 1
+            continue
+        key = match.group(1)
+        raw = (match.group(2) or "").strip()
+        if not raw or raw.startswith(("[", "{", "|", ">")):
+            if error is None:
+                error = f"metadata.{key} must be a scalar"
+            index += 1
+            continue
+        if key in mapping and error is None:
+            error = f"duplicate metadata key: {key}"
+        mapping[key] = raw
+        index += 1
+    return mapping, index, error
+
+
 def _parse_frontmatter(
     text: str,
 ) -> tuple[dict[str, FrontmatterValue] | None, str]:
@@ -228,6 +262,15 @@ def _parse_frontmatter(
                 else:
                     fields[key] = parsed
                     index += 1
+                continue
+            if key == "metadata" and not raw:
+                mapping, next_index, mapping_error = _parse_metadata_mapping(
+                    header, index + 1
+                )
+                if mapping_error is not None:
+                    return None, ""
+                fields[key] = mapping
+                index = next_index
                 continue
             if not raw:
                 lookahead = index + 1
