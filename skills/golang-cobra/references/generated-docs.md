@@ -35,9 +35,9 @@ if err := doc.GenMarkdownTree(root, "docs/cli"); err != nil {
   inherited flags, and skips hidden/deprecated commands and additional help topics. Markdown/ReST/Man omit
   hidden/deprecated flags; YAML (`GenYaml*`) includes them because `genFlagResult` walks all flags, so filter or avoid
   YAML docs when hidden flags are sensitive.
-- `DisableAutoGenTag` is a `Command` field; generation propagates it from ancestors, suppressing HISTORY footers/source
-  on descendants. It does not fix the Man `.TH` date: `GenManHeader.Date` defaults to `time.Now()` (or
-  `SOURCE_DATE_EPOCH`), so set `Date` and `Source` explicitly for deterministic Man output.
+- `DisableAutoGenTag` is a `Command` field; generation propagates it from ancestors for HISTORY/Markdown/ReST footers.
+  `GenMan` calls `fillHeader` before ancestor propagation, so a descendant Man page still gets the default `Source`; set
+  `GenManHeader.Date` (or `SOURCE_DATE_EPOCH`) and `Source` explicitly for deterministic Man output.
 - For static sites/LLM indexes, `GenMarkdownTreeCustom` can add YAML front matter (`title`, `slug`, `description`)
   through `filePrepender` and rewrite links with `linkHandler`. Keep filenames stable and predictable; regenerate in CI
   and fail on drift.
@@ -57,18 +57,19 @@ test every visible runnable command is declared; use only with a machine consume
 
 ## Common mistakes
 
-| Do not write                                               | Write                                                                   |
-| ---------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Hand-written command/flag docs                             | Generate from the command tree                                          |
-| Timestamped generated docs committed every build           | Set `root.DisableAutoGenTag = true`; regenerate deterministically       |
-| Assuming `GroupID` reorders generated docs                 | Rely on doc generator order/SEE ALSO; set groups for help               |
-| Hand-editing generated pages                               | Fix `Use`/`Short`/`Long`/`Example` and regenerate                       |
-| Expecting hidden/deprecated commands in generated docs     | Keep intentional interfaces visible; Cobra omits hidden/deprecated      |
-| `cobra/doc` globals or `DisableAutoGenTag` only on a child | Set `root.DisableAutoGenTag = true`; use one docs generator entry point |
+| Do not write                                               | Write                                                                                               |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Hand-written command/flag docs                             | Generate from the command tree                                                                      |
+| Timestamped generated docs committed every build           | Set `root.DisableAutoGenTag = true`, fixed Man header `Date`/`Source`; regenerate deterministically |
+| Assuming `GroupID` reorders generated docs                 | Rely on doc generator order/SEE ALSO; set groups for help                                           |
+| Hand-editing generated pages                               | Fix `Use`/`Short`/`Long`/`Example` and regenerate                                                   |
+| Expecting hidden/deprecated commands in generated docs     | Keep intentional interfaces visible; Cobra omits hidden/deprecated                                  |
+| `cobra/doc` globals or `DisableAutoGenTag` only on a child | Set `root.DisableAutoGenTag = true`; use one docs generator entry point                             |
 
 ## Checklist
 
-- [ ] `root.DisableAutoGenTag = true`, stable filenames/slugs, and CI drift checking in place.
+- [ ] `root.DisableAutoGenTag = true`, fixed Man header `Date`/`Source`, stable filenames/slugs, and CI drift checking
+      in place.
 - [ ] Generated output matches command definitions (`Use`, `Short`, `Long`, `Example`, flags); hidden/deprecated entries
       are omitted where required (Markdown/ReST/Man; check YAML separately).
 - [ ] One file per available command; no hand-edited generated pages; generated docs committed only if already tracked.

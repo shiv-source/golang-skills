@@ -20,8 +20,9 @@ standard build inputs.
   flags. Do not fabricate version strings outside the build/metadata source of truth.
 - Reproducibility means the same source, toolchain, flags, and dependencies produce the same binary; verify by
   rebuilding in a second clean environment and comparing hashes.
-- Measure coverage only on meaningful scopes and merge separately-run profiles with `go tool covdata`; a percentage
-  without scope/commands is not evidence.
+- Measure coverage only on meaningful scopes; merge `GOCOVERDIR` binary coverage with `go tool covdata merge` (then
+  `textfmt` if needed), or merge `-coverprofile` text files with a text-profile merge tool; a percentage without
+  scope/commands is not evidence.
 
 ## CI gate order
 
@@ -65,7 +66,8 @@ go build -trimpath -buildvcs=true \
 - [ ] Formatting/module gates fail non-zero and use `go mod tidy -diff`.
 - [ ] CI pins toolchain/actions, uses a clean tree, and caches only immutable data.
 - [ ] Release builds use `-trimpath`, record commit/toolchain/flags, and are reproducible.
-- [ ] Coverage is scoped/merged with `go tool covdata` and reported with commands.
+- [ ] Coverage is scoped; `GOCOVERDIR` data uses `go tool covdata merge` and `-coverprofile` data uses a text-profile
+      merge tool; reported with commands.
 - [ ] SBOM/provenance are generated, verified, and attached to the release.
 
 ## Related references

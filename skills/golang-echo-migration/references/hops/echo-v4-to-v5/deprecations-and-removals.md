@@ -64,10 +64,11 @@ pre-releases. Standalone.
 
 ## Destination fixes and no-action rows
 
-- **v5-only issues fixed by v5.5.0.** v5-only issues (encoded empty static segments, BodyDump/BodyLimit overflow,
-  X-Real-IP extractor, Windows backslash static traversal, WebSocket proxy advisories `GHSA-9969-6676-49h5`/
-  `GHSA-cxf3-9h37-7rr8`) are fixed by v5.4.1/v5.4.3/v5.0.3/v4.16.1; v5.4.2/v4.16.2 hardening reviewed; destination
-  v5.5.0 includes all. Confirm the target pin is v5.5.0; run static/body/proxy/WebSocket tests and do not pin older v5.
+- **Destination fixes (v5-only issues plus v4.16.1 backports).** v5-only issues (encoded empty static segments,
+  BodyDump/BodyLimit overflow, X-Real-IP extractor, Windows backslash static traversal) are fixed by
+  v5.4.1/v5.4.3/v5.0.3; WebSocket proxy advisories `GHSA-9969-6676-49h5`/`GHSA-cxf3-9h37-7rr8` are fixed in
+  v4.16.1/v5.4.1; v5.4.2/v4.16.2 hardening reviewed; destination v5.5.0 includes all. Confirm the target pin is v5.5.0;
+  run static/body/proxy/WebSocket tests and do not pin older v5.
 - **Non-breaking v5 fixes.** Once on v5.5.0, no project action is required for v5.0.1–v5.5.0 fixes including
   `IsWebSocket` RFC 6455 checks, hot-path/binding performance, Static 404/overwrite behavior, `BindHeaders` nil
   handling, `Router.Remove` preserving `RouteNotFound`, `QueryParam` fast-path skipping, and `Recover` rejecting

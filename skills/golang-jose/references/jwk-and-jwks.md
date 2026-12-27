@@ -39,6 +39,7 @@ mismatch, `x5c` verification, and rotation overlap; fuzz JWKS validation with si
 ## Bad to good
 
 ```go
+// Partial: imports jose, encoding/json, errors, crypto/ecdsa, crypto/elliptic; raw and kid are app-supplied.
 // Bad: first key only, ignores kid/use/alg/curve, allows private keys, no bounds.
 func selectVerificationKey(raw []byte, kid string) (*ecdsa.PublicKey, error) {
 	var set jose.JSONWebKeySet
@@ -57,6 +58,7 @@ func selectVerificationKey(raw []byte, kid string) (*ecdsa.PublicKey, error) {
 ```
 
 ```go
+// Partial: imports jose, encoding/json, errors, crypto/ecdsa, crypto/elliptic; raw and kid are app-supplied.
 // Good: bounded JWKS, unique kid match, Valid/IsPublic/use/alg checks, P-384 only.
 func selectVerificationKey(raw []byte, kid string) (*ecdsa.PublicKey, error) {
 	if len(raw) > 1<<20 {
@@ -103,7 +105,7 @@ func selectVerificationKey(raw []byte, kid string) (*ecdsa.PublicKey, error) {
 - [go-jose jwt package documentation](https://pkg.go.dev/github.com/go-jose/go-jose/v4/jwt@v4.1.9)
 - [go-jose releases](https://github.com/go-jose/go-jose/releases)
 - [Go 1.27 release notes](https://go.dev/doc/go1.27)
-- [RFC 7516](https://www.rfc-editor.org/rfc/rfc7516.html), [RFC 7517](https://www.rfc-editor.org/rfc/rfc7517.html),
-  [RFC 7518](https://www.rfc-editor.org/rfc/rfc7518.html), [RFC 8725](https://www.rfc-editor.org/rfc/rfc8725.html),
+- [RFC 7517](https://www.rfc-editor.org/rfc/rfc7517.html), [RFC 7518](https://www.rfc-editor.org/rfc/rfc7518.html),
+  [RFC 8037](https://www.rfc-editor.org/rfc/rfc8037.html), [RFC 8725](https://www.rfc-editor.org/rfc/rfc8725.html),
   [RFC 9964](https://www.rfc-editor.org/rfc/rfc9964.html)
 - [OWASP JSON Web Token Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_Cheat_Sheet.html)

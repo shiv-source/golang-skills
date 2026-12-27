@@ -12,8 +12,8 @@ mapping in `commands.md`.
 
 ## Hard rules
 
-- Local flags (`Flags()`) by default; persistent flags only for global concerns. Bind typed values once (`StringVar`,
-  `IntVar`, etc.).
+- Declare local flags on `Flags()` by default; persistent flags only for global concerns. Bind typed values once
+  (`StringVar`, `IntVar`, etc.).
 - `Flags().Changed(name)` separates “set by user” from default; never use an empty string as an omitted-flag sentinel.
 - Bind flags in constructors or `PersistentPreRunE`, not `init()` or package vars; pass typed config downward.
 - Secrets never come from arguments; hidden flags are not secret storage.
@@ -81,8 +81,8 @@ Implement `pflag.Value` (`String`, `Set`, `Type`) for enums, custom durations, o
 
 ## Checklist
 
-- [ ] Local flags by default; persistent only for global concerns; typed values bound once; `Changed` used for
-      precedence.
+- [ ] Declare local flags on `Flags()` by default; persistent only for global concerns; typed values bound once;
+      `Changed` used for precedence.
 - [ ] Required/conflicting flags use annotations; constructor errors surfaced.
 - [ ] Hidden/deprecated flags name replacements with a migration window; their errors are checked.
 - [ ] `Args` validators shape usage and run before hooks/RunE; flag/arg errors classified as usage errors.

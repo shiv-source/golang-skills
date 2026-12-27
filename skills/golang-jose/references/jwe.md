@@ -66,6 +66,7 @@ Test wrong/mixed `alg`/`enc`, legacy algs/PBES2/`ED25519`, CEK mismatch, recipie
 ## Bad to good
 
 ```go
+// Partial: imports jose, errors, crypto/rsa; token and key are app-supplied.
 // Bad: legacy RSA1_5 + CBC-HS allowed, no zip/size/key policy.
 func decryptJWE(token string, key *rsa.PrivateKey) ([]byte, error) {
 	obj, err := jose.ParseEncryptedCompact(token, []jose.KeyAlgorithm{jose.RSA1_5, jose.RSA_OAEP_256}, []jose.ContentEncryption{jose.A256CBC_HS512, jose.A256GCM})
@@ -77,6 +78,7 @@ func decryptJWE(token string, key *rsa.PrivateKey) ([]byte, error) {
 ```
 
 ```go
+// Partial: imports jose, errors, crypto/rsa; token and key are app-supplied.
 // Good: RSA-OAEP-256 + A256GCM only, key size policy, zip rejected, plaintext capped at 1MiB.
 func decryptJWE(token string, key *rsa.PrivateKey) ([]byte, error) {
 	if key.N.BitLen() < 2048 || key.N.BitLen() > jose.MaxRSAModulusBits {

@@ -59,10 +59,10 @@ Load one primary reference; add a second only for a named boundary. The `golang`
 - One central `HTTPErrorHandler` owns one error contract. Resolve status with `echo.StatusCode`/`HTTPStatusCoder`
   (404/405 are sentinels), write once, check `Committed` with `echo.UnwrapResponse`, and clear stale representation
   headers.
-- Routing: static > param > wildcard, group prefixes concatenate literally, `Pre` changes the router's view, `Use` runs
-  after routing, and first registered middleware is outermost. Static guards use `Echo.Static`/`Group.Static`, never
-  `middleware.Static` under `Use`/`Group.Use`; `AutoHandleHEAD` runs GET handlers in full, so prefer explicit HEAD
-  routes for costly GETs.
+- Routing: static > param > wildcard, group prefixes concatenate literally, `Pre` runs before routing (for `Rewrite`,
+  `MethodOverride`, trailing-slash/redirect), `Use` runs after routing, and first registered middleware is outermost.
+  Static guards use `Echo.Static`/`Group.Static`, never `middleware.Static` under `Use`/`Group.Use`; `AutoHandleHEAD`
+  runs GET handlers in full, so prefer explicit HEAD routes for costly GETs.
 - Input: bind once into a DTO, return bind errors unchanged (400/413/415), register one validator, keep `BodyLimit`
   before binding, set `FormParseMaxMemory`, bound uploads, and leave path-unescaping options off.
 - Security: cheap rejects before auth; `Recover` first, `RequestID` before `RequestLogger`, `Gzip` inner. `CORS` uses
