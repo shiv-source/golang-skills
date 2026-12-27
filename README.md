@@ -83,22 +83,6 @@ skips confirmation prompts). Add `-g` for a global install or `--copy` to copy i
 
 ## Skills
 
-The families at a glance. Arrows point to the required `golang` companion; migration skills are standalone.
-
-```mermaid
-flowchart LR
-  subgraph current["Current stack"]
-    golang["golang<br/>Go 1.27.x"]
-    echo["golang-echo<br/>Echo v5.5.x"] --> golang
-    cobra["golang-cobra<br/>Cobra v1.10.x"] --> golang
-    jose["golang-jose<br/>go-jose v4.1.9+"] --> golang
-  end
-  subgraph migrate["Stepwise migrations"]
-    gomig["golang-migration<br/>Go 1.25 → 1.26 → 1.27"]
-    ecomig["golang-echo-migration<br/>Echo v4 → v5.5.0"]
-  end
-```
-
 | Skill | Use it for | Supported stack |
 | --- | --- | --- |
 | [`golang`](skills/golang/SKILL.md) | Writing, reviewing, refactoring, testing, optimizing, and debugging Go: concurrency, errors, context, time, caching, jobs, SQL, observability, security, HTTP, files, config, packages, architecture, linting, and modernization | Go 1.27.x |
