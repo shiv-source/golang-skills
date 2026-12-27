@@ -5,7 +5,7 @@
 Adding or reviewing command help text, usage, help topics, groups, command/flag/positional completion, shell scripts,
 active help, or a completion command for a Cobra CLI.
 
-**Version:** Go 1.27.x only. Cobra v1.10.2 (published 2025-12-03 UTC; verified 2026-12-26). Completion behavior differs
+**Version:** Go 1.27.x only. Cobra v1.10.2 (published 2025-12-04 UTC; verified 2026-12-26). Completion behavior differs
 across versions: since v1.9 a single-command root handles `completion` when invoked/completed but lists it only with
 subcommands; v1.10 adds per-command default directives (`CompletionOptions.SetDefaultShellCompDirective`) and propagates
 command context to help callbacks (`SetHelpFunc` still takes `func(*cobra.Command, []string)`).

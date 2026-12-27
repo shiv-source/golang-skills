@@ -107,7 +107,7 @@ func TestPathParam_InvalidID(t *testing.T) {
 ## Security and middleware tests
 
 - **Order:** append markers/headers in middleware; assert order and that an inner handler never runs when auth/rate
-  limit rejects (`middleware.md`).
+  limit rejects (`middleware.md` for order/rate limits, `middleware-security.md` for auth).
 - **CORS/CSRF:** test allowed/disallowed origins, preflight 204 + `Vary: Origin`, `Sec-Fetch-Site`
   same-origin/cross-site, token fallback, cookie flags, and custom CSRF `ErrorHandler`. Default nil handler returns 403;
   a custom handler returning nil without writing yields empty 200.
@@ -228,8 +228,7 @@ func TestPrivate_RequiresAuth(t *testing.T) {
 
 ## Related references
 
-- Read `middleware.md` for middleware/security behavior.
-- Read `operations.md` for lifecycle, shutdown, and proxy behavior.
+- Read `middleware.md` for order/rate limits and `middleware-security.md` for security/auth behavior.
 
 ## Sources
 

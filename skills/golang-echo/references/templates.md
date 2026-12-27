@@ -144,7 +144,7 @@ func (h *PageHandler) Render(c *echo.Context) error {
 ## Related references
 
 - Read `routing.md` for `RouteInfo`/`Routes.Reverse` and route names.
-- Read `middleware.md` for CSRF configuration and context keys.
+- Read `middleware-security.md` for CSRF configuration and context keys.
 
 ## Sources
 

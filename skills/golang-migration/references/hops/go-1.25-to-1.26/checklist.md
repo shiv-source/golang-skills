@@ -42,8 +42,8 @@ the executable order and exit gate for destination `go1.26.12`; it does not auth
       containers, generated docs, and repository docs align with Go 1.26.12.
 - [ ] `GOTOOLCHAIN=go1.26.12` verification passed with recorded output: `go version`, `gofmt -l .`, `go vet ./...`,
       `go build ./...`, `go test ./...`, race/integration where applicable, affected `GOOS`/`GOARCH` cross-builds.
-- [ ] Deprecation/removal sweep completed: removed `cmd/doc`/`go tool doc`, `windows/arm`, `.gosymtab`, WAsm
-      `signext`/`satconv`, historical fixers, and GODEBUGs slated for 1.27 removal are absent or recorded; no stale
+- [ ] Deprecation/removal sweep completed: removed `cmd/doc`/`go tool doc`, `windows/arm`, `.gosymtab`, historical
+      fixers, ignored WAsm `signext`/`satconv`, and GODEBUGs slated for 1.27 removal are absent or recorded; no stale
       toolchain pins or build-tag shims.
 - [ ] Checkpoint records destination patch/toolchain, changed files, exact commands/results, coverage decisions,
       remaining risks, and rollback boundary; only then re-enter `SKILL.md` for a 1.26 → 1.27 version check.

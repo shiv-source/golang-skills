@@ -72,12 +72,12 @@ Go 1.27 adds stable `encoding/json/v2` and `encoding/json/jsontext`. v1 remains 
 v2; `GOEXPERIMENT=nojsonv2` restores the old implementation if a compatibility issue appears (expected temporary).
 
 ```go
+// Partial: Sample is defined above.
 import jsonv2 "encoding/json/v2"
 
-out, err := jsonv2.Marshal(sample,
-	jsonv2.Deterministic(true),
-	jsonv2.OmitZeroStructFields(true),
-)
+func encodeSample(sample Sample) ([]byte, error) {
+	return jsonv2.Marshal(sample, jsonv2.Deterministic(true), jsonv2.OmitZeroStructFields(true))
+}
 ```
 
 v2 behavior changes to check before migrating:

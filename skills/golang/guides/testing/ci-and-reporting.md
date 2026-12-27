@@ -19,8 +19,9 @@ runs.
 - Use `-run`, `-skip`, and `-list` for targeted reruns only; do not skip failing tests permanently to make CI green.
 - Treat flaky tests as defects. Reproduce with `-count` and `-shuffle`, then quarantine with an owner and expiry if
   necessary; do not add blind retries.
-- Merge coverage with `go tool covdata` when tests run in separate jobs, and publish the merged profile/percentage with
-  the command used.
+- Merge binary coverage directories from `GOCOVERDIR` with `go tool covdata merge` when tests run in separate jobs;
+  plain `-coverprofile` files need a text-profile merge tool. Publish the merged profile/percentage with the command
+  used.
 
 ## CI commands
 
@@ -37,8 +38,9 @@ go test -race -count=1 ./... >/dev/null
   jobs that need it.
 - A `-timeout` bounds a hung test; also set the CI job timeout. A timed-out test should produce a goroutine dump, not a
   silent cancellation.
-- For package-specific parallel jobs, write separate `-coverprofile` files and merge with `go tool covdata` or use
-  `go test -coverpkg` with a documented scope.
+- For package-specific parallel jobs, either build with `-cover`/`GOCOVERDIR` and merge directories with
+  `go tool covdata merge` then `textfmt`, or merge text profiles with your coverage tool; `covdata` does not read
+  `-coverprofile` files. Use `go test -coverpkg` with a documented scope when needed.
 
 ## Reporting and artifacts
 

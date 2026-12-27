@@ -49,7 +49,8 @@ go vet ./...
   `waitgroupgo`.
 - Go 1.26 added the rewritten `go fix`, `//go:fix inline`, and `newexpr`, `forvar`, `mapsloop`, `minmax`, `rangeint`,
   `stringscut`.
-- `go fix` skips generated files; fix the generator instead. Run until a fixed point and review semantic conflicts.
+- `go fix` skips fixes that would edit generated files; fix the generator instead. Run until a fixed point and review
+  semantic conflicts.
 - `go test` runs `stdversion` vet by default in Go 1.27. Vet also covers `printf` (including `%w` pointer checks),
   `waitgroup`, `hostport`, and loop-variable mistakes.
 - Run `gofmt` before every commit. Go 1.27 fixed column-alignment decisions across architectures; review formatting-only

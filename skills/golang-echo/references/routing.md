@@ -37,8 +37,8 @@ e := echo.NewWithConfig(echo.Config{
 - `echo.New()` uses overwrite **true**, `AutoHandleHEAD: false`, default 404/405/OPTIONS handlers, and JSON slog.
 - `RouterConfig` owns `UnescapePathParamValues`, `UseEscapedPathForMatching`, `NotFoundHandler`,
   `MethodNotAllowedHandler`, `OptionsMethodHandler`; zero switches are off.
-- With overwrite false, `DefaultRouter.Add` returns `AddRouteError`; `e.Add` panics and `e.AddRoute` returns it.
-  `Config` owns `NoGroupAutoRegister404Routes` and `EnablePathUnescapingStaticFiles`.
+- With overwrite off, `DefaultRouter.Add` returns `*AddRouteError`; `e.Add` panics; `e.AddRoute` returns
+  `(RouteInfo, error)`. `Config`: `NoGroupAutoRegister404Routes` and `EnablePathUnescapingStaticFiles`.
 - `OnAddRoute func(Route) error` runs before insertion; return an error to reject route policy.
 
 ## Paths, params, and precedence

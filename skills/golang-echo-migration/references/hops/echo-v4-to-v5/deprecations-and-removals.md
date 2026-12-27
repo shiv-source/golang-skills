@@ -26,11 +26,12 @@ pre-releases. Standalone.
   `echo.GetPath(r)` (use `r.URL.Path` or `r.URL.RawPath`) are removed; `(*Echo).CONNECT` and `(*Group).CONNECT` remain.
 - **Router/routes/context surface.** v4 `e.Routes() []*Route`, concrete `e.Router() *Router`, `e.Routers`, `e.Reverse`,
   `e.URI`, `e.URL`, and `e.Host` are removed; use v5 `Router`/`Routes`/`RouteInfo`, `RouteInfo.Reverse`,
-  `Routes.Reverse`, and `e.QUERY`/`Match`/method helpers per the routing leaf.
+  `Routes.Reverse`, `NewVirtualHostHandler` for host routing, and `e.QUERY`/`Match`/method helpers per the routing leaf.
 - **Startup, shutdown, and Echo fields.** `e.StartTLS`, `e.StartAutoTLS`, `e.StartH2CServer`, `e.StartServer`,
   `e.Shutdown`, `e.Close`, `e.ListenerAddr`, and `e.TLSListenerAddr` are removed; migrate to `StartConfig`. Removed
   `Echo` fields are `Debug`, `HideBanner`, `HidePort`, `StdLogger`, `Server`, `TLSServer`, `Listener`, `TLSListener`,
-  `AutoTLSManager`, `ListenerNetwork`, and `DisableHTTP2`; use `Config`/`StartConfig` and `*slog.Logger`.
+  `AutoTLSManager`, `ListenerNetwork`, `DisableHTTP2`, `OnAddRouteHandler`, and `EnablePathUnescapingStaticFiles`; use
+  `Config`/`StartConfig`, `*slog.Logger`, `OnAddRoute`, and `Config.EnablePathUnescapingStaticFiles`.
 - **H2 helper name.** Echo v4 source and `API_CHANGES_V5` name `e.StartH2CServer` (not `StartH2Server`); Echo v5 has no
   H2 start helper. Grep `StartH2` and configure H2 through `StartConfig`/`BeforeServeFunc` or `http.Server`.
 - **HTTPError and response surface.** `HTTPError.SetInternal`/`WithInternal` are removed; variadic
@@ -63,9 +64,10 @@ pre-releases. Standalone.
 
 ## Destination fixes and no-action rows
 
-- **v5-only issues fixed by v5.5.0.** v5.0.0–v5.4.2 v5-only issues (encoded empty static segments, BodyDump/BodyLimit
-  overflow, X-Real-IP extractor, Windows backslash static traversal) are fixed by v5.4.1/v5.4.3/v5.0.3; destination
-  v5.5.0 includes all. Confirm the target pin is v5.5.0; run static/body/proxy tests and do not pin an older v5.
+- **v5-only issues fixed by v5.5.0.** v5-only issues (encoded empty static segments, BodyDump/BodyLimit overflow,
+  X-Real-IP extractor, Windows backslash static traversal, WebSocket proxy advisories `GHSA-9969-6676-49h5`/
+  `GHSA-cxf3-9h37-7rr8`) are fixed by v5.4.1/v5.4.3/v5.0.3/v4.16.1; v5.4.2/v4.16.2 hardening reviewed; destination
+  v5.5.0 includes all. Confirm the target pin is v5.5.0; run static/body/proxy/WebSocket tests and do not pin older v5.
 - **Non-breaking v5 fixes.** Once on v5.5.0, no project action is required for v5.0.1–v5.5.0 fixes including
   `IsWebSocket` RFC 6455 checks, hot-path/binding performance, Static 404/overwrite behavior, `BindHeaders` nil
   handling, `Router.Remove` preserving `RouteNotFound`, `QueryParam` fast-path skipping, and `Recover` rejecting
@@ -95,8 +97,9 @@ func payload() map[string]any {
 - [ ] `echo.Map` is replaced with `map[string]any`; package `echo.CONNECT` constant and `echo.GetPath(r)` function are
       migrated while `(*Echo).CONNECT`/`(*Group).CONNECT` remain; removed Router/routes/context and startup/shutdown
       symbols are gone from active code outside `Before`/removal data.
-- [ ] Removed `Echo` fields and v4 middleware identifiers (`Logger*`, `Timeout*`, `TrailingSlashConfig`,
-      `CSRFErrorHandler`, the twelve removed Default configs, `BodyDumpHandler` arity) are migrated and compile.
+- [ ] Removed `Echo` fields (`OnAddRouteHandler`, `EnablePathUnescapingStaticFiles` included) and v4 middleware
+      identifiers (`Logger*`, `Timeout*`, `TrailingSlashConfig`, `CSRFErrorHandler`, twelve removed Default configs,
+      `BodyDumpHandler` arity) are migrated and compile.
 - [ ] Core JWT is absent; `echo-jwt/v5` v5.0.2 is used where needed with token tests; pre-v4.13 v4 code is source-only.
 - [ ] Static config uses `EnablePathUnescaping` (off by default); legacy extractors are not adopted; proxy/security
       tests pass.

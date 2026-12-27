@@ -64,7 +64,8 @@ Caveats:
 
 - Echo v5 is the current line; use v4 only if the repository already does.
 - Cobra is feature-rich; a single-command tool may be clearer with `flag`.
-- Viper is powerful and heavy; document precedence (flag > env > file > default) and test it.
+- Viper is powerful and heavy; document precedence (explicit override > flag > env > file > default;
+  `../configuration/precedence.md`) and test it.
 - Echo does not include validation; use `github.com/go-playground/validator/v10` when struct validation is needed.
 - These are defaults, not mandates; a small library or single handler may be better on `net/http`.
 - Configuration/Viper are in `../configuration/configuration.md`; framework APIs belong to the `golang-cobra` and
@@ -102,7 +103,7 @@ Caveats:
 | `github.com/dgrijalva/jwt-go`                                           | `github.com/golang-jwt/jwt/v5` | Abandoned module                          |
 | `github.com/satori/go.uuid` / `github.com/google/uuid` in new 1.27 code | `uuid`                         | Standard library, maintained              |
 | `github.com/golang/mock`                                                | `go.uber.org/mock`             | Old module archived                       |
-| `github.com/lib/pq` for new Postgres                                    | `github.com/jackc/pgx/v5`      | `lib/pq` maintenance-only                 |
+| `github.com/lib/pq` for new Postgres                                    | `github.com/jackc/pgx/v5`      | `pgx/v5` has native protocol and toolkit  |
 | `github.com/gorilla/mux` where stdlib fits                              | `net/http.ServeMux`            | Methods and wildcards built in            |
 | `github.com/mitchellh/go-homedir`                                       | `os.UserHomeDir`               | Standard library                          |
 | `github.com/hashicorp/go-multierror`                                    | `errors.Join`                  | Standard library                          |

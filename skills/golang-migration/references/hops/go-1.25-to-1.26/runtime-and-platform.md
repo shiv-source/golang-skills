@@ -12,15 +12,16 @@ hop. Read with `coverage.md` and the shared workflow.
 - Inventory every `GOOS`/`GOARCH` pair used by CI, release engineering, containers, or supported clients before
   upgrading; verify supported targets with `GOTOOLCHAIN=go1.26.12`.
 - Do not rely on removed or experimental switches in production: `GOEXPERIMENT=nogreenteagc` is expected to be removed
-  in Go 1.27, and the new `goroutineleakprofile` experiment is optional and non-blocking.
+  in Go 1.27 but remains supported in Go 1.27.5, and the new `goroutineleakprofile` experiment is optional and
+  non-blocking.
 - Record benchmark or behaviour comparisons for GC/cgo changes; do not add hacks, runtime build tags, or version shims.
 
 ## GC, cgo, and profiling
 
 - **Green Tea GC (recommended).** Go 1.26 enables Green Tea GC by default with 10–40% lower GC overhead. Run
   representative benchmarks/traces with `GOTOOLCHAIN=go1.26.12`; if a workload regresses, test
-  `GOEXPERIMENT=nogreenteagc` temporarily, record the result, and plan removal before the Go 1.27 hop because the
-  opt-out is expected to be removed in 1.27.
+  `GOEXPERIMENT=nogreenteagc` temporarily and record the result; it remains supported in Go 1.27.5, so no removal is
+  required yet.
 - **cgo and heap randomization (no action).** cgo calls are ~30% faster and 64-bit heap base addresses are randomized
   (`GOEXPERIMENT=norandomizedheapbase64` exists as an experiment). These are runtime improvements; no migration edit is
   required. Do not rely on stable heap addresses in tests or tools.
@@ -47,7 +48,7 @@ newly exercised. Do not add build-tag shims to keep unsupported targets alive.
 ## Checklist
 
 - [ ] `GOOS`/`GOARCH` inventory recorded; removed/broken targets removed from CI, releases, and images.
-- [ ] GC benchmarks/traces reviewed; any Green Tea opt-out is temporary, recorded, and planned for removal before 1.27.
+- [ ] GC benchmarks/traces reviewed; any Green Tea opt-out is temporary, recorded, and still supported in Go 1.27.5.
 - [ ] cgo/heap-randomization assumptions checked; no code or test depends on stable heap addresses.
 - [ ] Optional goroutine-leak profile decision recorded; no production dependency on experimental switches.
 - [ ] Affected platform cross-builds/tests passed on `go1.26.12` and results recorded.

@@ -2,24 +2,23 @@
 
 ## Read this when
 
-Responses and errors: helpers, HEAD/no-body, hooks, streaming/JSONP, status resolution, central `HTTPErrorHandler`, RFC
-9457, cancellation, and timeouts.
+Responses/errors: helpers, HEAD/no-body, hooks, streaming/JSONP, status resolution, central `HTTPErrorHandler`, RFC
+9457, cancellation, timeouts.
 
 **Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0, published 2026-12-12; module declares `go 1.25.0`).
 
 ## Hard rules
 
-- Write once. Check committed state with `echo.UnwrapResponse(c.Response())`; after the first final `WriteHeader` the
-  response cannot be replaced.
+- Write once. Check committed state with `echo.UnwrapResponse(c.Response())`; after the first final `WriteHeader` it
+  cannot be replaced.
 - Return errors to one `HTTPErrorHandler`; handlers/middleware do not write error bodies. Status comes from
-  `echo.StatusCode(err)`/`HTTPStatusCoder`, never a `*echo.HTTPError` type assertion for 404/405.
-- HEAD, 204, and 304 have no body: use `c.NoContent`; custom error handlers must branch on HEAD. A recorder may retain a
-  HEAD body, so write none.
+  `echo.StatusCode(err)`/`HTTPStatusCoder`, never a `*echo.HTTPError` assertion for 404/405.
+- HEAD, 204, and 304 have no body: use `c.NoContent`; custom error handlers must branch on HEAD and write none.
 - Hide 5xx detail from clients; log the cause once with request ID/path.
 - A canceled request is 499, a deadline 504, deliberate unavailability 503. `ContextTimeout` maps `DeadlineExceeded` to
   503 by default; override its `ErrorHandler` when 504 is the contract.
-- Hooks never write directly; they run around commit/write and clear on `Reset`. Register them per request, never on a
-  shared context.
+- Hooks never write directly; they run around commit/write and clear on `Reset`. Register per request, never on a shared
+  context.
 
 ## Response helpers
 
@@ -47,13 +46,13 @@ Responses and errors: helpers, HEAD/no-body, hooks, streaming/JSONP, status reso
   status with the first write, so a read error before the first chunk reaches `HTTPErrorHandler` and restores or deletes
   the previous `Content-Type`; if the reader flushes `c.Response()` before its first chunk, the response becomes 200
   instead of the passed status.
-- For long-lived chunked streams, write status/content type first, stop on request cancellation, flush via
+- For long-lived streams, write status/content type first, stop on cancellation, flush via
   `http.NewResponseController(c.Response())`, and treat write errors as terminal. Avoid global `ContextTimeout`; use
-  per-route timeout/skipper or deadlines and adequate server `WriteTimeout` (`operations.md`).
+  per-route timeout/skipper and adequate server `WriteTimeout` (`operations.md`).
 - JSONP: callbacks must be empty, a JS identifier, or dotted identifiers; invalid returns 400 wrapping
   `ErrInvalidJSONPCallback`. JSONP adds `nosniff` and wraps the writer for custom `JSONSerializer` (use
-  `echo.UnwrapResponse`). Since v5.5.0, status, headers, and callback prefix wait for the serializer's first write or
-  flush, so early errors reach `HTTPErrorHandler`. Never use JSONP for authenticated/private data—use JSON + CORS.
+  `echo.UnwrapResponse`). Since v5.5.0, status/headers/prefix wait for the serializer's first write or flush so early
+  errors reach `HTTPErrorHandler`. Never use JSONP for authenticated/private data—use JSON + CORS.
 
 ## Errors and the central handler
 
@@ -98,10 +97,10 @@ func newSimpleErrorHandler(logger *slog.Logger) echo.HTTPErrorHandler {
   resolves wrapped `HTTPStatusCoder` errors (0 means none).
 - 404/405 are immutable sentinels implementing `HTTPStatusCoder`, not `*HTTPError`; asserting `*echo.HTTPError` makes
   them 500. The 405 path sets `Allow`.
-- `DefaultHTTPErrorHandler(false)` omits wrapped/raw causes, clears representation headers, and handles HEAD, but still
-  returns explicit `HTTPError.Message` (`BindingError` marshals as `{field,message}`). It does not log the error cause
-  (only a rare write failure). Keep messages safe; replace 5xx text in custom handlers. Other errors are 500; 502/503
-  are upstream/deliberate; log 5xx once.
+- `DefaultHTTPErrorHandler(false)` hides wrapped/raw causes, clears representation headers, and handles HEAD, but
+  returns explicit `HTTPError.Message` (`BindingError` marshals as `{field,message}`). It logs no cause (except rare
+  write failures). Keep messages safe; replace 5xx text in custom handlers. Other errors are 500; 502/503 are upstream
+  or deliberate; log 5xx once.
 - RFC 9457: `ProblemDetailsHTTPErrorHandler(false)` sends `application/problem+json`; use
   `*echo.ProblemError`/`ProblemErrorer`. `false` hides wrapped/raw causes but uses `HTTPError.Message` as `Detail`; keep
   messages safe. It does not log the error cause; wrap it. 404/405 sentinels use status text for `Title` with empty
@@ -121,9 +120,9 @@ e.Use(middleware.ContextTimeoutWithConfig(middleware.ContextTimeoutConfig{
 ```
 
 - Map `context.Canceled` to 499 and `context.DeadlineExceeded` to 504 (wrap the cause, e.g.
-  `NewHTTPError(504, "request timed out").Wrap(err)`). Map only the request's own cancellation; 503 is deliberate
-  unavailability.
-- Pass `c.Request().Context()` downstream; do not register `ContextTimeout` globally on long-lived streams.
+  `NewHTTPError(504, "request timed out").Wrap(err)`); map only the request's own cancellation. 503 is deliberate
+  unavailability. Pass `c.Request().Context()` downstream; do not register `ContextTimeout` globally on long-lived
+  streams.
 
 ## Bad to good
 
@@ -173,5 +172,7 @@ func (h *ResourceHandler) Show(c *echo.Context) error {
 - [Echo v5 error handling guide](https://echo.labstack.com/guide/error-handling/)
 - [Context Timeout middleware](https://echo.labstack.com/middleware/context-timeout/)
 - [Problem details handler](https://pkg.go.dev/github.com/labstack/echo/v5#ProblemDetailsHTTPErrorHandler)
-- [Echo v5.5.0 source echo.go/context.go/server.go](https://github.com/labstack/echo/tree/v5.5.0)
+- [Echo v5.5.0 echo.go source](https://github.com/labstack/echo/blob/v5.5.0/echo.go),
+  [context.go](https://github.com/labstack/echo/blob/v5.5.0/context.go),
+  [server.go](https://github.com/labstack/echo/blob/v5.5.0/server.go)
 - [Echo v5.5.0 changelog](https://raw.githubusercontent.com/labstack/echo/v5.5.0/CHANGELOG.md)

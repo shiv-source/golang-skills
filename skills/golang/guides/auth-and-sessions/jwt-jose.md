@@ -24,9 +24,10 @@ adds `crypto/mldsa` (FIPS 204) and TLS `MLDSA44`/`MLDSA65`/`MLDSA87`; JOSE ML-DS
   zero/absent claims) with 30–60s leeway (engineering; RFC 7519 "small leeway"); `exp` is not revocation. Check
   `typ`/`cty` and nested layers.
 - JWS signing (nested JWS/DPoP; not JWE): prefer ES384 for classical interop or ML-DSA-44/65/87 (RFC 9964; check
-  verifier support/size); PS256–PS512 fallback; ES256 (P-256 broken), RS256–RS512, EdDSA/Ed25519 (RFC 8037, PQC
-  migration) not recommended; HMAC-SHA-2 shared-secret only, never with asymmetric keys; never `none`; RSA >=2048 (RFC
-  7518).
+  verifier support/size); PS256–PS512 fallback; deprioritize ES256 for new signing (P-384/P-521 are preferred and P-256
+  CA distrust is planned), while legacy verification may still require P-256; RS256–RS512, EdDSA/Ed25519 (RFC 8037, PQC
+  migration) not recommended; HMAC-SHA-2 shared-secret only, never with asymmetric keys; never `none`; RSA keys at least
+  2048 bits (RFC 7518).
 - Reject duplicate protected/unprotected headers (RFC 7515 §7.2.1), unknown `crit` (§4.1.11), unexpected detached
   payloads, and `b64=false` unless protected and in `crit` (RFC 7797 §3); never fetch `jku` (§4.1.2) or `x5u` (§4.1.5);
   `x5c` only from trusted chains (§4.1.6); header/detached: engineering.
@@ -34,10 +35,10 @@ adds `crypto/mldsa` (FIPS 204) and TLS `MLDSA44`/`MLDSA65`/`MLDSA87`; JOSE ML-DS
 ## JWE
 
 - JWE: separate explicit `alg`/`enc` allowlists; authenticated only (AEAD `A256GCM`/`A128GCM` preferred; CBC-HS if
-  required); allow RSA-OAEP-256 (RSA >=2048), A128KW/A256KW, ECDH-ES (allowed curves/X25519), `dir` matching `enc`;
-  exclude RSA1_5, RSA-OAEP-SHA1, PBES2; reject `zip` (bound if accepted), bound nesting/recipients/CEK length/payload;
-  validate both sign-then-encrypt layers (`cty=JWT`); fail closed on legacy algs (engineering; RFC 7516/7518, 8725
-  §3.2/§3.6, OWASP JWT).
+  required); allow RSA-OAEP-256 (RSA keys ≥2048), A128KW/A256KW, ECDH-ES on allowlisted curves (verify library support;
+  go-jose v4 supports P-256/P-384/P-521 only), `dir` matching `enc`; exclude RSA1_5, RSA-OAEP-SHA1, PBES2; reject `zip`
+  (bound if accepted), bound nesting/recipients/CEK length/payload; validate both sign-then-encrypt layers (`cty=JWT`);
+  fail closed on legacy algs (engineering; RFC 7516/7518, 8725 §3.2/§3.6, OWASP JWT).
 
 ## JWK policy and JWKS fetch trust
 

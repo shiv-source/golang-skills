@@ -3,8 +3,7 @@
 ## Read this when
 
 Echo `echo-v4-to-v5` middleware: configs/order, logging/timeouts, JWT, CORS/CSRF/Secure, proxy/static/redirect, auth,
-and IP/scheme trust; runtime limits are in `middleware-runtime-limits.md`. Read with `coverage.md`, `index.md`,
-workflow.
+IP/scheme trust; runtime limits in `middleware-runtime-limits.md`. Read with `coverage.md` and `index.md`.
 
 **Version:** Hop `echo-v4-to-v5`; source Echo v4.16.6 (source-only, retrieved 2026-12-26) → destination Go 1.27.x + Echo
 **v5.5.0** (published 2026-12-12; module `go 1.25.0`; retrieved 2026-12-26); re-verify v5.5.x; no pre-releases.
@@ -12,7 +11,7 @@ Standalone.
 
 ## Hard rules
 
-- Go 1.27.x precondition; never combine Go migration. Echo v4.16.6 source-only → Echo v5.5.0.
+- Go 1.27.x precondition; never combine Go migration. Echo v4.16.6 source-only → v5.5.0.
 - Order: `Recover` first; cheap rejects before auth; `RequestID` before `RequestLogger`; auth on groups; `Gzip` inner;
   `Pre` only for router-view changes.
 - No legacy extractors or core `middleware.JWT`; unescaping off; protected static via `Echo.Static`/`Group.Static`;
@@ -61,7 +60,8 @@ Standalone.
 
 - **Proxy (no-action on v4.16.6).** v4.16.6/v5.5.0 share hardening: `X-Real-IP` from `Context.RealIP()`,
   `X-Forwarded-Proto` set/stripped, post-routing dot/`..`/`%2e` paths return 400, rewrite targets literal, identity
-  preserved across retries (GHSA-99jh/GHSA-h6x5/GHSA-w5j2). Review custom balancers/rewrites; test proxy/security.
+  preserved on retries (`GHSA-99jh-6h7p-pp36`/`GHSA-h6x5-phvw-c55c`/`GHSA-w5j2-g3fc-pwr6`). Review balancers/rewrites;
+  test proxy/security.
 - **Static.** Keep `EnablePathUnescaping` false; `.`/`..`/empty rejected before/after unescaping; prefixes register
   `prefix/*`; `middleware.Static` under `Use`/`Group.Use` is not protected by route/group guards (use
   `Echo.Static`/`Group.Static`); v5.2.1 deprecated `DisablePathUnescaping` (v4.16.6 has `EnablePathUnescaping`). Grep

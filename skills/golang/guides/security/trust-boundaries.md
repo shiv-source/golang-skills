@@ -81,17 +81,19 @@ responses. CORS/CSRF/session: `../auth-and-sessions/auth-and-sessions.md`. Set t
 ## Bad to good
 
 ```go
-// Bad: path join, string SQL, weak randomness, disabled TLS verification.
-func reset(db *sql.DB, dir, name, id string) string {
+// Partial: imports context, crypto/tls, database/sql, fmt, math/rand as mathrand, os, path/filepath.
+// Bad: path join, string SQL, weak randomness, disabled TLS verification, ignored errors.
+func reset(ctx context.Context, db *sql.DB, dir, name, id string) (string, error) {
 	_, _ = db.Exec("DELETE FROM sessions WHERE id = '" + id + "'")
 	_ = os.Remove(filepath.Join(dir, name))
-	return fmt.Sprint(mathrand.Int())
+	return fmt.Sprint(mathrand.Int()), nil
 }
 
 var badTLS = &tls.Config{InsecureSkipVerify: true}
 ```
 
 ```go
+// Partial: imports context, crypto/rand as rand, crypto/tls, database/sql, errors, os.
 // Good: Root confinement, parameterized SQL, crypto randomness, verified TLS.
 func reset(ctx context.Context, db *sql.DB, dir, name, id string) (string, error) {
 	root, err := os.OpenRoot(dir)

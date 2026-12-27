@@ -49,10 +49,11 @@ draining, UnixConn EOF, httptest/synctest, compression, and new APIs. Read with 
 ## HTTP, testing, and other stdlib changes
 
 - **`net/http` (required):** HTTP/1 response bodies auto-drain on close up to **50 ms / 256 KiB**
-  (`maxPostCloseReadTime` / `maxPostCloseReadBytes` in go1.27.5), so remove manual drain loops;
-  `Server.MaxHeaderValueCount` defaults to `DefaultMaxHeaderValueCount = 500`; HTTP/2 priority and
-  `DisableClientPriority`; ALPN on custom `net.Conn` exposing `ConnectionState()`; `net.UnixConn` reads return `io.EOF`
-  directly. Test client/server behavior, header counts, HTTP/2 priority, ALPN, and Unix sockets.
+  (`maxPostCloseReadTime` / `maxPostCloseReadBytes` in go1.27.5), so remove redundant manual drains for small bodies;
+  retain explicit draining for large or slow unread bodies where connection reuse matters; `Server.MaxHeaderValueCount`
+  defaults to `DefaultMaxHeaderValueCount = 500`; HTTP/2 priority and `DisableClientPriority`; ALPN on custom `net.Conn`
+  exposing `ConnectionState()`; `net.UnixConn` reads return `io.EOF` directly. Test client/server behavior, header
+  counts, HTTP/2 priority, ALPN, and Unix sockets.
 - **`httptest`/`testing` (optional):** `httptest.NewTestServer(t, handler)` provides an in-memory server compatible with
   `testing/synctest`; `testing/synctest.Sleep` advances bubble time; earlier in-memory network behavior avoids ports.
   Modernize tests only where it helps; record decisions.
@@ -90,8 +91,8 @@ func decodeObject(data []byte) (map[string]any, error) {
 - [ ] Optional ML-DSA, uuid, simd, new helper, and httptest/synctest decisions recorded; Unicode 17/golden tests run.
 - [ ] TLS/x509/ECDSA required changes tested: `Config.Rand` replacement, cert-env override, MLKEM/ML-DSA/PQ behavior,
       ECDSA hash-length mismatch.
-- [ ] HTTP/1 manual drain loops removed; header-count/HTTP2/ALPN/UnixConn tests passed; compressed/image goldens
-      refreshed.
+- [ ] Redundant HTTP/1 manual drains removed, large/slow drain cases tested; header-count/HTTP2/ALPN/UnixConn tests
+      passed; compressed/image goldens refreshed.
 - [ ] `go vet` `%w` warnings and `stdversion` failures fixed in code; `After` example compiles on go1.27.5.
 
 ## Related references

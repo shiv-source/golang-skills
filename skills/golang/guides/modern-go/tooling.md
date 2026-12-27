@@ -14,8 +14,8 @@ tool versions before relying on a fixer.
 
 - Run `go fix` and autofixing linters on a clean branch; review every diff and keep changes only when tests pass. Never
   auto-rewrite untouched code during an unrelated task.
-- `go fix` skips generated files; fix the generator instead. Semantic conflicts can need manual cleanup: rerun until the
-  tree reaches a fixed point.
+- `go fix` skips fixes that would edit generated files; fix the generator instead. Semantic conflicts can need manual
+  cleanup: rerun until the tree reaches a fixed point.
 - `golangci-lint modernize` and `go fix` overlap but do not have identical coverage; check the installed versions and
   use whichever covers the change, not both blindly. See `../modules-and-tooling/lint.md` for the pinned v2 config.
 - A `stdversion` failure is fixed by correcting the API or the module's `go` line with explicit approval; never lower
@@ -43,8 +43,8 @@ GOOS=linux GOARCH=amd64 go fix ./...
   atomic types, reflection helpers, test context, inlining, and more (`any`, `errorsastype`, `forvar`, `inline`,
   `mapsloop`, `minmax`, `newexpr`, `omitzero`, `rangeint`, `reflecttypefor`, `slicescontains`, `slicessort`,
   `stditerators`, `stringsbuilder`, `stringscut`, `stringscutprefix`, `stringsseq`, `testingcontext`).
-- Generated files are skipped; keep generated code generated. If a fixer produces a semantic conflict, resolve manually,
-  rerun `go fix` to a fixed point, then run the full test suite.
+- Fixes that would edit generated files are skipped; keep generated code generated. If a fixer produces a semantic
+  conflict, resolve manually, rerun `go fix` to a fixed point, then run the full test suite.
 
 ## `golangci-lint modernize`
 

@@ -12,8 +12,8 @@ provide deterministic time testing.
 
 - Use `context.WithTimeout`/`WithDeadline` for request and operation budgets; use timers only for local waits and
   scheduling.
-- Stop every ticker; stop or reset timers deliberately. Do not create a new ticker in a loop without stopping the
-  previous one.
+- Stop tickers/timers when their lifetime must end; do not create a new ticker in a loop without stopping or releasing
+  the previous one. Unreferenced tickers/timers are GC-recoverable since Go 1.23.
 - Do not use `time.Sleep` in a loop to poll; select on a context, ticker, or event channel. If a delay is required, make
   it interruptible by context.
 - Periodic jobs must prevent overlap or explicitly allow bounded overlap; a slow run must not silently build a queue of
@@ -41,7 +41,7 @@ func waitFor(ctx context.Context, d time.Duration) error {
 - As of Go 1.23, `Reset` and `Stop` guarantee no stale timer value is sent or received; do not add `Stop`-and-drain
   workarounds. Prefer `NewTimer` when the lifecycle is not obvious.
 - Create a ticker once per loop, `defer ticker.Stop()`, and select on `ticker.C`, `ctx.Done()`, and the work channel.
-  Never call `time.Tick` in a long-lived function.
+  Use `time.Tick` when explicit stopping is not needed; use `NewTicker` + `Stop` when lifecycle termination is required.
 - `time.AfterFunc` runs in its own goroutine; stop it when the owner exits and do not capture request-scoped state
   without a lifetime owner.
 
@@ -68,7 +68,7 @@ func waitFor(ctx context.Context, d time.Duration) error {
 
 ## Checklist
 
-- [ ] Every timer/ticker is stopped; no ticker is created repeatedly in a loop.
+- [ ] Tickers/timers are explicitly stopped when lifecycle requires it; no ticker is created repeatedly in a loop.
 - [ ] Wait loops select on context; no production `time.Sleep` polling.
 - [ ] Schedule timezone, overlap, retry, timeout, and missed-run policies are explicit.
 - [ ] Shutdown cancels and waits for scheduled work within a bounded grace period.

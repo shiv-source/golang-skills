@@ -124,8 +124,8 @@ golangci-lint migrate
 - Use `run --enable-only errcheck ./...` to isolate a finding; do not commit it as the project default.
 - Install a pinned binary; official docs warn `go install` and `go tool` builds can drift with local Go and dependency
   changes.
-- `config verify` validates the schema; `config path` shows the loaded config (`-v` for detail). Run from the module
-  root; use `run.build-tags` for tagged files; keep tests enabled.
+- `config verify` validates the schema; `config path` prints the resolved path (`--json` adds `path`/`absolutePath`;
+  `-v` logs config-loading detail). Run from the module root; use `run.build-tags` for tagged files; keep tests enabled.
 - Keep `gofmt`, `go vet`, `go test`, `go test -race`, and `govulncheck` as separate gates (`modules-and-tooling.md`,
   `../security/security.md`).
 

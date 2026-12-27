@@ -97,13 +97,14 @@ defer func() { _ = resp.Body.Close() }()
 ## Bad to good
 
 ```go
-// Bad: default client, ignored status/body close, manual drain, no bounds.
-func fetch(ctx context.Context, url string) ([]byte, error) {
-	resp, err := http.Get(url)
+// Partial: imports context, io, and net/http; client is the app's shared timeout client.
+// Bad: default client, ignored context/status/body close, manual drain, no bounds.
+func fetch(ctx context.Context, client *http.Client, rawURL string) ([]byte, error) {
+	resp, err := http.Get(rawURL)
 	if err != nil {
 		return nil, err
 	}
-	io.Copy(io.Discard, resp.Body) // manual drain no longer needed in Go 1.27
+	io.Copy(io.Discard, resp.Body) // redundant manual drain for small bodies; auto-drain is bounded
 	body, err := io.ReadAll(resp.Body)
 	resp.Body.Close()
 	return body, err
@@ -111,6 +112,7 @@ func fetch(ctx context.Context, url string) ([]byte, error) {
 ```
 
 ```go
+// Partial: imports context, errors, fmt, io, and net/http; client is the app's shared timeout client.
 // Good: shared timeout client, body close, status check, bounded read, safe errors.
 func fetch(ctx context.Context, client *http.Client, rawURL string) ([]byte, error) {
 	if client == nil || client.Timeout <= 0 {

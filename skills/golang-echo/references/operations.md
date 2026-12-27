@@ -131,7 +131,7 @@ e.SchemeExtractor = echo.ExtractSchemeFromHeaders(echo.TrustIPRange(proxyNet))
 ## Bad to good
 
 ```go
-// Bad: e.Start, zero timeouts, no signal shutdown.
+// Bad: e.Start demo shortcut; no custom timeouts/TLS/OnShutdownError/drain policy.
 func main() {
 	e := echo.New()
 	log.Fatal(e.Start(":8080"))

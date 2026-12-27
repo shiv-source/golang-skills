@@ -75,12 +75,11 @@ func events(w http.ResponseWriter, r *http.Request) {
 ## Bad to good
 
 ```go
-// Bad: unchecked Flusher assertion, unbounded goroutine, no deadlines or cancellation.
-func stream(w http.ResponseWriter, r *http.Request) {
+// Partial: imports fmt and net/http; events is the caller's event channel.
+// Bad: unchecked Flusher assertion, no cancellation, event-size limit, escaping, or write deadline.
+func stream(w http.ResponseWriter, r *http.Request, events <-chan string) {
 	flusher := w.(http.Flusher)
-	ch := make(chan string)
-	go func() { ch <- expensive(r) }()
-	for msg := range ch {
+	for msg := range events {
 		fmt.Fprintf(w, "data: %s\n\n", msg)
 		flusher.Flush()
 	}
@@ -88,9 +87,13 @@ func stream(w http.ResponseWriter, r *http.Request) {
 ```
 
 ```go
+// Partial: imports fmt, net/http, strings, and time; events is the caller's event channel.
 // Good: bounded event stream, checked flushing, cancellation, write deadline.
 func stream(w http.ResponseWriter, r *http.Request, events <-chan string) {
-	const maxEventBytes = 64 << 10
+	const (
+		maxEventBytes = 64 << 10
+		writeTimeout  = 10 * time.Second
+	)
 	rc := http.NewResponseController(w)
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")

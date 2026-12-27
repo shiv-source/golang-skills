@@ -96,6 +96,7 @@ case <-ctx.Done():
 ## Bad to good
 
 ```go
+// Partial: Result and process are app-supplied.
 // Bad: unbounded fan-out and an early return that strands senders forever.
 type Result struct {
 	Value int
@@ -123,6 +124,7 @@ func processAll(ctx context.Context, items []int) ([]int, error) {
 ```
 
 ```go
+// Partial: Result and process are app-supplied.
 // Good: bounded workers, cancellation, one wait, and one result per index.
 func processAll(ctx context.Context, items []int) ([]int, error) {
 	g, ctx := errgroup.WithContext(ctx)

@@ -45,10 +45,11 @@ exclude pre-releases. Standalone.
       decisions recorded; `no-action` rows cite evidence; all six dimensions reviewed; dependency readiness recorded.
 - [ ] `GOTOOLCHAIN=go1.27.5 go version`, `gofmt -l .`, `go vet ./...`, `go build ./...`, `go test ./...`,
       race/integration where applicable, and `go mod tidy -diff` recorded with observed results.
-- [ ] V4 sweep completed: no `e.Routes()`, value `echo.Context`, `Response().Committed`, variadic `NewHTTPError`,
-      `SetInternal`/`WithInternal`, `middleware.Logger`/`Timeout`/`JWT`, `echo.Map`, `StartH2CServer`/`StartTLS`/
-      `StartAutoTLS`/`Shutdown`/`Close` startup, or legacy extractor/static configuration in active code outside
-      explicit `Before`/removal data; no direct v4 → v6 or combined hop.
+- [ ] V4 sweep completed: no `e.Routes()`, `e.Routers`/`e.Host`, value `echo.Context`, `Response().Committed`, variadic
+      `NewHTTPError`, `SetInternal`/`WithInternal`, `OnAddRouteHandler`/`EnablePathUnescapingStaticFiles`,
+      `middleware.Logger`/`Timeout`/`JWT`, `echo.Map`, `StartH2CServer`/`StartTLS`/`StartAutoTLS`/`Shutdown`/`Close`
+      startup, or legacy extractor/static configuration in active code outside explicit `Before`/removal data; no direct
+      v4 → v6 or combined hop.
 - [ ] Every `After` example compiles and is gofmt-clean on Go 1.27.5 + Echo v5.5.0; CI, containers, and docs updated
       together; no Go-line downgrade or shim.
 - [ ] Checkpoint records hop, source/destination pins, changed files, exact commands/results, coverage decisions,

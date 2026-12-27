@@ -1,9 +1,9 @@
-# Echo v5 middleware and HTTP security
+# Echo v5 middleware
 
 ## Read this when
 
-Echo middleware: ordering, custom middleware, Recover, RequestID/Logger, CORS, CSRF, Secure, rate limits,
-Proxy/Rewrite/BodyDump, auth, or JWT.
+Echo middleware: ordering, custom middleware, Recover, RequestID/Logger, rate limits, body limits, compression,
+Proxy/Rewrite/BodyDump, or static guards. CORS, CSRF, Secure headers, and auth live in `middleware-security.md`.
 
 **Version:** Go 1.27.x, Echo v5.5.x (verified against v5.5.0, published 2026-12-12; module declares `go 1.25.0`).
 
@@ -12,15 +12,13 @@ Proxy/Rewrite/BodyDump, auth, or JWT.
 - First registered middleware is outermost; `Pre` runs before routing, `Use`/group/route middleware after routing.
 - `Recover` first; cheap rejects (CORS preflight, CSRF, rate/body limits) precede expensive auth; RequestID precedes
   RequestLogger; auth on protected groups.
-- `CORS` uses explicit origins and `Use`, never `Pre` or wildcard+credentials. `CSRF` needs cookie flags plus
-  `Sec-Fetch-Site`/token tests; `Secure` needs explicit HSTS/CSP (defaults off).
 - Log allowlisted fields only, never credentials/cookies/tokens/queries/bodies; `LogValuesFunc` is required.
-- Rate-limit identity follows trusted `c.RealIP()`; use a shared store. JWT is external `echo-jwt/v5` or strict owned
-  middleware.
+- Rate-limit identity follows trusted `c.RealIP()`; use a shared store.
 
 ## Levels, order, and custom middleware
 
-- `e.Pre(mw...)` wraps routing; use only `Rewrite`, `MethodOverride`, or trailing-slash middleware.
+- `e.Pre(mw...)` wraps routing; valid uses include `Rewrite`, `MethodOverride`, trailing-slash, and redirect middleware
+  (`HTTPSRedirect`, `HTTPSWWWRedirect`, etc.).
 - `Use` runs after routing; `Group.Use` covers its prefix and implicit 404 routes; route middleware runs after group
   middleware.
 - Defensible order: `Recover`, `RequestID`, `RequestLogger`, `Secure`, `CORS`, `RateLimiter`, `BodyLimit`,
@@ -68,28 +66,6 @@ e.Use(middleware.RequestLoggerWithConfig(middleware.RequestLoggerConfig{
 `HandleError: true` calls `HTTPErrorHandler` before `LogValuesFunc`; the error handler commits the response, so later
 middleware cannot change status/body.
 
-## CORS
-
-- `CORS(...)`/`CORSWithConfig` require `AllowOrigins` unless `UnsafeAllowOriginFunc` is set; zero origins fail
-  `ToMiddleware` and panic. Echo rejects `*` with `AllowCredentials`; list trusted origins or validate dynamically.
-  v5.5.0 echoes the request's origin spelling.
-- Register before auth/CSRF. Empty `AllowMethods` uses router `Allow` when present, else Echo defaults. Disallowed
-  preflights return 204 with only `Vary: Origin`; allowed add `Vary: Origin` and `Access-Control-Request-*`.
-
-## CSRF and secure headers
-
-- `middleware.CSRF()` uses `Sec-Fetch-Site`: `same-origin`/`none` pass on unsafe methods; `same-site`/`cross-site`
-  reject unless `TrustedOrigins` match `Origin` or `AllowSecFetchSiteFunc` allows/blocks. Safe methods (`GET`, `HEAD`,
-  `OPTIONS`, `TRACE`) bypass token validation.
-- Token fallback runs when `Sec-Fetch-Site` is absent or the custom function declines. Default `TokenLookup` is
-  `header:X-CSRF-Token`; set cookie flags/path/domain deliberately (defaults name `_csrf`, MaxAge 86400,
-  false/false/SameSiteDefaultMode/no path; `None` forces `Secure`). A `Sec-Fetch-Site` rejection with nil `ErrorHandler`
-  returns the error (default 403); v5.5.0 calls `ErrorHandler` too. Returning nil without writing yields empty 200;
-  return a deliberate 403.
-- `DefaultSecureConfig` sets `X-XSS-Protection`, `nosniff`, and `SAMEORIGIN`; HSTS/CSP are off. `SecureWithConfig`
-  replaces defaults: start from `DefaultSecureConfig` and set every field. HSTS needs `HSTSMaxAge != 0` and `https`;
-  start CSP from `default-src 'self'`.
-
 ## Rate limiting, body, compression, proxy, static
 
 - `RateLimiterWithConfig` requires a `Store`; `NewRateLimiterMemoryStore` is per-instance, not shared across replicas.
@@ -108,56 +84,39 @@ middleware cannot change status/body.
   `MethodOverride` belongs in `Pre` before CSRF and cannot override POST to GET/HEAD/OPTIONS/TRACE/CONNECT
   (`routing.md`).
 
-## Auth middleware
-
-- `KeyAuthWithConfig` validator is `func(c *echo.Context, key string, source middleware.ExtractorSource) (bool, error)`;
-  `KeyLookup` supports header (prefix stripping), query, param, form, and cookie; default is
-  `"header:Authorization:Bearer "`. Use constant-time comparison; missing keys return `ErrKeyMissing`, invalid keys
-  return 401 wrapping `ErrInvalidKey`; load keys from secrets. Apply auth after cheap guards and check data ownership.
-- `BasicAuth`/`BasicAuthWithConfig` parse Basic credentials (default realm `Restricted`); use a constant-time validator,
-  send only over TLS, and keep credentials out of logs. Missing/invalid credentials return 401 with `WWW-Authenticate`.
-- JWT is external `github.com/labstack/echo-jwt/v5` (v5.0.2 verified 2026-12-26): verify algorithm allowlist, keys,
-  issuer, audience, expiry; never accept `none`; map failures to 401 without leaking parser detail; keep tokens out of
-  logs.
-
 ## Bad to good
 
 ```go
-// Partial: e *echo.Echo; validateKey, limiterStore, listResources app-owned.
-// Bad: CORS in Pre, auth first, Recover last.
-e.Pre(middleware.CORS("https://app.example.com"))
-e.Use(middleware.KeyAuth(validateKey))
+// Partial: e *echo.Echo; requestLoggerConfig and newRequestID are app-supplied.
+// Bad: RequestLogger before RequestID and Recover registered last.
+e.Use(middleware.RequestLoggerWithConfig(requestLoggerConfig))
+e.Use(middleware.RequestIDWithConfig(middleware.RequestIDConfig{Generator: newRequestID}))
 e.Use(middleware.Recover())
 ```
 
 ```go
-// Partial: e *echo.Echo; validateKey, limiterStore, listResources app-owned.
-// Good: Recover first, cheap guards before auth, origins via Use.
+// Partial: e *echo.Echo; requestLoggerConfig and newRequestID are app-supplied.
+// Good: Recover outermost, RequestID before RequestLogger, limits inside.
 e.Use(middleware.Recover())
-e.Use(middleware.RequestID())
-e.Use(middleware.CORS("https://app.example.com"))
-e.Use(middleware.RateLimiter(limiterStore))
-api := e.Group("/api", middleware.KeyAuth(validateKey))
-api.GET("/resources", listResources)
+e.Use(middleware.RequestIDWithConfig(middleware.RequestIDConfig{Generator: newRequestID}))
+e.Use(middleware.RequestLoggerWithConfig(requestLoggerConfig))
 ```
 
 ## Checklist
 
-- [ ] Order tested; Recover outermost; auth on owning groups.
-- [ ] CORS explicit origins/Use; CSRF same-origin/cross-site/token/cookie tests.
+- [ ] Order tested; Recover outermost; RequestID before RequestLogger; auth on owning groups.
 - [ ] Rate identity trusted/shared store; Retry-After tested.
 - [ ] Logger fields allowlisted; no secrets; HandleError semantics clear.
+- [ ] `Pre` uses only valid pre-routing middleware; proxy/static guards and body limits ordered correctly.
 
 ## Related references
 
-- Read `routing.md` for `Pre`, static guards, and HEAD.
-- Read `operations.md` for proxy/scheme trust.
+- Read `middleware-security.md` for CORS, CSRF, Secure headers, auth, and JWT rules.
+- Read `routing.md` for `Pre`, static guards, and HEAD behavior.
 
 ## Sources
 
 - [Echo v5 middleware package](https://pkg.go.dev/github.com/labstack/echo/v5/middleware)
-- [CORS](https://echo.labstack.com/middleware/cors/), [CSRF](https://echo.labstack.com/middleware/csrf/),
-  [Recover](https://echo.labstack.com/middleware/recover/)
+- [Recover](https://echo.labstack.com/middleware/recover/)
 - [Echo v5.5.0 middleware source](https://github.com/labstack/echo/tree/v5.5.0/middleware)
-- [echo-jwt/v5 package](https://pkg.go.dev/github.com/labstack/echo-jwt/v5)
 - [Echo v5.5.0 changelog](https://raw.githubusercontent.com/labstack/echo/v5.5.0/CHANGELOG.md)

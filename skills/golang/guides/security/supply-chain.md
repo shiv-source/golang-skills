@@ -5,13 +5,13 @@
 Verifying module checksums, toolchain security patches, vulnerable dependencies, `govulncheck`, dependency review,
 fuzzing, or reproducible security checks.
 
-**Version:** Go 1.27.x. Go 1.27.5+ (current 1.27 patch) verifies Ed25519 + ML-DSA-44 checksum signatures, ships FIPS
-v1.26.0, and includes TLS PQC defaults; earlier 1.27 patches lack these.
+**Version:** Go 1.27.x. Go 1.27.5+ (current 1.27 patch) verifies Ed25519 + ML-DSA-44 checksum signatures and ships the
+updated FIPS v1.26.0 snapshot; Go 1.26 introduced PQ TLS defaults and FIPS v1.26.0.
 
 ## Hard rules
 
-- Use Go 1.27.5+ (current 1.27 patch) for checksum-database ML-DSA verification, TLS PQC defaults, and FIPS module
-  v1.26.0; keep `go.mod` on a patch-free `go 1.27` line (`go mod init` writes the running patch; see
+- Use Go 1.27.5+ (current 1.27 patch) for checksum-database ML-DSA verification and the updated FIPS snapshot; keep
+  `go.mod` on a patch-free `go 1.27` line (`go mod init` writes the running patch; see
   `../modules-and-tooling/modules-and-dependencies.md`) and update local/CI toolchains.
 - Never disable checksum verification or `GOSUMDB` for public modules; `GOPRIVATE`/`GONOSUMDB` are for private modules
   only.

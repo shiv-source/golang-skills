@@ -118,6 +118,7 @@ if errors.As(err, &c) && c.Timeout() { ... }
 ## Bad to good
 
 ```go
+// Partial: Service/store/User/NotFoundError/log are app-supplied.
 // Bad: loses the cause, leaks internal detail, and checks only the top-level error.
 func (s *Service) Load(ctx context.Context, id string) (*User, error) {
 	u, err := s.store.User(ctx, id)
@@ -136,6 +137,7 @@ func handle(err error) {
 ```
 
 ```go
+// Partial: Service/store/User/NotFoundError/log are app-supplied.
 // Good: wraps the cause with operation context and inspects with AsType.
 func (s *Service) Load(ctx context.Context, id string) (*User, error) {
 	u, err := s.store.User(ctx, id)

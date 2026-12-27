@@ -5,7 +5,7 @@
 Designing/reviewing user-facing CLI behavior: grammar, help/version/errors, stdout/stderr modes, TTY/color/progress,
 prompts, exit codes, idempotence, secrets/telemetry, or CLI evolution.
 
-**Version:** Go 1.27.x, Cobra v1.10.2 (published 2025-12-03 UTC; verified 2026-12-26). Adapted from `cli.style` 56
+**Version:** Go 1.27.x, Cobra v1.10.2 (published 2025-12-04 UTC; verified 2026-12-26). Adapted from `cli.style` 56
 principles (2026), CLI Spec Go, and Unix conventions. Defaults only where the repository has no convention.
 
 ## Hard rules

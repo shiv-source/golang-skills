@@ -90,9 +90,10 @@ loopback; tracebacks include pprof labels (`GODEBUG=tracebacklabels=0`); `vet` w
 
 ## Current-patch PQC and security baseline
 
-The current 1.27 security patch (Go 1.27.5) adds ML-DSA-44 checksum verification, PQ TLS defaults, and FIPS module
-v1.26.0; earlier 1.27 patches lack them, so use the current patch while keeping a patch-free `go 1.27` line. Do not set
-`CurvePreferences` by habit; it or `go.mod < 1.24` can disable PQ. Details in `../security/crypto-tls-fips.md`.
+Go 1.27.5 backports GOSUMDB ML-DSA-44 checksum verification, TLS group-order/`tlskex`/`tlsauth` (`tlsdemote256ecc=0`),
+and the FIPS v1.26.0 snapshot; Go 1.26 introduced PQ TLS defaults and FIPS v1.26.0. Use current patch with a patch-free
+`go 1.27` line; avoid `CurvePreferences` habits (or `go.mod < 1.24`) that disable PQ. See
+`../security/crypto-tls-fips.md`.
 
 ## Write this, not that: Go 1.27
 

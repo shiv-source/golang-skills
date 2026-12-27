@@ -37,14 +37,15 @@ choose a key from unverified claims. `Expiry`/`NotBefore`/`IssuedAt` pointers ar
 `Audience`, `Expiry` (+ profiled `NotBefore`/`IssuedAt`) before `ValidateWithLeeway`; exact `iss`; required audience;
 reject untrusted extra audiences. Use 30–60s leeway. Reject cross-JWT confusion (RFC 8725 §2.8, §3.12); nested
 signed-then-encrypted tokens validate both layers (`cty=JWT`; `jwt.SignedAndEncrypted` requires JWT content type; see
-`jwe-and-jwk.md`).
+`jwe.md`).
 
 ## Headers, detached payloads, and confusion
 
 `Signature.Protected`/`Unprotected` expose `Algorithm`, `KeyID`, `JSONWebKey`, `Nonce`, and `ExtraHeaders` (`typ`,
-`cty`, `crit`, `b64`, `jku`, `x5u`, `zip`); verify `x5c` with `Header.Certificates(x509.VerifyOptions{Roots})`. `Verify`
-and `DetachedVerify` reject unsupported `crit` (`ErrUnsupportedCriticalHeader`); unprotected `crit` fails. `b64` (RFC
-7797 §3) must be protected and in `crit`; `WithBase64(false)` sets both. Reject unexpected `b64`/detached;
+`cty`, `crit`, `b64`, `jku`, `x5u`, `zip`); verify `x5c` with `Header.Certificates(x509.VerifyOptions{Roots: roots})`.
+`Verify` and `DetachedVerify` reject unsupported `crit` (`ErrUnsupportedCriticalHeader`); unprotected `crit` fails.
+`b64` (RFC 7797 §3, §6) must be protected and in `crit`; `WithBase64(false)` sets both, but go-jose does not enforce
+`b64` membership in `crit` itself—applications must reject a missing entry. Reject unexpected `b64`/detached;
 `ParseDetached` plus `DetachedVerify` handle expected detached input. Inspect both headers and reject duplicate
 protected/unprotected names (RFC 7515 §7.2.1); go-jose merges protected first. Never fetch `jku`/`x5u`; embedded `jwk`
 needs key/thumbprint binding (DPoP).
@@ -77,10 +78,10 @@ Protocol flows live in the `golang` skill.
   or rotated with replay detection (RFC 9700 §2.2.2, §4.14.2).
 - **Logout token (OIDC Back-Channel Logout 1.0 §2.4, §2.6):** signed JWT with `iss`/`aud`/`iat`/`exp`/`jti`/`events`
   plus `sub` or `sid`; no `nonce`; never `none`; validate like an ID token; optionally reject replayed `jti`.
-- **PAR request object (RFC 9126 §2.4, §4, §7.5):** verify with the client's registered asymmetric keys (allowlist,
-  never `none`); check `iss`/`aud` (AS issuer), `exp`, `client_id`, `response_type`, `redirect_uri`, `scope`, `state`,
-  `nonce`, PKCE S256; `request_uri` is single-use and client-bound; build with
-  `jwt.Signed(clientSigner).Claims(request)`.
+- **PAR request object (RFC 9126 §2.2, §3, §4, §7.3/§7.5; RFC 9101 §4, §6.2–6.3):** verify with the client's registered
+  asymmetric keys (allowlist, never `none`); check `iss`/`aud` (AS issuer), `exp`, `client_id`, `response_type`,
+  `redirect_uri`, `scope`, `state`, `nonce`, and PKCE S256 (RFC 9700); `request_uri` is single-use and client-bound;
+  build with `jwt.Signed(clientSigner).Claims(request)`.
 
 ## Tests and fuzzing
 
@@ -142,7 +143,8 @@ func verifyJWT(token string, key *ecdsa.PublicKey, now time.Time, wantIssuer, wa
 
 ## Related references
 
-- Read `jwe-and-jwk.md` for JWK/JWKS parsing, key policy, rotation/revocation hooks, and JWE/nested-token encryption.
+- Read `jwe.md` for JWE/nested-token encryption.
+- Read `jwk-and-jwks.md` for JWK/JWKS policy and rotation.
 
 ## Sources
 
