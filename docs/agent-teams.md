@@ -199,15 +199,15 @@ verification, and repository operations) and `.agents/skills/git-workflow/` (Git
 - **Scoped reads.** Read the handoff and `run.md` first, then only the sections the task needs. `AGENTS.md` wins on
   conflict; never guess a missing path or section.
 - **Lean artifacts.** Aim for handoff ≤80 lines, design ≤300 (≤400 heavy), verification ≤~100, review ≤~80, evidence
-  ≤~100, and release ≤~60. Exact commands and failure evidence win over targets. Ceilings are enforced by
-  `tools/check_agent_assets`.
+  ≤~100, and release ≤~60. Exact commands and failure evidence win over targets. Run-artifact targets stay soft; prompt,
+  command, and project-file ceilings are enforced by `tools/check_agent_assets`.
 - **Single source of truth.** Gate tables, state values, ownership, risk tiers, ceilings, and evidence rules live only
   in `.agents/README.md`; product authoring and verification live in
   [`.agents/skills/golang-skills-maintainer/references/`](../.agents/skills/golang-skills-maintainer/SKILL.md);
   boundaries live in [skill-architecture.md](skill-architecture.md).
-- **Frozen evidence and delta.** The lead freezes the manifest, scoped diff, and content hashes at `PASS`. Delta
-  re-verification covers only non-normative prose and metadata; behavioral changes rerun full checks. See
-  [.agents/README.md](../.agents/README.md#frozen-evidence-and-delta-re-verification).
+- **Frozen evidence and delta.** The lead freezes the manifest and scoped diff; the verifier records content hashes at
+  `PASS` and the lead mirrors them. Delta re-verification covers only non-normative prose and metadata; behavioral
+  changes rerun full checks. See [.agents/README.md](../.agents/README.md#frozen-evidence-and-delta-re-verification).
 - **No secrets or scratch.** Use `<redacted>`; never commit `.agents-runs/`, `.plans/`, `.superpowers/`, or
   `.playwright-mcp/`.
 

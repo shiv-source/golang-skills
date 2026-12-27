@@ -20,7 +20,7 @@ flowchart LR
 
 ## Make targets
 
-All release commands are Makefile targets wrapping `scripts/release.sh`:
+Release targets wrap `scripts/release.sh`; `make help` prints usage:
 
 | Command                           | What it does                                                                   |
 | --------------------------------- | ------------------------------------------------------------------------------ |
@@ -43,8 +43,9 @@ The helper itself does not verify the repository, so run it from a clean, up-to-
 - Node.js as pinned in `.nvmrc`, with dependencies installed (`npm ci --ignore-scripts --no-audit --no-fund`) for the
   checks; the helper itself needs only `git` and `gh`;
 - the change-class checks in [verification.md](../.agents/skills/golang-skills-maintainer/references/verification.md)
-  complete before tagging, at minimum `npm run check:md`, plus `npm run check:agents` when the release includes tooling,
-  agent-asset, or docs contract changes. The Release workflow does not run these checks.
+  complete for the changed paths before tagging; the Release workflow does not run these checks;
+- explicit approval for the release before creating any tag; the hard rules live in
+  [releasing.md](../.agents/skills/git-workflow/references/releasing.md).
 
 ## 1. Choose the version
 
@@ -80,9 +81,9 @@ tag.
 
 ### Prereleases
 
-The Release workflow supports documented prerelease tags such as `v0.2.0-rc.1`, but the helper bumps only stable
-versions. To publish a prerelease, create and push an annotated tag yourself from the intended `main` commit, using the
-documented prerelease version:
+The Release workflow accepts any strict SemVer prerelease tag such as `v0.2.0-rc.1`, but the helper bumps only stable
+versions. To publish a prerelease, start from the clean, synced `main` checkout described above, then create and push an
+annotated tag using the prerelease version:
 
 ```bash
 git tag -a v0.2.0-rc.1 -m "v0.2.0-rc.1"

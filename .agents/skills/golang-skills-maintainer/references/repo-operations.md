@@ -1,7 +1,7 @@
 # Repository operations
 
-Owns docs/plans, Repo Map sync, Markdown/CI tooling, agent-asset/project-skill maintenance, release checks. Pipeline
-gates, roles, risk tiers, handoffs, frozen evidence: [.agents/README.md](../../../../.agents/README.md),
+Owns docs/plans, Repo Map sync, Markdown/CI, agent assets/project skills, release checks. Pipeline gates, roles, risk
+tiers, handoffs, evidence: [.agents/README.md](../../../../.agents/README.md),
 [docs/agent-teams.md](../../../../docs/agent-teams.md); commands/change classes: [verification.md](verification.md);
 core/package boundaries: [docs/skill-architecture.md](../../../../docs/skill-architecture.md).
 
@@ -13,8 +13,8 @@ core/package boundaries: [docs/skill-architecture.md](../../../../docs/skill-arc
   [docs/release.md](../../../../docs/release.md); architecture:
   [docs/skill-architecture.md](../../../../docs/skill-architecture.md); tools:
   [docs/tools.md](../../../../docs/tools.md); Markdown:
-  [docs/design/markdown-formatting.md](../../../../docs/design/markdown-formatting.md). Update `docs/index.md` when docs
-  change.
+  [docs/design/markdown-formatting.md](../../../../docs/design/markdown-formatting.md). Update `docs/index.md` on added,
+  moved, or retired `docs/` files.
 - **Local plans.** `.plans/YYYY-MM-DD-NNN-<slug>.md`, git-ignored, never linked from docs.
 - **Agent pipeline runs.** `.agents-runs/YYYY-MM-DD-NNN-<slug>/`, git-ignored; never committed or linked from docs.
 

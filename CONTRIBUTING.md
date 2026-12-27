@@ -44,7 +44,7 @@ flowchart LR
 
    ```bash
    git fetch origin main
-   git switch -c docs/<short-description> origin/main
+   git switch -c feat/<short-description> origin/main
    ```
 
    Never commit on `main`. Use `feat/`, `fix/`, `docs/`, `refactor/`, or `chore/` to match the change.

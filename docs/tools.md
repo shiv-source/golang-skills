@@ -12,14 +12,19 @@ tag):
 flowchart LR
   subgraph workflows["GitHub workflows"]
     refresh["refresh-skills.yml"]
-    upgrade["update-*-skills.yml"]
+    caller["update-*-skills.yml"]
+    upgrade["skill-upgrade.yml"]
     markdown["markdown.yml"]
     release["release.yml"]
   end
+  script["scripts/release.sh"]
   refresh --> refreshTool["tools/refresh-skills"]
+  caller --> upgrade
   upgrade --> upgradeTool["tools/skill-upgrades"]
   markdown --> mdTool["tools/markdown_policy"]
-  local["make release-*"] --> script["scripts/release.sh"]
+  markdown --> agentsTool["tools/check_agent_assets"]
+  markdown --> script
+  local["make release / release-*"] --> script
   script -->|pushes tag| release
 ```
 
