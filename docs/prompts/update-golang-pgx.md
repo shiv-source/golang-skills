@@ -92,8 +92,10 @@ Stop and report instead of editing if:
 - the change requires the shared `go-1.27` pin; use `docs/prompts/update-shared-pins.md`, or another skill;
 - security claims cannot be confirmed from upstream changelog or advisory evidence;
 - deprecations or API changes require rewriting database guidance owned by `golang`;
-- fixture or toolchain evidence is unavailable for changed examples;
 - lock validation fails for an unrelated reason.
+
+Unavailable fixture, toolchain, or database evidence is not an edit stop: apply the patch and report those checks as not
+run in the Report.
 
 ## Report
 

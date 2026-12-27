@@ -10,14 +10,13 @@ description: Use when building, reviewing, or debugging PostgreSQL access in Go 
 **Go 1.27.x only (go1.27.5 or newer 1.27.x). The module's `go` line is law.** Read `go.mod` first.
 
 - Below Go 1.27, recommend an upgrade; never downgrade `go` or add shims.
-- **pgx v5.14.1 or newer v5.14.x only** (latest verified v5.14.1, 2026-12-27). The 5.14.1 security floor fixes
+- **pgx v5.14.1 or newer v5.14.x only**: latest v5.14.1 (verified 2026-12-27). The 5.14.1 security floor fixes
   simple-protocol `E''` SQL injection; 5.14.0 fixes `verify-ca` hostname checking, simple-protocol identifier parsing,
   and oversized-`CopyFrom` row injection, and drops PostgreSQL 14. Recheck the latest patch before upgrade.
-- **PostgreSQL 15–19** only. pgx v4 projects upgrade via upstream's v5 guide first; there is no v4-to-v5 migration
-  workflow. Do not adopt v6 or prereleases.
+- **PostgreSQL 15–19** only. pgx v4 projects upgrade via upstream's v5 guide; no v4-to-v5 migration workflow. Do not
+  adopt v6 or prereleases.
 - v5.14 added opt-in `pgx.Connect2`, `pgxpool.New2`, and `stdlib.OpenDB2` while retaining legacy constructors. Use the
-  new path for new code when no repository convention exists; follow existing constructors in existing code and respect
-  the new path's migration and API-stability notes.
+  new path for new code unless repository convention says otherwise; respect its migration/API-stability notes.
 - Requires companion `golang` skill for Go-level SQL, context, error, security, concurrency, and operations rules. Never
   copy a Go baseline or recommend pgx v4 patterns.
 
@@ -48,18 +47,19 @@ Load one primary reference; add a second only for a named boundary. The `golang`
 ## Hard rules
 
 - **Own connections.** Use one process-wide `*pgxpool.Pool`; `*pgx.Conn` is not concurrency-safe. Release acquired
-  connections on every path, close rows and check `rows.Err()`, never hold a pool slot across unrelated work, and close
-  the pool after in-flight work drains.
-- **Verify and construct deliberately.** Use `sslmode=verify-full` with explicit roots (`sslrootcert`) or
-  `sslrootcert=system`; never disable verification, log credentials/DSNs, or treat `verify-ca` as hostname verification.
-  New-path `Connect2`/`New2`/`OpenDB2` re-resolve DNS, TLS, credentials, and environment per physical connection; never
-  pass new-path snapshots to legacy constructors, and inspect `PgConn().ConnectionInfo()` on `*pgx.Conn`.
+  connections, close rows/check `rows.Err()`, never hold a pool slot across unrelated work; close the pool after
+  in-flight work drains.
+- **Verify and construct deliberately.** Use `sslmode=verify-full` with roots (`sslrootcert` or `sslrootcert=system`);
+  never disable verification, log credentials/DSNs, or rely on `verify-ca` for hostnames—v5.14.0 only adds hostname
+  checks to legacy no-roots `verify-ca`; with roots it still skips them. New-path `Connect2`/`New2`/`OpenDB2` re-resolve
+  DNS/TLS/credentials/env per physical connection; never pass new-path snapshots to legacy constructors; inspect
+  `PgConn().ConnectionInfo()` on `*pgx.Conn`.
 - **Size pools and timeouts.** Derive `MaxConns` from database/replica capacity; set `MinConns`/`MinIdleConns`,
   lifetime/jitter/idle limits, positive `HealthCheckPeriod`, and explicit ping/connect timeouts. Observe `Pool.Stat()`,
   close on shutdown, and never create a pool per request.
 - **Restrict execution modes.** Keep default `QueryExecModeCacheStatement` unless a measured need or pooler constraint
-  requires otherwise. `SimpleProtocol` re-encodes arguments into SQL and has a security history; use it only for fixed
-  SQL with trusted inputs. Verify PgBouncer/transaction-pooler support before changing modes or statement caching.
+  requires otherwise. `SimpleProtocol` re-encodes arguments into SQL; use it only for fixed SQL with trusted inputs.
+  Verify PgBouncer/transaction-pooler support before changing modes or statement caching.
 - **Bind values; allowlist identifiers.** Dynamic table, column, or sort identifiers come from a fixed allowlist; query
   rewriting is not escaping. Map `pgconn.PgError` by SQLSTATE, handle `pgx.ErrNoRows`, and keep SQL/arguments out of
   logs and errors.
@@ -73,8 +73,8 @@ Load one primary reference; add a second only for a named boundary. The `golang`
   limits. Consume and close `SendBatch` results in order. `LISTEN`/`NOTIFY` needs a dedicated connection,
   context-cancelled waits, reconnect/resubscribe handling, and untrusted-payload limits; it is not a durable queue.
 - **Test against PostgreSQL.** SQL, locking, types, COPY, and notifications need real PostgreSQL 15–19 tests with
-  isolated databases/schemas, migrations, deterministic waits, and cleanup. Mocks are only for control-flow seams.
-  Follow `golang` for tests, errors, context, concurrency, and tooling.
+  isolated databases/schemas, migrations, deterministic waits, and cleanup. Mocks only for control-flow seams; follow
+  `golang` for tests/errors/context/concurrency/tooling.
 
 ## Top pgx mistakes to avoid
 
@@ -113,7 +113,7 @@ notifications. Never claim a command passed without output; report missing datab
 ## Red flags
 
 - "Pool defaults are fine" / "One connection per request" / "Ping timeout is not needed."
-- "Simple protocol is easier" / "Rewriting is escaping" / "Verify-ca checks the hostname."
+- "Simple protocol is easier" / "Rewriting is escaping" / "Verify-ca with roots checks the hostname."
 - "Scan NULL into a string" / "Use float for money" / "Retry inside a transaction" / "Mock PostgreSQL is enough."
 
 ## Sources

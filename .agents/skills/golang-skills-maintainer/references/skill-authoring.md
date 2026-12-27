@@ -1,6 +1,6 @@
 # Skill authoring
 
-Owns product/migration contracts and Go rules. Boundaries:
+Owns product/migration contracts and Go content rules. Boundaries:
 [docs/skill-architecture.md](../../../../docs/skill-architecture.md); policy [AGENTS.md](../../../../AGENTS.md); gates
 [.agents/README.md](../../../../.agents/README.md), [docs/agent-teams.md](../../../../docs/agent-teams.md).
 
@@ -16,19 +16,19 @@ Owns product/migration contracts and Go rules. Boundaries:
 ## Migration workflow skills
 
 `golang-migration`/`golang-echo-migration` are standalone versioned workflows (not package skills; no
-`golang`/`golang-echo`); config: hop regex/adjacency, required leaves, target stack. `RP` = `Read this when` →
-`**Version:**` → `Hard rules`; H2 orders below.
+`golang`/`golang-echo`); per-skill config supplies hop regex/adjacency, required leaves, target stack. `RP` =
+`Read this when` → `**Version:**` → `Hard rules`; H2 orders below.
 
 - Shared: `SKILL.md`, `references/workflow.md`, `references/hops/<hop>/` (`index.md`, `coverage.md`, `checklist.md`,
   leaves). `SKILL.md` reads project versions (`go.mod`; Echo checks Go 1.27.x/delegates lower Go), routes `workflow.md`
   and each hop `index.md` once (relative to `references/`; no other targets), refuses combined/non-adjacent hops. Hop
   `index.md` routes every other hop `*.md` once and nothing outside (hop-relative filenames), by
   precondition/order/inventory; no cross-hop links (via `SKILL.md`).
-- `golang-migration`: hop regex `go-1.<N>-to-1.<N+1>` (unique adjacent Go minor pairs); six Go leaves; target Go 1.27.x
-  (`go1.26.12`, `go1.27.5`).
+- `golang-migration`: hop regex `go-1.<N>-to-1.<N+1>` (unique adjacent Go minor pairs); six Go leaves (architecture);
+  target Go 1.27.x (`go1.26.12`, `go1.27.5`).
 - `golang-echo-migration`: hop regex `echo-v<N>-to-v<N+1>` (unique adjacent Echo major pairs; first `echo-v4-to-v5`; no
-  direct v4→v6); six Echo leaves; target Go 1.27.x + Echo v5.5.0 (After compiles on Go 1.27.5 + Echo v5.5.0), Go 1.27.x
-  required upfront; v4 source/removal/paired-before only, never recommended.
+  direct v4→v6); six Echo leaves (architecture); target Go 1.27.x + Echo v5.5.0 (After compiles on Go 1.27.5 + Echo
+  v5.5.0), Go 1.27.x required upfront; v4 source/removal/paired-before only, never recommended.
 - H2 orders: `SKILL.md`: `Version policy` → `Project check` → `Route the task` → `Hard rules` → `Verify` → `Red flags` →
   `Sources` (no `Related references`/examples); `index.md`: `RP` → `Route this hop` → `Related references` → `Sources`;
   support/leaves: `RP` → topic(s) → [code-bearing `Before and after`] → `Checklist`|`Verify` → `Related references` →
@@ -64,7 +64,7 @@ Owns product/migration contracts and Go rules. Boundaries:
   `security/trust-boundaries.md`, and `streaming-and-realtime/sse.md`. Allowed for unique lessons:
   `configuration/typed-config.md`, `data-json-io/data-json-io.md`, `http-services/requests-and-responses.md`,
   `observability/logging-and-correlation.md`, and `testing/table-and-helpers.md`. Other core guides omit it (no
-  duplication).
+  templates/duplication).
 - Examples are domain-neutral, compile-checkable; pairs share scenario/signature, `// Partial:` or fixture, fix every
   Bad defect without new violations, show critical checks in code.
 - `golang-echo`/`golang-jose`/`golang-pgx` refs need paired `Bad to good`; `golang-cobra` uses `Common mistakes`;
@@ -85,7 +85,7 @@ Owns product/migration contracts and Go rules. Boundaries:
 - **Versions/defaults.** Floors: Echo v5.5.x, Cobra v1.10.x, go-jose v4.1.9+, pgx v5.14.1+ (PostgreSQL 15–19); defaults
   Echo v5 (web), Cobra (CLI), Viper (config); follow existing choices; never a second framework; pgx v4 upgrades use
   upstream's v5 guide; latest stable Go 1.27.x-compatible releases, no opportunistic upgrades.
-- **Selection/catalog.** Prefer stdlib, else maintained reputable packages; no dependency for a trivial helper. See
+- **Selection/catalog.** Prefer stdlib, else maintained, well-reputed packages; no dependency for a trivial helper. See
   `skills/golang/guides/popular-libraries/` (`popular-libraries.md` hub; defaults `ecosystem-packages.md`).
 - **Modernization.** Depth: `skills/golang/guides/modern-go/` (`modern-go.md` hub); verify external claims vs Go docs.
 - **Lint v2.** golangci-lint v2 only: `.golangci.yml` `version: "2"`, `default: standard` + high-signal linters, pinned

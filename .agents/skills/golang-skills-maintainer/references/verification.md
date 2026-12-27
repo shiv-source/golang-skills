@@ -54,7 +54,7 @@ git diff --check main
 
 Run from repo root; compare to base (`main...HEAD` committed history only). `check:md` runs Prettier, markdownlint,
 policy checks/tests; `check:agents` runs Prettier, `typecheck`, asset/ceiling validation, tool tests, lock `validate`;
-`test:release` checks release helper, Makefile, workflow SemVer validation. Exact rules:
+`test:release` checks release helper, Makefile, workflow SemVer validation. Rules:
 [.agents/README.md](../../../../.agents/README.md#agent-definition-conventions).
 
 ## Skill and asset checks
@@ -66,12 +66,13 @@ policy checks/tests; `check:agents` runs Prettier, `typecheck`, asset/ceiling va
   once, pinned headings, budgets, related references/sources, `Bad to good` (Echo/go-jose/pgx) or `Common mistakes`
   (Cobra). Semantic accuracy, version claims, deprecated-API exclusion manual; no Echo v4, SSE/WebSocket, or pgx
   v4/v6/migration workflow (pgx v4 upgrades use upstream's v5 guide).
-- `tools/markdown_policy` validates both migration skills by config: shared headings/budgets/`Before and after`; Go hops
-  adjacent `go-1.<N>-to-1.<N+1>`, Echo hops adjacent `echo-v<N>-to-v<N+1>` (first `echo-v4-to-v5`); `SKILL.md` routes
-  `workflow.md` and each hop `index.md` once, no cross-hop route; hop indexes route required artifacts (`coverage.md`,
-  `checklist.md`, required leaves) and theme leaves once; Echo migration exempt from package checks/budgets. Manual
-  review: source accuracy, deprecation exclusion (v4 never recommended), coverage-ledger completeness/classes/no-action
-  evidence, stepwise refusal, Echo Go 1.27.x precondition/delegation, standalone use.
+- `tools/markdown_policy` mechanically validates both migration skills by config: shared
+  headings/budgets/`Before and after`; Go hops adjacent `go-1.<N>-to-1.<N+1>`, Echo hops adjacent `echo-v<N>-to-v<N+1>`
+  (first `echo-v4-to-v5`); `SKILL.md` routes `workflow.md` and each hop `index.md` once, no cross-hop route; hop indexes
+  route required artifacts (`coverage.md`, `checklist.md`, required leaves) and theme leaves once; Echo migration exempt
+  from package checks/budgets. Manual review: source accuracy, deprecation exclusion (v4 never recommended),
+  coverage-ledger completeness/classes/no-action evidence, stepwise refusal, Echo Go 1.27.x precondition/delegation,
+  standalone use.
 - Each skill installs/links alone; links/anchors resolve; no `TODO`/placeholder.
 - Lint: golangci-lint v2 (`version: "2"`). Policy checks: `npm run check:md`, `.github/workflows/markdown.yml`.
 - Review changed Go guidance against Go 1.27.x docs/release notes and owning guide; run fixtures for changed complete

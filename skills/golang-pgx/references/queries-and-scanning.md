@@ -22,7 +22,8 @@ Writing or reviewing pgx queries, rows, scanning helpers, named arguments, SQLST
 - Pass `pgx.QueryExecMode` as the first argument only when justified; default `QueryExecModeCacheStatement` prepares and
   caches statements. Keep it unless a measured workload/pooler issue requires another mode. `Exec` with no arguments
   uses simple protocol unless `sql` names a prepared statement (then it uses the prepared extended path).
-  `SimpleProtocol` re-encodes arguments into SQL and has a security history (v5.14.x); use only trusted fixed SQL.
+  `SimpleProtocol` re-encodes arguments into SQL; injection issues were fixed in v5.14.0/v5.14.1 and the security floor
+  is v5.14.1; use only trusted fixed SQL.
 - `pgx.Identifier{"schema", "table"}.Sanitize()` quotes a selected trusted identifier; it does not authorize user names.
   Prefer static SQL; map allowlist keys to fixed fragments for dynamic sort/filter.
 

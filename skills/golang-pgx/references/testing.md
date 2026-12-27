@@ -2,7 +2,7 @@
 
 ## Read this when
 
-Testing pgx: isolation, migrations, waits, rollback traps, SQLSTATE, types, mocks, CI.
+Testing pgx: isolation, migrations, waits, rollback, SQLSTATE, types, mocks, CI.
 
 **Version:** Go 1.27.x; pgx v5.14.1 (latest v5, verified 2026-12-27); PostgreSQL 15–19. Requires `golang` skill.
 
@@ -14,9 +14,8 @@ Testing pgx: isolation, migrations, waits, rollback traps, SQLSTATE, types, mock
 
 ## Real PostgreSQL and isolation
 
-- Opt in via env (`PGX_TEST_DATABASE_URL`) or build tag; skip if `testing.Short()` or env missing so default
-  `go test ./...` needs no PostgreSQL. CI runs PostgreSQL 15–19 containers/matrix, waiting with `pg_isready`/timed
-  ping—not sleep.
+- Opt in via env (`PGX_TEST_DATABASE_URL`) or build tag; skip when `testing.Short()` or env missing so `go test ./...`
+  needs no PostgreSQL. CI runs PostgreSQL 15–19 containers/matrix, waiting with `pg_isready`/timed ping—not sleep.
 - Isolate per package/test with a unique database or schema; `CREATE DATABASE` needs CREATEDB/admin outside
   transactions. Prefer one migrated schema per package plus unique tenant IDs; test migrations on fresh DBs. Parallel
   tests share no rows, pools, or conns.
@@ -47,10 +46,10 @@ Testing pgx: isolation, migrations, waits, rollback traps, SQLSTATE, types, mock
 - `github.com/pashagolub/pgxmock/v6` (wraps pgx v5) or fakes fit control flow only: error mapping, retry/backoff,
   commit/rollback order, cancellation—not SQL, constraints, isolation, COPY, pools, LISTEN/NOTIFY. `ExpectationsWereMet`
   and `Close` must pass (`Close(ctx)` on `PgxConnIface`, `Close()` on `PgxPoolIface`); regex matches prove nothing.
-- Parallel tests need isolated DBs/schemas, connections, and pools; never share or `Pool.Reset()` a pool while in use.
-  Run `go test -count=1 -race ./...` and `-shuffle=on` (format/vet/lint per repo); integration job runs PostgreSQL 15–19
-  with timeouts. DSNs/TLS roots from env/CI secrets; never commit/log/print DSNs, passwords, or sensitive rows; redact
-  artifacts; skip or fail per policy without DSN.
+- Parallel tests isolate DBs/schemas/conns/pools; never share pools across tests or call `Pool.Reset()` while another
+  test depends on its connections. Run `go test -count=1 -race ./...` and `-shuffle=on` (format/vet/lint per repo);
+  integration job runs PostgreSQL 15–19 with timeouts. DSNs/TLS roots from env/CI secrets; never commit/log/print DSNs,
+  passwords, or sensitive rows; redact artifacts; skip or fail per policy without DSN.
 
 ## Bad to good
 

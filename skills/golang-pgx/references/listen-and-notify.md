@@ -2,7 +2,7 @@
 
 ## Read this when
 
-Reviewing pgx `LISTEN`/`NOTIFY` listeners, waits, validation, reconnects, delivery, shutdown.
+Reviewing pgx `LISTEN`/`NOTIFY` waits, validation, reconnects, delivery, shutdown.
 
 **Version:** Go 1.27.x; pgx v5.14.1 (latest v5, verified 2026-12-27); PostgreSQL 15–19. Requires `golang` skill.
 
@@ -10,41 +10,43 @@ Reviewing pgx `LISTEN`/`NOTIFY` listeners, waits, validation, reconnects, delive
 
 - Use dedicated `*pgx.Conn` or held `*pgxpool.Conn` for `LISTEN`/`UNLISTEN`/`WaitForNotification`; never `pool.Exec` or
   concurrent queries/waits/`Close`. Allowlist/quote channels, parameterize publishes, bound/validate payloads; follow
-  the `golang` skill. Not a durable queue: reconnect/resubscribe, catch up from durable state, accept duplicates/misses.
+  `golang`. Not a durable queue: reconnect/resubscribe, catch up from durable state, accept duplicates/misses.
 
 ## Dedicated connection and subscription
 
-- Keep one listener per session/role: subscriptions are per-session, notifications per-database; never share listener
-  state or return it to the pool. `pgxpool.Conn` lacks `WaitForNotification`: call
+- Keep one listener per session/role: subscriptions per-session, notifications per-database; never share listener state
+  or return a still-subscribed session to the pool. `pgxpool.Conn` lacks `WaitForNotification`: call
   `conn.Conn().WaitForNotification(ctx)` while held and `UNLISTEN *` before `Release`.
 - `LISTEN`/`UNLISTEN` cannot bind parameters: allowlist channels, then static SQL or
   `pgx.Identifier{channel}.Sanitize()`. Commit `LISTEN` before reading state; expect duplicates.
-- Publish via `SELECT pg_notify($1, $2)` in the state-changing transaction; send IDs/keys, not rows. Payloads are under
-  8,000 bytes by default: cap, parse strictly, never log secrets or authorize by payload/`PID`.
+- Publish via `SELECT pg_notify($1, $2)` in the writing transaction; send IDs/keys, not rows. Payloads default under
+  8,000 bytes: cap, parse strictly, never log secrets or authorize by payload/`PID`.
 
 ## Waiting, context, and delivery semantics
 
-- `WaitForNotification(ctx)` returns `*pgconn.Notification` (`PID`, `Channel`, `Payload`) or error; pgx decodes fresh
-  structs with immutable strings (safe to retain); its per-conn buffer is unbounded—drain promptly. Use one path, never
-  both: `OnNotification` disables pgx buffering, so mixing it with `WaitForNotification` can return `(nil, nil)`. Only
-  one goroutine may wait, query, or close it.
-- Deadlines/cancels return `context.DeadlineExceeded`/`Canceled` (`pgconn.Timeout(err)` detects timeouts); the
-  connection stays usable. Check `ctx.Err()`; reconnect on I/O/closure/non-timeout errors. Shutdown cancels, joins the
-  listener, then `UNLISTEN *`/closes; never `Close`/`Release` while waiting.
+- `WaitForNotification(ctx)` returns `*pgconn.Notification` (`PID`, `Channel`, `Payload`) or error; fresh structs with
+  immutable strings are safe to retain; per-conn buffer is unbounded—drain promptly. Use one path: `OnNotification`
+  disables pgx buffering; mixing with `WaitForNotification` can return `(nil, nil)`. Only one goroutine may wait, query,
+  close it.
+- Deadlines/cancels: `context.DeadlineExceeded`/`Canceled` (`pgconn.Timeout(err)` detects timeouts); connection stays
+  usable. Check `ctx.Err()`; reconnect on I/O/closure/non-timeout errors. Shutdown cancels, joins listener, then
+  `UNLISTEN *`/closes; never `Close`/`Release` while waiting.
 - Delivery is same-database, at commit, to current listeners only; rolled-back `NOTIFY` drops and listeners in
-  transactions receive after commit/rollback. Identical channel+payload in one transaction collapse; distinct
+  transactional listeners receive after commit/rollback. Identical channel+payload in one transaction collapse; distinct
   payloads/transactions do not. Disconnected listeners miss permanently; long listening transactions can fail `NOTIFY`
   commits. No ack, retry, persistence, or replay.
 - Reconnect only transport failures with bounded close, `pgx.Connect2`, `LISTEN` re-issue, catch-up, `ctx`-aware
-  backoff; return permanent validation/handler/SQLSTATE errors. Fan-out copies to each listener: use durable claims
+  backoff; return permanent validation/handler/SQLSTATE errors. Fan-out to each listener: use durable claims
   (`FOR UPDATE SKIP LOCKED`), idempotency keys, or dedupe tables; ignore self-notifies (`n.PID == conn.PgConn().PID()`);
   treat `NOTIFY` as a poll hint.
 
 ## Bad to good
 
 ```go
-// Partial: pool, channel, handle app-owned; bad: pooled LISTEN, interpolation, no checks/reconnect.
-func listen(ctx context.Context, pool *pgxpool.Pool, channel string) error {
+// Partial: pool, dsn, allowed, handle app-owned.
+// Bad: pooled LISTEN, interpolation, no allowlist/reconnect, background wait/leak.
+func runListener(ctx context.Context, pool *pgxpool.Pool, dsn string, allowed map[string]bool) error {
+	const channel = "orders"
 	if _, err := pool.Exec(ctx, "LISTEN "+channel); err != nil {
 		return err
 	}
@@ -122,7 +124,7 @@ func runSession(ctx context.Context, conn *pgx.Conn, pool *pgxpool.Pool, channel
 
 ## Related references
 
-- Read `connections-and-pool.md` for ownership, shutdown.
+- `connections-and-pool.md` — ownership, shutdown.
 
 ## Sources
 
