@@ -18,33 +18,33 @@ Choosing or reviewing pgx connections, TLS, pool limits, query modes, `database/
 ## Connection construction and TLS
 
 - Legacy constructors parse once; v5.14 `Connect2`/`New2`/`OpenDB2` resolve fresh DNS, TLS, service, password, and
-  environment inputs per physical connection, validate client keys strictly, and return independent `Config()`
-  snapshots; `ConnectionInfo()` reports the selected endpoint. They are opt-in and not yet semantic-version guaranteed;
-  never pass new-path snapshots to legacy `ConnectConfig`/`NewWithConfig` (it panics). Pool/execution settings belong in
-  connection strings or Go options, not legacy service files.
-- Read settings from environment, service files, or secret provider—never inline passwords. `Connect2` rejects
+  environment inputs per physical connection and validate client parameters strictly; `Connect2`/`New2` return
+  independent `Config()` snapshots and `PgConn().ConnectionInfo()` reports the selected endpoint. They are opt-in and
+  not yet semantic-version guaranteed; never pass new-path snapshots to legacy `ConnectConfig`/`NewWithConfig` (it
+  panics). Pool/execution settings belong in connection strings or Go options, not service files.
+- Read settings from env, service files, or secret provider—never inline passwords. `Connect2` rejects
   unknown/unsupported keys and empty optional env vars; env/service inputs are trusted, caller input is not. Prefer
   native pgx; use `stdlib.OpenDB2`/`OpenDB` only for `database/sql`. `OpenDBFromPool` borrows a pool without taking
   ownership: close only what you own and avoid duplicate pools over one database budget.
-- Use `verify-full` with PEM/provider roots or `sslrootcert=system` (the only TLS setting in the new path selects
-  `verify-full`). In v5.14.0 legacy `verify-ca` without roots now verifies the hostname; fix roots rather than weaken
-  verification. `sslcertmode=require` only requires a client certificate to be requested and sent, not server
+- Use `verify-full` with PEM/provider roots or `sslrootcert=system` (alone it selects `verify-full`; the new path
+  rejects weaker modes). In v5.14.0 legacy `verify-ca` without roots now verifies the hostname; fix roots rather than
+  weaken verification. `sslcertmode=require` only requires a client certificate to be requested and sent, not server
   validation; enforce channel binding/required auth where policy demands it.
 
 ## Pool lifecycle, sizing, and query modes
 
-- New-path `pgxpool.Options` defaults: CPU-based `MaxConns` (at least 4), 1h lifetime, 30m idle time, 1m positive health
-  check, 0 ping timeout, and 2m outer connect timeout. Also set `MinConns`/`MinIdleConns`, lifetime jitter, and a
-  positive `PingTimeout` so a stalled check cannot consume the caller's whole deadline. Derive `MaxConns` from
-  `max_connections` minus reserved capacity; keep lifetime below server/proxy idle limits. Observe `Pool.Stat()`, close
-  after shutdown, and `defer conn.Release()`.
-- Query mode defaults to `QueryExecModeCacheStatement` (prepared-statement cache plus binary parameters); other modes
-  trade round trips, prepared statements, and safety. `SimpleProtocol` interpolates arguments into SQL, so use it only
-  for fixed SQL with trusted inputs. For PgBouncer/transaction poolers, verify prepared-statement/session-state support,
-  use a compatible non-prepared mode where required, and keep session settings off shared connections.
-- Use context deadlines plus PostgreSQL `statement_timeout`, `lock_timeout`, and `idle_in_transaction_session_timeout`.
-  Do not leave connections checked out after cancellation; `context.WithoutCancel` is for bounded cleanup only. Trace
-  with pgx tracer hooks or `tracelog`; set `TraceLogConfig.MaxLogArgsLen` conservatively and `QuerySuccessLogLevel`
+- New-path `pgxpool.Options` defaults: `MaxConns` is the greatest of 4, `runtime.NumCPU()`, and minimums; 1h lifetime,
+  30m idle time, 1m health check (must be >0), 0 ping timeout, and 2m outer connect timeout. Also set
+  `MinConns`/`MinIdleConns`, lifetime jitter, and a positive `PingTimeout` so a stalled ping cannot consume the caller's
+  deadline. Derive `MaxConns` from `max_connections` minus reserved capacity; keep lifetime below server/proxy idle
+  limits. Observe `Pool.Stat()`, close after drain, and `defer conn.Release()`.
+- Query mode defaults to `QueryExecModeCacheStatement` (prepared-statement cache); other modes trade round trips,
+  prepared statements, and safety. `SimpleProtocol` interpolates arguments into SQL, so use it only for fixed SQL with
+  trusted inputs. For PgBouncer/transaction poolers, verify prepared-statement/session-state support, use a compatible
+  non-prepared mode, and keep session settings off shared connections.
+- Use context deadlines plus `statement_timeout`, `lock_timeout`, and `idle_in_transaction_session_timeout`. Do not
+  leave connections checked out after cancellation; `context.WithoutCancel` is for bounded cleanup only. Trace with pgx
+  tracer hooks or `tracelog`; set `TraceLogConfig.MaxLogArgsLen` conservatively and `TraceLog.QuerySuccessLogLevel`
   deliberately (v5.14). Never log passwords, tokens, or sensitive SQL; export pool saturation/latency without secrets.
 
 ## Bad to good
@@ -59,7 +59,7 @@ func openPool(ctx context.Context) (*pgxpool.Pool, error) {
 
 ```go
 // Partial: includes and app config helpers are supplied by the application.
-// Good: environment DSN, verified TLS, bounded pool, health check, explicit close.
+// Good: verified-TLS env DSN, bounded pool, health check, close on shutdown.
 func openPool(ctx context.Context) (*pgxpool.Pool, error) {
 	minIdle := int32(2)
 	ping := 2 * time.Second
@@ -69,7 +69,7 @@ func openPool(ctx context.Context) (*pgxpool.Pool, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open postgres pool: %w", err)
 	}
-	return pool, nil // Close after in-flight work drains during shutdown.
+	return pool, nil // Close after in-flight work drains.
 }
 ```
 

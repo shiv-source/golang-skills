@@ -18,8 +18,8 @@ description: Use when building, reviewing, or debugging PostgreSQL access in Go 
 - v5.14 added opt-in `pgx.Connect2`, `pgxpool.New2`, and `stdlib.OpenDB2` while retaining legacy constructors. Use the
   new path for new code when no repository convention exists; follow existing constructors in existing code and respect
   the new path's migration and API-stability notes.
-- Requires companion `golang` skill for Go-level SQL, context, error, security, concurrency, and operations rules,
-  referenced by skill name. Never copy a Go baseline or recommend pgx v4 patterns.
+- Requires companion `golang` skill for Go-level SQL, context, error, security, concurrency, and operations rules. Never
+  copy a Go baseline or recommend pgx v4 patterns.
 
 ## Project check
 
@@ -53,7 +53,7 @@ Load one primary reference; add a second only for a named boundary. The `golang`
 - **Verify and construct deliberately.** Use `sslmode=verify-full` with explicit roots (`sslrootcert`) or
   `sslrootcert=system`; never disable verification, log credentials/DSNs, or treat `verify-ca` as hostname verification.
   New-path `Connect2`/`New2`/`OpenDB2` re-resolve DNS, TLS, credentials, and environment per physical connection; never
-  pass new-path snapshots to legacy constructors, and inspect `ConnectionInfo()` for the endpoint.
+  pass new-path snapshots to legacy constructors, and inspect `PgConn().ConnectionInfo()` for the endpoint.
 - **Size pools and timeouts.** Derive `MaxConns` from database/replica capacity; set `MinConns`/`MinIdleConns`,
   lifetime/jitter/idle limits, positive `HealthCheckPeriod`, and explicit ping/connect timeouts. Observe `Pool.Stat()`,
   close on shutdown, and never create a pool per request.
@@ -65,7 +65,7 @@ Load one primary reference; add a second only for a named boundary. The `golang`
   logs and errors.
 - **Respect types and nulls.** Scan NULLs into pointer/`pgtype`/`sql.Null[T]` targets deliberately; use exact numeric
   types, explicit time zones, validated UUID/JSON, and correct array/range shapes. Register custom types through
-  `AfterConnect`/`LoadType`/`LoadTypes`; never mutate a shared `pgtype.Map` concurrently.
+  `AfterConnect`/`LoadType`/`LoadTypes`; never share or mutate a `pgtype.Map` concurrently.
 - **Treat transactions as whole units.** Use `BeginTx` with the needed isolation/access, defer rollback, check commit,
   keep transactions short, and retry only retryable whole transactions with bounded jitter. Never retry ambiguous or
   non-idempotent side effects; use `SET LOCAL` for transaction-local state and dedicated connections for session state.
@@ -74,7 +74,7 @@ Load one primary reference; add a second only for a named boundary. The `golang`
   context-cancelled waits, reconnect/resubscribe handling, and untrusted-payload limits; it is not a durable queue.
 - **Test against PostgreSQL.** SQL, locking, types, COPY, and notifications need real PostgreSQL 15–19 tests with
   isolated databases/schemas, migrations, deterministic waits, and cleanup. Mocks are only for control-flow seams.
-  Follow `golang` for general tests, errors, context, concurrency, and tooling.
+  Follow `golang` for tests, errors, context, concurrency, and tooling.
 
 ## Top pgx mistakes to avoid
 
@@ -83,7 +83,7 @@ Load one primary reference; add a second only for a named boundary. The `golang`
 | Hard-coded DSN/password or `sslmode=disable`; new-path config passed to legacy constructors     | Secret-provider/env config, `verify-full` with roots, correct constructor path               |
 | Unbounded pool, missing ping/health timeouts, closed before requests finish, leaked acquire     | Budgeted `pgxpool`, explicit timeouts/health check, deferred release and graceful close      |
 | `SimpleProtocol` with user values, formatted SQL, string-matched database errors                | Parameterized queries, identifier allowlists, SQLSTATE `PgError` mapping                     |
-| NULL/inexact data scanned into plain types; shared map mutation; unvalidated custom types       | Deliberate NULL targets, exact types, `AfterConnect` registration, validated codecs          |
+| NULL/inexact data scanned into plain types; shared map use; unvalidated custom types            | Deliberate NULL targets, exact types, `AfterConnect` registration, validated codecs          |
 | Retrying inside a transaction or non-idempotent write; unchecked commit; leaked session setting | Whole-transaction retry, idempotency boundary, checked commit, `SET LOCAL`/dedicated conn    |
 | Unbounded `CopyFrom`, ignored batch `Close`, `LISTEN` on a pool query, sleeping in tests        | Bounded streaming load, ordered batch results/close, dedicated listener, deterministic waits |
 
@@ -98,8 +98,9 @@ Load one primary reference; add a second only for a named boundary. The `golang`
 ## Verify
 
 ```bash
-gofmt -l .
+test -z "$(gofmt -l .)"
 go vet ./...
+go build ./...
 go test ./...
 go test -count=1 -race ./...   # when touching concurrency, pools, retries, or notifications
 go mod tidy -diff

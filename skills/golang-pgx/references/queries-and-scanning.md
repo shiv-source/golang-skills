@@ -9,50 +9,51 @@ error mapping, or injection boundaries.
 
 ## Hard rules
 
-- Use context-aware `Query`/`QueryRow`/`Exec`; check `Scan` errors and `pgx.ErrNoRows`. Close rows, check `rows.Err()`,
+- Use context-aware `Query`/`QueryRow`/`Exec`; check `Scan` errors and `pgx.ErrNoRows`, close rows, check `rows.Err()`,
   and never return `pgx.Rows` from the querying function.
-- Pass values as parameters and allowlist identifiers. Never use `SimpleProtocol` for untrusted arguments or query
-  rewriting as escaping. Map errors by SQLSTATE, keep SQL/arguments out of logs, and follow `golang` for general
+- Pass values as parameters and allowlist identifiers. Never use `SimpleProtocol` for untrusted arguments or treat query
+  rewriting as escaping. Map errors by SQLSTATE, keep SQL/arguments out of logs; follow `golang` for
   error/context/injection policy.
 
 ## Queries and rows
 
 - `QueryRow` discards extra rows and defers errors to `Scan`; an empty result is `pgx.ErrNoRows`. `Query` rows hold a
   connection until `Close` or iteration ends, so `defer rows.Close()` and a final `rows.Err()` check are required on
-  every path. `Exec` returns a command tag; check affected rows where the operation depends on them.
+  every path. `Exec` returns a command tag; check affected rows when they matter.
 - Pass `pgx.QueryExecMode` as the first argument only when justified. Default `QueryExecModeCacheStatement` prepares and
-  caches statements with binary parameters; keep it unless a measured workload or pooler issue requires another mode.
-  `SimpleProtocol` re-encodes arguments into SQL and has a security history (v5.14.x); use only trusted fixed SQL.
-- `pgx.Identifier{"schema", "table"}.Sanitize()` quotes an already selected trusted identifier; it does not authorize
-  user-supplied names. Prefer static SQL; map allowlist keys to fixed fragments for dynamic sort/filter fields.
+  caches statements; keep it unless a measured workload or pooler issue requires another mode. `Exec` with no arguments
+  uses simple protocol. `SimpleProtocol` re-encodes arguments into SQL and has a security history (v5.14.x); use only
+  trusted fixed SQL.
+- `pgx.Identifier{"schema", "table"}.Sanitize()` quotes a selected trusted identifier; it does not authorize user names.
+  Prefer static SQL; map allowlist keys to fixed fragments for dynamic sort/filter.
 
 ## Scanning and collection helpers
 
 - Scan directly for small queries; use `pgx.CollectRows`, `CollectOneRow`, `CollectExactlyOneRow`, `ForEachRow`, and
-  `RowTo*` helpers (`RowToStructByName`/`ByPos`, address variants, `Lax` only for extra columns) to remove loops. Prefer
-  explicit `db` tags and strict name matching; close/check the rows a helper consumes.
-- NULL is not Go's zero value: use `*T` only when nil and zero must differ, otherwise `pgtype` or `sql.Null[T]`. Select
-  the intended PostgreSQL type and scan into an exact Go type rather than scanning text and converting later. Prefer
-  typed scans over `Rows.Values()`. See `types-and-codecs.md` for mappings and codecs.
-- Named arguments use `pgx.NamedArgs` (or `StrictNamedArgs` to reject unused keys) with `QueryRewriter`; named syntax is
-  convenience, not injection protection. Keep values parameterized and do not build SQL fragments from values.
+  `RowTo*` helpers (`RowToStructByName`/`ByPos`, address variants; `Lax` tolerates struct fields omitted by the row,
+  never extra columns). Use explicit `db` tags and strict name matching; helpers close rows and check `rows.Err()`.
+- NULL is not Go's zero value: use `*T` only when nil and zero must differ, otherwise `pgtype` or `sql.Null[T]`. Scan
+  the intended PostgreSQL type into an exact Go type rather than text and later convert. Prefer typed scans over
+  `Rows.Values()`. See `types-and-codecs.md` for mappings and codecs.
+- Named arguments use `pgx.NamedArgs` (`StrictNamedArgs` rejects extra/missing keys) as a `QueryRewriter`; named syntax
+  is not injection protection. Keep values parameterized and never build SQL fragments from values.
 
 ## Errors, retries, and safety boundaries
 
 - `pgconn.PgError` exposes `Code` (SQLSTATE), `ConstraintName`, and other server fields: match codes such as `23505`
   (unique), `23503` (foreign key), `40001` (serialization), `40P01` (deadlock), and `57014`/`53300`/`57P01` (canceled,
-  too many connections, admin shutdown). Use `errors.Is`/`errors.As`, not message strings; map domain errors and log
-  identifiers/correlation, not SQL or sensitive parameters.
+  too many connections, admin shutdown). Use `errors.AsType[*pgconn.PgError](err)` for SQLSTATEs and `errors.Is` for
+  sentinels, not message strings; map domain errors and log identifiers/correlation, not SQL or sensitive parameters.
 - Retry only proven-safe work: whole transactions for serialization/deadlock (see `transactions-and-retries.md`), and
-  acquisition where pgx marks the failure safe (`pgconn.SafeToRetry`) with bounded backoff. Never retry non-idempotent
-  writes or ambiguous network failures. Bound result size/time with context and `statement_timeout`; close rows so
-  connections return to the pool, and use indexes/`EXPLAIN` for slow queries instead of a larger pool.
+  pre-send failures where `pgconn.SafeToRetry(err)` is true, with bounded backoff. Never retry non-idempotent writes or
+  ambiguous network failures. Bound result size/time with context and `statement_timeout`; close rows so connections
+  return to the pool, and use indexes/`EXPLAIN` for slow queries instead of a larger pool.
 
 ## Bad to good
 
 ```go
-// Partial: pool is a configured *pgxpool.Pool; ctx is a request context.
-// Bad: untrusted text in SQL, rows never closed/checked, message-string matching.
+// Partial: pool, ctx, and User are app-supplied.
+// Bad: untrusted text in SQL, rows never closed/checked, ignored scan errors.
 func findUsers(ctx context.Context, pool *pgxpool.Pool, name string) ([]User, error) {
 	rows, err := pool.Query(ctx, "select id, name from users where name = '"+name+"'")
 	if err != nil {
@@ -69,7 +70,7 @@ func findUsers(ctx context.Context, pool *pgxpool.Pool, name string) ([]User, er
 ```
 
 ```go
-// Partial: pool is a configured *pgxpool.Pool; ctx is a request context.
+// Partial: pool, ctx, and User are app-supplied.
 // Good: parameterized query, deferred close, checked iteration, typed collection helper.
 func findUsers(ctx context.Context, pool *pgxpool.Pool, name string) ([]User, error) {
 	rows, err := pool.Query(ctx, `select id, name from users where name = $1`, name)

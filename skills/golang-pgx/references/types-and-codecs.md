@@ -10,48 +10,50 @@ composites, domains, and custom codecs in pgx v5.
 ## Hard rules
 
 - Choose the PostgreSQL column type and Go destination together; scan NULL into `*T` only when nil and zero must differ,
-  otherwise `pgtype` or `sql.Null[T]`. Keep exact values exact: no `float64` for decimal/money, no silent overflow, no
-  zone-less `timestamp` assumptions; use `timestamptz` for instants and validate JSON/UUID/array shapes.
-- Register custom types on the connection that uses them (`AfterConnect`/`LoadType(s)`); never mutate a shared
-  `pgtype.Map` concurrently after use. Follow `golang` for general conversion and validation rules.
+  otherwise `pgtype` or `sql.Null[T]`. Keep exact values exact: no `float64` money, silent overflow, or zone-less
+  `timestamp`; validate JSON/UUID/array shapes.
+- Register custom types per connection (`AfterConnect`/`LoadType(s)`); never share or mutate a `pgtype.Map`
+  concurrently. Follow `golang` for conversion and validation.
 
 ## Standard mappings and NULLs
 
-- pgx maps booleans, integers, floats, text/bytea, dates/timestamps, UUID, arrays, ranges, JSON, XML, hstore, ltree,
-  network types, and common composites through default codecs. Prefer direct Go types (`bool`, sized integers, `string`,
-  `[]byte`, `netip.Addr`, `netip.Prefix`, `time.Time`) when they preserve semantics; use `pgtype` or `sql.Null[T]` for
-  nullable/valid-flag values. Verify the actual destination with `Scan`, not the type name alone.
-- `Scan` returns `pgx.ErrNoRows` only for no row; a NULL column into a non-nullable destination is a scan error. Check
-  both, and keep nullable wrappers explicit at DTO/domain boundaries.
+- Built-in codecs cover booleans, integers, floats, text/bytea, dates/timestamps, UUID, JSON, XML, network types, and
+  built-in arrays/ranges; hstore, ltree, enums, domains, and composites need explicit registration for full codec
+  support. Prefer direct Go types (`bool`, sized integers, `string`, `[]byte`, `netip.Addr`, `netip.Prefix`,
+  `time.Time`) if semantics match; use `pgtype` or `sql.Null[T]` for nullable/valid-flag values. Verify the destination
+  with `Scan`, not the type name alone.
+- `pgx.Row.Scan` returns `pgx.ErrNoRows` (match with `errors.Is`) only when no row is returned; a NULL column into a
+  non-nullable destination is a scan error. Check both; keep nullable wrappers explicit at DTO/domain boundaries.
 
 ## Exact numbers, time, and structured values
 
 - Use integer minor units or `pgtype.Numeric` (or a reviewed decimal adapter) for money/exact decimal arithmetic;
-  `float4`/`float8` are approximations. Check bounds before narrowing to `int32`/`int64`; v5.14 tightened overflow and
-  ragged-array handling—treat scan errors as data errors, not permission to try a lossy type.
+  `float4`/`float8` are approximations. Check bounds before narrowing; v5.14 errors on integer/interval overflow and
+  ragged arrays—treat scan errors as data errors, not a cue for a lossy type.
 - `timestamptz` is an instant; scan into `time.Time` and choose the display zone. `timestamp` has no zone; do not attach
-  a server-local zone silently. Set scan locations deliberately for legacy timestamp codecs, and check `interval` fits
+  a server-local zone silently. Set timestamp/timestamptz `ScanLocation` deliberately, and check `interval` fits
   `time.Duration` (roughly 292 years; v5.14 errors on overflow).
 - JSON/JSONB use `[]byte`/`string`/`json.RawMessage` or typed structs; validate before trusting fields and distinguish
-  SQL NULL from JSON `null`. Validate UUID text (standard 36-character hyphen positions; v5.14 rejects malformed dash
-  placement) or use `pgtype.UUID`/a reviewed adapter. Prefer `netip.Addr`/`netip.Prefix` for inet/cidr, and copy
-  `[]byte` values when retaining driver buffers.
+  SQL NULL from JSON `null`. Validate UUID text (36-character hyphen positions; v5.14 rejects malformed dashes) or use
+  `pgtype.UUID`, or Go 1.27 `uuid` via a tested adapter. Prefer `netip.Addr`/`netip.Prefix` for inet/cidr; copy `[]byte`
+  from `RawValues`/`pgtype.DriverBytes` before retaining.
 
 ## Arrays, ranges, and custom types
 
-- Go slices map to PostgreSQL arrays; preserve dimensionality and reject ragged input before sending. Use `pgtype`
-  range/multirange support for bound inclusivity and NULL/empty distinctions (empty is not NULL). Test empty, NULL,
-  one-element, and multi-dimensional cases.
-- Enums often scan as strings or named string types; validate membership against the application allowlist.
-  Composites/domains and custom binary formats need `AfterConnect` registration via a per-connection `TypeMap`
-  (`LoadType`/`LoadTypes`, with v5.14 SQL-name rules) or a custom `Codec` registered before first use.
-  `sql.Scanner`/`driver.Valuer` are honored; verify Go 1.27 `database/sql` scanner paths through the actual stdlib
-  driver. Keep custom codecs source-backed and round-trip tested for NULL, zero, malformed, and maximum values.
+- Go slices map to PostgreSQL arrays; preserve dimensionality and reject ragged input. Use `pgtype` range/multirange
+  support for bound inclusivity and NULL/empty distinctions (empty is not NULL). Test empty, NULL, one-element, and
+  multi-dimensional cases.
+- Enums often scan as strings or named string types; validate against the application allowlist and register for binary
+  encoding/`CopyFrom`. Composites/domains need `AfterConnect` `TypeMap` registration (`LoadType`/`LoadTypes`, v5.14
+  SQL-name rules); hstore/ltree use built-in codecs registered with extension OIDs; custom binary formats need a
+  registered `Codec` first. `sql.Scanner`/`driver.Valuer` work in pgx; pgx stdlib implements Go 1.27
+  `driver.RowsColumnScanner`—test scanner paths through it. Keep codecs source-backed and round-trip tested for NULL,
+  zero, malformed, and maximum values.
 
 ## Bad to good
 
 ```go
-// Partial: pool is *pgxpool.Pool; ctx, id, and Invoice are app-supplied (Total float64, PaidAt time.Time).
+// Partial: pool, ctx, id, and Invoice are app-supplied (Total float64, PaidAt time.Time).
 // Bad: lossy numeric conversion and a non-nullable timestamp for a nullable column.
 func loadInvoice(ctx context.Context, pool *pgxpool.Pool, id string) (Invoice, error) {
 	var inv Invoice
@@ -62,7 +64,7 @@ func loadInvoice(ctx context.Context, pool *pgxpool.Pool, id string) (Invoice, e
 ```
 
 ```go
-// Partial: pool is *pgxpool.Pool; ctx, id, and Invoice are app-supplied (ID pgtype.UUID, TotalCents int64, PaidAt *time.Time).
+// Partial: pool, ctx, id, and Invoice are app-supplied (ID pgtype.UUID, TotalCents int64, PaidAt *time.Time).
 // Good: exact integer minor units, UUID validation, and an explicit nullable timestamp.
 func loadInvoice(ctx context.Context, pool *pgxpool.Pool, id pgtype.UUID) (Invoice, error) {
 	var inv Invoice
@@ -79,7 +81,7 @@ func loadInvoice(ctx context.Context, pool *pgxpool.Pool, id pgtype.UUID) (Invoi
 
 - [ ] SQL column and Go destination agree; NULL/empty/zero distinctions tested.
 - [ ] Money/decimal exact; overflow, time zone, JSON/UUID, and array/range shapes covered.
-- [ ] Custom registration happens per connection during setup; no shared map mutation; malformed/max-value tests pass.
+- [ ] Custom registration is per connection during setup; no shared map use; malformed/max-value tests pass.
 
 ## Related references
 
