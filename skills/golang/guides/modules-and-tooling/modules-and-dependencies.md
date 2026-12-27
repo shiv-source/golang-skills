@@ -19,7 +19,7 @@ require blocks for `go 1.27+`.
 
 ## Versions and layout
 
-```go
+```text
 module example.com/app
 
 go 1.27

@@ -73,6 +73,7 @@ type User struct {
 ## Bad to good
 
 ```go
+// Partial: callers pass app-supplied values; reflect/errors imports are assumed.
 // Bad: reflection panics on nil, wrong kind, or a missing field.
 func name(v any) (string, error) {
 	rv := reflect.ValueOf(v)
@@ -81,6 +82,7 @@ func name(v any) (string, error) {
 ```
 
 ```go
+// Partial: callers pass app-supplied values; reflect/errors imports are assumed.
 // Good: check validity, kind, nilability, and field presence before using it.
 func name(v any) (string, error) {
 	rv := reflect.ValueOf(v)

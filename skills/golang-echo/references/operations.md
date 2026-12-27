@@ -131,6 +131,7 @@ e.SchemeExtractor = echo.ExtractSchemeFromHeaders(echo.TrustIPRange(proxyNet))
 ## Bad to good
 
 ```go
+// Partial: main wiring/imports supplied.
 // Bad: e.Start demo shortcut; no custom timeouts/TLS/OnShutdownError/drain policy.
 func main() {
 	e := echo.New()
@@ -139,6 +140,7 @@ func main() {
 ```
 
 ```go
+// Partial: main wiring/imports supplied.
 // Good: signal context, timeouts, drain, and one error report.
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

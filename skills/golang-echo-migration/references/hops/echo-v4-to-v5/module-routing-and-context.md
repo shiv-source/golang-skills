@@ -79,6 +79,7 @@ pre-releases. Standalone.
 Before: v4 source-only (never recommend; shown for migration comparison). After: destination Go 1.27.x + Echo v5.5.0.
 
 ```go
+// Partial: echo, http, slog imports are supplied.
 // Before (v4 source-only; do not use): Context interface, e.Routes(), custom logger.
 func register(e *echo.Echo, log echo.Logger) {
 	e.Logger = log
@@ -89,6 +90,7 @@ func register(e *echo.Echo, log echo.Logger) {
 ```
 
 ```go
+// Partial: echo, http, slog imports are supplied.
 // After (Go 1.27.x + Echo v5.5.0): *echo.Context, Router().Routes(), *slog.Logger.
 func register(e *echo.Echo, log *slog.Logger) {
 	e.Logger = log

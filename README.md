@@ -153,12 +153,12 @@ file in the skill, not a single context load.
 
 | Skill | Description (tok) | `SKILL.md` (tok) | Directory total (tok) |
 | --- | ---: | ---: | ---: |
-| [`golang`](skills/golang/SKILL.md) | 87 | 2,349 | 156,820 |
-| [`golang-echo`](skills/golang-echo/SKILL.md) | 78 | 2,438 | 31,649 |
+| [`golang`](skills/golang/SKILL.md) | 87 | 2,349 | 156,910 |
+| [`golang-echo`](skills/golang-echo/SKILL.md) | 78 | 2,438 | 31,705 |
 | [`golang-cobra`](skills/golang-cobra/SKILL.md) | 56 | 2,410 | 15,913 |
 | [`golang-jose`](skills/golang-jose/SKILL.md) | 71 | 2,883 | 9,315 |
 | [`golang-migration`](skills/golang-migration/SKILL.md) | 78 | 1,837 | 26,350 |
-| [`golang-echo-migration`](skills/golang-echo-migration/SKILL.md) | 88 | 2,074 | 25,165 |
+| [`golang-echo-migration`](skills/golang-echo-migration/SKILL.md) | 88 | 2,074 | 25,289 |
 
 ## Trusted and maintained
 

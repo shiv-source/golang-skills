@@ -11,7 +11,7 @@ Binding path/query/headers/body into DTOs, validation, JSON/XML/form/multipart d
 - Bind once into a request DTO separate from domain/DB structs; never bind a business entity or map sensitive fields
   later.
 - `c.Bind` order is path, query, then body; headers only via `echo.BindHeaders` or a single-source binder.
-- Return bind errors unchanged: 400 (malformed/type), 413 (limit), 415 (media type); never flatten or decode twice.
+- Return bind errors unchanged: 400 (malformed/type), 413 (limit), 415 (media type); never flatten/decode twice.
 - Register one validator at startup; a missing validator is 500. Decide 400 (Echo examples) or 422 (semantic validation)
   for validation failures only.
 - Put `middleware.BodyLimit` before binding, set `FormParseMaxMemory`, bound per-file size, and stream uploads. Pass
@@ -59,8 +59,8 @@ type createResourceRequest struct {
 - Empty body (`ContentLength == 0`) leaves zero values and nil error; non-empty missing/unknown `Content-Type` is 415;
   malformed JSON/XML or type mismatch is 400; over limit is 413. Unknown-length (`-1`) empty JSON body is 400.
 - Default JSON serializer buffers and calls `json.Unmarshal`: unknown fields are ignored, trailing data is 400. A custom
-  `echo.JSONSerializer` can reject unknown fields; never decode twice. Multipart binds fields and file headers
-  (`*multipart.FileHeader`, `[]multipart.FileHeader`, `[]*multipart.FileHeader`) with `form` tags.
+  `echo.JSONSerializer` can reject unknown fields. Multipart binds fields and file headers (`*multipart.FileHeader`,
+  `[]multipart.FileHeader`, `[]*multipart.FileHeader`) with `form` tags.
 
 ## Validation contract
 
@@ -90,7 +90,7 @@ func (a validatorAdapter) ValidateCtx(ctx context.Context, i any) error {
   API names, not Go names. `c.ValidateCtx(&req)` uses the request context when the adapter implements
   `ValidateCtx(context.Context, any) error`; otherwise it calls `Validate`.
 - Choose 400 or 422 per contract; map field errors to a stable shape in one place (`response-envelope.md`).
-- Return non-validation errors unchanged; only validation errors map as validation failures. Missing validator is
+- Return non-validation errors unchanged; only validation errors map. Missing validator is
   `echo.ErrValidatorNotRegistered` (500). Map validation once in the central `HTTPErrorHandler`:
 
 ```go
@@ -169,7 +169,8 @@ defer func() { _ = src.Close() }() // stream from src; do not ReadAll
 ## Bad to good
 
 ```go
-// Bad (partial): binds a domain model and validates with a new validator.
+// Partial: handler deps/DTO/imports are supplied.
+// Bad: binds a domain model and validates with a new validator.
 func (h *ResourceHandler) Create(c *echo.Context) error {
 	var model Resource
 	if err := c.Bind(&model); err != nil {
@@ -183,7 +184,8 @@ func (h *ResourceHandler) Create(c *echo.Context) error {
 ```
 
 ```go
-// Good (partial): bind a request DTO, validate via the registered validator.
+// Partial: handler deps/DTO/imports are supplied.
+// Good: bind a request DTO, validate via the registered validator.
 func (h *ResourceHandler) Create(c *echo.Context) error {
 	var req createResourceRequest
 	if err := c.Bind(&req); err != nil {
@@ -199,7 +201,7 @@ func (h *ResourceHandler) Create(c *echo.Context) error {
 ## Checklist
 
 - [ ] One DTO per request; input/domain/output separated; mass assignment prevented.
-- [ ] Bind errors returned unchanged; 400/413/415 covered by tests.
+- [ ] Bind errors unchanged; 400/413/415 tested.
 - [ ] Empty body, pointer fields, repeated values, and map/embedded cases are defined.
 - [ ] One validator registered; 400 vs 422 contract documented and tested.
 - [ ] `BodyLimit`, `FormParseMaxMemory`, per-file cap, and cleanup/streaming are set and tested.

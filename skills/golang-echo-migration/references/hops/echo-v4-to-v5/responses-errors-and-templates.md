@@ -72,6 +72,7 @@ pre-releases. Standalone.
 Before: v4 source-only (never recommend). After: destination Go 1.27.x + Echo v5.5.0.
 
 ```go
+// Partial: echo, http, and app wiring are supplied.
 // Before (v4 source-only; do not use): error-first handler and variadic NewHTTPError.
 func configure(e *echo.Echo) {
 	e.HTTPErrorHandler = func(err error, c echo.Context) {
@@ -83,6 +84,7 @@ func configure(e *echo.Echo) {
 ```
 
 ```go
+// Partial: echo, http, and app wiring are supplied.
 // After (Go 1.27.x + Echo v5.5.0): context-first handler; StatusCode resolves sentinels.
 func configure(e *echo.Echo) {
 	e.HTTPErrorHandler = func(c *echo.Context, err error) {

@@ -47,6 +47,7 @@ pre-releases. Standalone.
 Before: v4 source-only (never recommend). After: destination Go 1.27.x + Echo v5.5.0.
 
 ```go
+// Partial: echo/middleware imports are supplied.
 // Before (v4 source-only; do not use): string BodyLimit and 3-arg BodyDump handler.
 func configure(e *echo.Echo) {
 	e.Use(middleware.BodyLimit("1M"))
@@ -55,6 +56,7 @@ func configure(e *echo.Echo) {
 ```
 
 ```go
+// Partial: echo/middleware imports are supplied.
 // After (Go 1.27.x + Echo v5.5.0): int64 BodyLimit and error-aware BodyDump handler.
 func configure(e *echo.Echo) {
 	e.Use(middleware.BodyLimit(1 << 20))

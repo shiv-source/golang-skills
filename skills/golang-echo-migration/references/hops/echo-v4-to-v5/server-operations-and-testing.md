@@ -81,6 +81,7 @@ pre-releases. Standalone.
 Before: v4 source-only (never recommend). After: destination Go 1.27.x + Echo v5.5.0.
 
 ```go
+// Partial: echo, http, tls, slog imports are supplied.
 // Before (v4 source-only; do not use): Echo-managed TLS start and shutdown.
 func serve(ctx context.Context, e *echo.Echo) error {
 	go func() {
@@ -94,6 +95,7 @@ func serve(ctx context.Context, e *echo.Echo) error {
 ```
 
 ```go
+// Partial: echo, http, tls, slog imports are supplied.
 // After (Go 1.27.x + Echo v5.5.0): StartConfig with TLS 1.3 minimum (explicit floor) and graceful drain.
 func serve(ctx context.Context, e *echo.Echo) error {
 	cfg := echo.StartConfig{

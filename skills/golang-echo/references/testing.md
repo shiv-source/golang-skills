@@ -11,8 +11,8 @@ lifecycle/shutdown, fakes/DI, or race checks.
 
 - Construct a fresh app (or handler) per test via the production constructor; never share mutable routers, validators,
   middleware state, or globals.
-- Prefer `e.ServeHTTP(rec, req)` for routing, middleware, binding, validation, and error mapping; use `echotest` for
-  handler tests. `echotest` skips routing/global/group middleware; use `ServeHTTP` for auth/CORS/order/404.
+- Prefer `e.ServeHTTP(rec, req)` for routing, middleware, binding, validation, error mapping, auth/CORS/order/404; use
+  `echotest` for handler tests (it skips routing/global/group middleware).
 - Assert public behavior: status, headers (including `Allow`, CORS, request ID), and decoded body; include
   negative/security cases, not just happy paths.
 - Test cancellation/timeouts through context propagation; lifecycle tests use a listener channel (`127.0.0.1:0`) and
@@ -38,8 +38,8 @@ func TestCreateResource_RejectsBadJSON(t *testing.T) {
 }
 ```
 
-- `e.ServeHTTP` runs the same routing, middleware, binding, and error handler without opening a socket. Use it for
-  404/405 + `Allow`, CORS, CSRF, rate limits, auth, proxy trust, and static guards.
+- `e.ServeHTTP` runs routing, middleware, binding, and error handling without a socket; use it for 404/405/`Allow`,
+  CORS/CSRF, rate limits, auth, proxy trust, and static guards.
 - Decode JSON with `json.NewDecoder(rec.Body).Decode(&got)` and assert fields, `Content-Type`, cache/security headers,
   and `Allow`. For handler tests use `e.NewContext(req, rec)` or `echotest`; assert error and response.
 
@@ -69,8 +69,7 @@ func TestCreateResource_Handler(t *testing.T) {
 - `echotest.ContextConfig` builds request/recorder (`Request`/`Response` override defaults); set `Headers`, `JSONBody`,
   `FormValues`, `QueryValues`, `PathValues`/`RouteInfo`, or `MultipartForm`. `ServeWithHandler(t, h)` runs one handler
   and returns the recorder.
-- `echotest` skips routing/global/group middleware; pair with `ServeHTTP` when order or auth matters. Multipart tests
-  should assert fields/files and call `RemoveAll` when parsing directly.
+- Multipart tests should assert fields/files and call `RemoveAll` when parsing directly.
 
 ## Table tests and fakes
 
@@ -191,6 +190,7 @@ go test -race ./...
 ## Bad to good
 
 ```go
+// Partial: app handlers/imports are supplied.
 // Bad: shared global router, no auth middleware; protected path unchecked.
 var router = echo.New()
 
@@ -205,6 +205,7 @@ func TestPrivate_NoAuthMiddleware(t *testing.T) {
 ```
 
 ```go
+// Partial: app handlers/imports are supplied.
 // Good: fresh constructor per test, full stack, negative path asserted.
 func TestPrivate_RequiresAuth(t *testing.T) {
 	e := newTestServer(t)

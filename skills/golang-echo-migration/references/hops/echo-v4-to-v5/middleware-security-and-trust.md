@@ -13,7 +13,7 @@ Standalone.
 
 - Go 1.27.x precondition; never combine Go migration. Echo v4.16.6 source-only → v5.5.0.
 - Order: `Recover` first; cheap rejects before auth; `RequestID` before `RequestLogger`; auth on groups; `Gzip` inner;
-  `Pre` only for router-view changes.
+  `Pre` for routing/redirect middleware.
 - No legacy extractors or core `middleware.JWT`; unescaping off; protected static via `Echo.Static`/`Group.Static`;
   explicit CORS origins without `*` + credentials. Link v5.5.0 depth to `golang-echo`, Go rules to `golang`; don't copy.
 
@@ -28,25 +28,24 @@ Standalone.
   `Skipper` is `func(*echo.Context) bool` with `DefaultSkipper`. Grep removed config vars; compile constructors.
 - **Logger → RequestLogger.** v4 `Logger`/`LoggerWithConfig`/`LoggerConfig` are removed. v5
   `RequestLogger`/`RequestLoggerWithConfig` require `LogValuesFunc` (`ToMiddleware` error; constructor panics);
-  `HandleError` commits via the global handler; `RequestLoggerValues.Error` is populated. `RequestLogger()` default logs
-  URI/query/user-agent/host/remote-IP; prefer allowlisted fields (`LogMethod`, `LogStatus`, `LogLatency`, `LogURIPath`,
+  `HandleError` commits via global handler; `RequestLoggerValues.Error` populated. `RequestLogger()` default logs
+  URI/query/UA/host/remote-IP; prefer allowlisted fields (`LogMethod`, `LogStatus`, `LogLatency`, `LogURIPath`,
   `LogRequestID`), avoiding headers/queries/forms unless non-sensitive.
-- **Timeout → ContextTimeout.** v4 `Timeout`/`TimeoutWithConfig`/`TimeoutConfig` are removed/deprecated. v5
+- **Timeout → ContextTimeout.** v4 `Timeout`/`TimeoutWithConfig`/`TimeoutConfig` are removed. v5
   `ContextTimeout`/`ContextTimeoutWithConfig` maps `DeadlineExceeded` to 503 by default (`ErrServiceUnavailable`);
   override `ErrorHandler` for 504; timeout must be non-zero. Grep old names; test.
-- **RequestID.** Default `X-Request-Id` target/generation and config type unchanged; keep tests.
+- **RequestID.** Default `X-Request-Id` target/generation/config unchanged; test.
 
 ## JWT, auth, CORS/CSRF/Secure, Recover
 
-- **JWT.** Core JWT deprecated v4.10.0, removed from core v4.13.0 (CVE-2024-51744, PR #2701); v4.16.6 has no
-  `middleware.JWT`; pre-v4.13 v4 code source-only. v4 line `echo-jwt/v4` v4.4.0; v5 replacement
-  `github.com/labstack/echo-jwt/v5` **v5.0.2** (`golang-jwt/jwt/v5` v5.3.1, `echo/v5` v5.2.1): 401
-  `ErrJWTMissing`/`ErrJWTInvalid`, `ContextKey` `user`, `TokenLookup` `header:Authorization` with `"Bearer "` prefix,
-  HS256 default, `WithConfig`. Remove core JWT; add `echo-jwt/v5` when needed; test valid/missing/invalid tokens; read
-  with `echo.ContextGet[*jwt.Token](c, "user")`.
+- **JWT.** Core JWT deprecated v4.10.0, removed v4.13.0 (CVE-2024-51744, PR #2701); v4.16.6 has no `middleware.JWT`;
+  pre-v4.13 v4 code source-only. v4 line `echo-jwt/v4` v4.4.0; v5 replacement `github.com/labstack/echo-jwt/v5`
+  **v5.0.2** (`golang-jwt/jwt/v5` v5.3.1, `echo/v5` v5.2.1): 401 `ErrJWTMissing`/`ErrJWTInvalid`, `ContextKey` `user`,
+  `TokenLookup` `header:Authorization` with `"Bearer "` prefix, HS256 default, `WithConfig`. Remove core JWT; add
+  `echo-jwt/v5` when needed; test valid/missing/invalid tokens; read with `echo.ContextGet[*jwt.Token](c, "user")`.
 - **CORS.** v5 `CORS(allowOrigins ...string)`/`CORSWithConfig` requires `AllowOrigins` unless `UnsafeAllowOriginFunc`;
   `*` + `AllowCredentials` rejected; empty `AllowMethods` falls back to router `Allow`; allowed preflight 204 + `Vary`;
-  disallowed preflight omits CORS headers (204); v5.5.0 echoes request origin casing. Compile/test.
+  disallowed preflight omits CORS headers (204); v5.5.0 echoes origin casing. Compile/test.
 - **CSRF.** v4.15.0 added `Sec-Fetch-Site` (`TrustedOrigins`, `AllowSecFetchSiteFunc`); v5 `ErrorHandler` is
   `func(c *echo.Context, err error) error`; safe methods bypass tokens, `same-origin`/`none` pass, `same-site`/
   `cross-site` reject unless trusted/fallback; default `TokenLookup` `header:X-CSRF-Token`, cookie `_csrf` MaxAge 86400,
@@ -58,7 +57,7 @@ Standalone.
 
 ## Proxy, static, redirect, and trust
 
-- **Proxy (no-action on v4.16.6).** v4.16.6/v5.5.0 share hardening: `X-Real-IP` from `Context.RealIP()`,
+- **Proxy (v4.16.6 no-action).** v4.16.6/v5.5.0 share hardening: `X-Real-IP` from `Context.RealIP()`,
   `X-Forwarded-Proto` set/stripped, post-routing dot/`..`/`%2e` paths return 400, rewrite targets literal, identity
   preserved on retries (`GHSA-99jh-6h7p-pp36`/`GHSA-h6x5-phvw-c55c`/`GHSA-w5j2-g3fc-pwr6`). Review balancers/rewrites;
   test proxy/security.
@@ -68,23 +67,24 @@ Standalone.
   config; test encoding/guard bypass.
 - **Redirect.** v4.16.4/v5.4.5 validate hosts (400 for empty, leading `:`, `.`, `%`, www-only), skip `OPTIONS *`, map
   ws/wss, match `www.` case-insensitively; v4.16.4 `HTTPSWWWRedirect` keeps v4 no-plain-HTTP-redirect behavior for hosts
-  starting `www.`, while v5 redirects. Test malformed hosts/OPTIONS/www; record behavior.
+  starting `www.`, while v5 redirects. Test malformed hosts/OPTIONS/www; record.
 - **Trusted IP/scheme.** v4.16.3+/v5 `RealIP` defaults to direct peer (`IPExtractor` nil); `LegacyIPExtractor` restores
   old behavior. v4.16.0+/v5.4.0 `Scheme` trusts forwarded headers only from loopback/link-local/private/unix peers;
-  `ExtractSchemeFromHeaders` default, `ExtractSchemeDirect` exists, `LegacySchemeExtractor` unsafe. Configure
-  `TrustIPRange` for public proxies/CDNs; `httptest.NewRequest` uses untrusted `192.0.2.1:1234`. Audit extractors; test
+  `ExtractSchemeFromHeaders` default, `ExtractSchemeDirect`, `LegacySchemeExtractor` unsafe. Configure `TrustIPRange`
+  for public proxies/CDNs; `httptest.NewRequest` uses untrusted `192.0.2.1:1234`. Audit extractors; test
   trusted/untrusted peers.
 - **KeyAuth/BasicAuth.** v5 validators take `*echo.Context`:
   `func(c *echo.Context, key string, source middleware.ExtractorSource) (bool, error)` and
   `func(c *echo.Context, user, password string) (bool, error)`; `KeyLookup` supports header/query/form/cookie plus
   prefix; missing/invalid keys default 401 (`ErrKeyMissing`/`ErrInvalidKey`); BasicAuth realm default `Restricted`.
-  Compile validators; test auth.
+  Compile/test validators/auth.
 
 ## Before and after
 
 Before: v4 source-only (never recommend). After: destination Go 1.27.x + Echo v5.5.0.
 
 ```go
+// Partial: imports/config supplied.
 // Before (v4 source-only; do not use): deprecated Logger and Timeout middleware.
 func configure(e *echo.Echo, logger *slog.Logger) {
 	_ = logger
@@ -94,6 +94,7 @@ func configure(e *echo.Echo, logger *slog.Logger) {
 ```
 
 ```go
+// Partial: imports/config supplied.
 // After (Go 1.27.x + Echo v5.5.0): RequestLogger with LogValuesFunc; ContextTimeout.
 func configure(e *echo.Echo, logger *slog.Logger) {
 	e.Use(middleware.RequestLoggerWithConfig(middleware.RequestLoggerConfig{

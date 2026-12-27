@@ -129,6 +129,7 @@ func (s *Store) User(id string) (*User, error) {
 ```
 
 ```go
+// Partial: s.load is another method; User and imports are app-supplied.
 // Good: first parameter, caller-owned chain, bounded child context.
 type Store struct {
 	db *sql.DB

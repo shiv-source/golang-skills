@@ -80,6 +80,7 @@ pre-releases. Standalone.
 Before: v4 source-only (never recommend). After: destination Go 1.27.x + Echo v5.5.0.
 
 ```go
+// Partial: echo import is supplied.
 // Before (v4 source-only; do not use): echo.Map removed in v5.
 func payload() echo.Map {
 	return echo.Map{"ok": true}
@@ -87,6 +88,7 @@ func payload() echo.Map {
 ```
 
 ```go
+// Partial: echo import is supplied.
 // After (Go 1.27.x + Echo v5.5.0): map[string]any.
 func payload() map[string]any {
 	return map[string]any{"ok": true}

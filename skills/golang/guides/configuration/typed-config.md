@@ -104,6 +104,7 @@ func TestSecretRedaction(t *testing.T) {
 ## Bad to good
 
 ```go
+// Partial: App, Config, os, slog are app-supplied types/imports.
 // Bad: map[string]any config, env reads in handlers, and a leaked secret.
 type App struct {
 	cfg map[string]any
@@ -117,6 +118,7 @@ func (a *App) Serve() {
 ```
 
 ```go
+// Partial: Config, slog and imports are app-supplied.
 // Good: one typed config, validated once, injected, with redacted secrets.
 type App struct {
 	cfg Config

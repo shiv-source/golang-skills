@@ -111,6 +111,7 @@ func clearSessionCookie(c *echo.Context) {
 ## Bad to good
 
 ```go
+// Partial: net/http and echo imports are assumed; sessions is app-owned.
 // Bad: client-controlled value and insecure/default cookie attributes.
 func setSessionCookie(c *echo.Context) error {
 	c.SetCookie(&http.Cookie{

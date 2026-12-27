@@ -73,6 +73,7 @@ pre-releases. Standalone.
 Before: v4 source-only (never recommend). After: destination Go 1.27.x + Echo v5.5.0.
 
 ```go
+// Partial: echo import is supplied.
 // Before (v4 source-only; do not use): Context value; generic FormParam.
 func limit(c echo.Context) (int, error) {
 	return echo.FormParam[int](c, "limit")
@@ -80,6 +81,7 @@ func limit(c echo.Context) (int, error) {
 ```
 
 ```go
+// Partial: echo import is supplied.
 // After (Go 1.27.x + Echo v5.5.0): *echo.Context; generic FormValue.
 func limit(c *echo.Context) (int, error) {
 	return echo.FormValue[int](c, "limit")
