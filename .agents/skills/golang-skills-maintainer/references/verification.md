@@ -10,7 +10,7 @@ evidence/delta: [.agents/README.md](../../../../.agents/README.md); walkthroughs
 `.github/workflows/markdown.yml` runs Markdown checks on push/PR; Go checks are manual. Name exact commands/results;
 state manual checks.
 
-Mandatory baseline for every change:
+Mandatory baseline per change:
 
 - **Scope/manifest:** `git status --porcelain=v1`, `git diff --name-status <base>` (`--cached` staged),
   `git ls-files --others --exclude-standard`; compare ownership map/tree.
@@ -37,7 +37,7 @@ Class-specific first-round checks:
   tests); new-test coverage (positive/negative, boundaries).
 
 `npx skills` is read-only (`list`/`check`); scheduled refresh owns mutation. Use scoped `rg` (`-l`/counts; exclude
-`.agents-runs/**` and vendor unless scoped), record results; no duplicate `git status` snapshots.
+`.agents-runs/**` and unscoped vendor), record counts/matches; no duplicate `git status` snapshots.
 
 ## Commands
 
@@ -52,7 +52,7 @@ actionlint .github/workflows/*.yml
 git diff --check main
 ```
 
-Run from repo root; compare to base (`main...HEAD` is committed history only). `check:md` runs Prettier, markdownlint,
+Run from repo root; compare to base (`main...HEAD` committed history only). `check:md` runs Prettier, markdownlint,
 policy checks/tests; `check:agents` runs Prettier, `typecheck`, asset/ceiling validation, tool tests, lock `validate`;
 `test:release` checks release helper, Makefile, workflow SemVer validation. Exact rules:
 [.agents/README.md](../../../../.agents/README.md#agent-definition-conventions).
@@ -72,7 +72,7 @@ policy checks/tests; `check:agents` runs Prettier, `typecheck`, asset/ceiling va
   `checklist.md`, required leaves) and theme leaves once; Echo migration exempt from package checks/budgets. Manual
   review: source accuracy, deprecation exclusion (v4 never recommended), coverage-ledger completeness/classes/no-action
   evidence, stepwise refusal, Echo Go 1.27.x precondition/delegation, standalone use.
-- Each skill installs and links alone; links/anchors resolve; no `TODO` or placeholder.
+- Each skill installs/links alone; links/anchors resolve; no `TODO`/placeholder.
 - Lint: golangci-lint v2 (`version: "2"`). Policy checks: `npm run check:md`, `.github/workflows/markdown.yml`.
 - Review changed Go guidance against Go 1.27.x docs/release notes and owning guide; run fixtures for changed complete
   examples.
@@ -88,10 +88,10 @@ policy checks/tests; `check:agents` runs Prettier, `typecheck`, asset/ceiling va
   (`gofmt`, `go vet`, `go test` as applicable); missing fixture/toolchain not run, not passed. Manual evidence compares
   Go `coverage.md` with release-note/deprecation/GODEBUG sources and Echo `coverage.md` with `API_CHANGES_V5`, v5.5.0
   CHANGELOG/source/docs, and v4 source; route-load/removed-rule reports reviewed.
-- Agent team assets: `npm run check:agents` passes — symlinks, required commands adopt `team-lead.md` with
-  `disable-model-invocation: true`, role frontmatter/tools/`skills:`/handles, prompt/command ceilings (N/N+1 boundary
-  tests), static gate tests (`TEMPLATE_SECTIONS`, state/approval values, gate-edge markers), vendored skill/lock
-  schema/hashes/pinned commit, `.claude/settings.json` exact `env`, ignored scratch, project-skill
+- Agent team assets: `npm run check:agents` passes: symlinks, required commands adopt `team-lead.md` with
+  `disable-model-invocation: true`, role frontmatter/tools/`skills:`/handles/coordination, prompt/command ceilings
+  (N/N+1 boundary tests), static gate tests (`TEMPLATE_SECTIONS`, state/approval values, gate-edge markers), vendored
+  skill/lock schema/hashes/pinned commit, `.claude/settings.json` exact `env`, ignored scratch, project-skill
   allowlist/references/size ceilings per
   [.agents/README.md](../../../../.agents/README.md#agent-definition-conventions).
 - Agent pipeline verification: frozen manifest (base, exclusions, tracked/cached/untracked), scoped diff incl. frozen
