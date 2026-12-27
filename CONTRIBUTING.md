@@ -1,8 +1,8 @@
 # Contributing
 
 Thanks for helping improve Go Agent Skills. This repository holds version-gated skills for Go 1.27, Echo v5.5, Cobra
-v1.10, go-jose v4.1.9+, and stepwise Go and Echo migration workflows. Contributions can change skill instructions,
-references, examples, or repository docs.
+v1.10, go-jose v4.1.9+, pgx v5.14.1+ (PostgreSQL 15–19), and stepwise Go and Echo migration workflows. Contributions can
+change skill instructions, references, examples, or repository docs.
 
 ## Before you start
 
@@ -16,8 +16,9 @@ references, examples, or repository docs.
   Day-to-day branch, commit, pull-request, review, and recovery procedure lives in the local project skill
   [`git-workflow`](.agents/skills/git-workflow/SKILL.md).
 - Read [docs/skill-architecture.md](docs/skill-architecture.md) before adding or changing a package or migration
-  skill. Core `golang` stays package-agnostic; third-party guidance lives under `skills/golang-<package>/`; the
-  standalone `golang-migration` and `golang-echo-migration` skills own versioned adjacent-hop workflows.
+  skill. Core `golang` stays package-agnostic; third-party guidance lives under `skills/golang-<package>/` and package
+  skills such as `golang-pgx` require `golang`; the standalone `golang-migration` and `golang-echo-migration` skills own
+  versioned adjacent-hop workflows.
 - **Agent skills under `.agents/skills/`:** vendored upstream skills listed in `skills-lock.json` live under
   `.agents/skills/<name>/**`; they are pinned in `skills-lock.json`, kept unmodified, and documented in
   [.agents/skills/README.md](.agents/skills/README.md) for provenance, overrides, and the update flow. The local
@@ -72,13 +73,14 @@ flowchart LR
   described in
   [repo-operations.md](.agents/skills/golang-skills-maintainer/references/repo-operations.md#repo-map).
 - **Product skill contract:** [skill-authoring.md](.agents/skills/golang-skills-maintainer/references/skill-authoring.md)
-  owns Go 1.27.x-only rules, Echo v5.5.x, Cobra v1.10.x, and go-jose v4.1.9+ floors, core/package/migration boundaries
-  (with [docs/skill-architecture.md](docs/skill-architecture.md)), routed `guides/` shape and versioned migration hop
-  contracts, budgets, `Bad to good`/`Common mistakes`, `Before and after`, examples, lint v2, and the seven skill
-  quality gates.
+  owns Go 1.27.x-only rules, Echo v5.5.x, Cobra v1.10.x, go-jose v4.1.9+, and pgx v5.14.1+ (PostgreSQL 15–19) floors,
+  core/package/migration boundaries (with [docs/skill-architecture.md](docs/skill-architecture.md)), routed `guides/`
+  shape and versioned migration hop contracts, budgets, `Bad to good`/`Common mistakes`, `Before and after`, examples,
+  lint v2, and the seven skill quality gates.
 - **Migration workflows:** `golang-migration` (Go `1.25.x → 1.26.x`, then `1.26.x → 1.27.x`) and
-  `golang-echo-migration` (Echo `v4 → v5.5.0`, requiring Go 1.27.x first) are standalone. Ownership and hop layouts live
-  in [docs/skill-architecture.md](docs/skill-architecture.md), contracts in
+  `golang-echo-migration` (Echo `v4 → v5.5.0`, requiring Go 1.27.x first) are standalone; pgx v4 dependency upgrades
+  use upstream's v5 guide rather than a migration skill. Ownership and hop layouts live in
+  [docs/skill-architecture.md](docs/skill-architecture.md), contracts in
   [skill-authoring.md](.agents/skills/golang-skills-maintainer/references/skill-authoring.md), and hop addition in
   [repo-operations.md](.agents/skills/golang-skills-maintainer/references/repo-operations.md#adding-a-migration-hop).
 - **Repository changes:** [repo-operations.md](.agents/skills/golang-skills-maintainer/references/repo-operations.md)

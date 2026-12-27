@@ -7,24 +7,25 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Enterprise-grade, production-ready, version-gated Go guidance for AI coding agents: current for Go 1.27.x, Echo v5.5.x,
-Cobra v1.10.x, and go-jose v4.1.9+, plus stepwise migration skills that never skip or combine hops.
+Cobra v1.10.x, go-jose v4.1.9+, and PostgreSQL 15–19 with pgx v5.14.1+, plus stepwise migration skills that never skip
+or combine hops.
 
-Six skills cover everyday Go work, Echo v5 services, Cobra CLIs, go-jose v4, and adjacent Go and Echo upgrades. They
-are built for lazy loading and token-optimized context: each compact `SKILL.md` routes the agent to focused guides and
-references on demand, keeping context usage low.
+Seven skills cover everyday Go work, Echo v5 services, Cobra CLIs, go-jose v4, pgx v5 PostgreSQL access, and adjacent Go
+and Echo upgrades. They are built for lazy loading and token-optimized context: each compact `SKILL.md` routes the agent
+to focused guides and references on demand, keeping context usage low.
 
 ## Install
 
 Run from your project root. You need Node.js 22.20+ and an agent that supports the
 [Agent Skills specification](https://agentskills.io), such as OpenCode, Claude Code, Codex, Cursor, or Gemini CLI.
 
-Preview the six product skills without installing:
+Preview the seven product skills without installing:
 
 ```bash
 npx skills add shiv-source/golang-skills --list
 ```
 
-Install all six product skills:
+Install all seven product skills:
 
 ```bash
 # Replace claude-code with your agent ID; -y skips confirmation prompts
@@ -33,6 +34,7 @@ npx skills add shiv-source/golang-skills \
   --skill golang-echo \
   --skill golang-cobra \
   --skill golang-jose \
+  --skill golang-pgx \
   --skill golang-migration \
   --skill golang-echo-migration \
   -a claude-code -y
@@ -57,6 +59,9 @@ npx skills add shiv-source/golang-skills --skill golang-cobra -a claude-code
 # go-jose v4 (requires golang)
 npx skills add shiv-source/golang-skills --skill golang-jose -a claude-code
 
+# pgx v5 (requires golang; PostgreSQL 15–19)
+npx skills add shiv-source/golang-skills --skill golang-pgx -a claude-code
+
 # Go migration (standalone)
 npx skills add shiv-source/golang-skills --skill golang-migration -a claude-code
 
@@ -73,11 +78,12 @@ skips confirmation prompts). Add `-g` for a global install or `--copy` to copy i
 
 ## Why these skills
 
-- **Current by design.** Go 1.27.x, Echo v5.5.x, Cobra v1.10.x, and go-jose v4.1.9+ are the supported current stack.
-  Projects on Go 1.25.x, Go 1.26.x, or Echo v4 route to the matching stepwise migration skill (upgrade Go first when
-  needed); versions outside the documented hops are not covered.
+- **Current by design.** Go 1.27.x, Echo v5.5.x, Cobra v1.10.x, go-jose v4.1.9+, and PostgreSQL 15–19 with pgx
+  v5.14.1+ are the supported current stack. Projects on Go 1.25.x, Go 1.26.x, or Echo v4 route to the matching stepwise
+  migration skill (upgrade Go first when needed); versions outside the documented hops are not covered. pgx v4 projects
+  upgrade their dependency using upstream's v5 guide; there is no pgx migration skill.
 - **Lazy loading with token-optimized context.** A compact `SKILL.md` routes the agent to only the guides needed for
-  the task, backed by CI-enforced size budgets and on-demand references across six skills.
+  the task, backed by CI-enforced size budgets and on-demand references across seven skills.
 - **Migrations that do not skip steps.** Upgrade Go 1.25 → 1.27 through adjacent minor hops and Echo v4 → v5.5.0 after
   Go 1.27.x, with coverage ledgers, checkpoints, and verification.
 
@@ -89,13 +95,15 @@ skips confirmation prompts). Add `-g` for a global install or `--copy` to copy i
 | [`golang-echo`](skills/golang-echo/SKILL.md) | Echo v5 services: routing, binding, responses, templates, cookies, middleware, auth, rate limits, Auto TLS, Gzip, shutdown, and tests | Go 1.27.x · Echo v5.5.x |
 | [`golang-cobra`](skills/golang-cobra/SKILL.md) | Cobra CLIs: commands, flags and Viper, completion, generated docs, CLI UX, exit codes, and tests | Go 1.27.x · Cobra v1.10.x |
 | [`golang-jose`](skills/golang-jose/SKILL.md) | JOSE and JWT with go-jose v4: JWS, JWE, JWK/JWKS, signing, encryption, rotation, hardening, and tests | Go 1.27.x · go-jose v4.1.9+ |
+| [`golang-pgx`](skills/golang-pgx/SKILL.md) | PostgreSQL with pgx v5: connections, pool, query modes, scanning, pgtype codecs, transactions, retries, CopyFrom, batches, LISTEN/NOTIFY, TLS, and integration tests | Go 1.27.x · pgx v5.14.1+ · PostgreSQL 15–19 |
 | [`golang-migration`](skills/golang-migration/SKILL.md) | Adjacent Go upgrades: baseline, coverage ledger, toolchain, GODEBUG and deprecations, dependency readiness, verification, and checkpoints | Go `1.25 → 1.26` · Go `1.26 → 1.27` |
 | [`golang-echo-migration`](skills/golang-echo-migration/SKILL.md) | Echo v4 to v5.5.0: inventory, API rewrites, middleware and security, operations, tests, removals, and checkpoints | Go 1.27.x + Echo v5.5.0 |
 
-`golang-echo`, `golang-cobra`, and `golang-jose` require the `golang` skill installed alongside them.
+`golang-echo`, `golang-cobra`, `golang-jose`, and `golang-pgx` require the `golang` skill installed alongside them.
 `golang-migration` and `golang-echo-migration` are standalone. Run `golang-migration` first when an Echo v4 project is
 on Go 1.25.x or 1.26.x; earlier Go versions are outside these migration hops. Never combine Go and Echo migrations.
-See [skill architecture](docs/skill-architecture.md) for routing and layout details.
+The migration skills cover Go and Echo only; pgx v4 dependency upgrades follow upstream's v5 guide. See
+[skill architecture](docs/skill-architecture.md) for routing and layout details.
 
 Existing repository conventions win for untouched code; version floors apply to new work and changed lines.
 
@@ -116,6 +124,9 @@ Use golang-cobra to add a --verbose persistent flag to this Cobra CLI.
 
 # go-jose
 Use golang-jose to verify JWTs and rotate JWKS keys in this go-jose v4 service.
+
+# pgx v5
+Use golang-pgx to add a bounded pgxpool, parameterized queries, and real PostgreSQL tests to this PostgreSQL 15–19 service.
 
 # Go migration
 Use golang-migration to upgrade this module from Go 1.25 to 1.26 as one verified hop.
@@ -145,7 +156,8 @@ flowchart LR
 
 ### Context cost
 
-Approximate tokens measured with `tiktoken`'s `cl100k_base` encoding.
+Approximate tokens measured with `tiktoken`'s `cl100k_base` encoding. `golang-pgx` counts are unavailable because
+`tiktoken` was not installed when the skill was added; no estimate was substituted.
 
 **Notes on loading:** descriptions are always available; `SKILL.md` loads on trigger; the needed references load
 dynamically for the task. `golang` loads its guides and their references on demand. Directory total is the sum of every
@@ -157,6 +169,7 @@ file in the skill, not a single context load.
 | [`golang-echo`](skills/golang-echo/SKILL.md) | 78 | 2,438 | 31,705 |
 | [`golang-cobra`](skills/golang-cobra/SKILL.md) | 56 | 2,410 | 15,913 |
 | [`golang-jose`](skills/golang-jose/SKILL.md) | 71 | 2,883 | 9,315 |
+| [`golang-pgx`](skills/golang-pgx/SKILL.md) | unavailable | unavailable | unavailable |
 | [`golang-migration`](skills/golang-migration/SKILL.md) | 78 | 1,837 | 26,348 |
 | [`golang-echo-migration`](skills/golang-echo-migration/SKILL.md) | 88 | 2,074 | 25,293 |
 
@@ -169,7 +182,7 @@ file in the skill, not a single context load.
 - **Skills are instructions, not sandboxed code.** Read [SECURITY.md](SECURITY.md) for the trust model, install review
   guidance, and vulnerability reporting.
 
-All six skills are maintained on `main` and install from this repository with the `skills` CLI.
+All seven skills are maintained on `main` and install from this repository with the `skills` CLI.
 
 ## Explore
 

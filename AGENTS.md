@@ -15,6 +15,7 @@ guidance, standalone `golang-migration`/`golang-echo-migration` own versioned Go
 | `golang-echo` | Echo v5 services, routing, requests, responses/pagination, templates, cookies, middleware, redirects/TLS/Gzip, operations, tests | 14 flat references; requires `golang` |
 | `golang-cobra` | Cobra CLIs, flags/Viper, completion/docs, CLI UX, tests | 7 flat references; requires `golang` |
 | `golang-jose` | go-jose v4.1.9+ JOSE (JWS/JWE/JWK), JWT, key handling, hardening, tests | 3 flat references; requires `golang` |
+| `golang-pgx` | pgx v5.14.1+ PostgreSQL 15–19 connections/pool, query modes, scanning, codecs, transactions/retries, bulk, notifications, TLS, integration tests | 7 flat references; requires `golang` |
 | `golang-migration` | Stepwise Go minor upgrades (standalone workflow; no `golang`) | `SKILL.md` + `workflow.md` + 2 hops (`go-1.25-to-1.26`, `go-1.26-to-1.27`; 20 files) |
 | `golang-echo-migration` | Echo v4 → v5.5.0 upgrades (standalone workflow; no `golang-echo`/`golang`) | `SKILL.md` + `workflow.md` + 1 hop `echo-v4-to-v5` (12 files incl. routed split leaf) |
 
@@ -29,6 +30,7 @@ skills/golang/SKILL.md                    # Go 1.27 router; 34 guide entries (21
 skills/golang-echo/SKILL.md               # Echo v5.5 router; 14 flat references
 skills/golang-cobra/SKILL.md              # Cobra v1.10 router; 7 flat references
 skills/golang-jose/SKILL.md               # go-jose v4.1.9 router; 3 flat references
+skills/golang-pgx/SKILL.md                # pgx v5.14.1 router; 7 flat references
 skills/golang-migration/SKILL.md          # Go migration router; 2 hops, 20 files
 skills/golang-echo-migration/SKILL.md     # Echo v4→v5.5 router; 1 hop + split leaf, 12 files
 README.md, CONTRIBUTING.md, AGENTS.md, SECURITY.md, LICENSE  # overview/workflow/contract/trust/MIT
@@ -61,8 +63,9 @@ detail: `SKILL.md` routes, [docs/index.md](docs/index.md).
   in its owner and link elsewhere. Never place secrets, tokens, personal data, or private URLs in a skill/example/commit;
   use `<redacted>`.
 - **Go and stack:** Go 1.27.x only; no 1.26 compatibility. Prefer stdlib; else maintained, reputable packages over
-  reinventing; never a dependency for a trivial helper. Defaults: Echo v5.5 (web), Cobra v1.10 (CLI), Viper (config);
-  follow existing choices; never a second framework. Lint: golangci-lint v2 only (`version: "2"`). Scoped exceptions:
+  reinventing; never a dependency for a trivial helper. Defaults: Echo v5.5 (web), Cobra v1.10 (CLI), Viper (config),
+  pgx v5.14.1+ (PostgreSQL 15–19); follow existing choices; never a second framework. pgx v4 dependency upgrades use
+  upstream's v5 guide, not a skill workflow. Lint: golangci-lint v2 only (`version: "2"`). Scoped exceptions:
   `golang-migration` writes hop destinations and shows older Go only as source/removal/replacement (never recommended),
   current guidance in `golang`; `golang-echo-migration` shows v4 only as source/removal/paired-before, targets Go 1.27.x
   + Echo v5.5.0, sends lower Go to `golang-migration`; never combine.

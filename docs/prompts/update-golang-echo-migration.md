@@ -19,10 +19,10 @@ Paths are relative to the repository root:
 Allowed edits: `skills/golang-echo-migration/**` and lock changes for sources owned only by this skill (`x-crypto`) plus
 necessary timestamps, **only when a pin can be changed without leaving another skill stale**.
 
-`echo-v5.5` and `echo-jwt` are shared with `golang-echo`; `go-1.27` is shared with `golang-jose`. Do not change those
-shared pins in a single-skill run. Stop and use `docs/prompts/update-shared-pins.md` for a coordinated update.
-`echo-v4.16` is a `notify` source, not a shared update pin: report new v4 releases only and never apply a v4 update.
-There is one existing hop, `echo-v4-to-v5`; do not add a new hop in this prompt.
+`echo-v5.5` and `echo-jwt` are shared with `golang-echo`; `go-1.27` is shared with `golang-jose` and `golang-pgx`. Do
+not change those shared pins in a single-skill run. Stop and use `docs/prompts/update-shared-pins.md` for a coordinated
+update. `echo-v4.16` is a `notify` source, not a shared update pin: report new v4 releases only and never apply a v4
+update. There is one existing hop, `echo-v4-to-v5`; do not add a new hop in this prompt.
 
 ## Inputs
 
