@@ -46,12 +46,12 @@ routing/structure — `SKILL.md` routes all 34 `golang` entries, 21 hubs route e
 `modern-go.md` routes 5, `popular-libraries.md` routes 6, heading order, budgets, 1–2 relative `## Related references`,
 links/anchors; `## Bad to good` only on required/allowed `golang` guides and `golang-echo`/`golang-jose`/`golang-pgx`
 refs (Cobra uses `## Common mistakes`; absent from hubs, catalog, `modern-go` leaves, others); no pre-1.27 idioms, no
-Echo v4 APIs outside the marked `golang-echo/SKILL.md` table, no SSE/WebSocket in `golang-echo`, no pgx v4/v6 or
-migration workflow, golangci-lint v2 config (`version: "2"`). Package structure (`golang-echo`, `golang-cobra`,
-`golang-jose`, `golang-pgx`) is manual-gated (`structure.py` checks core only): pinned `SKILL.md`/reference heading
-order, no `## Related references` on package `SKILL.md`, reference `## Related references` + `## Sources`, each
-reference routed once, budgets, `golang-jose`/`golang-pgx` mistakes tables and paired `Bad to good`, `golang` companion,
-no copied core baseline.
+Echo v4 APIs outside the marked `golang-echo/SKILL.md` table, no SSE/WebSocket in `golang-echo`, no pgx v4/v6
+APIs/patterns or migration workflow (pgx v4 upgrades use upstream's v5 guide), golangci-lint v2 config (`version: "2"`).
+Package structure (`golang-echo`, `golang-cobra`, `golang-jose`, `golang-pgx`) is manual-gated (`structure.py` checks
+core only): pinned `SKILL.md`/reference heading order, no `## Related references` on package `SKILL.md`, reference
+`## Related references` + `## Sources`, each reference routed once, budgets, `golang-jose`/`golang-pgx` mistakes tables
+and paired `Bad to good`, `golang` companion, no copied core baseline.
 
 **Go examples:** only when examples or fixtures changed; report skipped checks: `.plans/fixtures/golang-v3/`,
 `.plans/fixtures/jose-v1/` (Go 1.27.x >=go1.27.5, go-jose v4.1.9+; no deprecated root `ParseSigned`/`ParseEncrypted`;

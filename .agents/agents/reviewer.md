@@ -47,7 +47,7 @@ Detail lives in the owning references under `.agents/skills/golang-skills-mainta
 - **Versioning:** Go 1.27.x only; below-floor modules get upgrade advice, not a compatibility layer; pre-1.27 idioms
   only as do-not-write pairs with Go 1.27 replacements; Echo v5.5.x/Cobra v1.10.x/go-jose v4.1.9+/pgx v5.14.1+
   (PostgreSQL 15–19) match evidence; no Echo v4 outside the marked table; no SSE/WebSocket in `golang-echo`; no pgx
-  v4/v6 or migration workflow outside `golang-pgx`'s upstream-guide note.
+  v4/v6 APIs/patterns or migration workflow; pgx v4 upgrades use upstream's v5 guide.
 - **Architecture/ownership:** core `golang` stays package-agnostic; no third-party imports, API signatures, config
   fields, generator flags, or version tables in core; package skills reference `golang` by name, never sibling paths or
   a baseline; single source of truth with links; package references flat/routed.

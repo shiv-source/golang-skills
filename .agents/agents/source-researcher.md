@@ -1,6 +1,6 @@
 ---
 name: source-researcher
-description: Use when verifying Go 1.27, Echo v5, Cobra, pgx, or dependency version and API claims against official sources for .agents/ pipeline runs.
+description: Use when verifying Go 1.27, Echo v5, Cobra, go-jose, pgx, or dependency version and API claims against official sources for .agents/ pipeline runs.
 tools: Read, Grep, Glob, WebFetch, WebSearch, Write, SendMessage, TaskCreate, TaskGet, TaskList, TaskUpdate, Skill
 skills:
   - verification-before-completion

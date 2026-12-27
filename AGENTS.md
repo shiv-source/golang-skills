@@ -1,8 +1,8 @@
 # AGENTS.md
 
-`AGENTS.md` owns repository policy and invariants; [project skills](.agents/skills/) own procedure (Git in
+`AGENTS.md` owns policy and invariants; [project skills](.agents/skills/) own procedure (Git in
 `git-workflow`); [docs/skill-architecture.md](docs/skill-architecture.md) owns boundaries; [.agents/README.md](.agents/README.md)
-owns gates. A product skill's `SKILL.md` owns its domain on conflict.
+owns gates. A skill's `SKILL.md` owns its domain on conflict.
 
 ## Project Overview
 
@@ -15,7 +15,7 @@ guidance; `golang-migration`/`golang-echo-migration` own versioned Go/Echo upgra
 | `golang-echo` | Echo v5 services, routing, requests, responses, templates, cookies, middleware, redirects/TLS/Gzip, operations, tests | 14 flat references; requires `golang` |
 | `golang-cobra` | Cobra CLIs, flags/Viper, completion/docs, CLI UX, tests | 7 flat references; requires `golang` |
 | `golang-jose` | go-jose v4.1.9+ JOSE (JWS/JWE/JWK), JWT, key handling, hardening, tests | 3 flat references; requires `golang` |
-| `golang-pgx` | pgx v5.14.1+ PostgreSQL 15–19 connections/pool, query modes, scanning, codecs, transactions/retries, bulk, notifications, TLS, tests | 7 flat references; requires `golang` |
+| `golang-pgx` | pgx v5.14.1+ PostgreSQL 15–19 connections/pool, query modes, scanning, codecs, transactions/retries, bulk, notifications, TLS, integration tests | 7 flat references; requires `golang` |
 | `golang-migration` | Stepwise Go minor upgrades (standalone workflow; no `golang`) | `SKILL.md` + `workflow.md` + 2 hops (20 files) |
 | `golang-echo-migration` | Echo v4 → v5.5.0 upgrades (standalone workflow; no `golang-echo`/`golang`) | `SKILL.md` + `workflow.md` + 1 hop `echo-v4-to-v5` (12 files) |
 
@@ -35,19 +35,19 @@ skills/golang-migration/SKILL.md          # Go migration router; 2 hops, 20 file
 skills/golang-echo-migration/SKILL.md     # Echo v4→v5.5 router; 1 hop + split leaf, 12 files
 README.md, CONTRIBUTING.md, AGENTS.md, SECURITY.md, LICENSE  # overview/workflow/contract/trust/MIT
 docs/index.md                             # doc map
-.agents/README.md                         # pipeline contract
+.agents/README.md                         # pipeline contract; {agents,commands,templates}/*
 .agents/skills/README.md                  # vendor provenance/updates
 .agents/skills/<name>/**                  # four vendored skills
-.agents/skills/{golang-skills-maintainer,git-workflow}/  # project skills (SKILL.md + refs)
+.agents/skills/{golang-skills-maintainer,git-workflow}/  # project skills (SKILL.md/refs)
 .claude/{agents,commands,skills}          # symlinks to ../.agents/...; settings.json
 skills-lock.json                          # vendored commit, hashes
 golang-lock.json                          # upgrade lock
-schema/                                   # JSON Schema for golang-lock.json
+schema/                                   # golang-lock JSON Schema
 package.json, package-lock.json, tsconfig.json, .npmrc, .nvmrc, .prettierrc.json, .prettierignore, .markdownlint-cli2.jsonc
 tools/__init__.py, tools/{markdown_policy,check_agent_assets}/  # Python
 tools/{refresh-skills,skill-upgrades}/  # TS
-scripts/release.sh                        # SemVer tag helper; push publishes release
-Makefile                                  # release-tag make entry points
+scripts/release.sh                        # manual SemVer tag helper; tag push publishes release
+Makefile                                  # release-tag make targets
 .github/   # templates, label/assign/refresh/upgrade/release workflows, CI
 skill-upgrades/  # runbook, docs
 .agents-runs/, .plans/, .superpowers/, .playwright-mcp/  # ignored local scratch
@@ -65,12 +65,12 @@ Detail: `SKILL.md` routes, [docs/index.md](docs/index.md).
 - **Go and stack:** Go 1.27.x only; no 1.26 compatibility. Prefer stdlib; else maintained, reputable packages; never a
   dependency for a trivial helper. Defaults: Echo v5.5 (web), Cobra v1.10 (CLI), Viper (config), pgx v5.14.1+
   (PostgreSQL 15–19); follow existing choices; never a second framework. pgx v4 upgrades use upstream's v5 guide, not a
-  workflow. Lint: golangci-lint v2 only (`version: "2"`). Scoped exceptions:
+  skill workflow. Lint: golangci-lint v2 only (`version: "2"`). Scoped exceptions:
   `golang-migration` writes hop destinations and shows older Go only as source/removal/replacement (never recommended),
   current guidance in `golang`; `golang-echo-migration` shows v4 only as source/removal/paired-before, targets Go 1.27.x
   and Echo v5.5.0, sends lower Go to `golang-migration`; never combine.
-- **Package boundary:** core `golang` stays package-agnostic; third-party guidance lives in `skills/golang-<package>/`;
-  migrations are standalone workflows. Boundaries: [architecture](docs/skill-architecture.md); contracts:
+- **Package boundary:** core `golang` stays package-agnostic; third-party guidance in `skills/golang-<package>/`;
+  migration skills are standalone versioned workflows. Boundaries: [architecture](docs/skill-architecture.md); contracts:
   [skill-authoring.md](.agents/skills/golang-skills-maintainer/references/skill-authoring.md).
 - **Scratch and assets:** local scratch is git-ignored; never commit (see
   [git-workflow](.agents/skills/git-workflow/SKILL.md)) or link from tracked docs. Never search/change `.agents-runs/`
@@ -89,17 +89,17 @@ Detail: `SKILL.md` routes, [docs/index.md](docs/index.md).
 | Verification matrix, commands, fixtures, smoke | project skill → `references/verification.md` |
 | Docs/plans, Repo Map, Markdown/CI, agents, releases | project skill → `references/repo-operations.md` |
 | Release guide | [docs/release.md](docs/release.md) |
-| Skill-family boundaries | [docs/skill-architecture.md](docs/skill-architecture.md) |
-| Pipeline gates, roles, handoffs, evidence | [.agents/README.md](.agents/README.md), [docs/agent-teams.md](docs/agent-teams.md) |
-| Skill provenance, overrides, update flow | [.agents/skills/README.md](.agents/skills/README.md) |
+| Skill-family ownership/boundaries | [docs/skill-architecture.md](docs/skill-architecture.md) |
+| Pipeline gates, roles, handoffs, frozen evidence | [.agents/README.md](.agents/README.md), [docs/agent-teams.md](docs/agent-teams.md) |
+| Skill provenance/overrides/updates | [.agents/skills/README.md](.agents/skills/README.md) |
 | Git workflow, branches, commits, PRs, recovery | [git-workflow project skill](.agents/skills/git-workflow/SKILL.md) |
-| Docs index, workflow, formatting | [docs/index.md](docs/index.md), [CONTRIBUTING.md](CONTRIBUTING.md), [docs/design/markdown-formatting.md](docs/design/markdown-formatting.md) |
+| Docs index, contributor workflow, formatting standard | [docs/index.md](docs/index.md), [CONTRIBUTING.md](CONTRIBUTING.md), [docs/design/markdown-formatting.md](docs/design/markdown-formatting.md) |
 
-Project refs: `.agents/skills/{golang-skills-maintainer,git-workflow}/references/`. Update owners and `docs/index.md` for doc changes.
+Project refs: `.agents/skills/{golang-skills-maintainer,git-workflow}/references/`. Update owners/`docs/index.md` for docs.
 
 ## Verification
 
-`.github/workflows/markdown.yml` runs Markdown checks on push/PR; Go contract/fixture checks are manual. Run from repo
+`.github/workflows/markdown.yml` runs Markdown checks on push/PR; Go contract/fixture checks manual. Run from repo
 root:
 
 ```bash
@@ -108,7 +108,7 @@ npm run check:md
 git diff --check main
 ```
 
-`npm run check:md` runs Prettier, markdownlint, and Python policy checks/tests. Compare against stated base (`main` or
+`npm run check:md` runs Prettier, markdownlint, Python policy checks/tests. Compare to stated base (`main`/
 branch base) and check untracked files (`git ls-files --others --exclude-standard`) for trailing whitespace;
 `main...HEAD` is committed history only.
 
@@ -116,8 +116,8 @@ When `.agents/**`, `.claude/**`, `docs/agent-teams.md`, `tools/**`, `package*.js
 `npm run check:agents`, `jq empty .claude/settings.json skills-lock.json`, and record manifest
 (`git status --porcelain=v1`, `git diff --name-status <base>`, cached diff, `git ls-files --others --exclude-standard`).
 
-Verification claims name command and result; else say manual. Never run mutating `npx skills` locally; only
-scheduled refresh may. Full matrix, checks, fixtures, smoke/waiver:
+Verification claims name command/result; else manual. Never run mutating `npx skills` locally; only
+scheduled refresh. Full matrix, fixtures, smoke/waiver:
 [references/verification.md](.agents/skills/golang-skills-maintainer/references/verification.md).
 
 ## Definition of Done

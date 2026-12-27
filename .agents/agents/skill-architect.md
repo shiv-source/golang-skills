@@ -42,8 +42,9 @@ limits, budget risks; open questions (user terms, 2–4 options/trade-offs, one 
 ownership map with task IDs/dependencies; acceptance criteria, risks, edge cases.
 
 Apply version floors: Go 1.27.x only, Echo v5.5.x, Cobra v1.10.x, go-jose v4.1.9+, pgx v5.14.1+ (PostgreSQL 15–19); no
-pre-1.27 idioms, no third-party APIs in core `golang`, no SSE/WebSocket guidance in `golang-echo`, no pgx v4/v6 or
-migration workflow; package skills reference `golang` by skill name. Do not copy rules from `AGENTS.md`; link to it.
+pre-1.27 idioms, no third-party APIs in core `golang`, no SSE/WebSocket guidance in `golang-echo`, no pgx v4/v6
+APIs/patterns or migration workflow (pgx v4 upgrades use upstream's v5 guide); package skills reference `golang` by
+skill name. Do not copy rules from `AGENTS.md`; link to it.
 
 `design.md` header (written only by you; full state table in `.agents/README.md`): `Status` is `draft`, `proposed`,
 `approved`, or `rejected`; `User approval` is `pending`, `approved`, `changes_requested`, or `stopped`. Start

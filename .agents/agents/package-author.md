@@ -34,8 +34,8 @@ never read full docs outside this matrix unless the handoff says `full`.
   package `SKILL.md` omits `## Related references`. Mistakes contract: `golang-jose`
   (`## Top go-jose mistakes to avoid`) and `golang-pgx` (`## Top pgx mistakes to avoid`) keep a `SKILL.md` mistakes
   table and paired `## Bad to good` in references, like `golang-echo`; `golang-cobra` uses `## Common mistakes` in
-  references. Keep SSE/WebSocket integration out of `golang-echo`; keep pgx v4/v6 and migration steps out of
-  `golang-pgx`.
+  references. Keep SSE/WebSocket integration out of `golang-echo`; keep pgx v4/v6 APIs/patterns and migration workflow
+  out of `golang-pgx` (pgx v4 upgrades use upstream's v5 guide).
 - Package skills reference the `golang` skill by skill name, never a sibling path or local baseline copy. Core Go rules
   stay in `golang`; link instead of copying.
 - Use version/API claims only when supported by `evidence/*.md` or an existing verified source; never invent URLs,
