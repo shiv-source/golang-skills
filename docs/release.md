@@ -23,10 +23,12 @@ flowchart LR
 Releases are published only from the upstream repository `shiv-source/golang-skills` (fork copies skip the workflow).
 The helper itself does not verify the repository, so run it from a clean, up-to-date upstream `main` checkout. You need:
 
-- push access to `main` and an authenticated GitHub CLI (`gh auth status`);
-- Node.js as pinned in `.nvmrc`, with dependencies installed (`npm ci --ignore-scripts --no-audit --no-fund`);
-- the checks for anything in the release to pass: `npm run check:md`, plus `npm run check:agents` when the release
-  includes tooling, agent-asset, or docs contract changes.
+- write access to the upstream repository (including tag pushes) and an authenticated GitHub CLI (`gh auth status`);
+- Node.js as pinned in `.nvmrc`, with dependencies installed (`npm ci --ignore-scripts --no-audit --no-fund`) for the
+  checks; the helper itself needs only `git` and `gh`;
+- the change-class checks in [verification.md](../.agents/skills/golang-skills-maintainer/references/verification.md)
+  complete before tagging, at minimum `npm run check:md`, plus `npm run check:agents` when the release includes tooling,
+  agent-asset, or docs contract changes. The Release workflow does not run these checks.
 
 ## 1. Choose the version
 
@@ -36,9 +38,8 @@ Releases follow SemVer with a leading `v`: `vMAJOR.MINOR.PATCH`.
 - `minor`: backwards-compatible features.
 - `patch`: backwards-compatible fixes.
 
-The helper compares existing stable `vX.Y.Z` remote tags and starts from `v0.0.0` when none exist, so the first minor
-bump produces `v0.1.0`. Prerelease tags are not used as the base for the next stable version. The first release has not
-been cut yet; do not create it until it is explicitly approved.
+The helper uses only stable `vX.Y.Z` remote tags as bases (prerelease and build tags are ignored) and starts from
+`v0.0.0` when none exist, so the first minor bump produces `v0.1.0`.
 
 ## 2. Preview the tag
 
@@ -89,7 +90,8 @@ Check the run with `gh run list --workflow release.yml` or in the repository's A
 ## Failure and recovery
 
 - If the helper stops before pushing, fix the reported problem and rerun; no tag was created.
-- If the tag push or workflow fails for a transient reason, rerun the workflow.
+- If the tag push fails, fix the reported problem and rerun the helper; it removes the local tag when the push fails.
+- If the workflow run fails for a transient reason, rerun the workflow in the Actions tab.
 - If a tag is rejected as invalid or is wrong, fix the cause and push a corrected new SemVer tag from `main` instead of
   moving or deleting the old tag.
 - Never move, reuse, or delete a published tag. If a tag is wrong, bump to the next version.

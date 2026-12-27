@@ -17,8 +17,7 @@ live in [SECURITY.md](../../../../SECURITY.md). Git policy lives in [SKILL.md](.
   `make release-patch` (or `make release BUMP=<major|minor|patch>`). Preview with
   `make release-dry-run BUMP=<component>` first. Publish documented prerelease tags manually from `main` as described in
   [docs/release.md](../../../../docs/release.md#prereleases).
-- The first release is `v0.1.0` via `make release-minor` from `v0.0.0`; do not create it until the release is explicitly
-  approved.
+- Do not create a release tag until the release is explicitly approved.
 
 ## Fork behavior
 
