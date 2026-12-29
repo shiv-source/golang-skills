@@ -46,9 +46,7 @@ export class GitHubIssues implements IssueWriteClient {
         body: payload === undefined ? undefined : JSON.stringify(payload),
       });
     } catch (error) {
-      throw new Error(
-        `GitHub issues request failed: ${error instanceof Error ? error.message : String(error)}`,
-      );
+      throw new Error(`GitHub issues request failed: ${error instanceof Error ? error.message : String(error)}`);
     }
     const text = await response.text();
     if (!response.ok) {
@@ -73,10 +71,7 @@ export class GitHubIssues implements IssueWriteClient {
   async listTrackedIssues(): Promise<TrackedIssue[]> {
     const issues: TrackedIssue[] = [];
     for (let page = 1; ; page += 1) {
-      const payload = await this.request(
-        "GET",
-        `/issues?state=all&labels=deps&per_page=100&page=${page}`,
-      );
+      const payload = await this.request("GET", `/issues?state=all&labels=deps&per_page=100&page=${page}`);
       if (!Array.isArray(payload)) {
         throw new Error("GitHub issues request returned a non-array payload");
       }

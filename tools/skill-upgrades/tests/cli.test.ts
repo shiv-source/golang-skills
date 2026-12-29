@@ -241,8 +241,7 @@ test("notify-releases validates environment, writes report output, and respects 
 
   process.env.GITHUB_TOKEN = "token";
   process.env.GITHUB_REPOSITORY = "owner/repo";
-  const issueListUrl =
-    "https://api.github.com/repos/owner/repo/issues?state=all&labels=deps&per_page=100&page=1";
+  const issueListUrl = "https://api.github.com/repos/owner/repo/issues?state=all&labels=deps&per_page=100&page=1";
   const issueCreateUrl = "https://api.github.com/repos/owner/repo/issues";
   const baseRoutes: Record<string, any> = {
     [GO_URL]: goPayload(["1.27.5"]),
@@ -266,13 +265,13 @@ test("notify-releases validates environment, writes report output, and respects 
   globalThis.fetch = fetcher as unknown as typeof fetch;
   const outPath = join(root, "notify.json");
   const applied = silentIo();
-  assert.equal(
-    await main(["notify-releases", "--lock", LOCK_PATH, "--out", outPath, "--root", root], applied.io),
-    0,
-  );
+  assert.equal(await main(["notify-releases", "--lock", LOCK_PATH, "--out", outPath, "--root", root], applied.io), 0);
   const report = JSON.parse(readFileSync(outPath, "utf8"));
   assert.equal(report.applied, true);
-  assert.deepEqual(report.actions.map((action: any) => action.action), ["create"]);
+  assert.deepEqual(
+    report.actions.map((action: any) => action.action),
+    ["create"],
+  );
   assert.deepEqual(
     report.findings.map((finding: any) => finding.key),
     ["module:github.com/spf13/cobra:v1.10"],
@@ -285,15 +284,15 @@ test("notify-releases validates environment, writes report output, and respects 
   const dryOut = join(root, "notify-dry.json");
   const dryRun = silentIo();
   assert.equal(
-    await main(
-      ["notify-releases", "--lock", LOCK_PATH, "--dry-run", "--out", dryOut, "--root", root],
-      dryRun.io,
-    ),
+    await main(["notify-releases", "--lock", LOCK_PATH, "--dry-run", "--out", dryOut, "--root", root], dryRun.io),
     0,
   );
   const dryReport = JSON.parse(readFileSync(dryOut, "utf8"));
   assert.equal(dryReport.applied, false);
-  assert.deepEqual(dryReport.actions.map((action: any) => action.action), ["create"]);
+  assert.deepEqual(
+    dryReport.actions.map((action: any) => action.action),
+    ["create"],
+  );
   assert.ok(dryFetcher.calls.includes(issueListUrl));
   assert.ok(!dryFetcher.calls.includes(issueCreateUrl));
 
@@ -303,10 +302,7 @@ test("notify-releases validates environment, writes report output, and respects 
   });
   globalThis.fetch = failingFetcher as unknown as typeof fetch;
   const failed = silentIo();
-  assert.equal(
-    await main(["notify-releases", "--lock", LOCK_PATH, "--dry-run", "--root", root], failed.io),
-    1,
-  );
+  assert.equal(await main(["notify-releases", "--lock", LOCK_PATH, "--dry-run", "--root", root], failed.io), 1);
   assert.match(failed.errors[0]!, /403/);
 });
 

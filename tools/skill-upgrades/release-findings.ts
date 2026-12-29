@@ -1,12 +1,6 @@
 // Cross-scope release finding collection for weekly issue notifications.
 
-import type {
-  ReleaseFinding,
-  ReleaseOccurrence,
-  UpgradeKind,
-  UpgradeLock,
-  UpgradeSource,
-} from "./types.ts";
+import type { ReleaseFinding, ReleaseOccurrence, UpgradeKind, UpgradeLock, UpgradeSource } from "./types.ts";
 import { detect, releaseUrls } from "./detect.ts";
 import type { FetchImpl } from "./candidates.ts";
 import { compareVersions, inSeries } from "./version.ts";
@@ -95,7 +89,9 @@ function createFinding(group: MutableFinding): ReleaseFinding {
     occurrences,
     skills,
     legacyTitles: [
-      ...new Set(candidates.map((candidate) => candidate.legacyTitle).filter((title): title is string => title !== null)),
+      ...new Set(
+        candidates.map((candidate) => candidate.legacyTitle).filter((title): title is string => title !== null),
+      ),
     ].sort(),
     releaseUrl: links.releaseUrl,
     compareUrl: links.compareUrl,

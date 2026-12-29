@@ -43,8 +43,8 @@ dirs/leaves stay in route tables, not the map.
 - [docs/design/markdown-formatting.md](../../../../docs/design/markdown-formatting.md) owns the standard for
   `skills/**`, `docs/**`, and `examples/**`; prompt bodies are exempt from MD041. Config: `.prettierrc.json`,
   `.prettierignore`, `.markdownlint-cli2.jsonc`, `package.json`, `tools/markdown_policy/`.
-- `.github/workflows/ci.yaml` runs Markdown checks on push/PR; `npm run check:md` runs Prettier, markdownlint,
-  policy checks/tests; commands/change classes: [verification.md](verification.md). Authored `.agents/` Markdown is
+- `.github/workflows/ci.yaml` runs Markdown checks on push/PR; `npm run check:md` runs Prettier, markdownlint, policy
+  checks/tests; commands/change classes: [verification.md](verification.md). Authored `.agents/` Markdown is
   Prettier-checked; vendored folders excluded. Other workflows guard `github.repository == 'shiv-source/golang-skills'`;
   `label-pr.yml`/`ci.yaml` stay enabled.
 - **Vendored skill refresh.** `.github/workflows/refresh-skills.yml` (Sundays 02:00 UTC, `workflow_dispatch`) skips

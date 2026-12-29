@@ -104,10 +104,22 @@ test("creates, updates, reopens, and closes issues through the expected endpoint
   assert.deepEqual(
     calls.map((call) => [call.method, call.url, call.body]),
     [
-      ["POST", "https://api.github.com/repos/owner/repo/issues", { title: draft.title, body: draft.body, labels: draft.labels }],
-      ["PATCH", "https://api.github.com/repos/owner/repo/issues/42", { title: draft.title, body: draft.body, labels: draft.labels }],
+      [
+        "POST",
+        "https://api.github.com/repos/owner/repo/issues",
+        { title: draft.title, body: draft.body, labels: draft.labels },
+      ],
+      [
+        "PATCH",
+        "https://api.github.com/repos/owner/repo/issues/42",
+        { title: draft.title, body: draft.body, labels: draft.labels },
+      ],
       ["POST", "https://api.github.com/repos/owner/repo/issues/42/comments", { body: "newer release" }],
-      ["PATCH", "https://api.github.com/repos/owner/repo/issues/42", { state: "open", title: draft.title, body: draft.body, labels: draft.labels }],
+      [
+        "PATCH",
+        "https://api.github.com/repos/owner/repo/issues/42",
+        { state: "open", title: draft.title, body: draft.body, labels: draft.labels },
+      ],
       ["POST", "https://api.github.com/repos/owner/repo/issues/42/comments", { body: "covered" }],
       ["PATCH", "https://api.github.com/repos/owner/repo/issues/42", { state: "closed" }],
     ],

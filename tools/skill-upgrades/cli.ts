@@ -187,7 +187,9 @@ async function runNotifyReleases(options: NotifyReleasesCliOptions, io: CliIo): 
   }
   const actionCount = result.actions.filter((action) => action.action !== "noop").length;
   if (dryRun) {
-    io.log(`Dry run: planned ${actionCount} issue action(s) for ${result.findings.length} finding(s); no writes performed.`);
+    io.log(
+      `Dry run: planned ${actionCount} issue action(s) for ${result.findings.length} finding(s); no writes performed.`,
+    );
   } else {
     io.log(`Applied ${actionCount} issue action(s) for ${result.findings.length} finding(s).`);
   }

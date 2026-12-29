@@ -84,6 +84,15 @@ provider API key is exposed only to the update job through the action input, and
 
 Review each upgrade PR's release links, validation output, and manual follow-up list before merging.
 
+### Weekly release issues
+
+`.github/workflows/notify-releases.yml` runs weekly and independently of the monthly upgrade workflows. It reads
+`golang-lock.json` and public registries, then synchronizes issues through the GitHub REST API using the ephemeral
+`GITHUB_TOKEN` with job permissions `contents: read` and `issues: write` only. There is no model step, no repository
+secret, and no pull-request or contents write permission. It mutates only weekly marker-owned issues and open issues
+whose exact title matches a generated monthly notice title; unrelated unmarked issues are ignored. `workflow_dispatch`
+with `dry_run` performs registry and issue reads only.
+
 ## Scope
 
 In scope: skill instructions that could cause secret exposure, destructive commands, unsafe generated code, dependency

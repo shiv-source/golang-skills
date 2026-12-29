@@ -1,11 +1,6 @@
 // Orchestrate weekly release finding collection and issue synchronization.
 
-import type {
-  IssueSyncAction,
-  IssueWriteClient,
-  ReleaseFinding,
-  UpgradeLock,
-} from "./types.ts";
+import type { IssueSyncAction, IssueWriteClient, ReleaseFinding, UpgradeLock } from "./types.ts";
 import { collectReleaseFindings } from "./release-findings.ts";
 import { planIssueSync } from "./release-issues.ts";
 import { GitHubIssues } from "./github-issues.ts";

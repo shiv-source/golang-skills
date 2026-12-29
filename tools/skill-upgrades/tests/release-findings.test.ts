@@ -4,15 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { collectReleaseFindings, moduleIdentity, releaseLine } from "../release-findings.ts";
-import {
-  COBRA_INFO,
-  COBRA_LIST,
-  COBRA_RELEASES,
-  ECHO_RELEASES,
-  GO_URL,
-  fixtureFetch,
-  goPayload,
-} from "./helpers.ts";
+import { COBRA_INFO, COBRA_LIST, COBRA_RELEASES, ECHO_RELEASES, GO_URL, fixtureFetch, goPayload } from "./helpers.ts";
 
 function proxyRoutes(module: string, versions: string[], releases: unknown = []): Record<string, any> {
   const routes: Record<string, any> = {
@@ -20,7 +12,10 @@ function proxyRoutes(module: string, versions: string[], releases: unknown = [])
     [`https://api.github.com/repos/example/mono/releases?per_page=100`]: releases,
   };
   for (const version of versions) {
-    routes[`https://proxy.golang.org/${module}/@v/${version}.info`] = { Version: version, Time: "2026-12-20T00:00:00Z" };
+    routes[`https://proxy.golang.org/${module}/@v/${version}.info`] = {
+      Version: version,
+      Time: "2026-12-20T00:00:00Z",
+    };
   }
   return routes;
 }

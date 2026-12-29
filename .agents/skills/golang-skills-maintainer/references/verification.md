@@ -7,8 +7,8 @@ evidence/delta: [.agents/README.md](../../../../.agents/README.md); walkthroughs
 
 ## Change-class verification matrix
 
-`.github/workflows/ci.yaml` runs Markdown checks on push/PR; Go checks are manual. Name exact commands/results;
-state manual checks.
+`.github/workflows/ci.yaml` runs Markdown checks on push/PR; Go checks are manual. Name exact commands/results; state
+manual checks.
 
 Mandatory baseline per change:
 

@@ -1,11 +1,6 @@
 // Render release issue content and plan idempotent GitHub issue synchronization.
 
-import type {
-  IssueSyncAction,
-  ReleaseFinding,
-  ReleaseIssueDraft,
-  TrackedIssue,
-} from "./types.ts";
+import type { IssueSyncAction, ReleaseFinding, ReleaseIssueDraft, TrackedIssue } from "./types.ts";
 import { compareVersions } from "./version.ts";
 
 export const RELEASE_MARKER_PREFIX = "golang-skills-release-check";
@@ -127,11 +122,7 @@ export function planIssueSync(findings: ReleaseFinding[], issues: TrackedIssue[]
       .filter((entry) => entry.issue.state === "closed")
       .sort((left, right) => right.issue.number - left.issue.number);
     const legacyMatches = unmarkedOpen
-      .filter(
-        (issue) =>
-          !consumedUnmarked.has(issue.number) &&
-          finding.legacyTitles.includes(issue.title),
-      )
+      .filter((issue) => !consumedUnmarked.has(issue.number) && finding.legacyTitles.includes(issue.title))
       .sort((left, right) => left.number - right.number);
 
     if (openMarked.length > 0) {

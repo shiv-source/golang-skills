@@ -45,6 +45,31 @@ default branch for base-movement detection. PRs list release links, changed file
 and human-owned files (or other non-updated skills) that still mention an old version. Because PRs created with
 `GITHUB_TOKEN` do not trigger `pull_request` workflows, run `ci.yaml` manually on the PR branch when full CI is wanted.
 
+## Weekly release issues
+
+`.github/workflows/notify-releases.yml` runs an issue-only check every Sunday at 02:00 UTC and supports manual
+`workflow_dispatch` with `dry_run`. It has no model call, no pull-request job, and no repository secrets. The job has
+`contents: read` and `issues: write`, and skips forks.
+
+The command `notify-releases` reuses the same lock and detector as the monthly workflows, so Go releases, module proxy
+versions, GitHub releases where configured, stable-version filtering, and source `ignore` lists stay consistent. It
+reads every scope, merges shared sources into one finding, and keeps one weekly-owned issue per finding key:
+
+- Module identity is the module path with a trailing `/vN` suffix removed when `N >= 2`; repository names are not part
+  of the key, so independent modules in one repository stay separate.
+- The release line is the configured series for an in-series update, `v<major>.<minor>` for a new minor in the same
+  major, `v<major>` for a higher major, and `major.minor` for Go. Thus Echo `v6.0` and `v6.1` share a `v6` issue, while
+  Cobra `v1.11` and `v2` do not merge into the configured `v1.10` series.
+- Issues carry a hidden `<!-- golang-skills-release-check ... -->` marker. Open marked issues update in place when the
+  available version changes; no comment is added for the same pending line. Marked issues close when no finding remains
+  and reopen only when a strictly newer version appears. A manually closed issue at the same version stays closed.
+- Monthly workflows may already have opened an unmarked `deps` notice with the exact generated review title. The weekly
+  run adopts the lowest-numbered matching notice by adding the marker, and closes extra matching open notices. A later
+  monthly run can still open another matching notice; the next weekly run consolidates it. Only marker-owned issues have
+  a strict one-open guarantee between monthly runs.
+- A complete scan and issue listing finish before any mutation. A scan or list failure makes no writes, and `dry_run`
+  performs reads only. Issue bodies contain no run timestamp, so unchanged weekly runs are no-ops.
+
 ### Per-scope lock isolation and merge-conflict policy
 
 One root `golang-lock.json` is the single source for all scopes; root metadata is immutable and routine updates touch

@@ -135,13 +135,7 @@ function options(client: FakeIssueClient, fetchImpl: ReturnType<typeof fixtureFe
 test("a scan failure happens before the issue client is touched", async () => {
   const client = new FakeIssueClient();
   await assert.rejects(
-    () =>
-      notifyReleases(
-        options(
-          client,
-          fixtureFetch({ [LIST_URL]: () => response("not found", 404) }),
-        ),
-      ),
+    () => notifyReleases(options(client, fixtureFetch({ [LIST_URL]: () => response("not found", 404) }))),
     /request failed/,
   );
   assert.deepEqual(client.calls, []);
@@ -163,18 +157,27 @@ test("create, idempotent second run, and in-place update", async () => {
   const client = new FakeIssueClient();
   const first = await notifyReleases(options(client, fixtureFetch(routes(["v1.0.0", "v1.0.1"]))));
   assert.equal(first.applied, true);
-  assert.deepEqual(first.actions.map((action) => action.action), ["create"]);
+  assert.deepEqual(
+    first.actions.map((action) => action.action),
+    ["create"],
+  );
   assert.deepEqual(client.calls, ["list", "create"]);
   assert.equal(client.issues.length, 1);
   assert.match(client.issues[0]!.body, /key=module:example\.com\/pkg:v1\.0 available=v1\.0\.1/);
 
   const second = await notifyReleases(options(client, fixtureFetch(routes(["v1.0.0", "v1.0.1"]))));
-  assert.deepEqual(second.actions.map((action) => action.action), ["noop"]);
+  assert.deepEqual(
+    second.actions.map((action) => action.action),
+    ["noop"],
+  );
   assert.deepEqual(client.calls, ["list", "create", "list"]);
   assert.equal(client.mutations, 1);
 
   const third = await notifyReleases(options(client, fixtureFetch(routes(["v1.0.0", "v1.0.2"]))));
-  assert.deepEqual(third.actions.map((action) => action.action), ["update"]);
+  assert.deepEqual(
+    third.actions.map((action) => action.action),
+    ["update"],
+  );
   assert.deepEqual(client.calls, ["list", "create", "list", "list", "update:100"]);
   assert.match(client.issues[0]!.body, /available=v1\.0\.2/);
 });
@@ -208,7 +211,10 @@ test("a matching monthly notice is adopted once and extra legacy notices are clo
   assert.equal(client.issues.find((issue) => issue.number === 12)!.body, "do not touch");
 
   const again = await notifyReleases(options(client, fetchImpl));
-  assert.deepEqual(again.actions.map((action) => action.action), ["noop"]);
+  assert.deepEqual(
+    again.actions.map((action) => action.action),
+    ["noop"],
+  );
   assert.equal(client.calls.at(-1), "list");
 });
 
@@ -231,20 +237,20 @@ test("duplicate open marked issues close without creating another", async () => 
 
 test("dry-run lists issues and returns actions without mutating them", async () => {
   const client = new FakeIssueClient();
-  const result = await notifyReleases(
-    options(client, fixtureFetch(routes(["v1.0.0", "v1.0.1"])), true),
-  );
+  const result = await notifyReleases(options(client, fixtureFetch(routes(["v1.0.0", "v1.0.1"])), true));
   assert.equal(result.applied, false);
-  assert.deepEqual(result.actions.map((action) => action.action), ["create"]);
+  assert.deepEqual(
+    result.actions.map((action) => action.action),
+    ["create"],
+  );
   assert.deepEqual(client.calls, ["list"]);
   assert.equal(client.mutations, 0);
   assert.equal(client.issues.length, 0);
 });
 
 test("closed issues are respected at the same version, reopened for newer ones, and closed when covered", async () => {
-  const finding = (await notifyReleases(
-    options(new FakeIssueClient(), fixtureFetch(routes(["v1.0.0", "v1.0.1"]))),
-  )).findings[0]!;
+  const finding = (await notifyReleases(options(new FakeIssueClient(), fixtureFetch(routes(["v1.0.0", "v1.0.1"])))))
+    .findings[0]!;
   const oldDraft = renderReleaseIssue(finding);
   const client = new FakeIssueClient();
   client.issues = [
@@ -258,24 +264,36 @@ test("closed issues are respected at the same version, reopened for newer ones, 
   ];
 
   const same = await notifyReleases(options(client, fixtureFetch(routes(["v1.0.0", "v1.0.1"]))));
-  assert.deepEqual(same.actions.map((action) => action.action), ["noop"]);
+  assert.deepEqual(
+    same.actions.map((action) => action.action),
+    ["noop"],
+  );
   assert.deepEqual(client.calls, ["list"]);
   assert.equal(client.issues[0]!.state, "closed");
 
   client.calls = [];
   const newer = await notifyReleases(options(client, fixtureFetch(routes(["v1.0.0", "v1.0.2"]))));
-  assert.deepEqual(newer.actions.map((action) => action.action), ["reopen"]);
+  assert.deepEqual(
+    newer.actions.map((action) => action.action),
+    ["reopen"],
+  );
   assert.deepEqual(client.calls, ["list", `reopen:7:${REOPEN_COMMENT}`]);
   assert.equal(client.issues[0]!.state, "open");
   assert.match(client.issues[0]!.body, /available=v1\.0\.2/);
 
   client.calls = [];
   const covered = await notifyReleases(options(client, fixtureFetch(routes(["v1.0.0"]))));
-  assert.deepEqual(covered.actions.map((action) => action.action), ["close"]);
+  assert.deepEqual(
+    covered.actions.map((action) => action.action),
+    ["close"],
+  );
   assert.deepEqual(client.calls, ["list", `close:7:${CLOSE_COMMENT}`]);
   assert.equal(client.issues[0]!.state, "closed");
 });
 
 test("render marker helper remains compatible with the test fixtures", () => {
-  assert.match(`${RELEASE_MARKER_PREFIX} key=module:example.com/pkg:v1.0 available=v1.0.1`, /golang-skills-release-check/);
+  assert.match(
+    `${RELEASE_MARKER_PREFIX} key=module:example.com/pkg:v1.0 available=v1.0.1`,
+    /golang-skills-release-check/,
+  );
 });

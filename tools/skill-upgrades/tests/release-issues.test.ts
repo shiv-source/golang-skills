@@ -4,12 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import type { IssueSyncAction, ReleaseFinding, TrackedIssue } from "../types.ts";
-import {
-  RELEASE_MARKER_PREFIX,
-  parseTrackedIssue,
-  planIssueSync,
-  renderReleaseIssue,
-} from "../release-issues.ts";
+import { RELEASE_MARKER_PREFIX, parseTrackedIssue, planIssueSync, renderReleaseIssue } from "../release-issues.ts";
 
 function issueNumberOf(action: IssueSyncAction): number | null {
   return "issueNumber" in action ? action.issueNumber : null;
@@ -114,10 +109,7 @@ test("parseTrackedIssue recognizes only a complete bot marker", () => {
     available: "v1.10.3",
   });
   assert.equal(parseTrackedIssue(makeIssue({ body: "human issue" })), null);
-  assert.equal(
-    parseTrackedIssue(makeIssue({ body: `<!-- ${RELEASE_MARKER_PREFIX} key=x -->` })),
-    null,
-  );
+  assert.equal(parseTrackedIssue(makeIssue({ body: `<!-- ${RELEASE_MARKER_PREFIX} key=x -->` })), null);
 });
 
 test("planning creates one issue per finding when nothing is tracked", () => {
