@@ -30,7 +30,7 @@ interface ReleaseUrls {
   packageUrl: string;
 }
 
-function releaseUrls(source: UpgradeSource, from: string, to: string): ReleaseUrls {
+export function releaseUrls(source: UpgradeSource, from: string, to: string): ReleaseUrls {
   if (source.kind === "go") {
     return {
       releaseUrl: `https://go.dev/doc/devel/release#go${to}`,

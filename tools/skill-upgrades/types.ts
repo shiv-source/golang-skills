@@ -103,3 +103,63 @@ export interface NameStatusEntry {
   path: string;
   from?: string;
 }
+
+/** One lock source occurrence contributing to a release finding. */
+export interface ReleaseOccurrence {
+  scope: string;
+  id: string;
+  pinned: string;
+  series: string;
+  mode: UpgradeMode;
+  skills: string[];
+}
+
+/** A merged available release for one upstream identity and release line. */
+export interface ReleaseFinding {
+  key: string;
+  name: string;
+  kind: UpgradeKind;
+  line: string;
+  available: string;
+  withinSeries: boolean;
+  occurrences: ReleaseOccurrence[];
+  skills: string[];
+  legacyTitles: string[];
+  releaseUrl: string;
+  compareUrl: string | null;
+  packageUrl: string;
+}
+
+/** Rendered GitHub issue content for one finding. */
+export interface ReleaseIssueDraft {
+  key: string;
+  available: string;
+  title: string;
+  body: string;
+  labels: string[];
+}
+
+/** An open or closed issue returned by the GitHub issues API. */
+export interface TrackedIssue {
+  number: number;
+  state: "open" | "closed";
+  title: string;
+  body: string;
+  labels: string[];
+}
+
+/** A mutation or no-op planned for one tracked issue. */
+export type IssueSyncAction =
+  | { action: "create"; draft: ReleaseIssueDraft }
+  | { action: "adopt" | "update" | "reopen"; issueNumber: number; draft: ReleaseIssueDraft }
+  | { action: "close" | "close-duplicate"; issueNumber: number; key: string }
+  | { action: "noop"; issueNumber: number; key: string };
+
+/** Minimal issue operations required by release notification sync. */
+export interface IssueWriteClient {
+  listTrackedIssues(): Promise<TrackedIssue[]>;
+  createIssue(draft: ReleaseIssueDraft): Promise<number>;
+  updateIssue(issueNumber: number, draft: ReleaseIssueDraft): Promise<void>;
+  reopenIssue(issueNumber: number, draft: ReleaseIssueDraft, comment: string): Promise<void>;
+  closeIssue(issueNumber: number, comment: string): Promise<void>;
+}

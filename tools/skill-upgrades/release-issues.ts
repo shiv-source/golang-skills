@@ -1,0 +1,188 @@
+// Render release issue content and plan idempotent GitHub issue synchronization.
+
+import type {
+  IssueSyncAction,
+  ReleaseFinding,
+  ReleaseIssueDraft,
+  TrackedIssue,
+} from "./types.ts";
+import { compareVersions } from "./version.ts";
+
+export const RELEASE_MARKER_PREFIX = "golang-skills-release-check";
+
+const MARKER_RE = /<!-- golang-skills-release-check key=(\S+) available=(\S+) -->/;
+
+function labelsFor(finding: ReleaseFinding): string[] {
+  return ["deps", ...[...new Set(finding.skills)].sort().filter((label) => label !== "deps")];
+}
+
+function nextStep(finding: ReleaseFinding): string {
+  const notifyOnly = finding.occurrences.some((occurrence) => occurrence.mode === "notify");
+  if (!finding.withinSeries) {
+    return "Next step: this is a new release line and needs a human decision. Update the lock series and pin together with the affected skill docs when adopting it.";
+  }
+  if (notifyOnly) {
+    return "Next step: same-line updates are handled by the monthly upgrade workflow; notify-only occurrences are not auto-edited and need manual verification.";
+  }
+  return "Next step: same-line updates are handled by the monthly upgrade workflow.";
+}
+
+/** Render deterministic title, body, and labels for one finding. */
+export function renderReleaseIssue(finding: ReleaseFinding): ReleaseIssueDraft {
+  const title =
+    [...finding.legacyTitles].sort()[0] ?? `chore(deps): new ${finding.name} ${finding.line} release available`;
+  const lines = [
+    `<!-- ${RELEASE_MARKER_PREFIX} key=${finding.key} available=${finding.available} -->`,
+    "",
+    "A newer stable release is available.",
+    "",
+    "| Scope | Source | Pinned | Series | Mode |",
+    "| --- | --- | --- | --- | --- |",
+    ...finding.occurrences.map(
+      (occurrence) =>
+        `| ${occurrence.scope} | ${occurrence.id} | \`${occurrence.pinned}\` | \`${occurrence.series}\` | ${occurrence.mode} |`,
+    ),
+    "",
+    `- Available: \`${finding.available}\``,
+    `- Classification: ${finding.withinSeries ? "within configured series" : "new release line — needs a human decision"}`,
+    `- Release: ${finding.releaseUrl}`,
+    ...(finding.compareUrl === null ? [] : [`- Compare: ${finding.compareUrl}`]),
+    `- Package: ${finding.packageUrl}`,
+    "",
+    "Affected skills:",
+    "",
+    ...finding.skills.map((skill) => `- \`${skill}\``),
+    "",
+    nextStep(finding),
+    "",
+  ];
+  return {
+    key: finding.key,
+    available: finding.available,
+    title,
+    body: lines.join("\n"),
+    labels: labelsFor(finding),
+  };
+}
+
+/** Extract the bot marker from a tracked issue body. */
+export function parseTrackedIssue(issue: TrackedIssue): { key: string; available: string } | null {
+  const match = MARKER_RE.exec(issue.body);
+  if (match === null) {
+    return null;
+  }
+  const key = match[1];
+  const available = match[2];
+  if (key === undefined || available === undefined) {
+    return null;
+  }
+  return { key, available };
+}
+
+function sameLabels(left: string[], right: string[]): boolean {
+  const a = [...new Set(left)].sort();
+  const b = [...new Set(right)].sort();
+  return a.length === b.length && a.every((label, index) => label === b[index]);
+}
+
+function sameDraft(issue: TrackedIssue, draft: ReleaseIssueDraft): boolean {
+  return issue.title === draft.title && issue.body === draft.body && sameLabels(issue.labels, draft.labels);
+}
+
+interface MarkedIssue {
+  issue: TrackedIssue;
+  marker: { key: string; available: string };
+}
+
+/** Plan deterministic issue actions without performing writes. */
+export function planIssueSync(findings: ReleaseFinding[], issues: TrackedIssue[]): IssueSyncAction[] {
+  const sortedFindings = [...findings].sort((left, right) => left.key.localeCompare(right.key));
+  const markedByKey = new Map<string, MarkedIssue[]>();
+  const unmarkedOpen: TrackedIssue[] = [];
+  for (const issue of issues) {
+    const parsed = parseTrackedIssue(issue);
+    if (parsed === null) {
+      if (issue.state === "open") {
+        unmarkedOpen.push(issue);
+      }
+      continue;
+    }
+    const list = markedByKey.get(parsed.key) ?? [];
+    list.push({ issue, marker: parsed });
+    markedByKey.set(parsed.key, list);
+  }
+
+  const actions: IssueSyncAction[] = [];
+  const currentKeys = new Set(sortedFindings.map((finding) => finding.key));
+  const consumedUnmarked = new Set<number>();
+
+  for (const finding of sortedFindings) {
+    const draft = renderReleaseIssue(finding);
+    const marked = markedByKey.get(finding.key) ?? [];
+    const openMarked = marked
+      .filter((entry) => entry.issue.state === "open")
+      .map((entry) => entry.issue)
+      .sort((left, right) => left.number - right.number);
+    const closedMarked = marked
+      .filter((entry) => entry.issue.state === "closed")
+      .sort((left, right) => right.issue.number - left.issue.number);
+    const legacyMatches = unmarkedOpen
+      .filter(
+        (issue) =>
+          !consumedUnmarked.has(issue.number) &&
+          finding.legacyTitles.includes(issue.title),
+      )
+      .sort((left, right) => left.number - right.number);
+
+    if (openMarked.length > 0) {
+      const canonical = openMarked[0]!;
+      actions.push(
+        sameDraft(canonical, draft)
+          ? { action: "noop", issueNumber: canonical.number, key: finding.key }
+          : { action: "update", issueNumber: canonical.number, draft },
+      );
+      for (const duplicate of openMarked.slice(1)) {
+        actions.push({ action: "close-duplicate", issueNumber: duplicate.number, key: finding.key });
+      }
+      for (const legacy of legacyMatches) {
+        consumedUnmarked.add(legacy.number);
+        actions.push({ action: "close-duplicate", issueNumber: legacy.number, key: finding.key });
+      }
+      continue;
+    }
+
+    if (legacyMatches.length > 0) {
+      const canonical = legacyMatches[0]!;
+      consumedUnmarked.add(canonical.number);
+      actions.push({ action: "adopt", issueNumber: canonical.number, draft });
+      for (const duplicate of legacyMatches.slice(1)) {
+        consumedUnmarked.add(duplicate.number);
+        actions.push({ action: "close-duplicate", issueNumber: duplicate.number, key: finding.key });
+      }
+      continue;
+    }
+
+    const latestClosed = closedMarked[0];
+    if (latestClosed !== undefined) {
+      const marker = parseTrackedIssue(latestClosed.issue);
+      if (marker !== null && compareVersions(finding.available, marker.available) > 0) {
+        actions.push({ action: "reopen", issueNumber: latestClosed.issue.number, draft });
+      } else {
+        actions.push({ action: "noop", issueNumber: latestClosed.issue.number, key: finding.key });
+      }
+      continue;
+    }
+
+    actions.push({ action: "create", draft });
+  }
+
+  const orphanedMarked = [...markedByKey.entries()]
+    .filter(([key]) => !currentKeys.has(key))
+    .flatMap(([, entries]) => entries.filter((entry) => entry.issue.state === "open"))
+    .sort((left, right) => left.issue.number - right.issue.number);
+  for (const orphan of orphanedMarked) {
+    actions.push({ action: "close", issueNumber: orphan.issue.number, key: orphan.marker.key });
+  }
+
+  return actions;
+}
