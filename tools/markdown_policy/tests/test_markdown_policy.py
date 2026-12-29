@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import os
 import subprocess
 import sys
@@ -487,6 +488,46 @@ class PolicyTest(unittest.TestCase):
         with self.assertRaises(policy.InputError):
             policy.check_paths([str(missing)], root=self.root)
 
+    def test_default_paths_cover_declared_markdown_scope(self) -> None:
+        self.assertEqual(
+            policy_cli.DEFAULT_PATHS, ("skills", "docs", "examples")
+        )
+
+    def test_examples_prompts_are_indexed_and_md041_exemption_is_scoped(self) -> None:
+        examples = REPO_ROOT / "examples"
+        readme = (examples / "README.md").read_text(encoding="utf-8")
+        prompt_files = sorted(
+            path.name for path in examples.glob("*.md") if path.name != "README.md"
+        )
+        self.assertTrue(prompt_files)
+        for name in prompt_files:
+            self.assertTrue(
+                any(
+                    line.startswith("| ") and f"]({name})" in line
+                    for line in readme.splitlines()
+                ),
+                name,
+            )
+        nested = sorted(
+            path.relative_to(examples).as_posix()
+            for path in examples.rglob("*.md")
+            if path.parent != examples
+        )
+        self.assertEqual(nested, [])
+        config = json.loads(
+            (REPO_ROOT / ".markdownlint-cli2.jsonc").read_text(encoding="utf-8")
+        )
+        self.assertEqual(
+            config.get("overrides"),
+            [
+                {
+                    "filter": ["examples/*.md", "!examples/README.md"],
+                    "config": {"MD041": False},
+                    "combine": "merge",
+                }
+            ],
+        )
+
     def test_policy_runs_from_another_working_directory(self) -> None:
         self.assertEqual(policy_cli.REPO_ROOT, REPO_ROOT)
         env = os.environ.copy()
@@ -501,6 +542,7 @@ class PolicyTest(unittest.TestCase):
                 "check",
                 str(REPO_ROOT / "skills"),
                 str(REPO_ROOT / "docs"),
+                str(REPO_ROOT / "examples"),
             ],
             cwd=self.root,
             env=env,

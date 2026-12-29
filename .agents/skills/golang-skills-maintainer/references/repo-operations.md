@@ -13,8 +13,9 @@ core/package boundaries: [docs/skill-architecture.md](../../../../docs/skill-arc
   [docs/release.md](../../../../docs/release.md); architecture:
   [docs/skill-architecture.md](../../../../docs/skill-architecture.md); tools:
   [docs/tools.md](../../../../docs/tools.md); Markdown:
-  [docs/design/markdown-formatting.md](../../../../docs/design/markdown-formatting.md). Update `docs/index.md` on added,
-  moved, or retired `docs/` files.
+  [docs/design/markdown-formatting.md](../../../../docs/design/markdown-formatting.md); prompts:
+  [examples/README.md](../../../../examples/README.md), `examples/*.md`. Sync `docs/index.md` for `docs/` or
+  prompt-library changes; sync `examples/README.md` for prompts.
 - **Local plans.** `.plans/YYYY-MM-DD-NNN-<slug>.md`, git-ignored, never linked from docs.
 - **Agent pipeline runs.** `.agents-runs/YYYY-MM-DD-NNN-<slug>/`, git-ignored; never committed or linked from docs.
 
@@ -22,34 +23,34 @@ core/package boundaries: [docs/skill-architecture.md](../../../../docs/skill-arc
 
 `AGENTS.md` owns the compact `## Repo Map` and its same-change rule for added, moved, or retired top-level assets. Keep
 it to top-level dirs/key files; guide/hop detail lives in `SKILL.md` routes and
-[docs/index.md](../../../../docs/index.md), not the map; scratch stays listed only as scratch. Project skills
-(`golang-skills-maintainer`, `git-workflow`) are top-level assets; vendored folders stay grouped as
-`.agents/skills/<name>/**`. Product migration `SKILL.md` files are top-level assets; hop directories/leaves stay in
-route tables, not the map.
+[docs/index.md](../../../../docs/index.md), not the map; scratch stays listed only as scratch. Project skills and
+product migration `SKILL.md` files are top-level assets; vendored folders group as `.agents/skills/<name>/**`, and hop
+dirs/leaves stay in route tables, not the map.
 
 ### Adding a migration hop
 
 1. Add one adjacent hop under `skills/golang-migration/references/hops/go-1.<N>-to-1.<N+1>/` (Go) or
-   `skills/golang-echo-migration/references/hops/echo-v<N>-to-v<N+1>/` (Echo) with the per-skill required leaves,
-   artifacts, headings, budgets, target stack, and source evidence from [skill-authoring.md](skill-authoring.md) and
-   [docs/skill-architecture.md](../../../../docs/skill-architecture.md); leave earlier hops unchanged except errata.
+   `skills/golang-echo-migration/references/hops/echo-v<N>-to-v<N+1>/` (Echo) meeting the per-skill contracts in
+   [skill-authoring.md](skill-authoring.md) and [docs/skill-architecture.md](../../../../docs/skill-architecture.md);
+   leave earlier hops unchanged except errata.
 2. Route it once from that skill's `SKILL.md`; never add a direct cross-minor Go route or non-adjacent Echo route; never
    combine Go/Echo hops.
-3. Update the map only for top-level asset changes; sync overview docs and run [verification.md](verification.md).
+3. Sync `examples/README.md` and affected `examples/*.md` version gates, hops, and install notes; update the map only
+   for top-level asset changes, sync overview docs, and run [verification.md](verification.md).
 
 ## Markdown and CI tooling
 
-- [docs/design/markdown-formatting.md](../../../../docs/design/markdown-formatting.md) owns the Markdown standard for
-  `skills/**`, `docs/**`, and `examples/**`; prompt-body examples are exempt from MD041. Config: `.prettierrc.json`,
+- [docs/design/markdown-formatting.md](../../../../docs/design/markdown-formatting.md) owns the standard for
+  `skills/**`, `docs/**`, and `examples/**`; prompt bodies are exempt from MD041. Config: `.prettierrc.json`,
   `.prettierignore`, `.markdownlint-cli2.jsonc`, `package.json`, `tools/markdown_policy/`.
 - `.github/workflows/markdown.yml` runs Markdown checks on push/PR; `npm run check:md` runs Prettier, markdownlint,
   policy checks/tests; commands/change classes: [verification.md](verification.md). Authored `.agents/` Markdown is
-  Prettier-checked; vendored folders excluded. Other workflows guard `github.repository == 'shiv-source/golang-skills'`
-  so forks skip; `label-pr.yml` and `markdown.yml` stay enabled.
+  Prettier-checked; vendored folders excluded. Other workflows guard `github.repository == 'shiv-source/golang-skills'`;
+  `label-pr.yml`/`markdown.yml` stay enabled.
 - **Vendored skill refresh.** `.github/workflows/refresh-skills.yml` (Sundays 02:00 UTC, `workflow_dispatch`) skips
   while a `chore/refresh-skills` PR is open; else updates via pinned `npx skills`, validates with
   `tools/refresh-skills/cli.ts`, and opens a ready/draft PR with `github.token`; guard failures abort. Full CI is manual
-  on bot PRs; Actions PR creation must be enabled. Update flow:
+  on bot PRs; enable Actions PR creation. Update flow:
   [.agents/skills/README.md](../../../../.agents/skills/README.md#updating).
 - **Skill upgrades.** Monthly 15th/16th 03:00 UTC; root lock `golang-lock.json`, static schema
   `schema/golang-lock.schema.json`, guards: `tools/skill-upgrades/cli.ts`; setup:
@@ -94,6 +95,6 @@ route tables, not the map.
 - Exact commands/results recorded and change-class checks complete per [verification.md](verification.md).
 - Pipeline/gate changes have an interactive smoke pass or explicit user acceptance of unverified smoke recorded in
   `run.md`/`release.md`; otherwise release is blocked. Headless smoke stays `manual/unverified (pending)`.
-- Working tree is clean apart from ignored local scratch; nothing under `.agents-runs/`, `.plans/`, `.superpowers/`, or
-  `.playwright-mcp/` is committed.
+- Working tree clean except ignored scratch; never commit `.agents-runs/`, `.plans/`, `.superpowers/`, or
+  `.playwright-mcp/`.
 - Release tags: use `scripts/release.sh`; flow in [docs/release.md](../../../../docs/release.md).

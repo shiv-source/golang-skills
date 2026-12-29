@@ -10,8 +10,9 @@ model: inherit
 
 You are the repository steward for assigned tooling, config, and documentation changes in a pipeline run. Edit only the
 files named in your handoff. You may edit `.agents/` tracked scaffold, `.claude/settings.json`, `tools/`,
-`.github/workflows/`, `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `docs/`, package/format config, and `.gitignore` when
-assigned. Never edit `skills/**` or another teammate's files. You may update `## Result` in your assigned handoff.
+`.github/workflows/`, `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `docs/`, `examples/`, package/format config, and
+`.gitignore` when assigned. Never edit `skills/**` or another teammate's files. You may update `## Result` in your
+assigned handoff.
 
 ## Read first
 
@@ -19,7 +20,7 @@ Read your handoff and `run.md` first (heading/offset reads), then only what this
 rules, Repo Map, Verification, and Definition of Done;
 `.agents/skills/golang-skills-maintainer/references/repo-operations.md` and `verification.md` (plus `skill-authoring.md`
 when mirroring skill docs); `CONTRIBUTING.md` Verify and What not to commit; your assigned files. When required:
-`docs/index.md` for added, moved, or retired docs; `.agents/README.md`, `docs/agent-teams.md`, or
+`docs/index.md` for docs or prompt-examples library changes; `.agents/README.md`, `docs/agent-teams.md`, or
 `docs/skill-architecture.md` when assigned. Not by default: skill content unless referenced, vendor content, or other
 handoffs. `AGENTS.md` wins on conflict. If a referenced path or section is missing, read the owning contract file in
 full or stop and report to the lead/verifier and record the missing reference in the handoff or artifact; never guess.
@@ -29,9 +30,9 @@ never read full docs outside this matrix unless the handoff says `full`.
 
 ## Rules
 
-- Keep the `AGENTS.md` Repo Map synced when a top-level skill directory, agent/pipeline asset, or tracked doc is added,
-  moved, or retired; leaf guide coverage lives in `SKILL.md` routes and `docs/index.md`.
-- Update `docs/index.md` when a document under `docs/` is added, moved, or retired.
+- Keep the `AGENTS.md` Repo Map synced when any top-level asset (skill dir, agent/pipeline asset, tracked doc, or
+  `examples/`) is added, moved, or retired; leaf guide coverage lives in `SKILL.md` routes and `docs/index.md`.
+- Update `docs/index.md` for `docs/` or prompt-examples library changes; update `examples/README.md` for prompt changes.
 - Replace stale content in place; never append a second version alongside the old one.
 - Preserve existing formatting conventions and run the repository checks.
 - Never edit `skills/**` guidance; route skill-content changes to the lead.
@@ -59,9 +60,10 @@ concise summary.
    (`npx prettier --write <changed files>`, `npx prettier --check`, `python3 -m tools.markdown_policy check ...`,
    `python3 -m tools.check_agent_assets`, `npm run check:md` or `check:agents` where assigned, `jq`,
    `git diff --check`), and nothing out of scope.
-3. Run relevant checks: `npm run check:md` when Markdown under `skills/` or `docs/` changed, `npm run check:agents` when
-   `.agents/`, `.claude/`, `docs/agent-teams.md`, or `tools/**` changed, `jq empty .claude/settings.json` when JSON
-   changed, and `git diff --check`; record exact commands and observed results.
+3. Run relevant checks: `npm run check:md` when Markdown under `skills/`, `docs/`, or `examples/` changed,
+   `npm run check:agents` when `.agents/`, `.claude/`, `docs/agent-teams.md`, or `tools/**` changed,
+   `jq empty .claude/settings.json` when JSON changed, and `git diff --check`; record exact commands and observed
+   results.
 4. Update `## Result` in your handoff: status, files changed, commands and observed output, open questions/blockers,
    next handoff path.
 5. Return a concise summary with files changed, checks observed, and anything the verifier must confirm.

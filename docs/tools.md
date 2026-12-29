@@ -130,13 +130,14 @@ pending-owned skill directories. See [SECURITY.md](../SECURITY.md) for the trust
 
 ## Markdown policy (`tools/markdown_policy/`)
 
-Python stdlib policy checker for `skills/**/*.md` and `docs/**/*.md` rules that Prettier and markdownlint cannot
-express. The Markdown standard and rollout live in [docs/design/markdown-formatting.md](design/markdown-formatting.md).
+Python stdlib policy checker for `skills/**/*.md`, `docs/**/*.md`, and `examples/**/*.md` rules that Prettier and
+markdownlint cannot express. The Markdown standard and rollout live in
+[docs/design/markdown-formatting.md](design/markdown-formatting.md).
 
 ### Markdown policy modules
 
 - `cli.py` and `__main__.py` — `python3 -m tools.markdown_policy check [paths...]` entry point; default paths are
-  `skills` and `docs`.
+  `skills`, `docs`, and `examples`.
 - `syntax.py` — fence, frontmatter-bound, and non-code-line helpers.
 - `frontmatter.py` — supported YAML scalar/frontmatter parsing for `SKILL.md`.
 - `diagrams.py` — Mermaid-over-ASCII checks for `text` fences, honoring `<!-- markdown-policy: allow-text -->`.
@@ -148,7 +149,7 @@ express. The Markdown standard and rollout live in [docs/design/markdown-formatt
 ### Markdown policy commands
 
 ```bash
-python3 -m tools.markdown_policy check skills docs
+python3 -m tools.markdown_policy check skills docs examples
 python3 -m unittest discover -s tools/markdown_policy/tests -p "test_markdown_policy.py"
 ```
 

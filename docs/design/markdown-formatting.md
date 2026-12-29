@@ -4,7 +4,7 @@
 - **Reviewers:** repository maintainers
 - **Status:** implemented
 - **Approved:** 2026-12-25
-- **Last verified:** 2026-12-25
+- **Last verified:** 2026-12-29
 
 ## Summary
 
@@ -105,7 +105,7 @@ Formatting must not change a rule's meaning.
 ### Headings
 
 - Use ATX headings (`#`, `##`, `###`), never setext headings or bold text as a heading.
-- Each file has one H1 and does not skip heading levels.
+- Each file has one H1 (except the prompt-body files exempted in [Scope](#scope)) and does not skip heading levels.
 - Preserve existing heading capitalization; do not rename headings solely for case. No trailing punctuation, and a blank
   line before and after every heading.
 - Preserve contract headings such as `## Read this when`, `**Version:**`, `## Hard rules`, `## Checklist`,
@@ -227,6 +227,8 @@ git diff --check main...HEAD
    definition in `skill-authoring.md` (enforced by `tools/markdown_policy`), update the Repo Map for any new top-level
    assets, resolve remaining findings, mark this design implemented, assert every scoped file was covered by a phase,
    and run the full checks.
+7. **Prompt examples (post-rollout):** add `examples/**/*.md` to the scoped checks; exempt prompt-body files (all
+   `examples/*.md` except `examples/README.md`) from `MD041` and run the full checks.
 
 ## Non-goals
 
@@ -247,8 +249,8 @@ git diff --check main...HEAD
 
 - `.github/workflows/markdown.yml` runs `npm run check:md` and the same base-aware whitespace check on pushes and pull
   requests.
-- Confirm all scoped files are covered by a phase and no root doc was reformatted beyond the documented incidental fence
-  fixes.
+- Confirm all scoped files are covered by a phase (Phase 7 covers `examples/` post-rollout) and no root doc was
+  reformatted beyond the documented incidental fence fixes.
 - Manually review every changed Mermaid diagram and any diff where formatting could alter examples or contract wording.
 - Run the documented Go fixture commands only if a change touches executable examples; otherwise record that the change
   is documentation-only.

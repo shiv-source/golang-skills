@@ -46,8 +46,8 @@ Manual prompts for checking upstream drift, updating skills locally, and verifyi
 
 ## Maintaining this index
 
-Update this index when a document under `docs/` or a user-facing prompt under `examples/` is added, moved, or retired.
-Design records live in `docs/design/`. Follow [AGENTS.md](../AGENTS.md) for repository policy and the local project
-skills ([golang-skills-maintainer](../.agents/skills/golang-skills-maintainer/SKILL.md) for skill authoring,
-documentation, and verification rules; [git-workflow](../.agents/skills/git-workflow/SKILL.md) for repository Git
-procedure).
+Update this index when a document under `docs/` or the prompt-examples library row (`examples/README.md`) is added,
+moved, or retired; update [examples/README.md](../examples/README.md) for individual prompt changes. Design records live
+in `docs/design/`. Follow [AGENTS.md](../AGENTS.md) for repository policy and the local project skills
+([golang-skills-maintainer](../.agents/skills/golang-skills-maintainer/SKILL.md) for skill authoring, documentation, and
+verification rules; [git-workflow](../.agents/skills/git-workflow/SKILL.md) for repository Git procedure).

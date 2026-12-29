@@ -39,7 +39,7 @@ npx skills add shiv-source/golang-skills --skill golang-cobra -a claude-code
 ```
 
 Use `golang-echo`, `golang-cobra`, `golang-jose`, or `golang-pgx` only when the project matches that skill’s supported
-version; each skill owns its version gate. See the [repository README](../README.md#skills) for all install options, the
-[golang skill](../skills/golang/SKILL.md) and [golang-echo skill](../skills/golang-echo/SKILL.md) for current guidance,
-and the [golang-migration skill](../skills/golang-migration/SKILL.md) and
+version; each skill owns its version gate. See the [repository README](../README.md#install) for all install options,
+the [golang skill](../skills/golang/SKILL.md) and [golang-echo skill](../skills/golang-echo/SKILL.md) for current
+guidance, and the [golang-migration skill](../skills/golang-migration/SKILL.md) and
 [golang-echo-migration skill](../skills/golang-echo-migration/SKILL.md) for their workflow contracts.
