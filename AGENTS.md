@@ -99,7 +99,7 @@ Project refs: `.agents/skills/{golang-skills-maintainer,git-workflow}/references
 
 ## Verification
 
-`.github/workflows/markdown.yml` runs Markdown checks on push/PR; Go contract/fixture checks manual. Run from repo
+`.github/workflows/ci.yaml` runs Markdown checks on push/PR; Go contract/fixture checks manual. Run from repo
 root:
 
 ```bash

@@ -14,13 +14,15 @@ flowchart LR
     refresh["refresh-skills.yml"]
     caller["update-*-skills.yml"]
     upgrade["skill-upgrade.yml"]
-    markdown["markdown.yml"]
+    notify["notify-releases.yml"]
+    markdown["ci.yaml"]
     release["release.yml"]
   end
   script["scripts/release.sh"]
   refresh --> refreshTool["tools/refresh-skills"]
   caller --> upgrade
   upgrade --> upgradeTool["tools/skill-upgrades"]
+  notify --> upgradeTool
   markdown --> mdTool["tools/markdown_policy"]
   markdown --> agentsTool["tools/check_agent_assets"]
   markdown --> script
@@ -30,13 +32,13 @@ flowchart LR
 
 ## Tool layout
 
-| Tool                        | Language   | Used by                                | Entry point                                         | Tests                             |
-| --------------------------- | ---------- | -------------------------------------- | --------------------------------------------------- | --------------------------------- |
-| `tools/refresh-skills/`     | TypeScript | `refresh-skills.yml`                   | `tools/refresh-skills/cli.ts`                       | `tools/refresh-skills/tests/`     |
-| `tools/skill-upgrades/`     | TypeScript | `skill-upgrade.yml`; `check:agents`    | `tools/skill-upgrades/cli.ts`                       | `tools/skill-upgrades/tests/`     |
-| `tools/markdown_policy/`    | Python     | `npm run check:md`                     | `python3 -m tools.markdown_policy check [paths...]` | `tools/markdown_policy/tests/`    |
-| `tools/check_agent_assets/` | Python     | `npm run check:agents`                 | `python3 -m tools.check_agent_assets [root]`        | `tools/check_agent_assets/tests/` |
-| `scripts/release.sh`        | Bash       | Local; tag push triggers `release.yml` | `scripts/release.sh`                                | `scripts/tests/release_test.sh`   |
+| Tool                        | Language   | Used by                                                    | Entry point                                         | Tests                             |
+| --------------------------- | ---------- | ---------------------------------------------------------- | --------------------------------------------------- | --------------------------------- |
+| `tools/refresh-skills/`     | TypeScript | `refresh-skills.yml`                                       | `tools/refresh-skills/cli.ts`                       | `tools/refresh-skills/tests/`     |
+| `tools/skill-upgrades/`     | TypeScript | `skill-upgrade.yml`; `notify-releases.yml`; `check:agents` | `tools/skill-upgrades/cli.ts`                       | `tools/skill-upgrades/tests/`     |
+| `tools/markdown_policy/`    | Python     | `npm run check:md`                                         | `python3 -m tools.markdown_policy check [paths...]` | `tools/markdown_policy/tests/`    |
+| `tools/check_agent_assets/` | Python     | `npm run check:agents`                                     | `python3 -m tools.check_agent_assets [root]`        | `tools/check_agent_assets/tests/` |
+| `scripts/release.sh`        | Bash       | Local; tag push triggers `release.yml`                     | `scripts/release.sh`                                | `scripts/tests/release_test.sh`   |
 
 Each TypeScript tool contains a `cli.ts` entry point, focused modules, a type-only `types.ts`, and tests under `tests/`.
 Python tools are stdlib-only packages under the `tools` package (`tools/__init__.py`).
@@ -96,14 +98,16 @@ unexpected paths and rewrites `.agents/skills/README.md` and `docs/agent-teams.m
 
 ## Skill upgrades (`tools/skill-upgrades/`)
 
-Owns the deterministic half of the monthly upgrades in `.github/workflows/skill-upgrade.yml`: validate
-`golang-lock.json`, detect same-line updates and notices, apply pins to the selected scope, and guard the model-produced
-patch and publish changes. The lock shape, pending artifact, runbook, and update flow live in
+Owns the deterministic half of the monthly upgrades in `.github/workflows/skill-upgrade.yml` and the weekly issue-only
+release check in `.github/workflows/notify-releases.yml`: validate `golang-lock.json`, detect same-line updates and
+notices, apply pins to the selected scope, guard the model-produced patch and publish changes, and synchronize release
+issues. The lock shape, pending artifact, runbook, and update flow live in
 [skill-upgrades/README.md](../skill-upgrades/README.md).
 
 ### Upgrade modules
 
-- `cli.ts` — command dispatch and the `validate`, `detect`, `apply-pins`, `guard`, and `guard-patch` commands.
+- `cli.ts` — command dispatch and the `validate`, `detect`, `notify-releases`, `apply-pins`, `guard`, and `guard-patch`
+  commands.
 - `types.ts` — type-only lock, pending context, notice, update, and change-entry shapes.
 - `constants.ts` — lock schema/version, allowed hosts, regexes, and repository root resolution.
 - `errors.ts` and `utils.ts` — `SkillUpgradeError`/HTTP status helpers and JSON/file helpers.
@@ -114,19 +118,28 @@ patch and publish changes. The lock shape, pending artifact, runbook, and update
 - `detect.ts` — update/notice detection, release URLs/dates, and `detect` output assembly.
 - `pending.ts` — `pending.json` validation and deterministic pin/timestamp updates.
 - `guard.ts` — candidate lock, changed-path, target-version, and symlink guards.
+- `release-findings.ts` — cross-scope finding collection, module identity, release-line keys, and shared-source merging.
+- `release-issues.ts` — deterministic issue rendering, marker parsing, and sync plans including monthly notice adoption
+  and duplicate consolidation.
+- `github-issues.ts` — paginated GitHub REST client for `contents: read` / `issues: write` synchronization.
+- `notify-releases.ts` — complete scan, list, plan, and apply orchestration with dry-run support.
 
 ### Upgrade commands
 
 ```bash
 npx tsx tools/skill-upgrades/cli.ts validate --lock golang-lock.json
 npx tsx tools/skill-upgrades/cli.ts detect --lock golang-lock.json --scope golang --out /tmp/golang.json
+GITHUB_TOKEN=... GITHUB_REPOSITORY=shiv-source/golang-skills \
+  npx tsx tools/skill-upgrades/cli.ts notify-releases --lock golang-lock.json --dry-run
 npx tsx --test tools/skill-upgrades/tests
 ```
 
-`apply-pins`, `guard`, and `guard-patch` are invoked by the upgrade workflow. The publisher archives
-`tools/skill-upgrades/` from `HEAD` into a trusted directory and runs those commands from that snapshot with plain Node
-(not `npx`/workspace bins) before running any workspace tooling; the model patch may only modify existing files inside
-pending-owned skill directories. See [SECURITY.md](../SECURITY.md) for the trust model.
+`apply-pins`, `guard`, and `guard-patch` are invoked by the upgrade workflow. `notify-releases` is invoked by the weekly
+workflow with `GITHUB_TOKEN` and `GITHUB_REPOSITORY`; `--dry-run` reports planned create, adopt, update, reopen, close,
+and noop actions without writes. The publisher archives `tools/skill-upgrades/` from `HEAD` into a trusted directory and
+runs those commands from that snapshot with plain Node (not `npx`/workspace bins) before running any workspace tooling;
+the model patch may only modify existing files inside pending-owned skill directories. See [SECURITY.md](../SECURITY.md)
+for the trust model.
 
 ## Markdown policy (`tools/markdown_policy/`)
 

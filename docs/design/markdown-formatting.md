@@ -62,8 +62,8 @@ Rejected:
 - `package.json` and `package-lock.json` own the exact installed tool versions; `.npmrc` sets `save-exact=true` so
   future dependency installs stay exact. `.nvmrc` pins the Node toolchain version for local tooling and the workflow
   reads it through `node-version-file`; package.json preserves the documented minimum Node version. `.gitignore` adds
-  `node_modules/` and `__pycache__/`. `.github/workflows/markdown.yml` runs the Markdown checks on pushes and pull
-  requests, pins actions to verified commit SHAs, and uses a base-aware whitespace check.
+  `node_modules/` and `__pycache__/`. `.github/workflows/ci.yaml` runs the Markdown checks on pushes and pull requests,
+  pins actions to verified commit SHAs, and uses a base-aware whitespace check.
 - **Agent assets:** authored `.agents` Markdown (agent definitions, commands, templates, the pipeline README,
   `.agents/skills/README.md`, and the local project skills under `.agents/skills/`) is Prettier-formatted and validated
   by `tools/check_agent_assets` through `npm run check:agents` (with `format:agents` as the write command), which CI
@@ -203,7 +203,7 @@ git diff --check main...HEAD
   blockquote markers, while retaining fenced code and frontmatter raw content. The exact normalization is documented in
   [skill-authoring.md](../../.agents/skills/golang-skills-maintainer/references/skill-authoring.md) and tested in the
   policy checker.
-- No Mermaid CLI is added; `.github/workflows/markdown.yml` runs `npm run check:md` and a base-aware `git diff --check`
+- No Mermaid CLI is added; `.github/workflows/ci.yaml` runs `npm run check:md` and a base-aware `git diff --check`
   against the PR base or push `before` SHA. `npm ci --ignore-scripts` and Python runs must not leave `node_modules/` or
   `__pycache__/` untracked; `.gitignore` is updated in Phase 1.
 
@@ -247,7 +247,7 @@ npm run check:md
 git diff --check main...HEAD
 ```
 
-- `.github/workflows/markdown.yml` runs `npm run check:md` and the same base-aware whitespace check on pushes and pull
+- `.github/workflows/ci.yaml` runs `npm run check:md` and the same base-aware whitespace check on pushes and pull
   requests.
 - Confirm all scoped files are covered by a phase (Phase 7 covers `examples/` post-rollout) and no root doc was
   reformatted beyond the documented incidental fence fixes.

@@ -15,6 +15,7 @@ import { parseArgs } from "node:util";
 import type { CliIo } from "./types.ts";
 import { REPO_ROOT } from "./constants.ts";
 import { detect } from "./detect.ts";
+import { notifyReleases } from "./notify-releases.ts";
 import { SkillUpgradeError, errorMessage } from "./errors.ts";
 import { deepEqual, guardChanges, guardPatch, parseNameStatus } from "./guard.ts";
 import { loadLock, serializeLock } from "./lock.ts";
@@ -26,6 +27,7 @@ const USAGE = [
   "usage: npx tsx tools/skill-upgrades/cli.ts <command> [options]",
   "  validate --lock <path> [--root <dir>]",
   "  detect --lock <path> --scope <name> [--out <file>] [--root <dir>]",
+  "  notify-releases --lock <path> [--out <file>] [--dry-run] [--root <dir>]",
   "  apply-pins --lock <path> --scope <name> --pending <file> [--root <dir>]",
   "  guard --lock <path> --scope <name> --pending <file> --changed <file> [--base-lock <file>] [--root <dir>]",
   "  guard-patch --lock <path> --lock-path <path> --scope <name> --pending <file> --changed <file> [--root <dir>]",
@@ -75,6 +77,12 @@ interface DetectCliOptions extends BaseCliOptions {
   scope: string;
 }
 
+interface NotifyReleasesCliOptions extends BaseCliOptions {
+  command: "notify-releases";
+  lock: string;
+  "dry-run"?: boolean;
+}
+
 interface ApplyPinsCliOptions extends BaseCliOptions {
   command: "apply-pins";
   lock: string;
@@ -100,7 +108,13 @@ interface GuardPatchCliOptions extends BaseCliOptions {
   changed: string;
 }
 
-type CliOptions = ValidateCliOptions | DetectCliOptions | ApplyPinsCliOptions | GuardCliOptions | GuardPatchCliOptions;
+type CliOptions =
+  | ValidateCliOptions
+  | DetectCliOptions
+  | NotifyReleasesCliOptions
+  | ApplyPinsCliOptions
+  | GuardCliOptions
+  | GuardPatchCliOptions;
 
 function runValidate(options: ValidateCliOptions, io: CliIo): number {
   const root = resolveRoot(options.root);
@@ -142,6 +156,61 @@ async function runDetect(options: DetectCliOptions, io: CliIo): Promise<number> 
   }
   for (const notice of pending.notices) {
     io.log(`  notice: ${notice.id} ${notice.version}`);
+  }
+  return 0;
+}
+
+async function runNotifyReleases(options: NotifyReleasesCliOptions, io: CliIo): Promise<number> {
+  const root = resolveRoot(options.root);
+  const lockPath = isAbsolute(options.lock) ? options.lock : resolve(root, options.lock);
+  const token = process.env.GITHUB_TOKEN;
+  const repository = process.env.GITHUB_REPOSITORY;
+  if (!token) {
+    throw new SkillUpgradeError("notify-releases requires the GITHUB_TOKEN environment variable");
+  }
+  if (!repository) {
+    throw new SkillUpgradeError("notify-releases requires the GITHUB_REPOSITORY environment variable");
+  }
+  const lock = loadLock(lockPath);
+  validateLock(lock, root);
+  const dryRun = options["dry-run"] === true;
+  const result = await notifyReleases({
+    lock,
+    lockPath: relativeLockPath(root, options.lock),
+    token,
+    repository,
+    dryRun,
+    warning: (message) => io.error(message),
+  });
+  if (options.out) {
+    writeText(options.out, `${JSON.stringify(result, null, 2)}\n`);
+  }
+  const actionCount = result.actions.filter((action) => action.action !== "noop").length;
+  if (dryRun) {
+    io.log(
+      `Dry run: planned ${actionCount} issue action(s) for ${result.findings.length} finding(s); no writes performed.`,
+    );
+  } else {
+    io.log(`Applied ${actionCount} issue action(s) for ${result.findings.length} finding(s).`);
+  }
+  for (const action of result.actions) {
+    switch (action.action) {
+      case "noop":
+        io.log(`  noop: issue #${action.issueNumber} (${action.key})`);
+        break;
+      case "create":
+        io.log(`  create: ${action.draft.key} ${action.draft.available}`);
+        break;
+      case "adopt":
+      case "update":
+      case "reopen":
+        io.log(`  ${action.action}: issue #${action.issueNumber} (${action.draft.key} ${action.draft.available})`);
+        break;
+      case "close":
+      case "close-duplicate":
+        io.log(`  ${action.action}: issue #${action.issueNumber} (${action.key})`);
+        break;
+    }
   }
   return 0;
 }
@@ -204,6 +273,7 @@ const CLI_OPTIONS = {
   pending: { type: "string" },
   changed: { type: "string" },
   root: { type: "string" },
+  "dry-run": { type: "boolean" },
 } as const;
 
 function requiredOption(value: string | undefined, key: string, command: string): string {
@@ -242,6 +312,14 @@ function parseCliArgs(argv: string[]): CliOptions {
         scope: requiredOption(values.scope, "scope", command),
         root: values.root,
         out: values.out,
+      };
+    case "notify-releases":
+      return {
+        command,
+        lock: requiredOption(values.lock, "lock", command),
+        root: values.root,
+        out: values.out,
+        "dry-run": values["dry-run"],
       };
     case "apply-pins":
       return {
@@ -295,6 +373,8 @@ export async function main(argv: string[] = process.argv.slice(2), io: CliIo = c
         return runValidate(options, io);
       case "detect":
         return await runDetect(options, io);
+      case "notify-releases":
+        return await runNotifyReleases(options, io);
       case "apply-pins":
         return runApplyPins(options, io);
       case "guard":
