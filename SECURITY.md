@@ -89,9 +89,10 @@ Review each upgrade PR's release links, validation output, and manual follow-up 
 `.github/workflows/notify-releases.yml` runs weekly and independently of the monthly upgrade workflows. It reads
 `golang-lock.json` and public registries, then synchronizes issues through the GitHub REST API using the ephemeral
 `GITHUB_TOKEN` with job permissions `contents: read` and `issues: write` only. There is no model step, no repository
-secret, and no pull-request or contents write permission. It mutates only weekly marker-owned issues and open issues
-whose exact title matches a generated monthly notice title; unrelated unmarked issues are ignored. `workflow_dispatch`
-with `dry_run` performs registry and issue reads only.
+secret, and no pull-request or contents write permission. It mutates only weekly marker-owned issues and monthly
+notice issues whose generated title matches the same release line (including a matching closed notice whose recorded
+`Available:` version is older); unrelated unmarked issues are ignored. `workflow_dispatch` with `dry_run` performs
+registry and issue reads only.
 
 ## Scope
 

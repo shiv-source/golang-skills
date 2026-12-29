@@ -6,6 +6,36 @@ import { compareVersions } from "./version.ts";
 export const RELEASE_MARKER_PREFIX = "golang-skills-release-check";
 
 const MARKER_RE = /<!-- golang-skills-release-check key=(\S+) available=(\S+) -->/;
+const MONTHLY_AVAILABLE_RE = /^- Available: `([^`]+)`$/m;
+
+function matchesMonthlyTitle(title: string, finding: ReleaseFinding): boolean {
+  if (finding.legacyTitles.includes(title)) {
+    return true;
+  }
+  const prefix = `chore(deps): review ${finding.name} `;
+  if (!title.startsWith(prefix)) {
+    return false;
+  }
+  for (const occurrence of finding.occurrences) {
+    if (!finding.withinSeries) {
+      const suffix = ` (supported ${occurrence.series})`;
+      if (title.endsWith(suffix) && title.length > prefix.length + suffix.length) {
+        return true;
+      }
+    } else if (occurrence.mode === "notify") {
+      const suffix = " (notify-only)";
+      if (title.endsWith(suffix) && title.length > prefix.length + suffix.length) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function monthlyAvailableVersion(body: string): string | null {
+  const match = MONTHLY_AVAILABLE_RE.exec(body);
+  return match?.[1] ?? null;
+}
 
 function labelsFor(finding: ReleaseFinding): string[] {
   return ["deps", ...[...new Set(finding.skills)].sort().filter((label) => label !== "deps")];
@@ -94,11 +124,14 @@ export function planIssueSync(findings: ReleaseFinding[], issues: TrackedIssue[]
   const sortedFindings = [...findings].sort((left, right) => left.key.localeCompare(right.key));
   const markedByKey = new Map<string, MarkedIssue[]>();
   const unmarkedOpen: TrackedIssue[] = [];
+  const unmarkedClosed: TrackedIssue[] = [];
   for (const issue of issues) {
     const parsed = parseTrackedIssue(issue);
     if (parsed === null) {
       if (issue.state === "open") {
         unmarkedOpen.push(issue);
+      } else {
+        unmarkedClosed.push(issue);
       }
       continue;
     }
@@ -122,7 +155,7 @@ export function planIssueSync(findings: ReleaseFinding[], issues: TrackedIssue[]
       .filter((entry) => entry.issue.state === "closed")
       .sort((left, right) => right.issue.number - left.issue.number);
     const legacyMatches = unmarkedOpen
-      .filter((issue) => !consumedUnmarked.has(issue.number) && finding.legacyTitles.includes(issue.title))
+      .filter((issue) => !consumedUnmarked.has(issue.number) && matchesMonthlyTitle(issue.title, finding))
       .sort((left, right) => left.number - right.number);
 
     if (openMarked.length > 0) {
@@ -160,6 +193,19 @@ export function planIssueSync(findings: ReleaseFinding[], issues: TrackedIssue[]
         actions.push({ action: "reopen", issueNumber: latestClosed.issue.number, draft });
       } else {
         actions.push({ action: "noop", issueNumber: latestClosed.issue.number, key: finding.key });
+      }
+      continue;
+    }
+
+    const latestClosedLegacy = unmarkedClosed
+      .filter((issue) => matchesMonthlyTitle(issue.title, finding))
+      .sort((left, right) => right.number - left.number)[0];
+    if (latestClosedLegacy !== undefined) {
+      const available = monthlyAvailableVersion(latestClosedLegacy.body);
+      if (available !== null && compareVersions(finding.available, available) > 0) {
+        actions.push({ action: "reopen", issueNumber: latestClosedLegacy.number, draft });
+      } else {
+        actions.push({ action: "noop", issueNumber: latestClosedLegacy.number, key: finding.key });
       }
       continue;
     }

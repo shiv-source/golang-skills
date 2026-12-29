@@ -8,6 +8,7 @@ import { GitHubIssues } from "./github-issues.ts";
 export const REOPEN_COMMENT = "A newer release in this line is now available.";
 export const CLOSE_COMMENT =
   "Closing automatically: pinned versions in golang-lock.json now cover the reported release.";
+export const DUPLICATE_CLOSE_COMMENT = "Closing as a duplicate of the active release issue.";
 
 export interface NotifyReleasesResult {
   findings: ReleaseFinding[];
@@ -62,8 +63,10 @@ async function applyAction(client: IssueWriteClient, action: IssueSyncAction): P
       await client.reopenIssue(action.issueNumber, action.draft, REOPEN_COMMENT);
       return;
     case "close":
-    case "close-duplicate":
       await client.closeIssue(action.issueNumber, CLOSE_COMMENT);
+      return;
+    case "close-duplicate":
+      await client.closeIssue(action.issueNumber, DUPLICATE_CLOSE_COMMENT);
       return;
     case "noop":
       return;

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { notifyReleases } from "../notify-releases.ts";
+import { DUPLICATE_CLOSE_COMMENT, notifyReleases } from "../notify-releases.ts";
 import { RELEASE_MARKER_PREFIX, renderReleaseIssue } from "../release-issues.ts";
 import type { IssueWriteClient, ReleaseIssueDraft, TrackedIssue } from "../types.ts";
 import { fixtureFetch, response } from "./helpers.ts";
@@ -204,7 +204,7 @@ test("a matching monthly notice is adopted once and extra legacy notices are clo
     result.actions.map((action) => action.action),
     ["adopt", "close-duplicate"],
   );
-  assert.deepEqual(client.calls, ["list", "update:4", `close:9:${CLOSE_COMMENT}`]);
+  assert.deepEqual(client.calls, ["list", "update:4", `close:9:${DUPLICATE_CLOSE_COMMENT}`]);
   assert.equal(client.issues.find((issue) => issue.number === 4)!.title, legacyTitle);
   assert.match(client.issues.find((issue) => issue.number === 4)!.body, /golang-skills-release-check/);
   assert.equal(client.issues.find((issue) => issue.number === 9)!.state, "closed");
@@ -231,7 +231,7 @@ test("duplicate open marked issues close without creating another", async () => 
     result.actions.map((action) => action.action),
     ["noop", "close-duplicate"],
   );
-  assert.deepEqual(client.calls, ["list", `close:101:${CLOSE_COMMENT}`]);
+  assert.deepEqual(client.calls, ["list", `close:101:${DUPLICATE_CLOSE_COMMENT}`]);
   assert.equal(client.issues.length, 2);
 });
 

@@ -63,10 +63,12 @@ reads every scope, merges shared sources into one finding, and keeps one weekly-
 - Issues carry a hidden `<!-- golang-skills-release-check ... -->` marker. Open marked issues update in place when the
   available version changes; no comment is added for the same pending line. Marked issues close when no finding remains
   and reopen only when a strictly newer version appears. A manually closed issue at the same version stays closed.
-- Monthly workflows may already have opened an unmarked `deps` notice with the exact generated review title. The weekly
-  run adopts the lowest-numbered matching notice by adding the marker, and closes extra matching open notices. A later
-  monthly run can still open another matching notice; the next weekly run consolidates it. Only marker-owned issues have
-  a strict one-open guarantee between monthly runs.
+- Monthly workflows may already have opened an unmarked `deps` notice with a generated review title on the same release
+  line, including an older title after another release on that line. The weekly run adopts the lowest-numbered matching
+  open notice by adding the marker, closes extra matching open notices, and matches the exact title plus the notice's
+  `Available:` body version for closed monthly notices: a manually closed notice stays closed at that version and is
+  reopened for a newer version. A later monthly run can still open another matching notice; the next weekly run
+  consolidates it. Only marker-owned issues have a strict one-open guarantee between monthly runs.
 - A complete scan and issue listing finish before any mutation. A scan or list failure makes no writes, and `dry_run`
   performs reads only. Issue bodies contain no run timestamp, so unchanged weekly runs are no-ops.
 

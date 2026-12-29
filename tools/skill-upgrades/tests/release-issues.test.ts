@@ -233,6 +233,82 @@ test("two matching unmarked legacy notices adopt the lowest and close the other"
   );
 });
 
+test("an open monthly notice with an older generated title on the same line is adopted", () => {
+  const currentTitle = "chore(deps): review Echo v6.1 (supported v5.5)";
+  const oldTitle = "chore(deps): review Echo v6.0 (supported v5.5)";
+  const finding = makeFinding({
+    key: "module:github.com/labstack/echo:v6",
+    name: "Echo",
+    line: "v6",
+    available: "v6.1.0",
+    withinSeries: false,
+    occurrences: [
+      {
+        scope: "packages",
+        id: "echo-v5.5",
+        pinned: "v5.5.0",
+        series: "v5.5",
+        mode: "update",
+        skills: ["golang-echo"],
+      },
+    ],
+    legacyTitles: [currentTitle],
+    skills: ["golang-echo"],
+  });
+  const monthly = makeIssue({
+    number: 14,
+    title: oldTitle,
+    body: "Monthly notice.\n\n- Available: `v6.0.0`\n",
+    labels: ["deps", "golang-echo"],
+  });
+  const actions = planIssueSync([finding], [monthly]);
+  assert.equal(actions.length, 1);
+  assert.equal(actions[0]!.action, "adopt");
+  assert.equal(actions[0]!.issueNumber, 14);
+  assert.equal(actions[0]!.action === "adopt" ? actions[0]!.draft.title : null, currentTitle);
+});
+
+test("closed unmarked monthly notices are respected at the same version and reopened for newer ones", () => {
+  const currentTitle = "chore(deps): review Echo v6.1 (supported v5.5)";
+  const closedMonthly = makeIssue({
+    number: 16,
+    state: "closed",
+    title: currentTitle,
+    body: "Monthly notice.\n\n- Available: `v6.1.0`\n",
+    labels: ["deps", "golang-echo"],
+  });
+  const sameFinding = makeFinding({
+    key: "module:github.com/labstack/echo:v6",
+    name: "Echo",
+    line: "v6",
+    available: "v6.1.0",
+    withinSeries: false,
+    occurrences: [
+      {
+        scope: "packages",
+        id: "echo-v5.5",
+        pinned: "v5.5.0",
+        series: "v5.5",
+        mode: "update",
+        skills: ["golang-echo"],
+      },
+    ],
+    legacyTitles: [currentTitle],
+    skills: ["golang-echo"],
+  });
+  assert.deepEqual(planIssueSync([sameFinding], [closedMonthly]), [
+    { action: "noop", issueNumber: 16, key: sameFinding.key },
+  ]);
+
+  const newerTitle = "chore(deps): review Echo v6.2 (supported v5.5)";
+  const newerFinding = { ...sameFinding, available: "v6.2.0", legacyTitles: [newerTitle] };
+  const actions = planIssueSync([newerFinding], [closedMonthly]);
+  assert.equal(actions.length, 1);
+  assert.equal(actions[0]!.action, "reopen");
+  assert.equal(actions[0]!.issueNumber, 16);
+  assert.equal(actions[0]!.action === "reopen" ? actions[0]!.draft.title : null, newerTitle);
+});
+
 test("a closed marked issue is respected for the same version and reopened for a newer one", () => {
   const finding = makeFinding();
   const closed = makeIssue({
