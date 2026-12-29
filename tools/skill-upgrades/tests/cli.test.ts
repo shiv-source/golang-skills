@@ -10,6 +10,10 @@ import { loadLock, serializeLock } from "../lock.ts";
 import { applyPins } from "../pending.ts";
 
 import {
+  COBRA_INFO,
+  COBRA_LIST,
+  COBRA_RELEASES,
+  ECHO_RELEASES,
   GO_URL,
   LATER,
   LOCK_PATH,
@@ -20,6 +24,7 @@ import {
   goUpdate,
   makeLock,
   makePending,
+  response,
   setupRepo,
   silentIo,
   write,
@@ -215,6 +220,94 @@ test("main guard and guard-patch enforce lock policy and return exit codes", asy
     1,
   );
   assert.match(bad.errors[0]!, /outside owned skills/i);
+});
+
+test("notify-releases validates environment, writes report output, and respects dry-run", async (t: TestContext) => {
+  const root = setupRepo(t);
+  const originalToken = process.env.GITHUB_TOKEN;
+  const originalRepository = process.env.GITHUB_REPOSITORY;
+  t.after(() => {
+    if (originalToken === undefined) delete process.env.GITHUB_TOKEN;
+    else process.env.GITHUB_TOKEN = originalToken;
+    if (originalRepository === undefined) delete process.env.GITHUB_REPOSITORY;
+    else process.env.GITHUB_REPOSITORY = originalRepository;
+  });
+  delete process.env.GITHUB_TOKEN;
+  delete process.env.GITHUB_REPOSITORY;
+
+  const missing = silentIo();
+  assert.equal(await main(["notify-releases", "--lock", LOCK_PATH, "--root", root], missing.io), 1);
+  assert.match(missing.errors[0]!, /GITHUB_TOKEN/);
+
+  process.env.GITHUB_TOKEN = "token";
+  process.env.GITHUB_REPOSITORY = "owner/repo";
+  const issueListUrl =
+    "https://api.github.com/repos/owner/repo/issues?state=all&labels=deps&per_page=100&page=1";
+  const issueCreateUrl = "https://api.github.com/repos/owner/repo/issues";
+  const baseRoutes: Record<string, any> = {
+    [GO_URL]: goPayload(["1.27.5"]),
+    [VIPER_LIST]: "v1.21.0\n",
+    [VIPER_RELEASES]: [],
+    [COBRA_LIST]: "v1.10.2\nv1.10.3\n",
+    [COBRA_INFO]: { Version: "v1.10.3", Time: "2026-12-20T00:00:00Z" },
+    [COBRA_RELEASES]: [],
+    "https://proxy.golang.org/github.com/labstack/echo/v5/@v/list": "v5.5.0\n",
+    [ECHO_RELEASES]: [],
+    [issueListUrl]: [],
+    [issueCreateUrl]: { number: 17 },
+  };
+
+  const originalFetch = globalThis.fetch;
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const fetcher = fixtureFetch(baseRoutes);
+  globalThis.fetch = fetcher as unknown as typeof fetch;
+  const outPath = join(root, "notify.json");
+  const applied = silentIo();
+  assert.equal(
+    await main(["notify-releases", "--lock", LOCK_PATH, "--out", outPath, "--root", root], applied.io),
+    0,
+  );
+  const report = JSON.parse(readFileSync(outPath, "utf8"));
+  assert.equal(report.applied, true);
+  assert.deepEqual(report.actions.map((action: any) => action.action), ["create"]);
+  assert.deepEqual(
+    report.findings.map((finding: any) => finding.key),
+    ["module:github.com/spf13/cobra:v1.10"],
+  );
+  assert.ok(fetcher.calls.includes(issueCreateUrl));
+  assert.match(applied.logs.join("\n"), /Applied 1 issue action\(s\)/);
+
+  const dryFetcher = fixtureFetch(baseRoutes);
+  globalThis.fetch = dryFetcher as unknown as typeof fetch;
+  const dryOut = join(root, "notify-dry.json");
+  const dryRun = silentIo();
+  assert.equal(
+    await main(
+      ["notify-releases", "--lock", LOCK_PATH, "--dry-run", "--out", dryOut, "--root", root],
+      dryRun.io,
+    ),
+    0,
+  );
+  const dryReport = JSON.parse(readFileSync(dryOut, "utf8"));
+  assert.equal(dryReport.applied, false);
+  assert.deepEqual(dryReport.actions.map((action: any) => action.action), ["create"]);
+  assert.ok(dryFetcher.calls.includes(issueListUrl));
+  assert.ok(!dryFetcher.calls.includes(issueCreateUrl));
+
+  const failingFetcher = fixtureFetch({
+    ...baseRoutes,
+    [issueListUrl]: () => response("forbidden token", 403),
+  });
+  globalThis.fetch = failingFetcher as unknown as typeof fetch;
+  const failed = silentIo();
+  assert.equal(
+    await main(["notify-releases", "--lock", LOCK_PATH, "--dry-run", "--root", root], failed.io),
+    1,
+  );
+  assert.match(failed.errors[0]!, /403/);
 });
 
 test("main validate fails on an invalid lock and detect fails on unknown scope", async (t: TestContext) => {
