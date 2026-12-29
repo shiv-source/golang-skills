@@ -24,7 +24,7 @@ from .structure import (
     check_package_skills,
 )
 
-DEFAULT_PATHS = ("skills", "docs")
+DEFAULT_PATHS = ("skills", "docs", "examples")
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 

@@ -21,7 +21,8 @@ Keep the release ≤~60 lines; link artifacts instead of re-pasting logs.
 ## Docs and Repo Map sync
 
 - [ ] `AGENTS.md` Repo Map updated for added, moved, or retired top-level assets
-- [ ] `docs/index.md` updated for added, moved, or retired docs
+- [ ] `docs/index.md` updated for docs or prompt-examples library changes; `examples/README.md` updated for prompt
+      changes
 - [ ] README / CONTRIBUTING updated when behavior or scope changed
 - [ ] `AGENTS.md` Definition of Done satisfied (contracts, verification, Repo Map, clean tree apart from ignored
       scratch)

@@ -34,7 +34,7 @@ skills/golang-pgx/SKILL.md                # pgx v5.14.1 router
 skills/golang-migration/SKILL.md          # Go migration router
 skills/golang-echo-migration/SKILL.md     # Echo v4→v5.5 router
 README.md, CONTRIBUTING.md, AGENTS.md, SECURITY.md, LICENSE  # overview/workflow/contract/trust/MIT
-docs/index.md                             # doc map
+docs/index.md, examples/                  # doc map, prompts
 .agents/README.md                         # pipeline contract; {agents,commands,templates}/*
 .agents/skills/README.md                  # vendor provenance/updates
 .agents/skills/<name>/**                  # four vendored skills

@@ -72,6 +72,9 @@ flowchart LR
   `CONTRIBUTING.md` when behavior, scope, or repository files change, and keep the `AGENTS.md` Repo Map synchronized as
   described in
   [repo-operations.md](.agents/skills/golang-skills-maintainer/references/repo-operations.md#repo-map).
+- **Project prompt examples:** user-facing copy-paste prompts live under `examples/`. Keep
+  [examples/README.md](examples/README.md) metadata, installation notes, and prompt version gates synchronized with
+  the prompts and skills; prompt files contain only the prompt text, so they intentionally omit a top-level heading.
 - **Product skill contract:** [skill-authoring.md](.agents/skills/golang-skills-maintainer/references/skill-authoring.md)
   owns Go 1.27.x-only rules, Echo v5.5.x, Cobra v1.10.x, go-jose v4.1.9+, and pgx v5.14.1+ (PostgreSQL 15–19) floors,
   core/package/migration boundaries (with [docs/skill-architecture.md](docs/skill-architecture.md)), routed `guides/`

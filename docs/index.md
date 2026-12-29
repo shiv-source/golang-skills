@@ -14,6 +14,7 @@ and automation processes work.
 | [Skill architecture](skill-architecture.md)           | Core, package, and migration-skill ownership, boundaries, and layouts                   |
 | [Release guide](release.md)                           | How to choose a version, cut a tag, watch the Release workflow, and recover from errors |
 | [Repository tools](tools.md)                          | TypeScript/Python tools, commands, and conventions                                      |
+| [Project prompt examples](../examples/README.md)      | Copy-paste Go and Echo upgrade and quality-review prompts for user projects             |
 | [Markdown formatting](design/markdown-formatting.md)  | Prettier, markdownlint, and policy checks for repository Markdown                       |
 | [Skill upgrades](../skill-upgrades/README.md)         | Scheduled upgrades of pinned skill versions, the lock, and local dry runs               |
 | [Skill upgrade runbook](../skill-upgrades/runbook.md) | Procedure the update workflow follows when upstream versions change                     |
@@ -45,7 +46,8 @@ Manual prompts for checking upstream drift, updating skills locally, and verifyi
 
 ## Maintaining this index
 
-Update this index when a document under `docs/` is added, moved, or retired. Design records live in `docs/design/`.
-Follow [AGENTS.md](../AGENTS.md) for repository policy and the local project skills
+Update this index when a document under `docs/` or the prompt-examples library row (`examples/README.md`) is added,
+moved, or retired; update [examples/README.md](../examples/README.md) for individual prompt changes. Design records live
+in `docs/design/`. Follow [AGENTS.md](../AGENTS.md) for repository policy and the local project skills
 ([golang-skills-maintainer](../.agents/skills/golang-skills-maintainer/SKILL.md) for skill authoring, documentation, and
 verification rules; [git-workflow](../.agents/skills/git-workflow/SKILL.md) for repository Git procedure).

@@ -110,7 +110,8 @@ Existing repository conventions win for untouched code; version floors apply to 
 ## Try it
 
 Ask for a skill by name. The agent discovers skills from their `SKILL.md` descriptions, inspects your project, and
-loads only the guides needed for the task. Copy a prompt into your agent:
+loads only the guides needed for the task. For full project workflows, use the copy-paste
+[project prompt examples](examples/README.md). Short examples:
 
 ```sh
 # Core Go
@@ -186,6 +187,7 @@ All seven skills are maintained on `main` and install from this repository with 
 ## Explore
 
 - [Documentation index](docs/index.md) — repository documentation and design records
+- [Project prompt examples](examples/README.md) — copy-paste Go and Echo upgrade and quality-review prompts
 - [Skill architecture](docs/skill-architecture.md) — core, package, and migration-skill ownership
 - [Contributing](CONTRIBUTING.md) — workflow, conventions, and verification
 - [Release guide](docs/release.md) — versioning, tags, and release recovery
