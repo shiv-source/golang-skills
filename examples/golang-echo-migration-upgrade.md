@@ -12,8 +12,9 @@ the changes directly; stop only when a stop condition below applies.
   outside the supported migration hops. Do not combine Go and Echo migrations. If it already imports Echo `/v5`, stop
   and route it to `golang-echo`; refuse v4 → v6 and combined hops.
 - Re-verify the latest stable Echo v4.16.x source and v5.5.x destination pins before executing, excluding prereleases.
-  If verification is unavailable, use the skill’s pinned destinations and report the gap. If I name an Echo target, stop
-  and explain unless it is the verified latest stable v5.5.x; if I name none, use the verified default destination.
+  Resolve the destination as the verified latest stable v5.5.x, or the skill’s pinned v5.5.0 when verification is
+  unavailable, and report the gap. If I name an Echo target, stop and explain unless it matches the resolved
+  destination; if I name none, use the resolved destination.
 - Record the actual Echo v4 version and any deltas from the pinned v4.16.6 source inventory.
 
 ## Preflight and stop conditions
