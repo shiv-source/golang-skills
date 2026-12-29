@@ -74,21 +74,43 @@ test("renders an in-series finding with a stable title, marker, links, and label
   assert.equal(draft.title, "chore(deps): new Cobra v1.10 release available");
   assert.ok(draft.body.startsWith(`${marker(finding.key, "v1.10.3")}\n`));
   assert.deepEqual(draft.labels, ["deps", "golang", "golang-cobra"]);
-  assert.match(draft.body, /\| packages \| cobra \| `v1\.10\.2` \| `v1\.10` \| update \|/);
-  assert.match(draft.body, /\| golang \| cobra \| `v1\.10\.1` \| `v1\.10` \| notify \|/);
-  assert.match(draft.body, /Available: `v1\.10\.3`/);
-  assert.match(draft.body, /within configured series/);
-  assert.match(draft.body, /https:\/\/github\.com\/spf13\/cobra\/releases\/tag\/v1\.10\.3/);
-  assert.match(draft.body, /https:\/\/github\.com\/spf13\/cobra\/compare\/v1\.10\.2\.\.\.v1\.10\.3/);
-  assert.match(draft.body, /https:\/\/pkg\.go\.dev\/github\.com\/spf13\/cobra@v1\.10\.3/);
-  assert.match(draft.body, /- `golang`/);
-  assert.match(draft.body, /- `golang-cobra`/);
+  assert.match(draft.body, /^## New Cobra release in v1\.10$/m);
+  assert.match(draft.body, /^A newer stable release is available in the configured support series\.$/m);
+  assert.match(draft.body, /^> \[!NOTE\]\n> At least one source is notify-only and is not edited automatically\.$/m);
+  assert.match(draft.body, /\| packages \| `cobra` \| `v1\.10\.2` \| `v1\.10` \| update \|/);
+  assert.match(draft.body, /\| golang \| `cobra` \| `v1\.10\.1` \| `v1\.10` \| notify \|/);
+  assert.match(draft.body, /^### Release details$/m);
+  assert.match(draft.body, /^- \*\*Available:\*\* `v1\.10\.3`$/m);
+  assert.match(draft.body, /^- \*\*Classification:\*\* Within the configured series$/m);
+  assert.match(
+    draft.body,
+    /^- \*\*Release:\*\* \[GitHub release\]\(https:\/\/github\.com\/spf13\/cobra\/releases\/tag\/v1\.10\.3\)$/m,
+  );
+  assert.match(
+    draft.body,
+    /^- \*\*Compare:\*\* \[Compare changes\]\(https:\/\/github\.com\/spf13\/cobra\/compare\/v1\.10\.2\.\.\.v1\.10\.3\)$/m,
+  );
+  assert.match(
+    draft.body,
+    /^- \*\*Package:\*\* \[Package documentation\]\(https:\/\/pkg\.go\.dev\/github\.com\/spf13\/cobra@v1\.10\.3\)$/m,
+  );
+  assert.match(draft.body, /^### Affected skills$/m);
+  assert.match(draft.body, /^- `golang`$/m);
+  assert.match(draft.body, /^- `golang-cobra`$/m);
+  assert.match(draft.body, /^### Next step$/m);
   assert.match(draft.body, /monthly upgrade workflow/);
+  assert.match(
+    draft.body,
+    /_This issue is maintained automatically by the weekly release check\. Comment with context; the body may update while the release is pending\._\n$/,
+  );
   assert.doesNotMatch(draft.body, /2026-|checked at/i);
+  for (const line of draft.body.split("\n").filter((candidate) => candidate.includes("http"))) {
+    assert.match(line, /\]\(https?:\/\//, `URL should be a markdown link: ${line}`);
+  }
   assert.deepEqual(renderReleaseIssue(finding), draft);
 });
 
-test("uses the first sorted monthly legacy title when present", () => {
+test("uses GitHub's important alert and decision guidance for a new release line", () => {
   const draft = renderReleaseIssue(
     makeFinding({
       withinSeries: false,
@@ -99,8 +121,42 @@ test("uses the first sorted monthly legacy title when present", () => {
     }),
   );
   assert.equal(draft.title, "chore(deps): review Cobra alt (supported v1.10)");
-  assert.match(draft.body, /new release line/);
-  assert.match(draft.body, /needs a human decision/);
+  assert.match(draft.body, /^## New Cobra release in v1\.10$/m);
+  assert.match(
+    draft.body,
+    /^> \[!IMPORTANT\]\n> This release is outside the configured support series and needs a human decision before adoption\.$/m,
+  );
+  assert.match(draft.body, /^- \*\*Classification:\*\* Outside the configured series \(new release line\)$/m);
+  assert.match(draft.body, /Update `series` and `pinned` in `golang-lock\.json`/);
+});
+
+test("omits a duplicate release link when release and package URLs are the same", () => {
+  const url = "https://pkg.go.dev/golang.org/x/crypto@v0.63.0";
+  const draft = renderReleaseIssue(
+    makeFinding({
+      kind: "module",
+      name: "x/crypto",
+      available: "v0.63.0",
+      releaseUrl: url,
+      compareUrl: null,
+      packageUrl: url,
+      occurrences: [
+        {
+          scope: "packages",
+          id: "x-crypto",
+          pinned: "v0.62.0",
+          series: "v0.62",
+          mode: "update",
+          skills: ["golang-echo-migration"],
+        },
+      ],
+      skills: ["golang-echo-migration"],
+    }),
+  );
+  assert.doesNotMatch(draft.body, /\*\*Release:\*\*/);
+  assert.doesNotMatch(draft.body, /\*\*Compare:\*\*/);
+  assert.match(draft.body, /\*\*Package:\*\* \[Package documentation\]/);
+  assert.equal(draft.body.split(url).length - 1, 1);
 });
 
 test("parseTrackedIssue recognizes only a complete bot marker", () => {

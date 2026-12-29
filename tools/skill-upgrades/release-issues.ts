@@ -44,41 +44,69 @@ function labelsFor(finding: ReleaseFinding): string[] {
 function nextStep(finding: ReleaseFinding): string {
   const notifyOnly = finding.occurrences.some((occurrence) => occurrence.mode === "notify");
   if (!finding.withinSeries) {
-    return "Next step: this is a new release line and needs a human decision. Update the lock series and pin together with the affected skill docs when adopting it.";
+    return "Update `series` and `pinned` in `golang-lock.json` together with the affected skill docs when adopting this release line. This issue closes automatically once every affected scope covers this release.";
   }
   if (notifyOnly) {
-    return "Next step: same-line updates are handled by the monthly upgrade workflow; notify-only occurrences are not auto-edited and need manual verification.";
+    return "Re-verify the source facts manually and update the affected skills or lock pin if appropriate; the monthly upgrade workflow will not edit notify-only sources. This issue closes automatically once every affected scope covers this release.";
   }
-  return "Next step: same-line updates are handled by the monthly upgrade workflow.";
+  return "This is a same-line update handled by the monthly upgrade workflow. This issue closes automatically once every affected scope covers this release.";
 }
 
 /** Render deterministic title, body, and labels for one finding. */
 export function renderReleaseIssue(finding: ReleaseFinding): ReleaseIssueDraft {
   const title =
     [...finding.legacyTitles].sort()[0] ?? `chore(deps): new ${finding.name} ${finding.line} release available`;
+  const notifyOnly = finding.occurrences.some((occurrence) => occurrence.mode === "notify");
+  const classification = finding.withinSeries
+    ? "Within the configured series"
+    : "Outside the configured series (new release line)";
+  const releaseLabel = finding.kind === "go" ? "Go release notes" : "GitHub release";
+  const packageLabel = finding.kind === "go" ? "Go downloads" : "Package documentation";
+  const alerts: string[] = [];
+  if (!finding.withinSeries) {
+    alerts.push(
+      "> [!IMPORTANT]",
+      "> This release is outside the configured support series and needs a human decision before adoption.",
+      "",
+    );
+  }
+  if (notifyOnly) {
+    alerts.push("> [!NOTE]", "> At least one source is notify-only and is not edited automatically.", "");
+  }
   const lines = [
     `<!-- ${RELEASE_MARKER_PREFIX} key=${finding.key} available=${finding.available} -->`,
     "",
-    "A newer stable release is available.",
+    `## New ${finding.name} release in ${finding.line}`,
     "",
+    finding.withinSeries
+      ? "A newer stable release is available in the configured support series."
+      : "A newer stable release is available outside the configured support series.",
+    "",
+    ...alerts,
     "| Scope | Source | Pinned | Series | Mode |",
     "| --- | --- | --- | --- | --- |",
     ...finding.occurrences.map(
       (occurrence) =>
-        `| ${occurrence.scope} | ${occurrence.id} | \`${occurrence.pinned}\` | \`${occurrence.series}\` | ${occurrence.mode} |`,
+        `| ${occurrence.scope} | \`${occurrence.id}\` | \`${occurrence.pinned}\` | \`${occurrence.series}\` | ${occurrence.mode} |`,
     ),
     "",
-    `- Available: \`${finding.available}\``,
-    `- Classification: ${finding.withinSeries ? "within configured series" : "new release line — needs a human decision"}`,
-    `- Release: ${finding.releaseUrl}`,
-    ...(finding.compareUrl === null ? [] : [`- Compare: ${finding.compareUrl}`]),
-    `- Package: ${finding.packageUrl}`,
+    "### Release details",
     "",
-    "Affected skills:",
+    `- **Available:** \`${finding.available}\``,
+    `- **Classification:** ${classification}`,
+    ...(finding.releaseUrl === finding.packageUrl ? [] : [`- **Release:** [${releaseLabel}](${finding.releaseUrl})`]),
+    ...(finding.compareUrl === null ? [] : [`- **Compare:** [Compare changes](${finding.compareUrl})`]),
+    `- **Package:** [${packageLabel}](${finding.packageUrl})`,
+    "",
+    "### Affected skills",
     "",
     ...finding.skills.map((skill) => `- \`${skill}\``),
     "",
+    "### Next step",
+    "",
     nextStep(finding),
+    "",
+    "_This issue is maintained automatically by the weekly release check. Comment with context; the body may update while the release is pending._",
     "",
   ];
   return {
