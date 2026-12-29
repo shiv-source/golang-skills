@@ -20,7 +20,7 @@ guidance; standalone `golang-migration`/`golang-echo-migration` own versioned Go
 | `golang-echo-migration` | Echo v4 → v5.5.0 upgrades (standalone workflow; no `golang-echo`/`golang`) | `SKILL.md` + `workflow.md` + 1 hop `echo-v4-to-v5` (12 files incl. routed split leaf) |
 
 - **Owner:** `shiv-source`. **License:** MIT (`LICENSE`).
-- **Security:** read [SECURITY.md](SECURITY.md) before changing the trust model.
+- **Security:** read [SECURITY.md](SECURITY.md) before trust-model changes.
 - Frontend/docs: `shiv-source/agent-skills`.
 
 ## Repo Map
@@ -31,10 +31,11 @@ skills/golang-echo/SKILL.md               # Echo v5.5 router
 skills/golang-cobra/SKILL.md              # Cobra v1.10 router
 skills/golang-jose/SKILL.md               # go-jose v4.1.9 router
 skills/golang-pgx/SKILL.md                # pgx v5.14.1 router
-skills/golang-migration/SKILL.md          # Go migration router
-skills/golang-echo-migration/SKILL.md     # Echo v4→v5.5 router
+skills/golang-migration/SKILL.md          # Go migration
+skills/golang-echo-migration/SKILL.md     # Echo v4→v5.5
 README.md, CONTRIBUTING.md, AGENTS.md, SECURITY.md, LICENSE  # overview/workflow/contract/trust/MIT
 docs/index.md                             # doc map
+examples/                                 # project prompts
 .agents/README.md                         # pipeline contract; {agents,commands,templates}/*
 .agents/skills/README.md                  # vendor provenance/updates
 .agents/skills/<name>/**                  # four vendored skills
@@ -48,12 +49,12 @@ tools/__init__.py, tools/{markdown_policy,check_agent_assets}/  # Python
 tools/{refresh-skills,skill-upgrades}/  # TS
 scripts/release.sh                        # manual SemVer tag helper; tag push publishes release
 Makefile                                  # release-tag make targets
-.github/   # templates, label/assign/refresh/upgrade/release workflows, CI
+.github/   # templates, label/assign/refresh/upgrade/release, CI
 skill-upgrades/  # runbook, docs
 .agents-runs/, .plans/, .superpowers/, .playwright-mcp/  # ignored local scratch
 ```
 
-Keep this map synced for added, moved, or retired top-level dirs, pipeline assets, or docs.
+Keep this map synced for added, moved, or retired top-level assets or docs.
 Leaf detail: `SKILL.md` routes, [docs/index.md](docs/index.md).
 
 ## Hard rules
@@ -64,7 +65,7 @@ Leaf detail: `SKILL.md` routes, [docs/index.md](docs/index.md).
   `<redacted>`.
 - **Go and stack:** Go 1.27.x only; no 1.26 compatibility. Prefer stdlib; else maintained, reputable packages over
   reinventing; never a dependency for a trivial helper. Defaults: Echo v5.5 (web), Cobra v1.10 (CLI), Viper (config), pgx v5.14.1+
-  (PostgreSQL 15–19); follow existing choices; never a second framework. pgx v4 upgrades use upstream's v5 guide, not a
+  (PostgreSQL 15–19); follow existing choices; no second framework. pgx v4 upgrades use upstream's v5 guide, not a
   skill workflow. Lint: golangci-lint v2 only (`version: "2"`). Scoped exceptions:
   `golang-migration` writes hop destinations and shows older Go only as source/removal/replacement (never recommended),
   current guidance in `golang`; `golang-echo-migration` shows v4 only as source/removal/paired-before, targets Go 1.27.x
@@ -95,7 +96,7 @@ Leaf detail: `SKILL.md` routes, [docs/index.md](docs/index.md).
 | Git workflow, branches, commits, PRs, recovery | [git-workflow project skill](.agents/skills/git-workflow/SKILL.md) |
 | Docs index, contributor workflow, formatting standard | [docs/index.md](docs/index.md), [CONTRIBUTING.md](CONTRIBUTING.md), [docs/design/markdown-formatting.md](docs/design/markdown-formatting.md) |
 
-Project refs: `.agents/skills/{golang-skills-maintainer,git-workflow}/references/`. Update owners/`docs/index.md` for docs.
+Project refs: `.agents/skills/{golang-skills-maintainer,git-workflow}/references/`. Update owners/`docs/index.md`.
 
 ## Verification
 
@@ -116,7 +117,7 @@ When `.agents/**`, `.claude/**`, `docs/agent-teams.md`, `tools/**`, `package*.js
 `npm run check:agents`, `jq empty .claude/settings.json skills-lock.json`, and record manifest
 (`git status --porcelain=v1`, `git diff --name-status <base>`, cached diff, `git ls-files --others --exclude-standard`).
 
-Verification claims name command/result; else manual. Never run mutating `npx skills` locally; only
+Verification claims name command/result or manual. Never run mutating `npx skills` locally; only
 scheduled refresh. Full matrix, fixtures, smoke/waiver:
 [references/verification.md](.agents/skills/golang-skills-maintainer/references/verification.md).
 

@@ -19,9 +19,8 @@ Mandatory baseline per change:
   `git ls-files --others --exclude-standard -z | xargs -0 grep -n '[[:blank:]]$'`; exit 1 = none).
 - **JSON:** `jq empty` for `.claude/settings.json`, `skills-lock.json`, `golang-lock.json`,
   `schema/golang-lock.schema.json` when `.agents/**`, `.claude/**`, `docs/agent-teams.md`, or JSON changes.
-- **Markdown:** `npm run check:md` for `skills/**`, `docs/**`, `skill-upgrades/**`, `.github/**`, or
-  `tools/markdown_policy/**`; Prettier checks JSON/Markdown/YAML globs (`package.json`); workflow YAML:
-  `actionlint .github/workflows/*.yml`.
+- **Markdown:** `npm run check:md` for `skills/**`, `docs/**`, `examples/`, `skill-upgrades/**`, `.github/**`, or
+  `tools/markdown_policy/**`; Prettier: JSON/Markdown/YAML (`package.json`); YAML: `actionlint .github/workflows/*.yml`.
 - **Agent assets:** `npm run check:agents` for `.agents/**`, `.claude/**`, `docs/agent-teams.md`, `tools/**`,
   `package*.json`, or `tsconfig.json` changes.
 

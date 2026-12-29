@@ -39,9 +39,9 @@ route tables, not the map.
 
 ## Markdown and CI tooling
 
-- [docs/design/markdown-formatting.md](../../../../docs/design/markdown-formatting.md) owns the Markdown formatting
-  standard and rollout. Prettier, markdownlint, and Python policy configuration live in `.prettierrc.json`,
-  `.prettierignore`, `.markdownlint-cli2.jsonc`, `package.json`, and `tools/markdown_policy/`.
+- [docs/design/markdown-formatting.md](../../../../docs/design/markdown-formatting.md) owns the Markdown standard for
+  `skills/**`, `docs/**`, and `examples/**`; prompt-body examples are exempt from MD041. Config: `.prettierrc.json`,
+  `.prettierignore`, `.markdownlint-cli2.jsonc`, `package.json`, `tools/markdown_policy/`.
 - `.github/workflows/markdown.yml` runs Markdown checks on push/PR; `npm run check:md` runs Prettier, markdownlint,
   policy checks/tests; commands/change classes: [verification.md](verification.md). Authored `.agents/` Markdown is
   Prettier-checked; vendored folders excluded. Other workflows guard `github.repository == 'shiv-source/golang-skills'`

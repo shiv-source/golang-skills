@@ -8,10 +8,10 @@
 
 ## Summary
 
-Adopt one Markdown standard for `skills/**/*.md` and `docs/**/*.md` using a hybrid toolchain: Prettier formats Markdown,
-markdownlint validates standard structure, and a small Python policy checker enforces repository-specific rules.
-Normalize the scoped files in phases. Use Mermaid for conceptual diagrams; keep `text` fences only for directory trees,
-templates, and literal command output.
+Adopt one Markdown standard for `skills/**/*.md`, `docs/**/*.md`, and `examples/**/*.md` using a hybrid toolchain:
+Prettier formats Markdown, markdownlint validates standard structure, and a small Python policy checker enforces
+repository-specific rules. Normalize the scoped files in phases. Use Mermaid for conceptual diagrams; keep `text` fences
+only for directory trees, templates, and literal command output.
 
 ## Problem
 
@@ -81,12 +81,14 @@ Rejected:
 
 ### Scope
 
-Apply these rules to every Markdown file under `skills/**/*.md` and `docs/**/*.md`. Root docs (`README.md`, `AGENTS.md`,
-`CONTRIBUTING.md`, `SECURITY.md`) are outside this rollout but may adopt the rules later. Authored agent Markdown under
-`.agents/`, including the local project skills under `.agents/skills/`, is outside this document-Markdown standard
-except for Prettier formatting, which `npm run check:agents` checks; vendored skill folders under `.agents/skills/` keep
-upstream formatting and are excluded by pattern in `.prettierignore`, which also excludes `.agents-runs/` scratch.
-`.agents/README.md` owns agent conventions.
+Apply these rules to every Markdown file under `skills/**/*.md`, `docs/**/*.md`, and `examples/**/*.md`. Root docs
+(`README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `SECURITY.md`) are outside this rollout but may adopt the rules later.
+Prompt-body files directly under `examples/` (all except `examples/README.md`) intentionally begin with prompt prose and
+are exempt from MD041 via `.markdownlint-cli2.jsonc`; they still follow formatting, list, link, and fence rules.
+Authored agent Markdown under `.agents/`, including the local project skills under `.agents/skills/`, is outside this
+document-Markdown standard except for Prettier formatting, which `npm run check:agents` checks; vendored skill folders
+under `.agents/skills/` keep upstream formatting and are excluded by pattern in `.prettierignore`, which also excludes
+`.agents-runs/` scratch. `.agents/README.md` owns agent conventions.
 
 Existing skill contracts for headings, route tables, character budgets, and required sections take precedence.
 Formatting must not change a rule's meaning.
@@ -174,22 +176,23 @@ npm run check:md
 git diff --check main...HEAD
 ```
 
-- `npm run check:md` runs Prettier, markdownlint, `python3 -m tools.markdown_policy check skills docs`, and the policy
-  unit tests in one command; local and CI checks use this same entry point.
-- Scope formatting/lint commands to `skills/**/*.md` and `docs/**/*.md`; root docs remain outside automated formatting.
-  `.prettierignore` root-anchors the root docs and excludes `node_modules/`, local scratch directories (`.plans/`,
-  `.superpowers/`, `.playwright-mcp/`, `.agents-runs/`), and vendored skill folders via `.agents/skills/*/**` with
-  negations for `.agents/skills/README.md` and the local project skills under `.agents/skills/`, which remain authored
-  and Prettier-checked by `npm run check:agents`.
+- `npm run check:md` runs Prettier, markdownlint, `python3 -m tools.markdown_policy check skills docs examples`, and the
+  policy unit tests in one command; local and CI checks use this same entry point.
+- Scope formatting/lint commands to `skills/**/*.md`, `docs/**/*.md`, and `examples/**/*.md`; root docs remain outside
+  automated formatting. `.prettierignore` root-anchors the root docs and excludes `node_modules/`, local scratch
+  directories (`.plans/`, `.superpowers/`, `.playwright-mcp/`, `.agents-runs/`), and vendored skill folders via
+  `.agents/skills/*/**` with negations for `.agents/skills/README.md` and the local project skills under
+  `.agents/skills/`, which remain authored and Prettier-checked by `npm run check:agents`.
 - `.prettierrc.json` sets `proseWrap: always`, `printWidth: 120`, `embeddedLanguageFormatting: "off"`, LF endings, and
   two-space indentation.
 - `.markdownlint-cli2.jsonc` references the version-matched official schema for editor validation and autocomplete;
   editors that block remote schema downloads must trust `https://raw.githubusercontent.com` via
   `json.schemaDownload.trustedDomains`. It enables all rules explicitly (`default: true`) and sets `MD003: atx`,
   `MD004: dash`, `MD010.code_blocks: false`, `MD013: false`, `MD029: one_or_ordered`, `MD040.language_only: true`,
-  `MD046: fenced`, `MD048: backtick`, and `MD055: leading_and_trailing`. It sets `noInlineConfig: true` (fix issues
-  rather than disabling rules inline; existing MD038 cases are rewritten) and `gitignore: ".gitignore"` for safe broad
-  runs. Table alignment stays with Prettier, so `MD060` uses its default `any`.
+  `MD046: fenced`, `MD048: backtick`, and `MD055: leading_and_trailing`. It disables `MD041` for prompt-body files under
+  `examples/` (everything except `examples/README.md`) because those files contain only copy-paste prompt text. It sets
+  `noInlineConfig: true` (fix issues rather than disabling rules inline; existing MD038 cases are rewritten) and
+  `gitignore: ".gitignore"` for safe broad runs. Table alignment stays with Prettier, so `MD060` uses its default `any`.
 - `tools/markdown_policy` owns heuristic Mermaid-over-ASCII checks with an explicit
   `<!-- markdown-policy: allow-text -->` annotation for intentional templates/literal output; `SKILL.md` frontmatter
   shape; relative link/image and heading-anchor resolution; and normalized character budgets for `SKILL.md`, `golang`

@@ -12,6 +12,13 @@
     "MD048": { "style": "backtick" },
     "MD055": { "style": "leading_and_trailing" }
   },
+  "overrides": [
+    {
+      "filter": ["examples/*.md", "!examples/README.md"],
+      "config": { "MD041": false },
+      "combine": "merge"
+    }
+  ],
   "gitignore": ".gitignore",
   "noInlineConfig": true
 }
