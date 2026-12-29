@@ -78,7 +78,7 @@ no PR. If a post-update validation check fails, the workflow still pushes a draf
 otherwise it creates a ready PR. Publish uses pinned `peter-evans/create-pull-request` with the default `github.token`
 and the `github-actions[bot]` commit identity; no repository secret is required. The PR gets `deps`, `agents`, `docs`
 labels and the repository-owner assignee when a user. Because PRs opened with `GITHUB_TOKEN` do not trigger
-`pull_request` workflows, full repository checks do not run automatically on bot PRs; trigger `markdown.yml` manually on
+`pull_request` workflows, full repository checks do not run automatically on bot PRs; trigger `ci.yaml` manually on
 the PR branch when reviewing. Repository prerequisite: **Settings → Actions → General → Workflow permissions → Allow
 GitHub Actions to create and approve pull requests** must be enabled. The update, validation, and commit steps never
 receive a token; `github.token` is used for the read-only owner lookup and publish. The workflow runs step 1 and the

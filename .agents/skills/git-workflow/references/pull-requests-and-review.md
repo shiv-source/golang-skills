@@ -69,7 +69,7 @@ describe the trust boundary and the evidence that it is preserved.
 ## Automated pull requests
 
 Two scheduled workflows open machine-authored PRs as `github-actions[bot]` using `github.token`. `pull_request`
-workflows do not run automatically for these PRs, so trigger `markdown.yml` manually on the branch when full CI is
+workflows do not run automatically for these PRs, so trigger `ci.yaml` manually on the branch when full CI is
 wanted. Never auto-merge them.
 
 - **Vendored-skill refresh (`chore/refresh-skills`):** review the upstream compare links, the pinned commit in

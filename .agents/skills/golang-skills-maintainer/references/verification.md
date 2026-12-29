@@ -7,7 +7,7 @@ evidence/delta: [.agents/README.md](../../../../.agents/README.md); walkthroughs
 
 ## Change-class verification matrix
 
-`.github/workflows/markdown.yml` runs Markdown checks on push/PR; Go checks are manual. Name exact commands/results;
+`.github/workflows/ci.yaml` runs Markdown checks on push/PR; Go checks are manual. Name exact commands/results;
 state manual checks.
 
 Mandatory baseline per change:
@@ -73,7 +73,7 @@ checks/tests; `check:agents` runs Prettier, `typecheck`, asset/ceiling checks, t
   coverage-ledger completeness/classes/no-action evidence, stepwise refusal, Echo Go 1.27.x precondition/delegation,
   standalone use.
 - Each skill installs/links alone; links/anchors resolve; no `TODO`/placeholder.
-- Lint: golangci-lint v2 (`version: "2"`). Policy checks: `npm run check:md`, `.github/workflows/markdown.yml`.
+- Lint: golangci-lint v2 (`version: "2"`). Policy checks: `npm run check:md`, `.github/workflows/ci.yaml`.
 - Review changed Go guidance against Go 1.27.x docs/release notes and owning guide; run fixtures for changed complete
   examples.
 - Go examples compile under Go 1.27.x and gofmt/lint-clean. Run core/`jose-v1`/`pgx-v1` fixtures

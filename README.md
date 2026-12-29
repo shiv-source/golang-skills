@@ -3,7 +3,7 @@
 [![GitHub release](https://img.shields.io/github/v/release/shiv-source/golang-skills?display_name=tag&sort=semver)](https://github.com/shiv-source/golang-skills/releases)
 [![Go: 1.27.x](https://img.shields.io/badge/Go-1.27.x-00ADD8.svg?logo=go&logoColor=white)](skills/golang/SKILL.md)
 [![Agent Skills spec](https://img.shields.io/badge/spec-Agent%20Skills-6f42c1.svg)](https://agentskills.io)
-[![Markdown checks](https://github.com/shiv-source/golang-skills/actions/workflows/markdown.yml/badge.svg?branch=main)](https://github.com/shiv-source/golang-skills/actions/workflows/markdown.yml)
+[![Markdown checks](https://github.com/shiv-source/golang-skills/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/shiv-source/golang-skills/actions/workflows/ci.yaml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Enterprise-grade, production-ready, version-gated Go guidance for AI coding agents: current for Go 1.27.x, Echo v5.5.x,

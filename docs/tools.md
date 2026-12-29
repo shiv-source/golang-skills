@@ -14,7 +14,7 @@ flowchart LR
     refresh["refresh-skills.yml"]
     caller["update-*-skills.yml"]
     upgrade["skill-upgrade.yml"]
-    markdown["markdown.yml"]
+    markdown["ci.yaml"]
     release["release.yml"]
   end
   script["scripts/release.sh"]

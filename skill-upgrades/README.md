@@ -43,8 +43,7 @@ Branches are `chore/upgrade-golang-skills` and `chore/upgrade-package-skills`. T
 triggering commit (`github.sha`), and detection uses bounded parallel fetches with retries; publish uses the current
 default branch for base-movement detection. PRs list release links, changed files, the model report, validation results,
 and human-owned files (or other non-updated skills) that still mention an old version. Because PRs created with
-`GITHUB_TOKEN` do not trigger `pull_request` workflows, run `markdown.yml` manually on the PR branch when full CI is
-wanted.
+`GITHUB_TOKEN` do not trigger `pull_request` workflows, run `ci.yaml` manually on the PR branch when full CI is wanted.
 
 ### Per-scope lock isolation and merge-conflict policy
 

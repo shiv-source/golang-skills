@@ -540,7 +540,7 @@ jobs:
 
       # Requires "Allow GitHub Actions to create and approve pull requests" in repo settings.
       # PRs created with github.token are authored by github-actions[bot] and do not
-      # trigger pull_request workflows; run markdown.yml manually on the PR branch.
+      # trigger pull_request workflows; run ci.yaml manually on the PR branch.
       - name: Create upgrade pull request
         uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
@@ -582,7 +582,7 @@ jobs:
             ${{ steps.meta.outputs.followup_block }}
 
             Review and update human-owned docs/contracts (and other scopes) before merge. This PR was created with
-            `GITHUB_TOKEN`, so `pull_request` workflows do not run automatically; run `markdown.yml` manually on this
+            `GITHUB_TOKEN`, so `pull_request` workflows do not run automatically; run `ci.yaml` manually on this
             branch when full CI is wanted. Do not merge without reviewing the release evidence.
           commit-message: ${{ steps.meta.outputs.commit_message }}
           # Pin bot attribution for both scheduled and manual runs.

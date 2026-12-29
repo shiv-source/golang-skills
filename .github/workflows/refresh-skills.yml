@@ -241,7 +241,7 @@ jobs:
 
       # Requires "Allow GitHub Actions to create and approve pull requests" in repo settings.
       # PRs created with github.token are authored by github-actions[bot] and do not
-      # trigger pull_request workflows; run markdown.yml manually on the PR branch.
+      # trigger pull_request workflows; run ci.yaml manually on the PR branch.
       - name: Create refresh pull request
         if: steps.update.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
